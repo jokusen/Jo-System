@@ -1,0 +1,5 @@
+# Lizenzen
+
+- JoLamp CAD und zugehoerige STL in `JoLamp/cad/v1.6/`: [CC0 1.0](LICENSES/CC0-1.0.txt).
+- JoLamp CAD und zugehoerige STL in `JoLamp/cad/v1.7/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
+- Die neu erstellten README-Texte: [CC BY 4.0](LICENSES/CC-BY-4.0.txt), Namensnennung: Jo-System / jokusen.
