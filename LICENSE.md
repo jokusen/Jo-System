@@ -4,3 +4,4 @@
 - JoLamp CAD und zugehoerige STL in `JoLamp/cad/v1.7/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
 - Die neu erstellten README-Texte: [CC BY 4.0](LICENSES/CC-BY-4.0.txt), Namensnennung: Jo-System / jokusen.
 - Python-Dateien unter `JoLight/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
+- Python-Dateien unter `JoPrint/`, `JoEnergy/`, `JoControl/`, `JoTasks/`, `JoData/` und `tests/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.

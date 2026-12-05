@@ -1,14 +1,20 @@
 # Jo-System
 
-Jo-System verbindet Projekte für selbstgebaute Beleuchtung, Veranstaltungstechnik, Energie und lokale Automatisierung. Dieses Repository enthält JoLamp-Passproben und eine kleine JoLight/JoStage-Offline-Demo. Weitere Module sind zunächst in der Übersicht beschrieben.
+Jo-System verbindet Projekte für selbstgebaute Beleuchtung, Veranstaltungstechnik, Energie und lokale Automatisierung. Hier liegen die öffentlichen Teile der Projekte: CAD-Passproben, Offline-Code und Projektübersichten.
 
-| Modul | Aufgabe | Hier verfügbar |
+| Modul | Aufgabe | Öffentlich verfügbar |
 | --- | --- | --- |
-| JoLamp | Drahtlos steuerbare Einmachglas-Tischlampe | Mechanische Passproben V1.6 und V1.7 |
-| JoLight / JoStage | Lichtlogik und Showsteuerung | [Offline-Demo](JoLight/README.md) |
-| JoPrint | Druckvorbereitung und reproduzierbare Prüfteile | Übersicht |
-| JoEnergy / JoHome | Energieübersicht und lokale Bedienung | Übersicht |
-| JoTasks / JoControl | Aufgabenverwaltung und Anbindung lokaler Dienste | Übersicht |
-| JoData | Lokale Bestandsaufnahme und Datenorganisation | Übersicht; keine Nutzdaten |
+| [JoLamp](JoLamp/README.md) | Drahtlos steuerbare Einmachglas-Tischlampe | Mechanische Passproben V1.6 und V1.7 |
+| [JoLight / JoStage](JoLight/README.md) | Lichtlogik und Showsteuerung | Offline-Demo |
+| [JoPrint](JoPrint/README.md) | Druckvorbereitung und Prüfteile | Statischer Offline-Check |
+| [JoEnergy](JoEnergy/README.md) | Energieübersicht | Offline-Check der Messdatenqualität |
+| [JoHome](JoHome/README.md) | Lokale Bedienoberfläche | Projektübersicht |
+| [JoTasks](JoTasks/README.md) | Aufgabenverwaltung | Strukturierte Aufgabenmetriken |
+| [JoControl](JoControl/README.md) | Anbindung und Auswertung lokaler Dienste | Vergleich von Testläufen |
+| [JoData](JoData/README.md) | Bestandsaufnahme und Datenorganisation | Prüfsummenvergleich im Speicher |
+| [JoMeasure](JoMeasure/README.md) | Messbox und Auswertung | Projektübersicht |
+| [JoZoe-RDKS](JoZoe-RDKS/README.md) | Darstellung von Reifendruck-Messwerten | Projektübersicht |
+
+Diese Ausschnitte sind keine produktiven Installationen. Die neuen Offline-Beispiele verwenden ausschließlich künstliche Daten. Tests: `python3 -m unittest discover -s tests -v`.
 
 [Zu den JoLamp-Passproben](JoLamp/README.md)
