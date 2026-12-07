@@ -12,7 +12,7 @@ Jo-System verbindet Projekte für selbstgebaute Beleuchtung, Veranstaltungstechn
 | [JoTasks](JoTasks/README.md) | Aufgabenverwaltung | Strukturierte Aufgabenmetriken |
 | [JoControl](JoControl/README.md) | Anbindung und Auswertung lokaler Dienste | Vergleich von Testläufen |
 | [JoData](JoData/README.md) | Bestandsaufnahme und Datenorganisation | Prüfsummenvergleich im Speicher |
-| [JoMeasure](JoMeasure/README.md) | Messbox und Auswertung | Projektübersicht |
+| [JoMeasure](JoMeasure/README.md) | Messbox und Auswertung | CSV-Auswertung mit synthetischen Beispieldaten |
 | [JoZoe-RDKS](JoZoe-RDKS/README.md) | Darstellung von Reifendruck-Messwerten | Projektübersicht |
 
 Diese Ausschnitte sind keine produktiven Installationen. Die neuen Offline-Beispiele verwenden ausschließlich künstliche Daten. Tests: `python3 -m unittest discover -s tests -v`.
