@@ -1,0 +1,7 @@
+second,channel,value,unit
+0,demo_a,0.2,V
+0,demo_b,18,degC
+1,demo_a,0.4,V
+1,demo_b,19,degC
+2,demo_a,0.6,V
+2,demo_b,20,degC
