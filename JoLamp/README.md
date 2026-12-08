@@ -5,7 +5,13 @@ JoLamp ist der Prototyp einer drahtlos steuerbaren Einmachglas-Tischlampe. Diese
 | Stand | Dateien | Was geprüft ist |
 | --- | --- | --- |
 | V1.6 | OpenSCAD-Quelle, Bodenring Ø64 mm, kurze Steckprobe Ø50 mm | Beide Teile wurden gedruckt. Die Steckverbindung war etwas zu locker. |
-| V1.7 | OpenSCAD-Quelle, Bajonett-Bodenring (male), kurze Zylinderprobe (female) | STL-Netze und Abmessungen geprüft. Vollständige Kollisionsprüfung, tatsächliche Passung und Belastbarkeit stehen aus. |
+| V1.7 | OpenSCAD-Quelle, Bajonett-Bodenring (male), kurze Zylinderprobe (female) | Historischer Prototyp. Der Druckversuch endete vor der Passprüfung; Verriegelung und Belastbarkeit sind nicht bestätigt. |
+
+## Bekannter Fehler bei V1.7
+
+Beim Druckversuch blieben die Stützen in den Bajonettschlitzen stecken. Beim Entfernen wurde der Ring beschädigt; die Verriegelung ließ sich deshalb nicht prüfen. V1.7 bleibt als Entwicklungsstand verfügbar, ist aber keine empfohlene erste Druckprobe.
+
+Wer das Jo-System ohne Hardware ausprobieren möchte, kann mit der [JoLight-Offline-Demo](../JoLight/README.md) oder dem [JoHome-Temperaturbeispiel](../JoHome/README.md) anfangen.
 
 ## Benutzung
 Die SCAD-Dateien lassen sich in OpenSCAD öffnen. V1.6: für den Bodenring den Parameter `part` auf `bottom` setzen, für die kurze Steckprobe auf `test_tube`. V1.7: `male` oder `female` wählen. Die beiliegenden STL-Dateien sind bereits exportiert. Druckeinstellungen im eigenen Slicer prüfen; für die Schlitzdächer der V1.7 ist beim getesteten Profil Stützmaterial nötig.
