@@ -17,4 +17,4 @@ Jo-System verbindet Projekte für selbstgebaute Beleuchtung, Veranstaltungstechn
 
 Diese Ausschnitte sind keine produktiven Installationen. Die neuen Offline-Beispiele verwenden ausschließlich künstliche Daten. Tests: `python3 -m unittest discover -s tests -v`.
 
-[Zu den JoLamp-Passproben](JoLamp/README.md)
+Zum Ausprobieren ohne Hardware: [JoLight-Offline-Demo](JoLight/README.md) oder [JoHome-Temperaturbeispiel](JoHome/README.md). [JoLamp-Passproben und bekannter V1.7-Druckfehler](JoLamp/README.md).
