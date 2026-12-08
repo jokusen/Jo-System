@@ -8,7 +8,7 @@ Jo-System verbindet Projekte für selbstgebaute Beleuchtung, Veranstaltungstechn
 | [JoLight / JoStage](JoLight/README.md) | Lichtlogik und Showsteuerung | Offline-Demo |
 | [JoPrint](JoPrint/README.md) | Druckvorbereitung und Prüfteile | Statischer Offline-Check |
 | [JoEnergy](JoEnergy/README.md) | Energieübersicht | Offline-Check der Messdatenqualität |
-| [JoHome](JoHome/README.md) | Lokale Bedienoberfläche | Projektübersicht |
+| [JoHome](JoHome/README.md) | Lokale Bedienoberfläche | Offline-Temperaturbeispiel mit Messlücke |
 | [JoTasks](JoTasks/README.md) | Aufgabenverwaltung | Strukturierte Aufgabenmetriken |
 | [JoControl](JoControl/README.md) | Anbindung und Auswertung lokaler Dienste | Vergleich von Testläufen |
 | [JoData](JoData/README.md) | Bestandsaufnahme und Datenorganisation | Prüfsummenvergleich im Speicher |
