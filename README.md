@@ -18,6 +18,10 @@ Du brauchst **Python 3.10 oder neuer**, aber keine Zusatzpakete, Geräte oder Zu
 
 `python3 -m JoData.demo` zeigt an erfundenen Daten, welche Einträge beim Vergleich zweier Prüfsummenlisten übereinstimmen, abweichen, fehlen oder zusätzlich vorkommen. [JoData-Dokumentation](JoData/README.md).
 
+### Eigene Sicherung prüfen
+
+[JoData-Ordnervergleich](JoData/README.md#eigene-ordner-vergleichen): Quelle und Kopie nach Dateiinhalt vergleichen, ohne sie zu verändern.
+
 ## Öffentliche Module
 
 | Modul | Aufgabe | Öffentlich verfügbar |
@@ -29,7 +33,7 @@ Du brauchst **Python 3.10 oder neuer**, aber keine Zusatzpakete, Geräte oder Zu
 | [JoHome](JoHome/README.md) | Lokale Bedienoberfläche | Offline-Temperaturbeispiel mit Messlücke |
 | [JoTasks](JoTasks/README.md) | Aufgabenverwaltung | Strukturierte Aufgabenmetriken |
 | [JoControl](JoControl/README.md) | Anbindung und Auswertung lokaler Dienste | Vergleich von Testläufen |
-| [JoData](JoData/README.md) | Bestandsaufnahme und Datenorganisation | Prüfsummenvergleich im Speicher |
+| [JoData](JoData/README.md) | Bestandsaufnahme und Datenorganisation | Lokaler Ordnervergleich und Offline-Demo |
 | [JoMeasure](JoMeasure/README.md) | Messbox und Auswertung | CSV-Auswertung mit synthetischen Beispieldaten |
 | [JoZoe-RDKS](JoZoe-RDKS/README.md) | Darstellung von Reifendruck-Messwerten | Projektübersicht |
 
