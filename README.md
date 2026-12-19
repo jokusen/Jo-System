@@ -2,6 +2,20 @@
 
 Jo-System verbindet Projekte für selbstgebaute Beleuchtung, Veranstaltungstechnik, Energie und lokale Automatisierung. Hier liegen die öffentlichen Teile der Projekte: CAD-Passproben, Offline-Code und Projektübersichten.
 
+## Schnellstart für Tester
+
+Du brauchst **Python 3.10 oder neuer**, aber keine Zusatzpakete, Geräte oder Zugangsdaten. Klone dieses Repo oder lade es über **Code → Download ZIP** herunter. Führe die Befehle im entpackten Repository-Hauptordner aus. Unter Windows kannst du `python3` durch `py -3` ersetzen, wenn der Python-Launcher installiert ist.
+
+| Demo | Startbefehl | Erwartete Ausgabe |
+| --- | --- | --- |
+| [JoLight](JoLight/README.md) | `python3 -m JoLight.demo` | 20 JSON-Einträge mit Musikabschnitten und Lichtvorgaben. |
+| [JoHome](JoHome/README.md) | `python3 -m JoHome.temperature_demo` | Fünf Temperaturzeitpunkte; um 10:00 Uhr steht `[Messlücke]` statt 0 °C. |
+| [JoMeasure](JoMeasure/README.md) | `python3 -m JoMeasure.summary` | Eine CSV-Auswertung; der Beispielkanal `demo_b` hat drei Werte und den Mittelwert 19 °C. |
+
+[**Feedback zu den Offline-Demos geben**](https://github.com/jokusen/Jo-System/issues/6). Auch eine kurze Meldung, dass es funktioniert, hilft. Bitte keine privaten Daten posten.
+
+## Öffentliche Module
+
 | Modul | Aufgabe | Öffentlich verfügbar |
 | --- | --- | --- |
 | [JoLamp](JoLamp/README.md) | Drahtlos steuerbare Einmachglas-Tischlampe | Mechanische Passproben V1.6 und V1.7 |
@@ -17,4 +31,4 @@ Jo-System verbindet Projekte für selbstgebaute Beleuchtung, Veranstaltungstechn
 
 Diese Ausschnitte sind keine produktiven Installationen. Die neuen Offline-Beispiele verwenden ausschließlich künstliche Daten. Tests: `python3 -m unittest discover -s tests -v`.
 
-Zum Ausprobieren ohne Hardware: [JoLight-Offline-Demo](JoLight/README.md) oder [JoHome-Temperaturbeispiel](JoHome/README.md). [JoLamp-Passproben und bekannter V1.7-Druckfehler](JoLamp/README.md).
+Die [JoLamp-Passproben](JoLamp/README.md) sind historische Prüfteile und kein empfohlener Einstieg. V1.7 hat einen bekannten Druckfehler.
