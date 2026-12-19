@@ -18,9 +18,11 @@ Du brauchst **Python 3.10 oder neuer**, aber keine Zusatzpakete, Geräte oder Zu
 
 `python3 -m JoData.demo` zeigt an erfundenen Daten, welche Einträge beim Vergleich zweier Prüfsummenlisten übereinstimmen, abweichen, fehlen oder zusätzlich vorkommen. [JoData-Dokumentation](JoData/README.md).
 
-### Eigene Sicherung prüfen
+### Eigene Sicherung und PV-Daten prüfen
 
 [JoData-Ordnervergleich](JoData/README.md#eigene-ordner-vergleichen): Quelle und Kopie nach Dateiinhalt vergleichen, ohne sie zu verändern.
+
+[JoEnergy-PV-Protokollauswertung](JoEnergy/README.md#eigenes-pv-protokoll-auswerten): echte Nullwerte und fehlende Messwerte auseinanderhalten.
 
 ## Öffentliche Module
 
@@ -29,7 +31,7 @@ Du brauchst **Python 3.10 oder neuer**, aber keine Zusatzpakete, Geräte oder Zu
 | [JoLamp](JoLamp/README.md) | Drahtlos steuerbare Einmachglas-Tischlampe | Mechanische Passproben V1.6 und V1.7 |
 | [JoLight / JoStage](JoLight/README.md) | Lichtlogik und Showsteuerung | Offline-Demo |
 | [JoPrint](JoPrint/README.md) | Druckvorbereitung und Prüfteile | Statischer Offline-Check |
-| [JoEnergy](JoEnergy/README.md) | Energieübersicht | Offline-Check der Messdatenqualität |
+| [JoEnergy](JoEnergy/README.md) | Energieübersicht | Lokale PV-Protokollauswertung und Messdatencheck |
 | [JoHome](JoHome/README.md) | Lokale Bedienoberfläche | Offline-Temperaturbeispiel mit Messlücke |
 | [JoTasks](JoTasks/README.md) | Aufgabenverwaltung | Strukturierte Aufgabenmetriken |
 | [JoControl](JoControl/README.md) | Anbindung und Auswertung lokaler Dienste | Vergleich von Testläufen |
