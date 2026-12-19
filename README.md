@@ -14,6 +14,10 @@ Du brauchst **Python 3.10 oder neuer**, aber keine Zusatzpakete, Geräte oder Zu
 
 [**Feedback zu den Offline-Demos geben**](https://github.com/jokusen/Jo-System/issues/6). Auch eine kurze Meldung, dass es funktioniert, hilft. Bitte keine privaten Daten posten.
 
+### Weiteres Offline-Beispiel: JoData
+
+`python3 -m JoData.demo` zeigt an erfundenen Daten, welche Einträge beim Vergleich zweier Prüfsummenlisten übereinstimmen, abweichen, fehlen oder zusätzlich vorkommen. [JoData-Dokumentation](JoData/README.md).
+
 ## Öffentliche Module
 
 | Modul | Aufgabe | Öffentlich verfügbar |
