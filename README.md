@@ -28,7 +28,7 @@ Du brauchst **Python 3.10 oder neuer**, aber keine Zusatzpakete, Geräte oder Zu
 
 | Modul | Aufgabe | Öffentlich verfügbar |
 | --- | --- | --- |
-| [JoLamp](JoLamp/README.md) | Drahtlos steuerbare Einmachglas-Tischlampe | Mechanische Passproben V1.6 und V1.7 |
+| [JoLamp](JoLamp/README.md) | Drahtlos steuerbare Einmachglas-Tischlampe | LED-Zylinder V1.18 und mechanische Passproben V1.6/V1.7 |
 | [JoLight / JoStage](JoLight/README.md) | Lichtlogik und Showsteuerung | Offline-Demo |
 | [JoPrint](JoPrint/README.md) | Druckvorbereitung und Prüfteile | Statischer Offline-Check |
 | [JoEnergy](JoEnergy/README.md) | Energieübersicht | Lokale PV-Protokollauswertung und Messdatencheck |
