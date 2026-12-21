@@ -20,7 +20,7 @@ Du brauchst **Python 3.10 oder neuer**, aber keine Zusatzpakete, Geräte oder Zu
 
 ### Eigene Sicherung und PV-Daten prüfen
 
-[JoData-Ordnervergleich](JoData/README.md#eigene-ordner-vergleichen): Quelle und Kopie nach Dateiinhalt vergleichen, ohne sie zu verändern.
+[JoData-Ordnervergleich](JoData/README.md#eigene-ordner-vergleichen): Quelle und Kopie nach Dateiinhalt vergleichen, ohne sie zu verändern. Zum Mitentwickeln: [öffentlicher JoData-Kern](https://github.com/jokusen/JoData).
 
 [JoEnergy-PV-Protokollauswertung](JoEnergy/README.md#eigenes-pv-protokoll-auswerten): echte Nullwerte und fehlende Messwerte auseinanderhalten.
 
