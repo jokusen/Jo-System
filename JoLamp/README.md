@@ -1,9 +1,10 @@
-# JoLamp: mechanische Passproben
+# JoLamp: LED-Zylinder und mechanische Passproben
 
-JoLamp ist der Prototyp einer drahtlos steuerbaren Einmachglas-Tischlampe. Dieses Paket enthält den mechanischen Unterbau als Passprobe, keinen vollständigen Bausatz.
+JoLamp ist der Prototyp einer drahtlos steuerbaren Einmachglas-Tischlampe. Hier liegen einzelne mechanische Teile, kein vollständiger Bausatz.
 
 | Stand | Dateien | Was geprüft ist |
 | --- | --- | --- |
+| [V1.18](cad/v1.18/README.md) | LED-Zylinder (STL, OpenSCAD und Generator) | Gedruckt und mechanisch im Prototyp passend bestätigt. |
 | V1.6 | OpenSCAD-Quelle, Bodenring Ø64 mm, kurze Steckprobe Ø50 mm | Beide Teile wurden gedruckt. Die Steckverbindung war etwas zu locker. |
 | V1.7 | OpenSCAD-Quelle, Bajonett-Bodenring (male), kurze Zylinderprobe (female) | Historischer Prototyp. Der Druckversuch endete vor der Passprüfung; Verriegelung und Belastbarkeit sind nicht bestätigt. |
 
