@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "recipes": [
+    {"name":"Dinner Ambient","scene":"Dinner","sections":["*"],"target_roles":["partylicht","effektlicht"],"color":"warm_gold_green","position":"calm_fan","intensity_scale":0.92,"movement_scale":0.72,"speed_scale":0.70,"accent_scale":0.45,"strobe_scale":0.0,"priority":10},
+    {"name":"Dinner Room","scene":"Dinner","sections":["*"],"target_roles":["raumlicht","tischlicht","gebaeudelicht"],"color":"warm_gold","position":"room_wash","accent_scale":0.15,"strobe_scale":0.0,"priority":12},
+
+    {"name":"Rock Intro","scene":"Rock","sections":["intro","outro"],"target_roles":["partylicht","effektlicht"],"color":"rock_red_amber","position":"calm_fan","intensity_scale":0.88,"movement_scale":0.62,"speed_scale":0.70,"strobe_scale":0.0,"priority":20},
+    {"name":"Rock Verse","scene":"Rock","sections":["verse","unknown"],"target_roles":["partylicht","effektlicht"],"color":"rock_red_blue","position":"cross_sweep","movement_scale":0.82,"speed_scale":0.82,"strobe_scale":0.45,"priority":20},
+    {"name":"Rock Chorus","scene":"Rock","sections":["chorus"],"target_roles":["partylicht","effektlicht"],"color":"rock_white_red","position":"wide_fan","intensity_scale":1.08,"movement_scale":1.06,"speed_scale":0.92,"accent_scale":1.0,"strobe_scale":0.58,"priority":30},
+    {"name":"Rock Break","scene":"Rock","sections":["break"],"target_roles":["partylicht","effektlicht"],"color":"deep_blue","position":"center","intensity_scale":0.58,"movement_scale":0.35,"speed_scale":0.45,"accent_scale":0.20,"strobe_scale":0.0,"priority":40},
+    {"name":"Rock Build","scene":"Rock","sections":["build"],"target_roles":["partylicht","effektlicht"],"color":"rock_red_amber","position":"cross","intensity_scale":0.96,"movement_scale":0.88,"speed_scale":0.82,"accent_scale":0.65,"strobe_scale":0.0,"priority":35},
+    {"name":"Rock Drop","scene":"Rock","sections":["drop"],"target_roles":["partylicht","effektlicht"],"color":"rock_white_red","position":"cross_sweep","intensity_scale":1.10,"movement_scale":1.10,"speed_scale":1.00,"accent_scale":1.0,"strobe_scale":0.72,"priority":50},
+
+    {"name":"Party Intro","scene":"Party","sections":["intro","outro"],"target_roles":["partylicht","effektlicht"],"color":"party_cyan_magenta","position":"calm_fan","intensity_scale":0.86,"movement_scale":0.65,"speed_scale":0.72,"strobe_scale":0.0,"priority":20},
+    {"name":"Party Groove","scene":"Party","sections":["verse","chorus","unknown"],"target_roles":["partylicht","effektlicht"],"color":"party_orange_blue","position":"slow_orbit","movement_scale":0.90,"speed_scale":0.88,"strobe_scale":0.55,"priority":20},
+    {"name":"Party Build","scene":"Party","sections":["build"],"target_roles":["partylicht","effektlicht"],"color":"party_cyan_magenta","position":"wide_fan","intensity_scale":0.93,"movement_scale":0.92,"speed_scale":0.86,"accent_scale":0.70,"strobe_scale":0.0,"priority":35},
+    {"name":"Party Break","scene":"Party","sections":["break"],"target_roles":["partylicht","effektlicht"],"color":"deep_blue","position":"center","intensity_scale":0.52,"movement_scale":0.30,"speed_scale":0.38,"accent_scale":0.15,"strobe_scale":0.0,"priority":40},
+    {"name":"Party Drop","scene":"Party","sections":["drop"],"target_roles":["partylicht","effektlicht"],"color":"party_green_blue","position":"cross_sweep","intensity_scale":1.10,"movement_scale":1.10,"speed_scale":1.03,"accent_scale":1.0,"strobe_scale":0.78,"priority":50},
+
+    {"name":"Work Light","scene":"Arbeitslicht","sections":["*"],"target_roles":["*"],"color":"work_white","position":"static","intensity_scale":1.0,"movement_scale":0.0,"speed_scale":0.0,"accent_scale":0.0,"strobe_scale":0.0,"haze_scale":0.0,"priority":100}
+  ]
+}

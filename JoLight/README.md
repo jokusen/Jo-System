@@ -111,6 +111,35 @@ Jede Zeile enthält einen JSON-Datensatz mit Zeit in Sekunden seit Dateibeginn. 
 
 Test mit NumPy: `python3 -m unittest discover -s tests -p test_jolight_audio.py -v`.
 
+## Feedback und JoLight-Referenzrezepte
+
+Unter [examples/recipe_reference](examples/recipe_reference) stehen nun die unveränderten allgemeinen Ausgangsrezepte für Dinner, Rock, Party und Arbeitslicht bereit: 14 Rezepte, 10 Farb- und 9 Positionspresets. Sie sind abstrakte Showparameter, keine überprüften Geräteprofile oder Sicherheitsgrenzen. Keine lokalen Lern-Overlays, persönlichen Bewertungen, Musik oder Raumdaten sind enthalten. Die JSON-Referenzdateien stehen unter MIT.
+
+`taste.py` enthält den bestehenden lokalen Feedbackspeicher und die Bewertungsfunktion. Damit können Entwickler vergleichen, welche Rezeptvariante einer Rückmeldung besser entspricht. Beispiel mit einem temporären Feedbackspeicher:
+
+```python
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from JoLight.taste import TasteStore, taste_score
+
+root = "JoLight/examples/recipe_reference"
+with TemporaryDirectory() as temp:
+    path = str(Path(temp) / "taste.json")
+    with patch.dict(os.environ, {"JOLIGHT_RECIPE_OVERLAY": str(Path(temp) / "absent.json")}):
+        store = TasteStore(path, root=root)
+        store.add_event("movement_too_much", "Party", "drop", ["Party Drop"])
+        baseline, _ = taste_score(root, {}, path)
+        calmer, _ = taste_score(root, {"Party Drop": {"movement_scale": .55, "speed_scale": .55}}, path)
+        print(baseline, calmer)
+        assert calmer > baseline
+```
+
+Der Score ist ein Vergleich der semantischen Präferenz, kein Qualitäts- oder Sicherheitsnachweis einer realen Show. Die Auswertung schreibt keine Änderungen an den Rezepten und aktiviert keine Geräte. Für eigene Bewertungen einen expliziten privaten Pfad verwenden; `add_event()` und `clear()` verändern die Feedbackdatei. Wie der bestehende Rezeptloader erwartet das Modul vertrauenswürdige lokale JSON-Daten und ist nicht für fremde/unvalidierte Eingaben oder gleichzeitige Schreiber vorgesehen. Notizen und Feedbackhistorien können persönliche Informationen enthalten; nicht mitveröffentlichen. Das vollständige automatische Lernverfahren ist noch nicht Teil dieses Releases.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_taste.py -v`.
+
 ### Öffentliche Weiterentwicklung
 
-Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile und Raumgeometrie/-ansicht) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
+Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung und Raumgeometrie/-ansicht) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.

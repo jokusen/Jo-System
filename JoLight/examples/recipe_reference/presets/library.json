@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "colors": {
+    "warm_gold_green": {"primary": [255, 170, 45], "secondary": [45, 115, 30], "saturation": 0.82},
+    "warm_gold": {"primary": [255, 175, 55], "secondary": [160, 85, 20], "saturation": 0.78},
+    "rock_red_amber": {"primary": [255, 35, 0], "secondary": [255, 135, 15], "saturation": 1.0},
+    "rock_red_blue": {"primary": [255, 20, 0], "secondary": [35, 45, 255], "saturation": 1.0},
+    "rock_white_red": {"primary": [255, 245, 225], "secondary": [255, 20, 0], "saturation": 0.95},
+    "deep_blue": {"primary": [20, 35, 155], "secondary": [8, 12, 55], "saturation": 1.0},
+    "party_cyan_magenta": {"primary": [0, 220, 255], "secondary": [220, 0, 255], "saturation": 1.0},
+    "party_orange_blue": {"primary": [255, 70, 0], "secondary": [0, 85, 255], "saturation": 1.0},
+    "party_green_blue": {"primary": [0, 255, 90], "secondary": [0, 90, 255], "saturation": 1.0},
+    "work_white": {"primary": [255, 255, 255], "secondary": [255, 255, 255], "saturation": 0.0}
+  },
+  "positions": {
+    "center": {"pattern": "dancefloor_center"},
+    "calm_fan": {"pattern": "slow_fan"},
+    "wide_fan": {"pattern": "fan_out"},
+    "cross": {"pattern": "cross"},
+    "cross_sweep": {"pattern": "cross_sweep"},
+    "slow_orbit": {"pattern": "orbit_slow"},
+    "room_wash": {"pattern": "room_wash"},
+    "stage": {"pattern": "stage"},
+    "static": {"pattern": "static"}
+  }
+}
