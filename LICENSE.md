@@ -8,3 +8,5 @@
 - Python-Dateien unter `JoPrint/`, `JoEnergy/`, `JoControl/`, `JoTasks/`, `JoData/`, `JoMeasure/` und `tests/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
 
 - Künstliche Beispieldaten in `JoMeasure/synthetic_measurements.csv`: [CC0 1.0](LICENSES/CC0-1.0.txt).
+
+- Allgemeine Referenzrezepte und Presets unter `JoLight/examples/recipe_reference/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.

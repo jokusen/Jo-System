@@ -29,7 +29,7 @@ Du brauchst **Python 3.10 oder neuer**, für die drei folgenden Demos keine Zusa
 | Modul | Aufgabe | Öffentlich verfügbar |
 | --- | --- | --- |
 | [JoLamp](JoLamp/README.md) | Drahtlos steuerbare Einmachglas-Tischlampe | LED-Zylinder V1.18 und mechanische Passproben V1.6/V1.7 |
-| [JoLight / JoStage](JoLight/README.md) | Lichtlogik und Showsteuerung | [Kernlogik und Offline-Beispiel](JoLight/README.md#jolight-kern-musikmerkmale-in-lichtvorgaben-%C3%BCbersetzen), [virtuelle Strahl-/Hindernisprüfung](JoLight/README.md#raumgeometrie-lichtstrahl-und-hindernisse), [Szenenrezepte](JoLight/README.md#szenenrezepte-farben-und-bewegung-pro-musikabschnitt) [3D-Raumansicht](JoLight/README.md#virtuelle-3d-raumansicht) und [WAV-Audioanalyse](JoLight/README.md#audiomerkmale-aus-einer-eigenen-wav-datei) |
+| [JoLight / JoStage](JoLight/README.md) | Lichtlogik und Showsteuerung | [Kernlogik und Offline-Beispiel](JoLight/README.md#jolight-kern-musikmerkmale-in-lichtvorgaben-%C3%BCbersetzen), [virtuelle Strahl-/Hindernisprüfung](JoLight/README.md#raumgeometrie-lichtstrahl-und-hindernisse), [Szenenrezepte](JoLight/README.md#szenenrezepte-farben-und-bewegung-pro-musikabschnitt), [3D-Raumansicht](JoLight/README.md#virtuelle-3d-raumansicht) und [WAV-Audioanalyse](JoLight/README.md#audiomerkmale-aus-einer-eigenen-wav-datei) |
 | [JoPrint](JoPrint/README.md) | Druckvorbereitung und Prüfteile | Statischer Offline-Check |
 | [JoEnergy](JoEnergy/README.md) | Energieübersicht | Lokale PV-Protokollauswertung und Messdatencheck |
 | [JoHome](JoHome/README.md) | Lokale Bedienoberfläche | Offline-Temperaturbeispiel mit Messlücke |
