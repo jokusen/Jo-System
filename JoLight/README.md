@@ -41,3 +41,31 @@ print(xy, changed)
 Der ursprüngliche virtuelle Strahl trifft die Wand; die Suche liefert einen nahegelegenen freien Punkt in der Zielzone. Falls kein solcher Punkt gefunden wird, bleiben der ursprüngliche Treffer und Zielpunkt erhalten. Die Berechnung modelliert nur eine Linie und vereinfachte Geometrie, keine echte Strahlbreite, Photometrie, Körpererkennung oder Sicherheitseinrichtung. Nicht als Freigabe zur Bewegung realer Geräte oder zur Beleuchtung von Personen verwenden.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_beam_geometry.py -v`.
+
+## Szenenrezepte: Farben und Bewegung pro Musikabschnitt
+
+`recipes.py` und `teacher.py` enthalten die ursprüngliche semantische Rezept- und Profilberechnung aus JoLight. Ein Rezept wählt anhand von Szene, Musikabschnitt und abstrakter Lampenrolle Farben, Positionsmuster und Skalierungsfaktoren. Es gibt keine Geräteadressen, DMX-Ausgabe oder Netzwerkzugriffe.
+
+Ein eigenständiges Beispiel ohne Dateien oder Geräte:
+
+```python
+from JoLight.models import ShowIntent
+from JoLight.recipes import ColorPreset, PositionPreset, Recipe, RecipeLibrary, RecipeEngine
+
+library = RecipeLibrary(
+    {"blue": ColorPreset("blue", (0, 40, 255), (40, 80, 255))},
+    {"fan": PositionPreset("fan", "fan_out")},
+    [Recipe("Chorus wash", "Demo", ("chorus",), ("wash",),
+            color="blue", position="fan", intensity_scale=.8,
+            strobe_scale=0, haze_scale=0)],
+)
+intent = ShowIntent(scene="Demo", section="chorus", intensity=.75)
+result = RecipeEngine(library).resolve(intent, ["wash"])
+print(result.recipe, result.primary, result.position, round(result.intensity, 2))
+```
+
+Erwartet: `Chorus wash (0, 40, 255) fan_out 0.6`.
+
+`RecipeLibrary.from_root(root)` kann eigene vertrauenswürdige lokale JSON-Dateien unter `presets/library.json` und `recipes/library.json` laden; optionales Overlay `config/learned_recipes.json` oder die explizite Umgebungsvariable `JOLIGHT_RECIPE_OVERLAY`. Es werden keine privaten Produktionsrezepte, Kalibrierungen oder Lernstände mitgeliefert. `TeacherLibrary` stellt abstrakte Profilvorgaben bereit, etwa die Anzahl Takte für einen Look. Rezeptwerte und Profilvorgaben sind keine Sicherheitsgrenzen; Live-Ausgabe, Stroboskop und Hazer sind nicht Bestandteil dieses Offline-Moduls.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_recipes.py -v`.
