@@ -84,3 +84,13 @@ class VenueDemoTests(unittest.TestCase):
         renderer.camera.zoom(1)
         renderer.draw(lights)
         self.assertEqual(canvas.delete.call_count, 2)
+
+    def test_renderer_import_does_not_require_tkinter(self):
+        import subprocess
+        import sys
+        proc = subprocess.run([sys.executable, "-B", "-c",
+                               "import sys; sys.modules['tkinter']=None; "
+                               "from JoLight.venue3d import Camera3D, Venue3DRenderer; "
+                               "assert Camera3D((0,0,0)).distance > 0"],
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)

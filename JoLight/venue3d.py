@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-import tkinter as tk
-from typing import Iterable
+from typing import Iterable, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import tkinter as tk
 
 
 def _clamp(v: float, lo: float, hi: float) -> float:
