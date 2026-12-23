@@ -16,3 +16,28 @@ Die Ausgabe enthält 20 Zeitpunkte mit Abschnitt, Konfidenz, Farben, Intensität
 - `demo.py`: Beispieldaten, Verarbeitung und JSON-Ausgabe.
 
 Die Python-Dateien dieses Moduls stehen unter der [MIT-Lizenz](../LICENSES/MIT.txt).
+
+## Raumgeometrie: Lichtstrahl und Hindernisse
+
+`collision.py` und `avoidance.py` sind die geometrischen Berechnungen aus der JoLight-Entwicklung, jetzt ohne private Raum- oder Geräteprofile verfügbar. Sie arbeiten ausschließlich mit Koordinaten und Quadern in Metern, auch um die Z-Achse gedrehten Objekten. Kein DMX, keine Netzverbindung und keine Hardwarezugriffe.
+
+Beispiel mit einer fiktiven Wand:
+
+```python
+from types import SimpleNamespace as NS
+from JoLight.collision import beam_visibility
+from JoLight.avoidance import find_clear_target
+
+wall = NS(id="wall", name="Wand", type="box", x=4, y=3, z=0,
+          width=.4, depth=.2, height=2.5)
+room = NS(objects={"wall": wall})
+zone = NS(x=2, y=4, width=4, depth=2)
+origin = (4, 1, 2)
+print(beam_visibility(room, origin, (4, 5, 0)))
+xy, hit, changed = find_clear_target(room, origin, (4, 5), zone)
+print(xy, changed)
+```
+
+Der ursprüngliche virtuelle Strahl trifft die Wand; die Suche liefert einen nahegelegenen freien Punkt in der Zielzone. Falls kein solcher Punkt gefunden wird, bleiben der ursprüngliche Treffer und Zielpunkt erhalten. Die Berechnung modelliert nur eine Linie und vereinfachte Geometrie, keine echte Strahlbreite, Photometrie, Körpererkennung oder Sicherheitseinrichtung. Nicht als Freigabe zur Bewegung realer Geräte oder zur Beleuchtung von Personen verwenden.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_beam_geometry.py -v`.
