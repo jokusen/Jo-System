@@ -69,3 +69,19 @@ Erwartet: `Chorus wash (0, 40, 255) fan_out 0.6`.
 `RecipeLibrary.from_root(root)` kann eigene vertrauenswürdige lokale JSON-Dateien unter `presets/library.json` und `recipes/library.json` laden; optionales Overlay `config/learned_recipes.json` oder die explizite Umgebungsvariable `JOLIGHT_RECIPE_OVERLAY`. Es werden keine privaten Produktionsrezepte, Kalibrierungen oder Lernstände mitgeliefert. `TeacherLibrary` stellt abstrakte Profilvorgaben bereit, etwa die Anzahl Takte für einen Look. Rezeptwerte und Profilvorgaben sind keine Sicherheitsgrenzen; Live-Ausgabe, Stroboskop und Hazer sind nicht Bestandteil dieses Offline-Moduls.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_recipes.py -v`.
+
+## Virtuelle 3D-Raumansicht
+
+Der vorhandene Tk-Renderer (`venue3d.py`) und die Objektbibliothek (`venue_objects.py`) sind mit einem künstlichen Raumbeispiel verfügbar. Das Beispiel zeigt zwei virtuelle Strahlen, davon einen mit einem geometrischen Wandtreffer. Es nutzt die vorhandene Kollisionserkennung, keine echten Geräteprofile.
+
+Auf einem Desktop mit Python 3.10+ und installiertem Tkinter (unter Linux ggf. das Distributionspaket python3-tk):
+
+```sh
+python3 -m JoLight.venue_demo
+```
+
+Linke Maustaste ziehen: Ansicht drehen. Rechte Maustaste ziehen: verschieben. Mausrad: zoomen. Doppelklick: Kamera zurücksetzen. Das Beispiel ist keine vollständige Raumplanung oder photometrische Simulation, sondern eine vereinfachte 3D-Vorschau; keine Geräte oder Netzverbindungen.
+
+Die automatisierten Tests prüfen Kameramathematik, Objektvorlagen, den synthetischen Treffer und die Canvas-Zeichenaufrufe ohne Desktopfenster. Eine grafische Abnahme auf einem Desktop steht noch aus.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_venue.py -v`.
