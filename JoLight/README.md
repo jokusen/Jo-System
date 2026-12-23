@@ -98,6 +98,19 @@ Der Befehl erzeugt 20 JSON-Datensätze mit jeweils Grundvorgabe sowie den Varian
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_brain.py -v`.
 
+## Audiomerkmale aus einer eigenen WAV-Datei
+
+`audio.py` enthält den bestehenden AudioAnalyzer aus JoLight. Er berechnet Pegel, relative Bass-/Mitten-/Hochtonanteile, spektralen Fluss und eine regelbasierte Beat-/Temposchätzung. Der neue lesende Dateieinstieg verarbeitet 16-Bit-PCM-WAV (mono oder stereo, 8–192 kHz) blockweise:
+
+```sh
+python3 -m pip install -r JoLight/requirements-audio.txt
+python3 -m JoLight.audio_file "beispiel.wav"
+```
+
+Jede Zeile enthält einen JSON-Datensatz mit Zeit in Sekunden seit Dateibeginn. Die Datei wird nur gelesen. Bei einem Fehler endet die Auswertung mit Status 2; möglicherweise bereits ausgegebene Zeilen sind dann nur ein unvollständiges Ergebnis. Es werden weder Audiodateien noch private Musiklisten mitgeliefert, keine Dateien übertragen und keine Mikrofone oder Lampen geöffnet. Die optionalen Methoden für Systemaudio und Mikrofone in `audio.py` sind nicht Teil dieses Tests; hierfür fehlen noch echte Geräteabnahmen. Die einfache Beat-Schätzung ist eine Referenzbasis, keine validierte Erkennung für beliebige Musik oder ein Ersatz für die laufende Musikforschung. Die Tests verwenden ausschließlich erzeugte PCM-Signale.
+
+Test mit NumPy: `python3 -m unittest discover -s tests -p test_jolight_audio.py -v`.
+
 ### Öffentliche Weiterentwicklung
 
-Für die hier freigegebenen Offline-Komponenten (Modelle, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile und Raumgeometrie/-ansicht) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
+Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile und Raumgeometrie/-ansicht) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
