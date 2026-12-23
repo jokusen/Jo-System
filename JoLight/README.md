@@ -85,3 +85,19 @@ Linke Maustaste ziehen: Ansicht drehen. Rechte Maustaste ziehen: verschieben. Ma
 Die automatisierten Tests prüfen Kameramathematik, Objektvorlagen, den synthetischen Treffer und die Canvas-Zeichenaufrufe ohne Desktopfenster. Eine grafische Abnahme auf einem Desktop steht noch aus.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_venue.py -v`.
+
+## JoLight-Kern: Musikmerkmale in Lichtvorgaben übersetzen
+
+`brain.py` enthält die bestehende regelbasierte JoLight-Kernlogik (`LightingBrain`), die öffentliche Struktur- und Profilberechnung tatsächlich miteinander verbindet. Automatische Moduswahl, Takt-/Abschnittswechsel, Farben und abstrakte Lichtwerte werden aus vorgegebenen `AudioFeatures` berechnet. Die Rolle einer Leuchte wird anschließend mit dem vorhandenen `SceneEngine` berücksichtigt. Es handelt sich nicht um das vollständige Live-System.
+
+```sh
+python3 -m JoLight.brain_demo
+```
+
+Der Befehl erzeugt 20 JSON-Datensätze mit jeweils Grundvorgabe sowie den Varianten Tisch-/Partylicht. Die ersten Merkmale sind ruhig, die letzten energiereich; der Modus wechselt von Dinner zu Party. Das Tischlicht bleibt unbewegt. Kein Mikrofon, kein Netzwerk, keine Ausgabe an Geräte. Eine explizit übergebene lokale JSON-Datei kann bei Aufruf von `feedback()` persönliche Präferenzfaktoren speichern; im Beispiel wird nur ein temporärer Pfad verwendet. Keine privaten Präferenzen werden mitgeliefert. Abstrakte Strobe- und Haze-Werte sind keine Freigabe zur realen Ausgabe.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_brain.py -v`.
+
+### Öffentliche Weiterentwicklung
+
+Für die hier freigegebenen Offline-Komponenten (Modelle, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile und Raumgeometrie/-ansicht) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
