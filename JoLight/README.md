@@ -140,6 +140,31 @@ Der Score ist ein Vergleich der semantischen Präferenz, kein Qualitäts- oder S
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_taste.py -v`.
 
+## VisionLab: mehrere Kamerabeobachtungen auswerten
+
+`vision_fusion.py` ist die bestehende, geräteunabhängige Vorher-/Nachher-Auswertung aus JoLight. Der Aufrufer liefert bereits erhobene Helligkeits- und Qualitätsmerkmale. Das Modul verknüpft Beobachtungen anhand der Kamera-ID, gewichtet die Qualität und liefert pro Kamera nachvollziehbare Belege. Ein starker Helligkeitsanstieg unterstützt die angenommene Lichtreaktion, ein starker Rückgang widerspricht ihr. Fehlende, fehlerhafte oder stark widersprüchliche Beobachtungen bleiben unaufgelöst.
+
+Ein ausführbares Beispiel mit fiktiven Kameras:
+
+```python
+from JoLight.vision_fusion import fuse_fixture_observations
+
+def frame(camera, brightness, quality=1.0):
+    return {"camera_id": camera, "frame_valid": True,
+            "quality": quality, "features": {"brightness": brightness}}
+
+before = [frame("a", .1), frame("b", .2)]
+after = [frame("a", .6), frame("b", .7)]
+decision = fuse_fixture_observations(before, after)
+print(decision.outcome.value, decision.confidence, decision.contributor_ids)
+conflict = fuse_fixture_observations(before, [frame("a", .6), frame("b", .05)])
+print(conflict.outcome.value)
+```
+
+Erwartet: `supported 1.0 ('a', 'b')` und `unresolved`. Standardmäßig beträgt die geforderte Helligkeitsänderung 0,02 bei vergleichbar skalierten Eingaben. Qualität kann explizit übergeben oder aus vorhandenen Bildqualitätsmerkmalen abgeleitet werden. Der Aufrufer muss echte, frische, eindeutig zugeordnete Beobachtungspaare mit eindeutigen IDs, gleicher Messskala und kontrollierter Belichtung bereitstellen. Die Funktion selbst prüft weder zeitliche Zuordnung noch Kausalität, erfasst keine Kamerabilder und identifiziert keine Leuchten. Ein hoher Score ist kein kalibrierter Wahrscheinlichkeitswert und kein Nachweis mechanischer oder optischer Sicherheit; nicht zur Freigabe einer Hardwareaktion einsetzen. Keine Produktionsbilder oder Kalibrierdaten enthalten.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_vision_fusion.py -v`.
+
 ### Öffentliche Weiterentwicklung
 
-Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung und Raumgeometrie/-ansicht) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
+Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen und Raumgeometrie/-ansicht) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
