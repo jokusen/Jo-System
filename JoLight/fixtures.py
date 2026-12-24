@@ -173,17 +173,18 @@ class CrownFX22(FixtureProfile):
         a, b = intent.primary, intent.secondary
         colors = [a, b, a if patch.side != "right" else b]
         out: list[int] = []
-        zone_strobe = _scale(intent.strobe, 6, 90) if intent.strobe > 0.05 else 0
+        lit = intent.intensity > 0.0
+        zone_strobe = _scale(intent.strobe, 6, 90) if lit and intent.strobe > 0.05 else 0
         for c in colors:
             r, g, bl = c
-            uv = _scale(max(0.0, intent.accent - 0.60) * 0.45)
+            uv = _scale(max(0.0, intent.accent - 0.60) * 0.45 * intent.intensity)
             out.extend([_u8(r * intent.intensity), _u8(g * intent.intensity),
                         _u8(bl * intent.intensity), uv, zone_strobe])
         c = b if patch.side != "right" else a
         out.extend([_u8(c[0] * intent.intensity), _u8(c[1] * intent.intensity),
                     _u8(c[2] * intent.intensity)])
-        out.append(_scale(intent.strobe, 6, 90) if intent.strobe > 0.05 else 0)  # COB strobe ch19
-        out.append(15 if intent.accent > 0.82 else 0)  # ring steady pulse ch20; 6..20 = on
+        out.append(zone_strobe)  # COB strobe ch19
+        out.append(15 if lit and intent.accent > 0.82 else 0)  # ring steady pulse ch20; 6..20 = on
         out.extend([0, 0])  # ch21/22 auto/sound hard-disabled
         return out
 

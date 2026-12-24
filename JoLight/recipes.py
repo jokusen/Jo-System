@@ -101,12 +101,13 @@ class RecipeLibrary:
         return cls(colors,positions,recipes)
 
     def select(self, scene: str, section: str, roles: Iterable[str]) -> Recipe|None:
+        roles=tuple(roles)
         matches=[r for r in self.recipes if r.matches(scene,section,roles)]
         if not matches: return None
         # exact section beats wildcard, higher priority wins thereafter
         def rank(r: Recipe):
-            exact = 1 if "*" not in r.sections else 0
-            role_specific = 1 if "*" not in r.target_roles else 0
+            exact = 1 if r.sections and "*" not in r.sections else 0
+            role_specific = 1 if r.target_roles and "*" not in r.target_roles else 0
             return (exact,role_specific,r.priority)
         return max(matches,key=rank)
 
