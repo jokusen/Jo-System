@@ -65,3 +65,20 @@ Eingabe, Quellenauswahl, Messlücken, Bereichsgrenzen und Fehlerfälle.
 ~~~sh
 python3 -m unittest discover -s tests -p test_johome_temperature_history.py -v
 ~~~
+
+## Temperaturkurven im Browser öffnen
+
+Die vorhandene interaktive JoHome-Kurvenansicht steht auch als lokale, serverlose HTML-Ansicht bereit.
+
+1. Den oben beschriebenen Temperaturverlauf in eine **neue** JSON-Datei exportieren, beispielsweise unter Linux:
+   ```sh
+   # set -C verhindert das Überschreiben bereits vorhandener Dateien.
+   (set -C; python3 -B -m JoHome.temperature_history eigene-health-kopie.sqlite3 --heating-key 7 --window 24h > neuer-verlauf.json)
+   ```
+   Die Nummer 7 ist ein erfundenes Beispiel. Bei Fehler nicht die leere Ausgabedatei als Verlauf verwenden.
+2. Im lokal heruntergeladenen Repository `JoHome/temperature-charts.html` in einem aktuellen Browser öffnen. Die danebenliegenden JS- und CSS-Dateien müssen vorhanden bleiben.
+3. Die JSON-Datei mit der Dateiauswahl öffnen. Kurven lassen sich ein- und ausblenden; mit dem Zeitregler und den Pfeilen können gespeicherte Messpunkte betrachtet werden.
+
+Der gespeicherte Zeitbereich (6 h, 24 h oder 7 Tage) wird nicht nachträglich erweitert. Die Zeitausgabe verwendet die Ortszeit des Browsers. Bei der Raumkurve ist der Zeitpunkt der Shelly-Cloud-Abfrage, bei der Wärmepumpenkurve der passive Registerbeobachtungszeitpunkt dargestellt. Das ist keine unabhängige Bestätigung des physischen Sensorzeitpunkts. Explizite Null-Lücken und größere zeitliche Abstände unterbrechen die Linien; es werden keine Werte interpoliert. Die Detailanzeige nennt den tatsächlichen Zeitstempel des nahen gespeicherten Wertes, sofern vorhanden.
+
+Die Ansicht akzeptiert nur das dokumentierte Ausgabeformat bis 8 MiB und höchstens 12.000 Punkte je Kurve. Ungültige Dateien werden zurückgewiesen, die alte Ansicht wird dabei gelöscht. Keine Verbindung zu JoHome oder sonstigen Diensten, keine Speicherung im Browser, kein Upload, kein Steuerbefehl. Die tatsächliche Verlaufsdatei bleibt privat. JavaScript: [MIT](../LICENSES/MIT.txt).

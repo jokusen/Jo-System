@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>JoHome – Temperaturverläufe</title>
+  <link rel="stylesheet" href="temperature-charts.css">
+  <script defer src="temperature-charts.js"></script>
+</head>
+<body>
+  <main>
+    <h1>JoHome · Temperaturverläufe</h1>
+    <p class="sub">Lokale Ansicht für einen exportierten JoHome-Verlauf. Keine Live-Verbindung, kein Upload, keine Steuerung.</p>
+    <section class="card" aria-labelledby="temperature-history-heading">
+      <h2 id="temperature-history-heading">Gespeicherten Verlauf öffnen</h2>
+      <div class="history-toolbar">
+        <label for="temperature-history-file">JSON-Verlaufsdatei</label>
+        <input type="file" id="temperature-history-file" accept=".json,application/json">
+        <button id="temperature-history-clear" type="button">Ansicht leeren</button>
+      </div>
+      <p id="temperature-history-status" role="status" class="sub"></p>
+    </section>
+          <div class="history-charts">
+
+            <section class="card history-chart" aria-labelledby="history-rooms-heading">
+              <h3 id="history-rooms-heading">Räume und Shelly-Außenfühler</h3>
+              <p class="sub">Zeitpunkt der Shelly-Cloud-Abfrage. Der physische Messzeitpunkt ist unbekannt.</p>
+              <div class="history-legend" id="history-rooms-legend" role="group" aria-label="Kurven für Räume und Shelly-Außenfühler"></div>
+              <p class="sub" id="history-rooms-empty"></p>
+              <svg id="history-rooms-plot" viewBox="0 0 360 176" role="img" aria-label="Räume und Shelly-Außenfühler in Grad Celsius" hidden></svg>
+              <label class="history-time" for="history-rooms-time">Zeitpunkt auswählen
+                <input type="range" id="history-rooms-time" step="1" disabled>
+              </label>
+              <div class="history-step-controls" role="group" aria-label="Raumtemperaturen: Messpunkt auswählen">
+                <button type="button" id="history-rooms-earlier" disabled>‹ Früherer Messpunkt</button>
+                <button type="button" id="history-rooms-later" disabled>Späterer Messpunkt ›</button>
+              </div>
+              <div id="history-rooms-values" class="history-values"></div>
+            </section>
+            <section class="card history-chart" aria-labelledby="history-lg-heading">
+              <h3 id="history-lg-heading">Wärmepumpe</h3>
+              <p class="sub">Zeitpunkt der passiven Beobachtung des jeweiligen LG-Registers.</p>
+              <div class="history-legend" id="history-lg-legend" role="group" aria-label="Kurven für Wärmepumpe"></div>
+              <p class="sub" id="history-lg-empty"></p>
+              <svg id="history-lg-plot" viewBox="0 0 360 176" role="img" aria-label="Wärmepumpe in Grad Celsius" hidden></svg>
+              <label class="history-time" for="history-lg-time">Zeitpunkt auswählen
+                <input type="range" id="history-lg-time" step="1" disabled>
+              </label>
+              <div class="history-step-controls" role="group" aria-label="Wärmepumpe: Messpunkt auswählen">
+                <button type="button" id="history-lg-earlier" disabled>‹ Früherer Messpunkt</button>
+                <button type="button" id="history-lg-later" disabled>Späterer Messpunkt ›</button>
+              </div>
+              <div id="history-lg-values" class="history-values"></div>
+            </section>
+          </div>
+  </main>
+</body>
+</html>
