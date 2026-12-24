@@ -65,3 +65,56 @@ python3 -B -m JoTasks.run_history eigener-testlauf.log
 Der Parser gibt nur die Zahlen zu bestandenen, fehlgeschlagenen, mit Fehler beendeten und übersprungenen Tests, die Dauer in Millisekunden und eine kurze daraus erzeugte Zusammenfassung aus. Er versteht beispielsweise `31 passed, 1 failed in 4.05s` sowie eine mit Gleichheitszeichen umrahmte pytest-Zeile. ANSI-SGR-Farbcodes werden entfernt; für automatisch erfasste Protokolle empfiehlt sich pytest mit `--color=no`. Eine abschließende Meldung `no tests ran in …` verwirft eine frühere Zusammenfassung desselben Protokolls. Warnungen zählen nicht als Tests. Nicht unterstützte Testkategorien (etwa xfailed/xpassed/deselected), widersprüchliche, übergroße oder fehlende Zusammenfassungen werden nicht als vollständiger Testnachweis ausgegeben. Eingabe: eine vertrauenswürdige UTF-8-Protokollkopie bis 2 MiB aus einem einzelnen Lauf, keine Live-Protokolldatei. Rückgabecode 0 bedeutet nur, dass die Zahlen extrahiert werden konnten; Code 2 bedeutet keine solche Auswertung. Ein Protokolltext beweist nicht, dass die Tests ausgeführt wurden oder erfolgreich waren.
 
 Die strukturierten Zahlen können für den [Testlaufvergleich in JoControl](../JoControl/README.md#testlauf-ergebnisse-vergleichen) verwendet werden, zusammen mit separat bestätigtem Exit-Status und Quell-/Testsuite-Nachweis. Keine Rohprotokolle, lokalen Pfade oder Auftragsdaten ausgegeben, keine Datenbank verändert, keine Tests gestartet.
+
+## Lokaler Aufgabenorganisator: Vorschläge statt Auftragsausführung
+
+Der vorhandene regelbasierte JoControl-Organisator und seine unabhängige
+Risikoauswertung sind als reine Offline-Funktionen verfügbar. Sie empfehlen
+eine organisatorische Projektgruppe und Priorität und markieren erkannte
+Prüfanlässe. Das Verfahren ist deterministisch und benötigt kein KI-Modell.
+
+```sh
+printf '%s\n' '{"task_text":"Dringend: JoHome Diagrammanzeige im Dashboard korrigieren."}' | python3 -B -m JoTasks.organizer_policy
+```
+
+Dieser fiktive Auftrag ergibt `project_id=johome`, Priorität 70 und immer
+`needs_operator_triage=true` sowie `can_dispatch=false`. Die vorhandenen
+Gruppen sind JoHome, JoEnergy, JoStage (auch JoLight, VisionLab, JoCam,
+JoPower) und JoControl (auch JoTasks). Andere Projekte, mehrdeutige
+Zuordnungen oder unbekannte Anliegen können ohne Zuordnung bleiben.
+Prioritäten sind Vorschläge, keine Änderung an einer Warteschlange.
+
+Optional kann eine bereits vorliegende (nicht vertrauenswürdige)
+Modellantwort als JSON-Zeichenkette im Feld `model` mitgegeben werden:
+
+```json
+{
+  "task_text": "JoControl: nur Diagramm im Dashboard verbessern.",
+  "model": "{\"project\":\"JoControl\",\"priority\":\"normal\",\"provider\":\"blocked\",\"needs_review\":false}"
+}
+```
+
+Das ursprüngliche Schema akzeptiert JoHome, JoEnergy, JoStage, JoControl
+oder unknown; low/normal/urgent; work/codex/gemini/blocked und einen
+booleschen Prüfhinweis. Der Vorschlag darf weder Projekt- noch
+Ausführungsrechte begründen. Abweichungen werden als Hinweis gemeldet.
+`model_supplied` bedeutet nur, dass eine Antwort übergeben wurde; dieses
+Werkzeug ruft kein Modell auf. Anbieter werden nicht auf Verfügbarkeit,
+Kosten oder Freigabe geprüft.
+
+**Wichtig:** Die deutschsprachige Stichwortheuristik kann Risiken übersehen.
+`needs_review=false` bedeutet deshalb nur, dass diese Regeln keinen
+entsprechenden Hinweis gefunden haben; niemals eine Freigabe. Jede
+unstrukturierte Aufgabe erfordert weiterhin einen separat überprüften
+Auftragsumfang. Der öffentliche Kern enthält bewusst keine
+Auftragsübergabe, keinen Runner, keine Datenbank, keinen Netzwerkzugriff
+und keine Geräte-, Anbieter- oder GitHub-Aktion.
+
+JSON-Eingabe über stdin bis 8192 Byte, Aufgabentext und optionale Modellantwort
+je höchstens 2048 UTF-8-Byte. Bei ungültiger Eingabe gibt es Rückgabecode 2
+und keine Ausführungserlaubnis. Die Ausgabe enthält nur feste Kennzeichen,
+Prioritäten und Statusfelder, nicht den ursprünglichen Text. Der
+Regressionsbestand umfasst die bereits vorhandenen 18 und 24 künstlichen
+Sprachbeispiele und zusätzliche Grenz-/Schnittstellentests. Er belegt
+das Verhalten bei diesen Beispielen, nicht eine allgemeine Sicherheits-
+oder Sprachmodellqualifikation. Reale Aufträge und Ergebnisse privat halten.
