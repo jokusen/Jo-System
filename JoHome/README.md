@@ -82,3 +82,19 @@ Die vorhandene interaktive JoHome-Kurvenansicht steht auch als lokale, serverlos
 Der gespeicherte Zeitbereich (6 h, 24 h oder 7 Tage) wird nicht nachträglich erweitert. Die Zeitausgabe verwendet die Ortszeit des Browsers. Bei der Raumkurve ist der Zeitpunkt der Shelly-Cloud-Abfrage, bei der Wärmepumpenkurve der passive Registerbeobachtungszeitpunkt dargestellt. Das ist keine unabhängige Bestätigung des physischen Sensorzeitpunkts. Explizite Null-Lücken und größere zeitliche Abstände unterbrechen die Linien; es werden keine Werte interpoliert. Die Detailanzeige nennt den tatsächlichen Zeitstempel des nahen gespeicherten Wertes, sofern vorhanden.
 
 Die Ansicht akzeptiert nur das dokumentierte Ausgabeformat bis 8 MiB und höchstens 12.000 Punkte je Kurve. Ungültige Dateien werden zurückgewiesen, die alte Ansicht wird dabei gelöscht. Keine Verbindung zu JoHome oder sonstigen Diensten, keine Speicherung im Browser, kein Upload, kein Steuerbefehl. Die tatsächliche Verlaufsdatei bleibt privat. JavaScript: [MIT](../LICENSES/MIT.txt).
+
+## 14-Tage-Abdeckung der Heizungsmessungen prüfen
+
+Der vorhandene Auswertungskern aus der Heizungs-Historie unterscheidet Tage mit Shelly-Cloud-Abfragen von Tagen mit explizit dokumentierten physischen Sensorzeitstempeln. Für die Wärmepumpe zählt ein 24-Stunden-Abschnitt nur mit mindestens einem passiv beobachteten Satz plausibler Vorlauf-, Rücklauf- und Außenwerte desselben Abschnitts. Ein Sollwert allein ersetzt keinen dieser Messwerte.
+
+```sh
+python3 -B -m JoHome.heating_coverage eigene-health-kopie.sqlite3 --heating-key 7
+```
+
+Dasselbe Format und dieselbe Anforderung an eine **konsistente, unveränderliche SQLite-Sicherung** wie beim Verlaufsleser oben. Keine laufende Datenbank oder Kopie mit Begleitjournal öffnen. Die Nummer 7 ist ein fiktiver Schlüssel; optional `--at` für einen historischen Bewertungszeitpunkt in Unix-Sekunden. Höchstens 40.000 Quellenzeilen werden ausgewertet, einschließlich angrenzender Quellenzeilen, die wegen erlaubter Zeitstempelversätze Messwerte im Fenster enthalten können. Historische Bewertung erfolgt rückblickend aus der vorliegenden Sicherung; später eingetragene Beobachtungen können dem früheren Messzeitpunkt zugeordnet werden. Das belegt nicht, dass die Daten am Bewertungszeitpunkt schon vorlagen. Bei Überschreitung wird kein Teilbefund ausgegeben.
+
+- `room_cloud_days`: Anzahl der relativen 24-Stunden-Abschnitte mit mindestens einer eingetragenen gültigen Cloud-Abfrage, nicht mit physisch bestätigtem Sensorzeitpunkt.
+- `room_verified_days`: Tage mit vom zukünftigen ausdrücklich versionierten Schema `joenergy-room-verified-v1` als individuell datiert und qualitätsgeprüft ausgewiesenen Messungen. Der Leser prüft die Felder und Zeitgrenzen; er beweist weder Herkunft noch physische Messqualität unabhängig.
+- `lg_valid_days`: Tage mit mindestens einem gültigen passiven Messwertsatz; gezählt nach Beobachtungszeitstempeln, nicht bloß Datenbankzeilen.
+
+Die 14 Abschnitte enden am Bewertungszeitpunkt und sind keine Kalendertage. Auch 14/14 bedeuten nicht durchgängige Messdaten, ausreichende Messdichte oder 14 Tage kontinuierlichen Betrieb. Die Ausgabe ist keine Heizkurvenbewertung, kein Einsparnachweis und keine Freigabe zur Regelung: `control_enabled` bleibt false, `recommended_shift_k` bleibt null. `archive_readable` gibt an, ob die beschränkte Abfrage vollständig durchgeführt werden konnte (Code 0); Code 2 bedeutet nicht auswertbar. Kein Zugriff auf Modbus, Cloud oder Heizung, keine Änderungen. Die Daten und Ergebnisse bleiben privat.
