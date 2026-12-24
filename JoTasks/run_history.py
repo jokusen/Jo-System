@@ -10,6 +10,7 @@ MAX_LINE = 256
 COUNT = re.compile(r"([0-9]+) (passed|failed|errors?|skipped|warnings?)")
 DURATION = re.compile(r"([0-9]+(?:\.[0-9]+)?)s(?: \((?:[0-9]+ days?, )?[0-9]+:[0-5][0-9]:[0-5][0-9]\))?")
 FIELDS = ("passed", "failed", "errors", "skipped")
+SGR = re.compile(r"\x1b\[[0-9;:]*m")
 
 
 def _last_pytest_summary(result):
@@ -17,10 +18,12 @@ def _last_pytest_summary(result):
         return None
     matched = None
     for line in result.splitlines():
-        # Pytest emits either a plain or an equals-decorated standalone line.
-        candidate = line.strip().strip("=").strip()
+        # Normalize only terminal text styling; never interpret cursor commands.
+        candidate = SGR.sub("", line).strip().strip("=").strip()
         head, sep, elapsed = candidate.rpartition(" in ")
-        if sep and re.match(r"[0-9]+ [A-Za-z]+", head):
+        if sep and head == "no tests ran":
+            matched = None
+        elif sep and re.match(r"[0-9]+ [A-Za-z]+", head):
             # Keep the last summary-shaped record even if unsupported: do not
             # silently fall back to a preceding valid/green summary.
             matched = (head, elapsed) if len(candidate) <= MAX_LINE else None
