@@ -215,6 +215,24 @@ Der Befehl erzeugt ausschließlich eine neue Datei und überschreibt weder Scan 
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_scan_import.py -v`.
 
+## Lokale 3D-HTML-Vorschau
+
+`venue3d_report.py` übernimmt die bestehende perspektivische SVG-Vorschau ohne den privaten Simulator und ohne Tkinter. Sie verbindet die öffentlichen Raum- und Planungsmodule: links die gewünschten virtuellen Ziele, rechts die aus den normierten Pan-/Tilt-Vorgaben zurückgerechneten Ziele mit erneuter Hindernisprüfung. Ein Treffer wird rot markiert, ohne einen Boden-Lichtkreis vorzutäuschen.
+
+```sh
+python3 -m JoLight.venue3d_report --output demo.html
+```
+
+Die neue HTML-Datei lokal im Browser öffnen. Das künstliche Beispiel zeigt einen Treffer vor der Planung und keinen danach. Für einen eigenen vertrauenswürdigen Raum (z. B. aus dem Scanimport):
+
+```sh
+python3 -m JoLight.venue3d_report --room neuer-raum.json --output raumvorschau.html
+```
+
+Ohne virtuelle Leuchten wird nur die Geometrie angezeigt. Mit explizit hinterlegten `FixturePose`-Daten können Positionsmuster via `--pattern` und Phase via `--phase` variiert werden. Die Vorschau enthält keine Live-DMX-Frames, kein echtes Lichtmodell, keine Netzwerkverbindung und keine Gerätefreigabe. Vorhandene Dateien werden nicht überschrieben; Raumdaten und daraus erzeugte Berichte können privat sein.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_venue_report.py -v`.
+
 ### Öffentliche Weiterentwicklung
 
-Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen, Raumgeometrie/-ansicht, semantische Raumplanung, Fixture Knowledge und Raumscanimport) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
+Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen, Raumgeometrie/-ansicht, semantische Raumplanung, Fixture Knowledge, Raumscanimport und HTML-Raumvorschau) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
