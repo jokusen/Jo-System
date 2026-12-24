@@ -245,6 +245,20 @@ Der Befehl liest eine ausdrücklich angegebene lokale Textdatei (maximal 2 MiB) 
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_runtime_diagnostics.py -v`.
 
+## Geräteprofile und virtuelle Kanalwerte
+
+`fixtures.py` und `generic_profiles.py` enthalten die bisherige JoLight-Kanalberechnung: fünf eingebaute Geräteprofile (SpotOne, WashQ, Crown FX, Superfly und Hazer), benutzerdefinierte JSON-Profile, 8-/16-Bit-Kanalwerte und einfache Patch-Adressprüfung. Hier werden die Daten nur offline berechnet. Es gibt keinen DMX-/Art-Net-Sender und keine Verbindung zu einem Gerät.
+
+```sh
+python3 -m JoLight.fixture_demo
+```
+
+Der Aufruf verbindet die bestehende semantische Showlogik mit einem virtuellen Spot (11 Kanalwerte) und einem virtuellen RGBW-Tischlicht (5 Kanalwerte). Die 20 künstlichen Merkmalszeitpunkte durchlaufen Dinner bis Party; im letzten Datensatz beträgt der Tischlicht-Masterkanal 64 von 255. Stroboskop, Nebel und Accent sind für diese Vorschau auf null gesetzt. Keine Audioaufnahme und keine Ausgabe an Geräte.
+
+Die [generische Beispieldefinition](examples/fixture_reference/EXAMPLE_generic_rgbw_par.json) ist absichtlich deaktiviert. Eigene Profile und Patch-Dateien sind nur aus vertrauenswürdigen lokalen Quellen zu lesen. Die bestehende Profilbibliothek verwendet ein globales Register und überspringt einige fehlerhafte Profil-Dateien; die Prüfung erkennt insbesondere überlappende Adressen und Bereiche oberhalb Kanal 512, ist aber keine vollständige Prüfung unbekannter Geräteprofile. Kanalbelegungen und als `safe_value` bezeichnete Werte sind Modellannahmen und keine nachgewiesenen sicheren Hardwarezustände. Die Hazer-Berechnung ist lediglich ein bestehender Mapper; in JoStage darf Nebel nur manuell und über die separate betriebliche Freigabekette ausgelöst werden. Die Vorschau darf nicht direkt an physische Geräte gesendet werden. Die produktive Ausgabe, Blackout- und Freigabelogik sind nicht Bestandteil dieses Ausschnitts.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_fixture_profiles.py -v`.
+
 ### Öffentliche Weiterentwicklung
 
-Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen, lokale Kamera-Warnungsanalyse, Raumgeometrie/-ansicht, semantische Raumplanung, Fixture Knowledge, Raumscanimport und HTML-Raumvorschau) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
+Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Geräteprofil-Kanalberechnung, Feedbackbewertung, Fusion von Kamerabeobachtungen, lokale Kamera-Warnungsanalyse, Raumgeometrie/-ansicht, semantische Raumplanung, Fixture Knowledge, Raumscanimport und HTML-Raumvorschau) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
