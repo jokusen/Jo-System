@@ -37,7 +37,7 @@ Du brauchst **Python 3.10 oder neuer**, für die drei folgenden Demos keine Zusa
 | [JoControl](JoControl/README.md) | Anbindung und Auswertung lokaler Dienste | Vergleich von Testläufen |
 | [JoData](JoData/README.md) | Bestandsaufnahme und Datenorganisation | Lokaler Ordnervergleich und Offline-Demo |
 | [JoMeasure](JoMeasure/README.md) | Messbox und Auswertung | CSV-Auswertung mit synthetischen Beispieldaten |
-| [JoZoe-RDKS](JoZoe-RDKS/README.md) | Darstellung von Reifendruck-Messwerten | [RX11-Offline-Binärdecoder](JoZoe-RDKS/README.md#rx11-binärarchiv-prüfen-und-exportieren) |
+| [JoZoe-RDKS](JoZoe-RDKS/README.md) | Darstellung von Reifendruck-Messwerten | [RX11-Offline-Binärdecoder](JoZoe-RDKS/README.md#rx11-binärarchiv-prüfen-und-exportieren) und [einmaliger Hostexport](JoZoe-RDKS/README.md#experimentellen-rx11-empfänger-einmalig-auslesen) |
 
 Diese Ausschnitte sind keine produktiven Installationen. Die neuen Offline-Beispiele verwenden ausschließlich künstliche Daten. Tests: `python3 -m unittest discover -s tests -v`.
 
