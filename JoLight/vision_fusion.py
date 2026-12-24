@@ -54,7 +54,7 @@ def _identity(item: Mapping[str, Any]) -> tuple[str, str]:
 def _number(value: Any) -> float | None:
     try:
         result = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     return result if math.isfinite(result) else None
 
@@ -64,10 +64,21 @@ def _brightness(item: Mapping[str, Any]) -> float | None:
     return _number(features.get("brightness")) if isinstance(features, Mapping) else None
 
 
+def _explicit_quality(item: Mapping[str, Any]) -> tuple[bool, float | None]:
+    # Presence matters: corrupted supplied quality must not become the
+    # historical default for observations without any quality measurement.
+    if "quality" in item:
+        return True, _number(item["quality"])
+    features = item.get("features")
+    if isinstance(features, Mapping) and "quality" in features:
+        return True, _number(features["quality"])
+    return False, None
+
+
 def _quality(item: Mapping[str, Any]) -> float:
-    explicit = _number(item.get("quality"))
-    if explicit is None and isinstance(item.get("features"), Mapping):
-        explicit = _number(item["features"].get("quality"))
+    supplied, explicit = _explicit_quality(item)
+    if supplied and explicit is None:
+        return 0.0
     if explicit is None:
         if item.get("frame_valid", True) is False:
             return 0.0
@@ -85,8 +96,9 @@ def _quality(item: Mapping[str, Any]) -> float:
             components: list[float] = []
             sharpness = _number(features.get("sharpness"))
             if sharpness is not None:
-                components.append(min(1.0, max(0.0, sharpness if sharpness <= 1.0
-                                                else sharpness / 100.0)))
+                # CameraObservation carries raw Laplacian variance, not a
+                # normalized fraction. Use one scale even below 1.0.
+                components.append(min(1.0, max(0.0, sharpness / 100.0)))
             snr = _number(features.get("signal_to_noise"))
             if snr is not None:
                 components.append(min(1.0, max(0.0, snr / 8.0)))
@@ -112,6 +124,9 @@ def _error(item: Mapping[str, Any]) -> str | None:
     state = _text(item.get("result_state")).casefold()
     if "error" in state or item.get("frame_valid") is False or item.get("error"):
         return _text(item.get("error") or state or "invalid frame")
+    supplied, quality = _explicit_quality(item)
+    if supplied and quality is None:
+        return "invalid supplied quality"
     return None
 
 

@@ -94,5 +94,44 @@ class VisionFusionTests(unittest.TestCase):
         self.assertEqual((row.before_frame_id, row.after_frame_id), ("f-before", "f-after"))
 
 
+
+    def test_explicit_bad_quality_is_not_missing_quality(self):
+        for value in (float("nan"), float("inf"), "corrupt", None, 10**400):
+            for nested in (False, True):
+                with self.subTest(value=value, nested=nested):
+                    before = {"camera_id": "a", "features": {"brightness": .1}}
+                    after = {"camera_id": "a", "features": {"brightness": .6}}
+                    if nested:
+                        after["features"]["quality"] = value
+                    else:
+                        after["quality"] = value
+                        after["features"]["quality"] = 1.0
+                    result = fuse_fixture_observations([before], [after])
+                    self.assertEqual(result.outcome, VisionOutcome.UNRESOLVED)
+                    self.assertEqual(result.evidence[0].quality, 0)
+                    self.assertEqual(result.contributor_ids, ())
+                    self.assertIn("a:invalid supplied quality", result.errors)
+        before = {"camera_id": "a", "features": {"brightness": .1}}
+        after = {"camera_id": "a", "features": {"brightness": .6}}
+        result = fuse_fixture_observations([before], [after])
+        self.assertEqual(result.outcome, VisionOutcome.SUPPORTED)
+        self.assertEqual(result.confidence, 1.)
+
+    def test_raw_sharpness_has_one_monotonic_scale(self):
+        def frame(brightness, sharpness):
+            return {"camera_id": "a", "health_state": "healthy",
+                    "features": {"brightness": brightness, "sharpness": sharpness,
+                                 "signal_to_noise": 8., "local_contrast": .2,
+                                 "overexposed_fraction": 0.}}
+        qualities = []
+        for sharpness in (0., .99, 1., 1.01, 4., 120.):
+            decision = fuse_fixture_observations([frame(.1, sharpness)],
+                                                 [frame(.6, sharpness)])
+            qualities.append(decision.evidence[0].quality)
+            expected = VisionOutcome.SUPPORTED if sharpness == 120. else VisionOutcome.UNRESOLVED
+            self.assertEqual(decision.outcome, expected)
+        self.assertEqual(qualities, sorted(qualities))
+        self.assertAlmostEqual(qualities[2], .7525)
+
 if __name__ == "__main__":
     unittest.main()
