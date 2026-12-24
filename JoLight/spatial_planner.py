@@ -33,6 +33,14 @@ class SpatialPlanner:
         zone = self.room.zones.get(pose.target_zone) or self.room.zones.get("room")
         return pose, zone
 
+    def _target_zone(self, intent: ShowIntent, assigned_zone):
+        pattern = (intent.position or "static").lower()
+        if pattern == "stage":
+            return self.room.zones.get("stage") or assigned_zone
+        if pattern == "room_wash":
+            return self.room.zones.get("room") or assigned_zone
+        return assigned_zone
+
     @staticmethod
     def _side_sign(side: str) -> float:
         side = (side or "center").lower()
@@ -47,6 +55,7 @@ class SpatialPlanner:
         if pose is None or zone is None:
             return None
 
+        zone = self._target_zone(intent, zone)
         cx, cy = zone.center
         side = self._side_sign(patch.side)
         pattern = (intent.position or "static").lower()
@@ -61,16 +70,13 @@ class SpatialPlanner:
         if pattern in ("static", "dancefloor_center", "zone_center"):
             x, y = cx, cy
         elif pattern == "stage":
-            stage = self.room.zones.get("stage") or zone
-            x, y = stage.center
+            x, y = cx, cy
         elif pattern == "room_wash":
-            rz = self.room.zones.get("room") or zone
+            rz = zone
             rcx, rcy = rz.center
             # Broad, very slow room coverage; left/right fixtures bias to their own half.
             x = rcx + side * rz.width * 0.16 + math.sin(phase * 0.45 + side * 0.7) * rz.width * 0.08 * amount
             y = rcy + math.sin(phase * 0.31 + 0.8) * rz.depth * 0.10 * amount
-            xmin, xmax = rz.x + 0.2, rz.x + rz.width - 0.2
-            ymin, ymax = rz.y + 0.2, rz.y + rz.depth - 0.2
         elif pattern == "fan_out":
             # A mostly static fan whose width grows with movement amount.
             x = cx + side * zone.width * (0.18 + 0.18 * amount)
@@ -115,6 +121,7 @@ class SpatialPlanner:
             return intent
         original=point
         pose,zone=self._zone(patch)
+        zone=self._target_zone(intent, zone)
         hit=None; avoided=False
         if pose is not None and zone is not None and pose.kind in ("moving_spot","moving_wash"):
             point,hit,avoided=find_clear_target(self.room,(pose.x,pose.y,pose.z),point,zone,max_radius=min(1.6,max(zone.width,zone.depth)*.38))

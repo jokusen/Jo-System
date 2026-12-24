@@ -29,8 +29,22 @@ class ScanData:
 def _sample(points: list[tuple[float,float,float]], max_points: int = 50000) -> list[tuple[float,float,float]]:
     if len(points) <= max_points:
         return points
-    step=max(1, len(points)//max_points)
-    return points[::step][:max_points]
+    if max_points < 2:
+        return points[:max(0,max_points)]
+    # Evenly spaced indices over the entire input, including both endpoints.
+    indices = {i * (len(points)-1) // (max_points-1) for i in range(max_points)}
+    if max_points >= 8:
+        # Keep each coordinate extremum as well as both endpoints so the
+        # normalized room bounds do not silently shrink during sampling.
+        required = {0, len(points)-1}
+        for axis in range(3):
+            required.add(min(range(len(points)), key=lambda i: points[i][axis]))
+            required.add(max(range(len(points)), key=lambda i: points[i][axis]))
+        missing = required - indices
+        removable = sorted(indices - required)[:len(missing)]
+        indices.difference_update(removable)
+        indices.update(missing)
+    return [points[i] for i in sorted(indices)]
 
 
 def _read_obj(path: str) -> list[tuple[float,float,float]]:
@@ -103,6 +117,14 @@ def _vec3(v, default=(0.0,0.0,0.0)):
     return default
 
 
+def _nested_transform_is_row_major(t):
+    # Both conventions can express zero translation; prefer Apple column
+    # layout unless only the final column carries a translation.
+    column_translation = (float(t[3][0]),float(t[3][1]),float(t[3][2]))
+    row_translation = (float(t[0][3]),float(t[1][3]),float(t[2][3]))
+    return not any(abs(x)>1e-9 for x in column_translation) and any(abs(x)>1e-9 for x in row_translation)
+
+
 def _transform_translation(t):
     # Apple SIMD Codable exports vary between examples/tools. Accept common flat/matrix/column forms.
     if isinstance(t,(list,tuple)):
@@ -111,7 +133,7 @@ def _transform_translation(t):
             # Prefer column-major translation, fall back row-major if needed.
             c=(float(t[3][0]),float(t[3][1]),float(t[3][2]))
             r=(float(t[0][3]),float(t[1][3]),float(t[2][3]))
-            return c if any(abs(x)>1e-9 for x in c) else r
+            return r if _nested_transform_is_row_major(t) else c
     if isinstance(t,dict):
         cols=t.get('columns')
         if isinstance(cols,(list,tuple)) and len(cols)>=4: return _vec3(cols[3])
@@ -123,12 +145,13 @@ def _transform_yaw_deg(t):
     try:
         if isinstance(t,(list,tuple)):
             if len(t)==16:
-                # world X basis projected to X/Z. Mapping world Z -> JoLight -Y flips the sign.
-                return -math.degrees(math.atan2(float(t[2]),float(t[0])))
+                # World X basis projected to X/Z. RoomPlan maps world Z to JoLight +Y.
+                return math.degrees(math.atan2(float(t[2]),float(t[0])))
             if len(t)==4 and all(isinstance(r,(list,tuple)) and len(r)>=4 for r in t):
-                return -math.degrees(math.atan2(float(t[0][2]),float(t[0][0])))
+                z_basis = t[2][0] if _nested_transform_is_row_major(t) else t[0][2]
+                return math.degrees(math.atan2(float(z_basis),float(t[0][0])))
         if isinstance(t,dict) and isinstance(t.get('columns'),(list,tuple)) and len(t['columns'])>=1:
-            c=t['columns'][0]; v=_vec3(c,(1,0,0)); return -math.degrees(math.atan2(v[2],v[0]))
+            c=t['columns'][0]; v=_vec3(c,(1,0,0)); return math.degrees(math.atan2(v[2],v[0]))
     except Exception:
         pass
     return 0.0
@@ -159,12 +182,16 @@ def _read_roomplan(path: str) -> ScanData:
         # RoomPlan uses Y as vertical. Map world X->JoLight X, world Z->JoLight Y, world Y->JoLight Z.
         width=max(.02,abs(dim[0])); height=max(.02,abs(dim[1])); depth=max(.02,abs(dim[2]))
         x,y,z=pos[0],pos[2],pos[1]-height/2
-        box={'id':'','name':_category_name(item,typ).replace('_',' ').title(),'type':typ,'x':x,'y':y,'z':max(0,z),
+        box={'id':'','name':_category_name(item,typ).replace('_',' ').title(),'type':typ,'x':x,'y':y,'z':z,
              'width':width,'depth':depth,'height':height,'rotation_deg':_transform_yaw_deg(item.get('transform')),'color':'#6d7480','group':group,
              'beam_blocking':blocking,'light_behavior':'obstacle' if blocking else 'ignore','scan_generated':True}
         boxes.append(box)
+        # World-space corners must use the same yaw and signed base elevation
+        # as the object subsequently consumed by the collision model.
+        a=math.radians(box['rotation_deg']); ca,sa=math.cos(a),math.sin(a)
         for dx in (-width/2,width/2):
-            for dy in (-depth/2,depth/2): pts.append((x+dx,y+dy,max(0,z)))
+            for dy in (-depth/2,depth/2):
+                pts.append((x+dx*ca-dy*sa,y+dx*sa+dy*ca,z))
     for w in walls:add_box(w,'wall','3D-Scan',True)
     for o in objs:add_box(o,'box','3D-Scan',True)
     # Doors/windows are openings and therefore visual hints, not blockers.
@@ -210,8 +237,9 @@ def _columns_from_points(points: list[tuple[float,float,float]], voxel=.40, max_
 
 def _normalize_boxes(scan: ScanData) -> ScanData:
     if not scan.objects:return scan
-    minx=min(o['x']-o['width']/2 for o in scan.objects); miny=min(o['y']-o['depth']/2 for o in scan.objects); minz=min(o['z'] for o in scan.objects)
-    maxx=max(o['x']+o['width']/2 for o in scan.objects); maxy=max(o['y']+o['depth']/2 for o in scan.objects); maxz=max(o['z']+o['height'] for o in scan.objects)
+    _check_points(scan.points)
+    minx=min(p[0] for p in scan.points); miny=min(p[1] for p in scan.points); minz=min(o['z'] for o in scan.objects)
+    maxx=max(p[0] for p in scan.points); maxy=max(p[1] for p in scan.points); maxz=max(o['z']+o['height'] for o in scan.objects)
     for i,o in enumerate(scan.objects,1):
         o['x']-=minx; o['y']-=miny; o['z']=max(0,o['z']-minz); o['id']=o.get('id') or f'scan_{i:03d}'
     scan.points=[(p[0]-minx,p[1]-miny,max(0,p[2]-minz)) for p in scan.points]

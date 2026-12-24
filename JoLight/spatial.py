@@ -169,9 +169,11 @@ def spatial_metrics(room: RoomModel, patch: NamedFixture, states: Iterable[dict]
     # unrealistically huge accelerations that a real moving-head motor would mechanically smooth.
     win=max(3,int(round(fps*0.17)))
     smooth=[]
-    for i in range(len(points)):
-        a=max(0,i-win+1); chunk=points[a:i+1]
-        smooth.append((sum(p[0] for p in chunk)/len(chunk),sum(p[1] for p in chunk)/len(chunk),0.0))
+    # Partial windows have different effective timestamps and create fake
+    # acceleration at startup. Compare only equally spaced full windows.
+    for i in range(win-1,len(points)):
+        chunk=points[i-win+1:i+1]
+        smooth.append((sum(p[0] for p in chunk)/win,sum(p[1] for p in chunk)/win,0.0))
     smooth_speeds=[distance2(a,b)*fps for a,b in zip(smooth,smooth[1:])]
     accels=[abs(b-a)*fps for a,b in zip(smooth_speeds,smooth_speeds[1:])]
     path_length=sum(distance2(a,b) for a,b in zip(points,points[1:]))
@@ -192,6 +194,7 @@ def spatial_metrics(room: RoomModel, patch: NamedFixture, states: Iterable[dict]
         "target_speed_max_m_s": max(steps) if steps else 0.0,
         "target_accel_mean_m_s2": sum(accels)/max(1,len(accels)),
         "target_accel_max_m_s2": max(accels) if accels else 0.0,
+        "target_accel_sample_count": len(accels),
         "target_path_length_m": path_length,
         "coverage_cells_0_5m": len(cells),
         "beam_blocked_pct": 100.0*blocked/max(1,len(points)),
