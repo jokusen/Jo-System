@@ -26,6 +26,14 @@ class RunHistoryTests(unittest.TestCase):
         self.assertEqual(run_history.sanitized_pytest_summary("==== 3 passed, 1 warning in 0.25s ====\n"),
                          "3 passed in 0.25s")
 
+    def test_long_pytest_duration_replaces_previous_summary(self):
+        log="3 passed in 0.1s\n=== 1 failed, 2 passed in 61.00s (0:01:01) ==="
+        metrics=run_history.parse_result(log)
+        self.assertEqual((metrics["failed"],metrics["passed"],metrics["duration_ms"]),(1,2,61000))
+        self.assertEqual(run_history.sanitized_pytest_summary(log),"1 failed, 2 passed in 61.00s")
+        self.assertTrue(all(v is None for v in run_history.parse_result(
+            log+"\n=== 1 failed, 2 passed in 61.00s (private) ===").values()))
+
     def test_no_partial_or_invented_counts(self):
         for log in ("secret command 3 passed in 1.0s","3 passed, 1 xfailed in 1.0s",
                     "3 passed, 4 passed in 1.0s","3 passed in "+("9"*400)+"s",

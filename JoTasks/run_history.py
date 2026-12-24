@@ -8,7 +8,7 @@ import re
 MAX_LOG = 2 * 1024 * 1024
 MAX_LINE = 256
 COUNT = re.compile(r"([0-9]+) (passed|failed|errors?|skipped|warnings?)")
-DURATION = re.compile(r"([0-9]+(?:\.[0-9]+)?)s")
+DURATION = re.compile(r"([0-9]+(?:\.[0-9]+)?)s(?: \((?:[0-9]+ days?, )?[0-9]+:[0-5][0-9]:[0-5][0-9]\))?")
 FIELDS = ("passed", "failed", "errors", "skipped")
 
 
@@ -20,7 +20,7 @@ def _last_pytest_summary(result):
         # Pytest emits either a plain or an equals-decorated standalone line.
         candidate = line.strip().strip("=").strip()
         head, sep, elapsed = candidate.rpartition(" in ")
-        if sep and re.match(r"[0-9]+ [A-Za-z]+", head) and elapsed.endswith("s"):
+        if sep and re.match(r"[0-9]+ [A-Za-z]+", head):
             # Keep the last summary-shaped record even if unsupported: do not
             # silently fall back to a preceding valid/green summary.
             matched = (head, elapsed) if len(candidate) <= MAX_LINE else None
