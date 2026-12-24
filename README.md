@@ -33,7 +33,7 @@ Du brauchst **Python 3.10 oder neuer**, für die drei folgenden Demos keine Zusa
 | [JoPrint](JoPrint/README.md) | Druckvorbereitung und Prüfteile | Statischer Offline-Check |
 | [JoEnergy](JoEnergy/README.md) | Energieübersicht | Lokale PV-Protokollauswertung, Messdatencheck und [Zustandsdiagnose](JoEnergy/README.md#datenfrische-und-störungsverlauf-prüfen) |
 | [JoHome](JoHome/README.md) | Lokale Bedienoberfläche | Offline-Temperaturbeispiel mit Messlücke und [Health-Verlaufsauswertung](JoHome/README.md#eigene-temperaturhistorie-aus-einer-health-kopie-lesen) mit [interaktiven Temperaturkurven](JoHome/README.md#temperaturkurven-im-browser-öffnen) und [14-Tage-Messabdeckung](JoHome/README.md#14-tage-abdeckung-der-heizungsmessungen-prüfen) |
-| [JoTasks](JoTasks/README.md) | Aufgabenverwaltung | Strukturierte Aufgabenmetriken, [Ressourcenkoordination](JoTasks/README.md#ressourcenkoordination-mit-jodata) und [passive SMART-Auswertung](JoTasks/README.md#passive-auswertung-eines-smart-protokollsatzes) |
+| [JoTasks](JoTasks/README.md) | Aufgabenverwaltung | [Numerische Testauswertung](JoTasks/README.md#numerische-ergebnisse-aus-testprotokollen-lesen), [Ressourcenkoordination](JoTasks/README.md#ressourcenkoordination-mit-jodata) und [passive SMART-Auswertung](JoTasks/README.md#passive-auswertung-eines-smart-protokollsatzes) |
 | [JoControl](JoControl/README.md) | Anbindung und Auswertung lokaler Dienste | Vergleich von Testläufen; [Ressourcenbeobachtung](JoControl/README.md#passive-ressourcenbeobachtung) |
 | [JoData](JoData/README.md) | Bestandsaufnahme und Datenorganisation | Lokaler Ordnervergleich und Offline-Demo |
 | [JoMeasure](JoMeasure/README.md) | Messbox und Auswertung | CSV-Auswertung mit synthetischen Beispieldaten |
