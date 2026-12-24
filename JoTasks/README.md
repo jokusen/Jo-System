@@ -53,3 +53,15 @@ Format und Zeitzone des aufzeichnenden Hosts müssen zutreffen. Beispielsatz (er
 Die Zeile muss mit einem Zeilenumbruch enden. ATA-Protokolle verwenden `--format ata` und die jeweils drei Felder Attribut-ID, normierter Wert und Rohwert. NVMe-Protokolle verwenden die Zweiergruppen Schlüssel/Wert. Der Parser prüft die bereits vorhandenen Indikatoren (ATA 5, 197, 198, 199; NVMe critical-warning, media-errors und available-spare relativ zur Schwelle). Mehrdeutige lokale Zeitangaben, zukünftige und mehr als 3700 Sekunden alte Datensätze, unvollständige oder doppelte Einträge werden abgewiesen. Mit `--as-of` können historische Zeilen relativ zu einer ausdrücklich übergebenen Unix-Zeit bewertet werden; der Bericht kennzeichnet dies und nennt den Bewertungszeitpunkt.
 
 `unremarkable=true` bedeutet nur, dass die genannten Indikatoren im vorgelegten Satz unauffällig sind. False bedeutet auffällig oder erforderliche Angaben fehlen. Null (Code 2) bedeutet nicht auswertbar. Code 0 ist keine Gesundheitsbestätigung. Keine Identitäts-, Herkunfts- oder Integritätsprüfung des ursprünglichen Datenträgers, keine vollständige SMART-Analyse und keine Freigabe für weitere Datenträgeraktionen. Kein Live-SMART-Collector, keine privaten Gerätekennungen, keine Rohdaten veröffentlichen.
+
+## Numerische Ergebnisse aus Testprotokollen lesen
+
+Der bestehende JoTasks-Parser ist als eigenständige Auswertung für abgeschlossene lokale pytest-Protokollkopien verfügbar:
+
+```sh
+python3 -B -m JoTasks.run_history eigener-testlauf.log
+```
+
+Der Parser gibt nur die Zahlen zu bestandenen, fehlgeschlagenen, mit Fehler beendeten und übersprungenen Tests, die Dauer in Millisekunden und eine kurze daraus erzeugte Zusammenfassung aus. Er versteht beispielsweise `31 passed, 1 failed in 4.05s` sowie eine mit Gleichheitszeichen umrahmte pytest-Zeile. Warnungen zählen nicht als Tests. Nicht unterstützte Testkategorien (etwa xfailed/xpassed/deselected), widersprüchliche, übergroße oder fehlende Zusammenfassungen werden nicht als vollständiger Testnachweis ausgegeben. Eingabe: eine vertrauenswürdige UTF-8-Protokollkopie bis 2 MiB aus einem einzelnen Lauf, keine Live-Protokolldatei. Rückgabecode 0 bedeutet nur, dass die Zahlen extrahiert werden konnten; Code 2 bedeutet keine solche Auswertung. Ein Protokolltext beweist nicht, dass die Tests ausgeführt wurden oder erfolgreich waren.
+
+Die strukturierten Zahlen können für den [Testlaufvergleich in JoControl](../JoControl/README.md#testlauf-ergebnisse-vergleichen) verwendet werden, zusammen mit separat bestätigtem Exit-Status und Quell-/Testsuite-Nachweis. Keine Rohprotokolle, lokalen Pfade oder Auftragsdaten ausgegeben, keine Datenbank verändert, keine Tests gestartet.
