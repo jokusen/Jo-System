@@ -292,3 +292,36 @@ Test: `python3 -m unittest discover -s tests -p test_jolight_offline_simulator.p
 ### Öffentliche Weiterentwicklung
 
 Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Geräteprofil-Kanalberechnung, virtueller Rendering-Kern und Show-Simulation, Feedbackbewertung, Fusion von Kamerabeobachtungen, lokale Kamera-Warnungsanalyse, Raumgeometrie/-ansicht, semantische Raumplanung, Fixture Knowledge, Raumscanimport und HTML-Raumvorschau) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
+
+## Geschmacksbewertungen als lokalen HTML-Bericht ansehen
+
+Der vorhandene Taste-Lab-Bericht fasst gespeicherte semantische
+Nutzerbewertungen nach Art, Szene und Recipe zusammen. Die Bewertung
+der vorgelegten Recipe-Variante verwendet dieselbe Score-Funktion wie
+`taste_score` (0–100), einschließlich der Recipe-Standardwerte.
+
+```sh
+python3 -B -m JoLight.taste_report eigene-geschmacksdaten.json --output neuer-taste-bericht.html
+```
+
+Eingabe ist eine vertrauenswürdige lokale Kopie einer vorhandenen
+TasteStore-JSON-Datei (Version 1, höchstens 500 Events, je bis zu 128
+Recipe-Snapshots mit den acht semantischen Feldern). Die mitgelieferte
+neutrale Referenzbibliothek ist voreingestellt. Für die eigene Bibliothek
+`--recipes eigene-recipe-bibliothek.json` verwenden; eine separat zu
+bewertende Variante lässt sich mit `--overlay eigene-variante.json`
+angeben (Schema `{"overrides":{"Recipe-Name":{"movement_scale":0.55}}}`).
+Ohne explizite Variante wird kein Overlay geladen, auch nicht aus der
+Umgebung. Hier wird rein semantisch verglichen, nicht anhand tatsächlich
+gerenderter Presets oder Lichtausgabe; ein Score ist weder
+Lichtqualitätsnachweis noch Hardwarefreigabe. Die angegebenen
+Recipe-Bewertungen im Score werden separat von der Gesamtzahl angezeigt.
+
+Nur die eigene neue Ausgabedatei wird geschrieben, nichts überschrieben
+oder am bestehenden TasteStore bzw. an Recipes verändert. Eingabedateien
+(maximal 2 MiB je Datei), ungültige oder unvollständige Snapshots werden
+geprüft, ungültige Eingaben ergeben Code 2. Numerische Skalen müssen
+endlich und im Bereich 0–10 sein. Keine Quellenpfade oder persönlichen
+Notizen in der HTML-Datei, alle angezeigten Bezeichnungen werden als
+Text maskiert; trotzdem können Szenen- oder Recipe-Namen persönlich
+sein und der Bericht bleibt privat. Keine Geräte, kein Netzwerk.

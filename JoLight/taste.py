@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import asdict
+from dataclasses import asdict, fields as dataclass_fields
 import json
 import os
 import time
@@ -30,7 +30,7 @@ def _read(path: str, default: Any) -> Any:
 
 
 def _write(path: str, value: Any) -> None:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(value, f, indent=2, ensure_ascii=False)
@@ -143,6 +143,13 @@ def taste_score(root: str, overrides: dict[str, Any], taste_path: str | None = N
     except Exception:
         bases = {}
 
+    return score_events(events, bases, overrides)
+
+
+def score_events(events, bases, overrides) -> tuple[float | None, dict[str, Any]]:
+    """Score explicit semantic snapshots; apply the same defaults as Recipe."""
+    defaults = {f.name: f.default for f in dataclass_fields(Recipe) if f.name in SEMANTIC_FIELDS}
+    bases = {name: defaults | base for name, base in bases.items()}
     scores: list[float] = []
     details: list[dict[str, Any]] = []
     for ev in events:
