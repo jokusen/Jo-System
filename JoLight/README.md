@@ -205,15 +205,21 @@ Test: `python3 -m unittest discover -s tests -p test_jolight_fixture_knowledge.p
 
 ## Eigene Raumscans importieren
 
-`scan_import.py` übernimmt den bisherigen lokalen Import von OBJ-Vertices, PLY-Punktwolken (ASCII und binär, skalare Vertex-Eigenschaften, Vertex-Daten zuerst) und den unterstützten RoomPlan-JSON-Strukturen. Es erzeugt eine vereinfachte Raumgeometrie mit virtuellen Objekten in Metern; Punktwolken werden gesampelt und in Zellen zusammengefasst.
+`scan_import.py` übernimmt den bisherigen lokalen Import von OBJ-Vertices, PLY-Punktwolken (ASCII und binär, skalare Vertex-Eigenschaften, Vertex-Daten zuerst) und den unterstützten RoomPlan-JSON-Strukturen. Es erzeugt eine vereinfachte Raumgeometrie mit virtuellen Objekten in Metern; Punktwolken werden über den gesamten Indexbereich mit erhaltenen Koordinatenextrema gesampelt und in Zellen zusammengefasst. RoomPlan übernimmt die positive X/Z→X/Y-Drehung und erhält relative Höhen auch bei negativen Weltkoordinaten; die Raumgrenzen berücksichtigen gedrehte Objektgrundrisse. Bei mehrdeutigen verschachtelten Transform-Matrizen ohne unterscheidbare Translation wird Apples Spaltenformat angenommen.
 
 ```sh
 python3 -m JoLight.scan_import eigener-scan.ply --up-axis Y --output neuer-raum.json
 ```
 
-Der Befehl erzeugt ausschließlich eine neue Datei und überschreibt weder Scan noch vorhandene Raumdatei. Y oder Z kann für OBJ/PLY als Hochachse angegeben werden; RoomPlan nutzt die eigene Koordinatenkonvention. Der öffentliche `RoomModel.load("neuer-raum.json")` kann die Geometrie laden. Die Raumdimensionen werden grob geschätzt und auf Mindestwerte gesetzt; Eingaben müssen in Metern vorliegen. Verwende vertrauenswürdige eigene lokale Dateien (maximal 64 MiB; PLY maximal eine Million Vertices). Andere PLY-Layouts und beschädigte Vertexdaten werden abgewiesen. Die importierten Hindernisse sind geometrische Näherungen: insbesondere Rotation, unvollständige Scans und Stichproben können die Abmessungen oder Sichtbarkeit verfälschen; keine automatische Sicherheitsfreigabe. Private Raumscans und erzeugte Raumdateien nicht veröffentlichen. Keine Kamera-, Netzwerk- oder Hardwareausgabe.
+Der Befehl erzeugt ausschließlich eine neue Datei und überschreibt weder Scan noch vorhandene Raumdatei. Y oder Z kann für OBJ/PLY als Hochachse angegeben werden; RoomPlan nutzt die eigene Koordinatenkonvention. Der öffentliche `RoomModel.load("neuer-raum.json")` kann die Geometrie laden. Die Raumdimensionen werden grob geschätzt und auf Mindestwerte gesetzt; Eingaben müssen in Metern vorliegen. Verwende vertrauenswürdige eigene lokale Dateien (maximal 64 MiB; PLY maximal eine Million Vertices). Andere PLY-Layouts und beschädigte Vertexdaten werden abgewiesen. Die importierten Hindernisse sind geometrische Näherungen: insbesondere vereinfachte Geometrie, unvollständige Scans und Stichproben können die Abmessungen oder Sichtbarkeit verfälschen; keine automatische Sicherheitsfreigabe. Private Raumscans und erzeugte Raumdateien nicht veröffentlichen. Keine Kamera-, Netzwerk- oder Hardwareausgabe.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_scan_import.py -v`.
+
+### Korrekturen an der virtuellen Zielgeometrie
+
+Bühnen- und Raum-Wash-Muster nutzen ihre tatsächlich gewählte Zone auch für die Begrenzung und Hindernissuche. Die inverse Kalibrierung bleibt auf die konfigurierte Fixture-Zone bezogen, passend zur Rückrechnung; entsprechend bezieht sich die Kennzahl `target_zone_hit_pct` weiterhin auf diese konfigurierte Zone. Beschleunigung wird nur aus vollständig besetzten Glättungsfenstern geschätzt; `target_accel_sample_count` nennt die Zahl der dafür nutzbaren Differenzen (0 bedeutet keine Messbasis, nicht gemessene Nullbeschleunigung).
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_spatial_review.py -v`.
 
 ## Lokale 3D-HTML-Vorschau
 
