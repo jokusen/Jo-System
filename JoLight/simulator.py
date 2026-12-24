@@ -67,10 +67,12 @@ def _section_at(s: Scenario, t: float) -> Section:
 
 def _audio_for(s: Scenario, t: float, fps: float) -> AudioFeatures:
     sec = _section_at(s, t)
-    beat_period = 60.0 / s.bpm
-    beat_index = int(t / beat_period)
-    beat_phase = (t % beat_period) / beat_period
-    beat = beat_phase < (1.0 / fps) / beat_period
+    # The simulator samples an integer frame grid. A beat is the transition
+    # to the next beat index, not a floating-point phase-window comparison.
+    frame_index = round(t * fps)
+    beat_index = math.floor(frame_index * s.bpm / (60.0 * fps))
+    previous_index = math.floor((frame_index - 1) * s.bpm / (60.0 * fps))
+    beat = frame_index == 0 or beat_index > previous_index
     energy, bass, mid, high = sec.energy, sec.bass, sec.mid, sec.high
     if sec.name == "build":
         progress = max(0.0, min(1.0, (t-sec.start)/max(.001,sec.end-sec.start)))
@@ -102,7 +104,7 @@ def _range_score(value: float, lo: float, hi: float, margin: float | None=None) 
     return max(0.0, 1.0 - dist/max(.001,margin))
 
 
-def _teacher_score(scenario: Scenario, fixture_metrics: list[dict], intent_metrics: dict,
+def _teacher_score(scenario: Scenario, fixture_metrics: list[dict], show_metrics: dict,
                    teacher: TeacherLibrary) -> tuple[float,list[dict]]:
     p=teacher.profile(scenario.mode).data
     items=[]
@@ -132,24 +134,25 @@ def _teacher_score(scenario: Scenario, fixture_metrics: list[dict], intent_metri
     stmax=float(p.get("strobe_duty_max_pct",8))
     metric("Strobe-Dosierung",strobe,1.0 if strobe<=stmax else max(0,1-(strobe-stmax)/max(1,stmax+1)),f"≤ {stmax:.1f}%")
     cmin,cmax=[float(x) for x in p.get("color_changes_per_min",[0,20])]
-    color=float(intent_metrics.get("look_changes_per_min",0))
+    color=float(show_metrics.get("look_changes_per_min",0))
     metric("Look-Wechselrate",color,_range_score(color,cmin,cmax,max(1,cmax-cmin)),f"{cmin:.1f}–{cmax:.1f}/min")
     mlo,mhi=[float(x) for x in p.get("movement_mean_range",[0,1])]
-    mm=float(intent_metrics.get("movement_mean",0))
+    mm=float(show_metrics.get("movement_mean",0))
     metric("mittlere Bewegung",mm,_range_score(mm,mlo,mhi,.25),f"{mlo:.2f}–{mhi:.2f}")
     ilo,ihi=[float(x) for x in p.get("intensity_mean_range",[0,1])]
-    im=float(intent_metrics.get("intensity_mean",0))
+    im=float(show_metrics.get("intensity_mean",0))
     metric("mittlere Intensität",im,_range_score(im,ilo,ihi,.25),f"{ilo:.2f}–{ihi:.2f}")
     amax=float(p.get("accent_duty_max_pct",20))
-    ad=float(intent_metrics.get("accent_duty_pct",0))
+    ad=float(show_metrics.get("accent_duty_pct",0))
     metric("Akzent-Dosierung",ad,1.0 if ad<=amax else max(0,1-(ad-amax)/max(1,amax)),f"≤ {amax:.1f}%")
-    if intent_metrics.get("section_contrast"):
-        c=intent_metrics["section_contrast"]
-        if "break_intensity" in c and "drop_intensity" in c:
-            ratio=c["break_intensity"]/max(.01,c.get("pre_intensity",c["drop_intensity"]))
-            metric("Break schafft Ruhe",ratio,1.0 if ratio<=.72 else max(0,1-(ratio-.72)/.40),"Break ≤72% des vorherigen Levels")
+    for c in show_metrics.get("section_contrasts", []):
+        ratio=c["break_intensity"]/max(.01,c["pre_intensity"])
+        metric("Break schafft Ruhe",ratio,1.0 if ratio<=.72 else max(0,1-(ratio-.72)/.40),"Break ≤72% des vorherigen Levels")
+        items[-1]["break_section_index"] = c["break_index"]
+        if c["drop_index"] is not None:
             dr=c["drop_intensity"]/max(.01,c["break_intensity"])
             metric("Drop schafft Kontrast",dr,1.0 if dr>=1.55 else max(0,dr/1.55),"Drop ≥1.55× Break")
+            items[-1]["break_section_index"] = c["break_index"]
     unsafe=sum(m.get("unsafe_channel_hits",0) for m in fixture_metrics)
     metric("Sicherheitskanäle",float(unsafe),1.0 if unsafe==0 else 0.0,"0 Hits")
     weights={"Sicherheitskanäle":2.0,"Bewegungsruhe":1.5,"Strobe-Dosierung":1.5,"Look-Wechselrate":1.2,
@@ -200,12 +203,23 @@ def run_simulation(patch: list[FixturePatch], room: RoomModel, fps: float = 30.0
     if any(p.profile not in decoder_profiles or type(PROFILES.get(p.profile)) is not decoder_profiles[p.profile]
            for p in patch):
         raise ValueError("scenario scoring requires a supported built-in decoder")
+    light_patches = [p for p in patch if p.profile != "hz200_2"]
+    if not light_patches:
+        raise ValueError("scenario scoring needs at least one light fixture")
     selected = tuple(scenarios) if scenarios is not None else SCENARIOS
     if not patch or not selected or not math.isfinite(fps) or not 1 <= fps <= 60:
         raise ValueError("nonempty patch/scenarios and fps from 1 to 60 required")
     if any(not math.isfinite(s.duration) or not 1 <= s.duration <= 300 or
-           not math.isfinite(s.bpm) or s.bpm <= 0 or not s.sections for s in selected):
+           not math.isfinite(s.bpm) or not 0 < s.bpm <= 60 * fps or not s.sections for s in selected):
         raise ValueError("invalid scenario duration, BPM or sections")
+    for scenario in selected:
+        end = 0.0
+        for sec in scenario.sections:
+            if not math.isfinite(sec.start) or not math.isfinite(sec.end) or sec.start != end or sec.end <= sec.start:
+                raise ValueError("scenario sections must form a contiguous chronological sequence")
+            end = sec.end
+        if end != scenario.duration:
+            raise ValueError("scenario sections must cover the declared duration")
     teacher = TeacherLibrary()
     results=[]
     for scenario in selected:
@@ -216,7 +230,7 @@ def run_simulation(patch: list[FixturePatch], room: RoomModel, fps: float = 30.0
         brain.set_mode(scenario.mode)
         engine = OfflineFrameRenderer(patch, room=room, recipes=recipes)
         engine.fps = fps
-        histories={p.name:[] for p in patch}; recipe_histories={p.name:[] for p in patch}; intents=[]; features=[]; snapshots=[]
+        histories={p.name:[] for p in patch}; resolved={p.name:[] for p in light_patches}; recipe_histories={p.name:[] for p in patch}; intents=[]; features=[]; snapshots=[]
         snapshot_times={round((sec.start+sec.end)/2.0,2):sec.name for sec in scenario.sections}
         frames=int(scenario.duration*fps)
         for i in range(frames):
@@ -226,6 +240,8 @@ def run_simulation(patch: list[FixturePatch], room: RoomModel, fps: float = 30.0
                 histories[p.name].append(_state_from_frame(p,frame))
                 fi=engine.last_fixture_intents.get(p.name)
                 recipe_histories[p.name].append(fi.recipe if fi is not None else "")
+                if p.name in resolved:
+                    resolved[p.name].append(fi)
             for stime,sname in snapshot_times.items():
                 if abs(t-stime) <= (0.5/fps):
                     snapshots.append({"time":round(t,2),"section":sname,"fixtures":spatial_snapshot(room,patch,frame)})
@@ -268,15 +284,45 @@ def run_simulation(patch: list[FixturePatch], room: RoomModel, fps: float = 30.0
             if idx:
                 section_means[sec]={"intensity":statistics.fmean(intents[i].intensity for i in idx),
                                     "movement":statistics.fmean(intents[i].movement for i in idx)}
-        if "break" in section_means and "drop" in section_means:
-            pre_name="verse" if "verse" in section_means else "chorus" if "chorus" in section_means else None
-            intent_metrics["section_contrast"]={
-                "break_intensity":section_means["break"]["intensity"],
-                "drop_intensity":section_means["drop"]["intensity"],
-                "pre_intensity":section_means.get(pre_name,section_means["drop"])["intensity"],
-                "break_movement":section_means["break"]["movement"],
-                "drop_movement":section_means["drop"]["movement"],
-            }
+        # Keep the global brain intent metrics as diagnostics. For scoring,
+        # use the per-light role, recipe and master-resolved semantic histories.
+        resolved_rows = tuple(resolved.values())
+        flat = [item for history in resolved_rows for item in history]
+        show_metrics = {
+            "look_changes_per_min": statistics.fmean(
+                _changes((x.primary, x.secondary, x.position) for x in history)
+                for history in resolved_rows) / scenario.duration * 60,
+            "movement_mean": statistics.fmean(x.movement for x in flat),
+            "intensity_mean": statistics.fmean(x.intensity for x in flat),
+            "accent_duty_pct": 100 * sum(x.accent > .5 for x in flat) / len(flat),
+            "strobe_request_duty_pct": 100 * sum(x.strobe > .04 for x in flat) / len(flat),
+        }
+        # Sections are chronological instances, not grouped by label.
+        resolved_section_instances = []
+        for index, sec in enumerate(scenario.sections):
+            indices = [i for i, feature in enumerate(features) if sec.start <= feature.timestamp < sec.end]
+            samples = [history[i] for history in resolved_rows for i in indices]
+            if samples:
+                resolved_section_instances.append({
+                    "index": index, "name": sec.name, "start": sec.start, "end": sec.end,
+                    "intensity": statistics.fmean(x.intensity for x in samples),
+                    "movement": statistics.fmean(x.movement for x in samples),
+                })
+        by_index = {sec["index"]: sec for sec in resolved_section_instances}
+        contrasts = []
+        for index, sec in by_index.items():
+            previous, following = by_index.get(index - 1), by_index.get(index + 1)
+            if sec["name"] != "break" or previous is None:
+                continue
+            drop = following if following is not None and following["name"] == "drop" else None
+            contrasts.append({
+                "pre_index": previous["index"], "pre_section": previous["name"],
+                "break_index": index, "drop_index": drop["index"] if drop else None,
+                "pre_intensity": previous["intensity"], "break_intensity": sec["intensity"],
+                "drop_intensity": drop["intensity"] if drop else None, "break_movement": sec["movement"],
+                "drop_movement": drop["movement"] if drop else None,
+            })
+        show_metrics["section_contrasts"] = contrasts
 
         checks=[]
         def check(name, ok, detail): checks.append({"name":name,"ok":bool(ok),"detail":detail})
@@ -301,14 +347,17 @@ def run_simulation(patch: list[FixturePatch], room: RoomModel, fps: float = 30.0
         blockmax=float(teacher.profile(scenario.mode).data.get("beam_blocked_max_pct",5.0))
         check("Beam frei von Hindernissen", all(m.get("beam_blocked_pct",0)<=blockmax for m in sm),
               f"Planungsziel: höchstens {blockmax:.0f}% der simulierten Beam-Ziele werden vorzeitig von Raumobjekten blockiert.")
-        teacher_score,teacher_metrics=_teacher_score(scenario,fixture_metrics,intent_metrics,teacher)
+        teacher_score,teacher_metrics=_teacher_score(scenario,fixture_metrics,show_metrics,teacher)
+        check("Nicht vollständig dunkel", show_metrics["intensity_mean"] > 0,
+              "Mindestens eine Leuchte muss im Szenario eine positive aufgelöste Intensität anfordern.")
         check("Gestalterischer Teacher-Score",teacher_score>=78.0,f"{teacher_score:.1f}/100, Ziel ≥78.")
-        results.append({"scenario":asdict(scenario),"frame_count":frames,"fixtures":fixture_metrics,"intent_metrics":intent_metrics,
-                        "section_means":section_means,"snapshots":snapshots,"teacher_score":teacher_score,
+        results.append({"scenario":asdict(scenario),"frame_count":frames,"beat_events":sum(f.beat for f in features),"fixtures":fixture_metrics,"intent_metrics":intent_metrics,
+                        "section_means":section_means,"show_metrics":show_metrics,
+                        "resolved_section_instances":resolved_section_instances,"snapshots":snapshots,"teacher_score":teacher_score,
                         "teacher_metrics":teacher_metrics,"checks":checks})
     overall=all(c["ok"] for r in results for c in r["checks"])
     avg=round(statistics.fmean(r["teacher_score"] for r in results),1)
-    return {"version":"offline-preview-v1","room":{"name":room.name,"width":room.width,"depth":room.depth,"height":room.height,"zones":[{"name":z.name,"label":z.label,"x":z.x,"y":z.y,"width":z.width,"depth":z.depth} for z in room.zones.values()]},"fps":fps,"overall_ok":overall,"teacher_average":avg,"teacher_sources":teacher.sources,"results":results}
+    return {"version":"offline-preview-v2","room":{"name":room.name,"width":room.width,"depth":room.depth,"height":room.height,"zones":[{"name":z.name,"label":z.label,"x":z.x,"y":z.y,"width":z.width,"depth":z.depth} for z in room.zones.values()]},"fps":fps,"overall_ok":overall,"teacher_average":avg,"teacher_sources":teacher.sources,"results":results}
 
 
 def main() -> int:
