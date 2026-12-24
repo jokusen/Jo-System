@@ -58,6 +58,8 @@ class GenericFixtureProfile:
         amp = 0.05 + 0.22 * intent.movement
         if intent.target_pan is not None and intent.target_tilt is not None:
             pan,tilt=intent.target_pan,intent.target_tilt
+        elif (intent.position or '').lower() == 'static':
+            pan,tilt=0.5,0.5
         else:
             pan = 0.5 + amp * math.sin(phase)
             tilt = 0.55 + amp * 0.45 * math.sin(phase * 0.71 + 0.7)
@@ -79,7 +81,7 @@ class GenericFixtureProfile:
             elif kind == 'blue': val = _u8(rgb[2] * color_level)
             elif kind == 'white': val = _scale(max(0.0, 0.30 - intent.saturation * 0.22) * color_level)
             elif kind == 'amber': val = _scale((rgb[0]/255.0) * max(0.0, 1-rgb[2]/255.0) * color_level)
-            elif kind == 'uv': val = _scale(max(0.0,intent.accent-0.6)*0.35)
+            elif kind == 'uv': val = _scale(max(0.0,intent.accent-0.6)*0.35*color_level)
             elif kind == 'pan': val = (pan16 >> 8) & 0xFF if ch.minimum == 0 and ch.maximum == 255 else _scale(pan, ch.minimum, ch.maximum)
             elif kind == 'pan_fine': val = pan16 & 0xFF
             elif kind == 'tilt': val = (tilt16 >> 8) & 0xFF if ch.minimum == 0 and ch.maximum == 255 else _scale(tilt, ch.minimum, ch.maximum)

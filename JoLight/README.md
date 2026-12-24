@@ -265,6 +265,14 @@ Die [generische Beispieldefinition](examples/fixture_reference/EXAMPLE_generic_r
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_fixture_profiles.py -v`.
 
+### Korrekturen an der Showlogik und Geräteprofilen
+
+Die Rezeptwahl verwendet für alle Kandidaten dieselben Rollen, auch wenn sie als Iterator übergeben wurden. Leere Filter sind allgemeine Fallbacks, nicht spezifische Treffer. Eine explizite Rückmeldung kann auch in einer lokalen Datei ohne Verzeichnispfad gespeichert werden. Der erste Beat nach Eintritt in einen Drop bleibt auch dann als Abschnittswechsel erkennbar, wenn der Eintritt zwischen Beats lag. Arbeitslicht behält eine statische Position ohne Beat-Akzente.
+
+Generische Pan/Tilt-Profile übernehmen statische Zielwerte ohne Phasenoszillation; explizite Pan/Tilt-Ziele haben Vorrang. UV-Kanalwerte folgen der Intensität (bei generischen Profilen ohne separate Masterdimmer-Berechnung). Beim Crown FX werden bei Intensität null auch UV, Ring und Strobe-Anforderungen auf null gesetzt. Der Ring ist im bestehenden Mapper binär, kein proportionaler Dimmer. Diese Ergebnisse betreffen ausschließlich die virtuelle Kanalberechnung, nicht geprüfte physische Gerätefunktionen oder Freigaben.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_core_review.py -v`.
+
 ## Komplette virtuelle Frameberechnung und Show-Simulation
 
 `offline_frames.py` übernimmt den bisherigen Rendering-Kern (semantische Rollen, optionales Rezept, Raumplanung, geglättete Bewegung und Zielkoordinaten, bestehende Geräteprofile). Er berechnet im Speicher ein virtuelles Universum mit 512 Kanalwerten und dekodiert die bekannten Profile für die Auswertung. Der echte Ausgabethread, Gerätezugriffe, Freigaben und Blackout-Betriebslogik gehören nicht dazu. Die virtuelle Nullanzeige ist ausdrücklich kein physischer Blackout. Nebel wird in dieser Offline-Berechnung nicht angefordert.

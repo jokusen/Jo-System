@@ -43,7 +43,9 @@ class PreferenceLearner:
         cur = max(0.65, min(1.35, cur))
         self.activity_scale[mode] = cur
         try:
-            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            parent = os.path.dirname(self.path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
             with open(self.path, "w", encoding="utf-8") as f:
                 json.dump(self.activity_scale, f, indent=2)
         except Exception:
@@ -132,6 +134,8 @@ class LightingBrain:
             self._section_first_beat = True
             self._last_section = section
 
+        # Evaluate the pending section entry before the beat consumes it.
+        drop_entry = bool(f.beat and section == "drop" and self._section_first_beat)
         if f.beat:
             self._beat_count += 1
             self._accent_until = now + float(self.tuning.get(effective, {}).get("accent_seconds", 0.08))
@@ -150,7 +154,6 @@ class LightingBrain:
         primary, secondary = palettes[self._palette_index % len(palettes)]
         accent = 1.0 if now < self._accent_until else 0.0
         strong_beat = bool(f.beat and (self._beat_count % 4 == 1))
-        drop_entry = bool(f.beat and section == "drop" and section_changed)
 
         if effective == "Arbeitslicht":
             intensity, movement, move_speed, strobe, haze = 1.0, 0.0, 0.0, 0.0, 0.0
@@ -196,11 +199,16 @@ class LightingBrain:
         strobe *= max(0.7, activity) * float(self.tuning.get(effective, {}).get("strobe_scale", 1.0))
         if effective == "Dinner":
             accent *= 0.20
+        elif effective == "Arbeitslicht":
+            # Worklight stays independent of section and beat accents.
+            accent = 0.0
 
         if effective == "Rock":
             position = "cross_sweep" if section not in ("break", "intro", "outro") else "slow_fan"
         elif effective == "Party":
             position = "cross_sweep" if section in ("drop", "chorus") else "slow_fan"
+        elif effective == "Arbeitslicht":
+            position = "static"
         else:
             position = "slow_fan"
 
