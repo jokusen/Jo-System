@@ -27,7 +27,7 @@ Erfundenes Beispiel für eine mögliche Eingabe zum Bewertungszeitpunkt 1000:
 ```
 
 - `data`: Zeilen aus Name, Gruppe, Priorität (0–100), Fälligkeitszeit, Status, letztem Abschlusszeitpunkt oder null.
-- `tasks`: Zeilen aus Status, Fälligkeitszeit, Abschlusszeitpunkt oder null und vorhandenem Übereinstimmungsmerkmal (0/1) des ursprünglichen Planers für eine geplante kurze Prüfung.
+- `tasks`: Zeilen aus Status, Fälligkeitszeit, Abschlusszeitpunkt oder null und Übereinstimmungsmerkmal (0/1) für eine geplante kurze Prüfung. Bei wartenden Einträgen bezeichnet 1 eine aktuell passende geplante Prüfung; bei abgeschlossenen Einträgen bezeichnet 1 einen nachgewiesenen Abschluss dieser Aufgabenklasse, unabhängig von inzwischen abgelaufenen Freigaben. Nicht passende Abschlüsse (0) verändern die Reihenfolge nicht. Den ursprünglichen, nur für wartende Aufträge ermittelten Freigabewert deshalb nicht unverändert als Abschlussmerkmal exportieren.
 - `tasks_running`: Zahl **aller** laufenden JoTasks-Aufträge, nicht nur der in `tasks` dargestellten geplanten Prüfungen.
 - `reasons`: bereits beobachtete Ressourcenhindernisse aus der bestehenden Ressourcenprüfung. Leere Liste nur bei tatsächlich vorliegenden Prüfergebnissen ohne Hindernisse.
 - `now`: gemeinsamer beobachteter Bewertungszeitpunkt; alle Zeiten in Unix-Sekunden bzw. in der synthetischen Eingabe derselben Zeitbasis.

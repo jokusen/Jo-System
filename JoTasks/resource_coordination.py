@@ -62,7 +62,9 @@ def plan(data, tasks, tasks_running, reasons, now):
             raise ValueError("TASK_QUEUE")
         observed_running += int(status=="running")
         counts["short_due"]+=int(status=="queued" and due<=now and matched==1)
-        if status=="done" and finished is not None:
+        # For completed rows, the supplied match flag identifies observed
+        # short-check history, not whether an old admission is still active.
+        if status=="done" and matched==1 and finished is not None:
             last_short=finished if last_short is None else max(last_short,finished)
     if observed_running > tasks_running:
         raise ValueError("TASK_QUEUE")

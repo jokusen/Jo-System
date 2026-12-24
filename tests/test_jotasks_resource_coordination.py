@@ -25,6 +25,11 @@ class CoordinationTests(unittest.TestCase):
         self.assertEqual(self.plan([data()],[short()])["preference"],"SHORT_CHECK_WINDOW")
         self.assertEqual(self.plan([data()],[short(),short("done",finished=960)])["preference"],"DATA_TICK_WINDOW")
         self.assertEqual(self.plan([data(finished=970)],[short(),short("done",finished=960)])["preference"],"SHORT_CHECK_WINDOW")
+    def test_unmatched_completion_does_not_change_preference(self):
+        r=self.plan([data()],[short(),short("done",finished=960,matched=0)])
+        self.assertEqual(r["preference"],"SHORT_CHECK_WINDOW")
+        r=self.plan([data()],[short(),short("done",finished=960,matched=1)])
+        self.assertEqual(r["preference"],"DATA_TICK_WINDOW")
     def test_unmatched_and_waiting_not_ready(self):
         r=self.plan([data(state="WAIT_APPROVAL"),data("inhalt/fixture",state="WAIT_RESOURCES")],[short(matched=0)])
         self.assertEqual((r["data_due"],r["short_due"],r["data_wait_resources"]),(0,0,1))
