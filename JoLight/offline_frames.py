@@ -45,9 +45,8 @@ class OfflineFrameRenderer:
         if self.state.blackout:
             return dmx
 
-        # Global master remains semantic and is applied before any fixture translation.
+        # Global master is applied to each resolved fixture below.
         effective = ShowIntent(**{k: getattr(intent, k) for k in ShowIntent.__dataclass_fields__})
-        effective.intensity *= max(0.0, min(1.0, self.state.master_intensity))
         effective.haze = 0.0  # Offline preview never requests haze.
 
         # Physical movement is intentionally smoothed. A break/drop may change music energy
@@ -87,6 +86,8 @@ class OfflineFrameRenderer:
                     sm=(prev[0]+a_target*(target[0]-prev[0]), prev[1]+a_target*(target[1]-prev[1]))
                     self._smooth_targets[p.name]=sm
                     fixture_intent=replace(fixture_intent,target_pan=sm[0],target_tilt=sm[1])
+            fixture_intent = replace(fixture_intent, intensity=fixture_intent.intensity *
+                                     max(0.0, min(1.0, self.state.master_intensity)))
             self.last_fixture_intents[p.name] = fixture_intent
             values = profile.render(fixture_intent, now, phase, p)
             if len(values) != profile.channels:
