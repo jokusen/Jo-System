@@ -1,0 +1,137 @@
+"""Portable read-only temperature history from a trusted standalone Health SQLite copy."""
+import argparse
+from contextlib import closing
+from datetime import datetime
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import time
+
+WINDOWS = {"6h": 21600, "24h": 86400, "7d": 604800}
+ROOMS = ("wohnzimmer", "kinderzimmer", "badezimmer", "draußen")
+LG = ("flow_c", "return_c", "heating_target_c", "outdoor_c")
+MAX_ROWS = 12000
+CLOUD_ROW_DELAY = 60
+
+
+def object_value(value):
+    return value if isinstance(value, dict) else {}
+
+
+def number(value, minimum, maximum):
+    return value if type(value) in (int, float) and minimum <= value <= maximum else None
+
+
+def cloud_timestamp(value):
+    try:
+        stamp = datetime.fromisoformat(value)
+        return stamp.timestamp() if stamp.tzinfo is not None else None
+    except (ValueError, TypeError, OverflowError, OSError):
+        return None
+
+
+def json_object(value):
+    if not isinstance(value, str):
+        return {}
+    try:
+        return object_value(json.loads(value))
+    except ValueError:
+        return {}
+
+
+def add_point(points, previous, name, stamp, value, row_time, start, end):
+    if value is None or stamp is None or not start <= stamp <= end:
+        if points and points[-1][1] is not None:
+            points.append([max(row_time, points[-1][0]), None])
+    elif stamp > previous.get(name, -1):
+        previous[name] = stamp
+        points.append([stamp, value])
+
+
+def temperature_history(window, *, db, heating_key, now=None):
+    """Export a bounded window without connecting to any device or changing the copy."""
+    if window not in WINDOWS:
+        raise ValueError("Unsupported history window")
+    if (not isinstance(heating_key, str) or not 1 <= len(heating_key) <= 10
+            or any(c not in "0123456789" for c in heating_key)):
+        raise ValueError("Heating key must be an explicit numeric schema key")
+    heating_path = f'$.joenergy."{heating_key}".temperatures'
+    end = int(time.time() if now is None else now)
+    start = end - WINDOWS[window]
+    series = {name: [] for name in (*ROOMS, *LG)}
+    previous = {}
+    try:
+        # A standalone, consistent SQLite backup is required. Immutable mode
+        # does not create WAL/SHM sidecars and must not be used on a live writer.
+        db = Path(db).resolve(strict=True)
+        if not db.is_file():
+            raise ValueError("Expected standalone SQLite file")
+        if any(Path(str(db) + suffix).exists() or Path(str(db) + suffix).is_symlink()
+               for suffix in ("-wal", "-shm", "-journal")):
+            raise ValueError("SQLite copy has journal sidecars")
+        with closing(sqlite3.connect(db.as_uri() + "?mode=ro&immutable=1",
+                                     uri=True, timeout=1)) as connection:
+            connection.execute("PRAGMA query_only = ON")
+            connection.execute("PRAGMA trusted_schema = OFF")
+            rows = connection.execute("""
+                SELECT ts,
+                  CASE WHEN json_valid(payload) THEN json_extract(payload, '$.room_climate') END,
+                  CASE WHEN json_valid(payload) THEN json_extract(payload, ?) END
+                FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts LIMIT ?
+            """, (heating_path, start - CLOUD_ROW_DELAY, end, MAX_ROWS + 1))
+            for index, (ts, room_json, lg_json) in enumerate(rows):
+                if index == MAX_ROWS:
+                    raise RuntimeError("History limit exceeded")
+                append_rooms(json_object(room_json), ts, start, end, series, previous)
+                data = json_object(lg_json)
+                for name in LG:
+                    reading = object_value(data.get(name))
+                    stamp = number(reading.get("observed_at"), ts - 35, ts)
+                    value = number(reading.get("value_c"), -60, 90)
+                    add_point(series[name], previous, name, stamp, value, ts, start, end)
+    except (sqlite3.Error, OSError, ValueError) as exc:
+        raise RuntimeError("History unavailable") from exc
+    for points in series.values():
+        points.sort(key=lambda point: point[0])
+    return {"range": window, "start": start, "end": end, "unit": "°C",
+            "rooms_time_basis": "cloud_poll", "rooms_physical_sensor_at": None,
+            "lg_time_basis": "passive_register_observation", "series": series}
+
+
+def append_rooms(data, ts, start, end, series, previous):
+    state = data.get("state") if data.get("schema") == "joenergy-room-cloud-v1" else None
+    if state == "not_due":
+        return
+    accepted = state in ("cloud_ok_age_unverified", "partial")
+    stamp = cloud_timestamp(data.get("cloud_polled_at")) if accepted else None
+    # The writer starts the Health row before the cloud call, which may finish later.
+    stamp = number(stamp, ts - 600, ts + CLOUD_ROW_DELAY)
+    rooms = object_value(data.get("rooms"))
+    for name in ROOMS:
+        reading = object_value(rooms.get(name))
+        value = number(reading.get("temperature_c"), -40, 65) if reading.get("online") is True else None
+        add_point(series[name], previous, name, stamp, value, ts, start, end)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("database", type=Path, help="Standalone, consistent SQLite backup copy")
+    parser.add_argument("--heating-key", required=True, help="Numeric key under joenergy in the schema")
+    parser.add_argument("--window", choices=WINDOWS, default="24h")
+    parser.add_argument("--at", type=int, help="Optional end of window, Unix timestamp (seconds)")
+    args = parser.parse_args(argv)
+    try:
+        result = temperature_history(args.window, db=args.database,
+                                     heating_key=args.heating_key, now=args.at)
+        output = json.dumps(result, ensure_ascii=False, allow_nan=False)
+    except (OSError, ValueError, RuntimeError, OverflowError) as exc:
+        # Keep filenames, payloads and private values out of the error output.
+        print(f"Temperature history unavailable: {type(exc).__name__}", file=sys.stderr)
+        return 2
+    print(output)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
