@@ -1,0 +1,14 @@
+{
+  "enabled": false,
+  "key": "my_rgbw_par_5ch",
+  "name": "Example RGBW PAR 5ch",
+  "channels": 5,
+  "capabilities": ["dimmer", "color.rgbw"],
+  "mapping": [
+    {"number": 1, "kind": "dimmer"},
+    {"number": 2, "kind": "red"},
+    {"number": 3, "kind": "green"},
+    {"number": 4, "kind": "blue"},
+    {"number": 5, "kind": "white"}
+  ]
+}
