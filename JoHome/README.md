@@ -98,3 +98,59 @@ Dasselbe Format und dieselbe Anforderung an eine **konsistente, unveränderliche
 - `lg_valid_days`: Tage mit mindestens einem gültigen passiven Messwertsatz; gezählt nach Beobachtungszeitstempeln, nicht bloß Datenbankzeilen.
 
 Die 14 Abschnitte enden am Bewertungszeitpunkt und sind keine Kalendertage. Auch 14/14 bedeuten nicht durchgängige Messdaten, ausreichende Messdichte oder 14 Tage kontinuierlichen Betrieb. Die Ausgabe ist keine Heizkurvenbewertung, kein Einsparnachweis und keine Freigabe zur Regelung: `control_enabled` bleibt false, `recommended_shift_k` bleibt null. `archive_readable` gibt an, ob die beschränkte Abfrage vollständig durchgeführt werden konnte (Code 0); Code 2 bedeutet nicht auswertbar. Kein Zugriff auf Modbus, Cloud oder Heizung, keine Änderungen. Die Daten und Ergebnisse bleiben privat.
+
+## Gespeicherte Shelly-BLE-Gateway-Beobachtungen auswerten
+
+Der tatsächliche BTHome-Dekoder und die passive Geräteübersicht aus JoHome
+sind jetzt auch als eigenständige Offline-Auswertung verfügbar. Es werden
+nur die vorhandenen, unverschlüsselten BTHome-v2-Klimasensorfelder
+(Paketnummer, Batterie, Luftfeuchtigkeit und Temperatur) unterstützt.
+
+```sh
+python3 -B -m JoHome.shelly_inventory eigene-relay-kopie.json
+```
+
+Die private Eingabedatei enthält eine explizite historische Referenzzeit
+in Unix-Sekunden (`as_of`), eine Liste vollständiger gespeicherter Antworten
+von `BLE.CloudRelay.ListInfos` (eine pro Gateway, keine IP-Adresse) und die
+optionale Zuordnung bereits bekannter Sensoren (leere Liste möglich).
+Beispiel mit fiktiven Daten:
+
+```json
+{
+  "as_of": 1700000000,
+  "pages": [{
+    "ts": 1700000000,
+    "count": 1,
+    "total": 1,
+    "offset": 0,
+    "devices": [{
+      "02:00:00:00:00:01": {
+        "last_seen": 1699999995,
+        "sdata": {"fcd2": "QAABAVkuLUXgAA=="}
+      }
+    }]
+  }],
+  "sensors": [{"mac": "02:00:00:00:00:01", "outdoor": false}]
+}
+```
+
+Der streng geprüfte Decoder erkennt hier 22,4 °C. Mehrere Beobachtungen
+derselben BLE-Adresse werden zusammengefasst. Widersprüche bei gleicher
+Empfangszeit, alte Werte (über 600 Sekunden), zukünftige Empfangszeit oder
+unplausible Werte ergeben keine aktuelle Temperatur. Bei zugeordneten
+Innensensoren gilt zusätzlich der ursprüngliche Innenbereich −30 bis 55 °C.
+Die Seiten müssen vollständig sein; Gateway-Uhrzeit maximal 120 Sekunden
+abweichend von der gewählten Referenzzeit. Eingabe maximal 384 KiB, ein bis
+fünf Seiten mit je höchstens 30 Geräten, bis zu 30 Zuordnungen; höchstens
+20 nicht zugeordnete Einträge in der Ausgabe. `gateways_valid` trennt lesbare
+Seiten von fehlenden oder ungültigen. `state=ok` und Exit 0 bedeuten mindestens
+eine gültige Seite, nicht fehlerfreie Sensoren oder vollständige Abdeckung.
+Exit 2 bedeutet keine gültige Seite oder kein auswertbarer Eingang.
+
+`Sensor N` bezeichnet nur die Position in der eigenen Zuordnung,
+`Gateway N` die Position der Seite. Keine BLE-Adressen, Paket-IDs, Netzadressen
+oder Rohdaten in der Ausgabe. Auch historische Empfangszeiten sind keine
+bestätigten physischen Messzeiten; das Modell und die Identität des Sensors
+sind ungeprüft. Keine Netzabfrage, Kopplung, Heizungseinstellung oder
+Geräteänderung. Ein- und Ausgabedaten gehören nicht ins öffentliche Repository.
