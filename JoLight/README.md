@@ -233,6 +233,18 @@ Ohne virtuelle Leuchten wird nur die Geometrie angezeigt. Mit explizit hinterleg
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_venue_report.py -v`.
 
+## Lokale Kamera-Warnungen auswerten
+
+`runtime_diagnostics.py` enthält die bestehende JoLight-Warnungsanalyse der nativen Kamerabibliotheken als eigenständiges, rein lesendes Werkzeug. Es zählt JPEG-Warnungen mit zusätzlichen Bytes (Anzahl, Summe, Maximum) und MSMF-Warnungen zum Kameraindex. Keine Kamera, kein Netzwerk, kein Mitschnitt und keine Änderung am Protokoll.
+
+```sh
+python3 -m JoLight.runtime_diagnostics eigenes-kameraprotokoll.log
+```
+
+Der Befehl liest eine ausdrücklich angegebene lokale Textdatei (maximal 2 MiB) und gibt nur JSON-Zähler und die Eingabegröße aus. Bei fehlender oder zu großer Datei meldet er einen Fehler statt Nullwerte vorzutäuschen. Die Zähler erkennen ausschließlich die beiden bekannten Meldungsmuster, nicht alle Kamerafehler. Mehrere Meldungen können zum selben Bild gehören; die Anzahl ist weder eine Bildfehlerrate noch eine Qualitätsbewertung. Keine echten Protokolle veröffentlichen. Die automatische Windows-Stderr-Erfassung und die Geräteintegration bleiben separat.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_runtime_diagnostics.py -v`.
+
 ### Öffentliche Weiterentwicklung
 
-Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen, Raumgeometrie/-ansicht, semantische Raumplanung, Fixture Knowledge, Raumscanimport und HTML-Raumvorschau) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
+Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen, lokale Kamera-Warnungsanalyse, Raumgeometrie/-ansicht, semantische Raumplanung, Fixture Knowledge, Raumscanimport und HTML-Raumvorschau) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
