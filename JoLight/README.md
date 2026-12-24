@@ -165,6 +165,18 @@ Erwartet: `supported 1.0 ('a', 'b')` und `unresolved`. Standardmäßig beträgt 
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_vision_fusion.py -v`.
 
+## Semantische Raumplanung
+
+`spatial.py` enthält das vorhandene Raum-/Zonenmodell und die virtuelle Kalibration samt Bewegungs- und Abdeckungsmetriken, getrennt von der privaten DMX- und Kamera-Integration. `spatial_planner.py` übersetzt die bereits öffentlichen ShowIntent-Positionsmuster in Zielpunkte und normierte Pan-/Tilt-Werte. Die Leuchtenreferenz benötigt nur Name und Seite, keine Kanalzuordnung.
+
+```sh
+python3 -m JoLight.spatial_demo
+```
+
+Der künstliche Raum enthält einen Lautsprecher im direkten Strahl. Das bestehende Ausweichverfahren sucht einen alternativen Zielpunkt; die Ausgabe zeigt ursprüngliches und geplantes Ziel, normierte Achsen und geometrische Metriken. Ohne nachgewiesenen freien Ersatz bleibt der ursprüngliche Treffer erhalten (obstacle_avoided=false). Die lineare virtuelle Kalibration, Begrenzung der Achsenwerte und Hindernisheuristik sind keine mechanischen oder optischen Sicherheitsnachweise. Insbesondere können Achsenbegrenzungen den tatsächlichen modellierten Zielpunkt verändern. Keine Freigabe zur Bewegung realer Geräte. `RoomModel.load(path)` erwartet explizit ausgewählte vertrauenswürdige lokale JSON-Raumdaten mit positiven, endlichen Abmessungen; keine private Raumdatei wird mitgeliefert. Die Metriken setzen eine regelmäßige Abtastung mit positivem fps voraus und sind keine physischen Motor- oder Lichtmessungen.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_spatial_planner.py -v`.
+
 ### Öffentliche Weiterentwicklung
 
-Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen und Raumgeometrie/-ansicht) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
+Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen und Raumgeometrie/-ansicht und semantische Raumplanung) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
