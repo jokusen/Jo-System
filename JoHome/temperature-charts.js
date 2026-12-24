@@ -16,7 +16,7 @@ const HISTORY_GROUPS = [
   ]},
 ];
 const historyTime = new Intl.DateTimeFormat("de-DE", {
-  day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit",
+  day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", fractionalSecondDigits:3,
 });
 const historyAxisTime = new Intl.DateTimeFormat("de-DE", {
   day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit",
@@ -66,7 +66,7 @@ function adjacentHistoryPoint(enabled, stamp, direction) {
   for (const {points} of enabled) {
     for (const [time, value] of points) {
       if (!Number.isFinite(time) || !Number.isFinite(value)) continue;
-      const candidate = Math.round(time);
+      const candidate = time;
       if (direction < 0 && candidate < stamp && (best === null || candidate > best)) best = candidate;
       if (direction > 0 && candidate > stamp && (best === null || candidate < best)) best = candidate;
     }
@@ -139,7 +139,7 @@ function drawHistory(group) {
   plot.append(marker);
   slider.min = Math.ceil(start);
   slider.max = Math.floor(end);
-  slider.value = Math.round(historySelections.get(group.id) ?? latest);
+  slider.value = String(historySelections.get(group.id) ?? latest);
   const inspect = stamp => {
     marker.setAttribute("x1",x(stamp));
     marker.setAttribute("x2",x(stamp));
@@ -174,7 +174,7 @@ function drawHistory(group) {
   plot.onpointerdown = event => {
     const bounds = plot.getBoundingClientRect();
     const ratio = (360 * (event.clientX - bounds.left) / bounds.width - left) / (right - left);
-    slider.value = Math.round(start + (end - start) * Math.max(0,Math.min(1,ratio)));
+    slider.value = String(start + (end - start) * Math.max(0,Math.min(1,ratio)));
     slider.oninput();
   };
   inspect(Number(slider.value));

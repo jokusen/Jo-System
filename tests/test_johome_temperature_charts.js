@@ -19,6 +19,13 @@ const steps = vm.runInContext(`[
   adjacentHistoryPoint([{points:[[100,20],[160,21]]}], 160, 1)
 ]`, context);
 assert.equal(JSON.stringify(steps), JSON.stringify([160,280,null,null]));
+const precise=vm.runInContext(`(() => {
+  const points=[[100100.8,21],[100101,null],[100160.8,22],[100160.9,23]];
+  const back=adjacentHistoryPoint([{points}],100160.8,-1);
+  const next=adjacentHistoryPoint([{points}],100160.8,1);
+  return [back,nearestHistoryPoint(points,back,45),next];
+})()`,context);
+assert.equal(JSON.stringify(precise),JSON.stringify([100100.8,[100100.8,21],100160.9]));
 const out = vm.runInContext(`(() => {
   const keys=HISTORY_GROUPS.flatMap(g=>g.curves.map(c=>c[0]));
   const good={range:"6h",start:1767225600,end:1767247200,unit:"°C",
@@ -71,7 +78,7 @@ const start=1767225600, end=start+21600;
 const fixture={range:"6h",start,end,unit:"°C",rooms_time_basis:"cloud_poll",
   rooms_physical_sensor_at:null,lg_time_basis:"passive_register_observation",
   series:Object.fromEntries(keys.map(k=>[k,[]]))};
-fixture.series.flow_c=[[start,40],[start+30,41],[start+60,null],[start+90,42]];
+fixture.series.flow_c=[[start,40],[start+30.8,41],[start+31,null],[start+90.4,42]];
 const file={size:4096,text:async()=>JSON.stringify(fixture)};
 (async()=>{
   context.localFixture=file;
@@ -84,7 +91,8 @@ const file={size:4096,text:async()=>JSON.stringify(fixture)};
   const slider=nodes.get("history-lg-time");
   const latest=Number(slider.value);
   nodes.get("history-lg-earlier").onclick();
-  assert(Number(slider.value)<latest);
+  assert.equal(latest,start+90.4);
+  assert.equal(Number(slider.value),start+30.8);
   assert(nodes.get("history-lg-values").children[1].textContent.includes("41"));
   const legend=nodes.get("history-lg-curve-0");
   legend.checked=false; legend.listeners.change();
