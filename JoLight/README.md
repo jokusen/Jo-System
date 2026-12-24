@@ -203,6 +203,18 @@ Erwartet: `suspected 7000 False`. Auch bei explizit bestätigten Erkenntnissen b
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_fixture_knowledge.py -v`.
 
+## Eigene Raumscans importieren
+
+`scan_import.py` übernimmt den bisherigen lokalen Import von OBJ-Vertices, PLY-Punktwolken (ASCII und binär, skalare Vertex-Eigenschaften, Vertex-Daten zuerst) und den unterstützten RoomPlan-JSON-Strukturen. Es erzeugt eine vereinfachte Raumgeometrie mit virtuellen Objekten in Metern; Punktwolken werden gesampelt und in Zellen zusammengefasst.
+
+```sh
+python3 -m JoLight.scan_import eigener-scan.ply --up-axis Y --output neuer-raum.json
+```
+
+Der Befehl erzeugt ausschließlich eine neue Datei und überschreibt weder Scan noch vorhandene Raumdatei. Y oder Z kann für OBJ/PLY als Hochachse angegeben werden; RoomPlan nutzt die eigene Koordinatenkonvention. Der öffentliche `RoomModel.load("neuer-raum.json")` kann die Geometrie laden. Die Raumdimensionen werden grob geschätzt und auf Mindestwerte gesetzt; Eingaben müssen in Metern vorliegen. Verwende vertrauenswürdige eigene lokale Dateien (maximal 64 MiB; PLY maximal eine Million Vertices). Andere PLY-Layouts und beschädigte Vertexdaten werden abgewiesen. Die importierten Hindernisse sind geometrische Näherungen: insbesondere Rotation, unvollständige Scans und Stichproben können die Abmessungen oder Sichtbarkeit verfälschen; keine automatische Sicherheitsfreigabe. Private Raumscans und erzeugte Raumdateien nicht veröffentlichen. Keine Kamera-, Netzwerk- oder Hardwareausgabe.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_scan_import.py -v`.
+
 ### Öffentliche Weiterentwicklung
 
-Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen, Raumgeometrie/-ansicht, semantische Raumplanung und Fixture Knowledge) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
+Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen, Raumgeometrie/-ansicht, semantische Raumplanung, Fixture Knowledge und Raumscanimport) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
