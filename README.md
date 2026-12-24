@@ -33,8 +33,8 @@ Du brauchst **Python 3.10 oder neuer**, für die drei folgenden Demos keine Zusa
 | [JoPrint](JoPrint/README.md) | Druckvorbereitung und Prüfteile | Statischer Offline-Check |
 | [JoEnergy](JoEnergy/README.md) | Energieübersicht | Lokale PV-Protokollauswertung, Messdatencheck und [Zustandsdiagnose](JoEnergy/README.md#datenfrische-und-störungsverlauf-prüfen) |
 | [JoHome](JoHome/README.md) | Lokale Bedienoberfläche | Offline-Temperaturbeispiel mit Messlücke und [Health-Verlaufsauswertung](JoHome/README.md#eigene-temperaturhistorie-aus-einer-health-kopie-lesen) |
-| [JoTasks](JoTasks/README.md) | Aufgabenverwaltung | Strukturierte Aufgabenmetriken und [Ressourcenkoordination](JoTasks/README.md#ressourcenkoordination-mit-jodata) |
-| [JoControl](JoControl/README.md) | Anbindung und Auswertung lokaler Dienste | Vergleich von Testläufen |
+| [JoTasks](JoTasks/README.md) | Aufgabenverwaltung | Strukturierte Aufgabenmetriken, [Ressourcenkoordination](JoTasks/README.md#ressourcenkoordination-mit-jodata) und [passive SMART-Auswertung](JoTasks/README.md#passive-auswertung-eines-smart-protokollsatzes) |
+| [JoControl](JoControl/README.md) | Anbindung und Auswertung lokaler Dienste | Vergleich von Testläufen; [Ressourcenbeobachtung](JoControl/README.md#passive-ressourcenbeobachtung) |
 | [JoData](JoData/README.md) | Bestandsaufnahme und Datenorganisation | Lokaler Ordnervergleich und Offline-Demo |
 | [JoMeasure](JoMeasure/README.md) | Messbox und Auswertung | CSV-Auswertung mit synthetischen Beispieldaten |
 | [JoZoe-RDKS](JoZoe-RDKS/README.md) | Darstellung von Reifendruck-Messwerten | [RX11-Offline-Binärdecoder](JoZoe-RDKS/README.md#rx11-binärarchiv-prüfen-und-exportieren) und [einmaliger Hostexport](JoZoe-RDKS/README.md#experimentellen-rx11-empfänger-einmalig-auslesen) |

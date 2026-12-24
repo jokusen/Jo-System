@@ -35,3 +35,21 @@ Erfundenes Beispiel für eine mögliche Eingabe zum Bewertungszeitpunkt 1000:
 Das Beispiel ergibt `SHORT_CHECK_WINDOW`. Der Leser begrenzt die Eingabe auf 256 KiB und je 256 Zeilen pro Liste; fehlerhafte Eingaben liefern `MEASUREMENTS_UNKNOWN` (Rückgabecode 2). Der Aufrufer muss Vollständigkeit, gemeinsame Zeitbasis, Aktualität und Herkunft der Metadaten vor Verwendung selbst nachweisen. Der Planungskern liest keine produktiven Warteschlangen, startet nichts, reserviert keine Ressourcen und erteilt keine Freigaben. `authorizes_execution` bleibt immer false. Eine Empfehlung ist weder eine Zusage noch ein Schutz vor Rennen zwischen unabhängigen Lesern. Die vorhandenen JoData-/JoTasks-Warteschlangen und ihre geprüften Freigabewege bleiben maßgeblich; die private Host-Anbindung ist hier nicht enthalten. Reale Auftragsnamen, Gründe und Ausgaben nicht öffentlich weitergeben.
 
 Python-Code: [MIT](../LICENSES/MIT.txt).
+
+## Passive Auswertung eines SMART-Protokollsatzes
+
+Der vorhandene Parser aus der passiven Zustandsdiagnose wertet unter Linux (Python 3.10+ mit IANA-Zeitzonendaten) eine **bereits gesicherte einzelne vollständige ASCII-Zeile** eines smartd-Attributprotokolls aus. Keine Gerätepfade, kein SMART-Befehl, keine Änderung an Datenträgern oder smartd.
+
+```sh
+python3 -B -m JoTasks.smart_record kopierte-messzeile.csv --format nvme --timezone Europe/Berlin
+```
+
+Format und Zeitzone des aufzeichnenden Hosts müssen zutreffen. Beispielsatz (erfunden):
+
+```text
+2026-01-01 10:00:00;critical-warning;0;media-errors;0;available-spare;100;available-spare-threshold;10;
+```
+
+Die Zeile muss mit einem Zeilenumbruch enden. ATA-Protokolle verwenden `--format ata` und die jeweils drei Felder Attribut-ID, normierter Wert und Rohwert. NVMe-Protokolle verwenden die Zweiergruppen Schlüssel/Wert. Der Parser prüft die bereits vorhandenen Indikatoren (ATA 5, 197, 198, 199; NVMe critical-warning, media-errors und available-spare relativ zur Schwelle). Mehrdeutige lokale Zeitangaben, zukünftige und mehr als 3700 Sekunden alte Datensätze, unvollständige oder doppelte Einträge werden abgewiesen. Mit `--as-of` können historische Zeilen relativ zu einer ausdrücklich übergebenen Unix-Zeit bewertet werden; der Bericht kennzeichnet dies und nennt den Bewertungszeitpunkt.
+
+`unremarkable=true` bedeutet nur, dass die genannten Indikatoren im vorgelegten Satz unauffällig sind. False bedeutet auffällig oder erforderliche Angaben fehlen. Null (Code 2) bedeutet nicht auswertbar. Code 0 ist keine Gesundheitsbestätigung. Keine Identitäts-, Herkunfts- oder Integritätsprüfung des ursprünglichen Datenträgers, keine vollständige SMART-Analyse und keine Freigabe für weitere Datenträgeraktionen. Kein Live-SMART-Collector, keine privaten Gerätekennungen, keine Rohdaten veröffentlichen.
