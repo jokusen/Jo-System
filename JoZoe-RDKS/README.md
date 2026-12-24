@@ -24,3 +24,48 @@ python3 -m unittest discover -s tests -p test_jozoe_flightlog.py -v
 ```
 
 Darin werden künstliche Segmente erzeugt, beschädigte Daten abgewiesen, Rohpulse verlustfrei verglichen und der Schutz vor Überschreiben der Originale geprüft. Ein künstlicher RX11-JSONL-Export wurde zusätzlich mit dem öffentlich verfügbaren JoDiag-Archivmodul eingelesen: ein Datensatz, keine Radzuordnung. Echte Reifendruckprotokolle, Sensor-IDs und Fahrzeugdaten bleiben privat. Die Python-Dateien stehen unter [MIT](../LICENSES/MIT.txt).
+
+## Experimentellen RX11-Empfänger einmalig auslesen
+
+`sync_flightlog.py` übernimmt den bisherigen RX11-Hostexport in einer
+einmaligen, nicht überschreibenden Variante. Er setzt einen bereits
+vorhandenen, kompatiblen RX11-Empfänger und seinen ausdrücklich angegebenen
+HTTP(S)-Ursprung voraus. Beispiel (Hostnamen durch den eigenen vertrauenswürdigen
+Empfänger ersetzen; Zielordner muss neu sein):
+
+```sh
+python3 JoZoe-RDKS/sync_flightlog.py --url http://receiver.example.invalid --dest neuer-rx11-snapshot
+python3 JoZoe-RDKS/decode_flightlog.py neuer-rx11-snapshot --output neuer-export.jsonl
+```
+
+Der Export ruft ausschließlich `GET /flightlog/manifest` und
+`GET /flightlog/slot` auf, mit festgelegter Generation und Größe pro Slot.
+Keine Weiterleitungen, automatisch konfigurierten Proxies, Zugangsdaten,
+Standard-IP, wiederkehrenden Abrufe oder Schreibbefehle an den Empfänger.
+Maximal vier Segmente zu je 64 KiB und zwei Manifeste zu je 16 KiB.
+Der bereits veröffentlichte Decoder prüft alle Nutzdaten vor der lokalen
+Ausgabe. Eine zweite Manifestabfrage überprüft, dass die ursprünglichen Slots
+noch dieselbe Generation und mindestens die ursprünglich abgefragte Größe
+haben. Ein vorhandener Boot-Identifier muss stabil bleiben. Neue Daten nach
+der ersten Abfrage gehören nicht zum exportierten Stand.
+
+Erst nach diesen Prüfungen entsteht ein neuer Ausgabeordner mit den
+`jrx11_*.bin`-Dateien und zuletzt `snapshot.json` mit Anzahl, Größe,
+Generation und SHA-256 je Segment. Bei lokalen Schreibfehlern kann ein
+unvollständiger neuer Ordner zurückbleiben; nur einen Lauf mit Exitcode 0
+als erfolgreich werten. Keine vorhandene Datei wird überschrieben, und es
+wird nichts am Empfänger gelöscht. Fehlerhafte Segmente werden nicht als
+gültige Kopien ausgegeben. Ein leerer Snapshot ist kein Empfangsnachweis.
+
+Die Prüfsummen belegen Format und Datenintegrität, keine Authentizität,
+Vollständigkeit der Fahrzeugmessung oder Beweissicherheit. HTTP überträgt
+Daten unverschlüsselt; nur im eigenen vertrauenswürdigen Netz betreiben.
+Zielordner privat halten, keine echten Sensor-IDs/Protokolle veröffentlichen.
+RX10 bzw. Empfänger ohne RX11-Endpunkte werden nicht geändert; ein 404
+bedeutet, dass kein Export möglich ist. Kein Flashen und keine Freigabe zur
+Geräteinstallation. Die Übertragung wurde mit synthetischen HTTP-Antworten
+und einem lokalen Testserver geprüft, nicht mit einem Fahrzeug.
+
+```sh
+python3 -m unittest discover -s tests -p test_jozoe_sync.py -v
+```
