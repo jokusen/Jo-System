@@ -25,6 +25,15 @@ class HealthTests(unittest.TestCase):
                           (NVME.replace(b";0;available-spare",b";available-spare"),NOW)):
             with self.assertRaises(ValueError):p.parse_health("nvme",raw,clock,timezone=TZ)
         with self.assertRaises(ValueError):p.parse_health("unknown",NVME,NOW,timezone=TZ)
+    def test_incomplete_tuple_rejected_before_indicator_evaluation(self):
+        for role,raw in (
+            ("ata",ATA.replace(b";100;",b";;")),
+            ("ata",ATA.replace(b"199;100;0;",b"199;100;0;;")),
+            ("nvme",NVME.replace(b"media-errors;0;",b"media-errors;;")),
+        ):
+            with self.subTest(role=role,raw=raw):
+                with self.assertRaises(ValueError):
+                    p.parse_health(role,raw,NOW,timezone=TZ)
     def test_multiple_lines_and_ambiguous_clocks_rejected(self):
         for raw in (NVME+NVME, NVME.replace(b"media-errors",b"media-errors\n")):
             with self.assertRaises(ValueError):

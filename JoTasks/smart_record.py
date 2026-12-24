@@ -23,7 +23,7 @@ def parse_health(role, raw, now, *, timezone):
             or type(now) not in (int,float) or not 0<=now<=2**53-1
             or not math.isfinite(now) or not isinstance(timezone, ZoneInfo)):
         raise ValueError("SMART_RECORD")
-    stamp,*fields=raw.decode("ascii").strip().rstrip(";").split(";")
+    stamp,*fields=raw.decode("ascii").strip().removesuffix(";").split(";")
     if len(stamp)!=19:
         raise ValueError("SMART_CLOCK")
     parsed=datetime.strptime(stamp,"%Y-%m-%d %H:%M:%S")
@@ -37,7 +37,7 @@ def parse_health(role, raw, now, *, timezone):
     fields=[f.strip() for f in fields]
     ata=role=="ata"
     width=3 if ata else 2
-    if len(fields)%width or len(fields)>512:
+    if len(fields)%width or len(fields)>512 or any(not f for f in fields):
         raise ValueError("SMART_FIELDS")
     keys=fields[::width]
     if not keys or len(set(keys))!=len(keys):
