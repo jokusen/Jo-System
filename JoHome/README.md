@@ -154,3 +154,58 @@ oder Rohdaten in der Ausgabe. Auch historische Empfangszeiten sind keine
 bestätigten physischen Messzeiten; das Modell und die Identität des Sensors
 sind ungeprüft. Keine Netzabfrage, Kopplung, Heizungseinstellung oder
 Geräteänderung. Ein- und Ausgabedaten gehören nicht ins öffentliche Repository.
+
+## Gespeicherte Shelly-Cloud-Klimadaten auf Frische prüfen
+
+Der vorhandene JoHome-Auswertungskern für GBLE-Shelly-BLU-H&T
+(SBHT-203C/SBHT-003C) steht auch ohne Cloud-Verbindung zur Verfügung.
+Er liest eine private Kopie der Statusantwort, keine Zugangsdaten:
+
+```sh
+python3 -B -m JoHome.shelly_cloud_status eigene-cloud-kopie.json
+```
+
+Beispiel mit einem erfundenen Sensor und einer festen Referenzzeit:
+
+```json
+{
+  "as_of": 1700000000,
+  "device_ids": ["EXAMPLE01"],
+  "rows": [{
+    "id": "EXAMPLE01", "online": 1, "gen": "GBLE", "code": "SBHT-203C",
+    "status": {
+      "_updated": "2023-11-14 22:13:10",
+      "packetid:0": {"id": 0, "pid": 50},
+      "temperature:0": {"tC": 22.7},
+      "humidity:0": {"rh": 34},
+      "devicepower:0": {"battery": {"percent": 100}}
+    }
+  }]
+}
+```
+
+Der Bericht enthält hier 22,7 °C, 34 % Luftfeuchtigkeit und 100 % Batterie.
+`as_of` ist der bekannte Abfragezeitpunkt der gespeicherten Antwort in
+Unix-Sekunden. Er wird nicht automatisch aus der aktuellen Uhr ermittelt.
+Die Liste `device_ids` enthält ein bis vier erwartete IDs; `rows` ist die
+gespeicherte Liste aus der Statusantwort, nicht eine Konfiguration.
+Fehlende, offline gemeldete, unbekannte oder nicht ausreichend aktuelle
+Sensoren ergeben keine gültigen Messwerte. Beim Anbieterstatus wird ein
+Alter von mehr als 600 Sekunden nicht mehr als frisch eingestuft, auch
+wenn das Gerät als online gemeldet ist. Bis zu fünf Sekunden Abweichung
+in die Zukunft werden wie im ursprünglichen Reader toleriert.
+Die Zeitangabe ohne Zeitzone im bekannten Cloud-Format wird als UTC
+interpretiert; auch eine plausible Anbieterzeit ist **kein physisch
+bestätigter Sensorzeitpunkt**. `status_recent` beschreibt nur diese
+historische Statusprüfung, nicht die tatsächliche Online-Verfügbarkeit
+oder vollständige Messdaten. Ungültige einzelne Messwerte bleiben null.
+
+Maximal 200.000 Byte lokale JSON-Eingabe; doppelte JSON-Schlüssel sowie
+doppelte oder unerwartete Geräte-IDs werden abgelehnt. Exit 0 bedeutet
+auswertbare Antwort, nicht gesunde Sensoren; Exit 2 bedeutet ungültige
+Eingabe. Ausgegeben werden Positionsnamen (`Sensor 1` usw.) statt IDs,
+keine Paketnummer, keine Rohantwort und keine Zugangsdaten. Die Ergebnisse
+enthalten dennoch private Klimadaten. Diese lokal behalten, nicht in
+die Eingabedatei umleiten und keine echten Daten ins Repository laden.
+Keine Abfrage, Speicherung, Regelung oder Geräteänderung; `control_enabled`
+bleibt false.
