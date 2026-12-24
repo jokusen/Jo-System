@@ -33,6 +33,8 @@ jobs:
         run: |
           "$RUNNER_TEMP/jo-offline/bin/python" -c 'import numpy'
           "$RUNNER_TEMP/jo-offline/bin/python" -m unittest discover -s tests -v
+      - name: JoHome-Temperaturdiagramme testen
+        run: node tests/test_johome_temperature_charts.js
       - name: JoLight-Beispiel testen
         shell: bash
         run: |

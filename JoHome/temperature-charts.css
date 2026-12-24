@@ -1,0 +1,44 @@
+:root { color-scheme:dark; font:16px/1.5 system-ui,sans-serif; color:#e4f0f3; background:#0b1722; }
+* { box-sizing:border-box; }
+body { margin:0; }
+main { max-width:1360px; margin:auto; padding:clamp(12px,3vw,32px); }
+.card { background:#122737; border:1px solid #28485d; border-radius:14px; padding:clamp(12px,2vw,24px); margin-block:14px; }
+.sub { color:#b8cbd5; }
+button, input[type="file"] { font:inherit; max-width:100%; min-height:44px; }
+button { color:inherit; background:#203e51; border:1px solid #567687; border-radius:8px; padding:.5rem 1rem; cursor:pointer; }
+button:focus-visible, input:focus-visible { outline:2px solid #9ed5ff; outline-offset:3px; }
+.history-toolbar { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; }
+.history-toolbar select { min-height:44px; padding:.5rem .75rem; font:inherit; color:inherit; background:#0b2134; border:1px solid #426381; border-radius:10px; }
+.history-charts { display:grid; gap:.9rem; grid-template-columns:minmax(0,1fr); }
+@media (min-width:1050px) {
+  .history-charts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+.history-chart { min-width:0; }
+.history-legend { display:flex; gap:.35rem .65rem; flex-wrap:wrap; }
+.history-legend-item { display:inline-flex; align-items:center; min-height:44px; gap:.35rem; padding:0 .35rem; }
+.history-legend-item input { width:1.15rem; height:1.15rem; accent-color:var(--curve); }
+.history-legend-item, .history-value { color:var(--curve); }
+.history-color-0 { --curve:#6be2b5; }
+.history-color-1 { --curve:#88c4ff; }
+.history-color-2 { --curve:#ffce76; }
+.history-color-3 { --curve:#f9a4d9; }
+.history-chart svg { width:100%; vertical-align:middle; }
+.history-chart svg text { font:11px system-ui,sans-serif; fill:currentColor; }
+.history-grid { stroke:#45605e; stroke-width:.5; }
+.history-line { fill:none; stroke:var(--curve); stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
+.history-marker { stroke:currentColor; opacity:.75; stroke-width:.8; stroke-dasharray:3 3; }
+.history-time { display:grid; }
+.history-time input { width:100%; min-height:44px; }
+.history-values p { margin:.25rem 0; overflow-wrap:anywhere; }
+.history-chart svg[hidden], .history-time:has(input:disabled) { display:none; }
+
+
+/* Android-friendly timeline controls. All interactions remain read-only. */
+.history-toolbar { align-items:stretch; }
+.history-range-buttons { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; flex:1 1 280px; }
+.history-range-buttons button, .history-step-controls button { min-height:52px; padding:.65rem .35rem; }
+.history-range-buttons button[aria-pressed="true"] { background:#347baf; border-color:#73c5ff; }
+.history-time input[type="range"] { min-height:58px; margin:.5rem 0; accent-color:#73c5ff; }
+.history-step-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+.history-step-controls button:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:430px) { .history-toolbar { display:block; } .history-range-buttons { margin-top:.5rem; } .history-range-buttons button { font-size:14px; } }
