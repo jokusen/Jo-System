@@ -16,7 +16,12 @@ def analyze_wav(path, blocksize: int = 2048):
     """Yield one feature record per block, timestamped in seconds from file start."""
     if not 512 <= blocksize <= 4096:
         raise ValueError("Blockgröße muss zwischen 512 und 4096 liegen")
-    with wave.open(str(path), "rb") as source:
+    try:
+        reader = wave.open(str(path), "rb")
+    except RuntimeError as exc:
+        # wave._Chunk.seek raises RuntimeError for invalid RIFF bounds.
+        raise ValueError("Ungültige WAV-Chunk-Grenzen") from exc
+    with reader as source:
         channels, rate = source.getnchannels(), source.getframerate()
         if (source.getsampwidth() != 2 or channels not in (1, 2)
                 or source.getcomptype() != "NONE" or not 8000 <= rate <= 192000):
@@ -26,7 +31,10 @@ def analyze_wav(path, blocksize: int = 2048):
         total = source.getnframes()
         while offset < total:
             frames = min(blocksize, total - offset)
-            raw = source.readframes(frames)
+            try:
+                raw = source.readframes(frames)
+            except RuntimeError as exc:
+                raise ValueError("Ungültige WAV-Chunk-Grenzen") from exc
             if len(raw) != frames * channels * 2:
                 raise ValueError("WAV-Daten sind unvollständig")
             mono = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768

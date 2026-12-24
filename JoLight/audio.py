@@ -22,6 +22,7 @@ class AudioAnalyzer:
         self.samplerate = int(samplerate)
         self.blocksize = int(blocksize)
         self._running = False
+        self._lifecycle_lock = threading.Lock()
         self._thread: Optional[threading.Thread] = None
         self._callback: Optional[Callable[[AudioFeatures], None]] = None
         self._prev_mag: Optional[np.ndarray] = None
@@ -85,21 +86,33 @@ class AudioAnalyzer:
         return out
 
     def start(self, source_id: str, callback: Callable[[AudioFeatures], None]) -> None:
-        if self._running:
-            return
-        self._callback = callback
-        self._device_id = source_id
-        self.last_error = ""
-        self.active_backend = ""
-        self._running = True
-        self._thread = threading.Thread(target=self._run_source, daemon=True)
-        self._thread.start()
+        # A backend read can outlive stop's bounded join. Never let a new
+        # start reactivate that worker or replace its callback/source.
+        with self._lifecycle_lock:
+            if self._running:
+                return
+            if self._thread is not None and self._thread.is_alive():
+                self.last_error = "Vorherige Audioaufnahme beendet sich noch"
+                return
+            self._callback = callback
+            self._device_id = source_id
+            self.last_error = ""
+            self.active_backend = ""
+            self._running = True
+            self._thread = threading.Thread(target=self._run_source, daemon=True)
+            self._thread.start()
 
     def stop(self) -> None:
-        self._running = False
-        if self._thread and self._thread.is_alive():
-            self._thread.join(timeout=1.0)
-        self._thread = None
+        with self._lifecycle_lock:
+            self._running = False
+            worker = self._thread
+        # Do not hold the lifecycle lock during join: a callback can stop
+        # its own worker, and competing stop/start calls must not deadlock.
+        if worker is not None and worker is not threading.current_thread():
+            worker.join(timeout=1.0)
+        with self._lifecycle_lock:
+            if self._thread is worker and worker is not None and not worker.is_alive():
+                self._thread = None
 
     def _signal_error(self, exc: Exception) -> None:
         self.last_error = f"{type(exc).__name__}: {exc}"
@@ -123,7 +136,10 @@ class AudioAnalyzer:
                 # Backwards compatibility with v1.9.6/v1.9.7 saved/display names.
                 self._run_soundcard(token)
         except Exception as exc:
-            self._signal_error(exc)
+            if self._running:
+                self._signal_error(exc)
+        finally:
+            self._running = False
 
     def _run_pyaudiowpatch(self, device_index: int) -> None:
         import pyaudiowpatch as pyaudio
@@ -141,6 +157,8 @@ class AudioAnalyzer:
                 self.active_backend = "WASAPI Loopback (PyAudioWPatch)"
                 while self._running:
                     raw = stream.read(frames, exception_on_overflow=False)
+                    if not self._running:
+                        break
                     if not raw:
                         continue
                     x = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
@@ -154,7 +172,7 @@ class AudioAnalyzer:
                         # many unused surround channels.
                         x = x[:, :min(2, channels)].mean(axis=1)
                     f = self.process_block(x)
-                    if self._callback:
+                    if self._running and self._callback:
                         self._callback(f)
 
     def _run_soundcard(self, device_ref: str | None = None) -> None:
@@ -175,13 +193,15 @@ class AudioAnalyzer:
             self.active_backend = "WASAPI Loopback (SoundCard)" if bool(getattr(mic, "isloopback", False)) else "SoundCard Mikrofon"
             while self._running:
                 data = rec.record(numframes=self.blocksize)
+                if not self._running:
+                    break
                 if data is None or len(data) == 0:
                     continue
                 mono = np.asarray(data, dtype=np.float32)
                 if mono.ndim > 1:
                     mono = mono.mean(axis=1)
                 f = self.process_block(mono)
-                if self._callback:
+                if self._running and self._callback:
                     self._callback(f)
 
     def process_block(self, mono: np.ndarray, timestamp: float | None = None) -> AudioFeatures:
@@ -213,7 +233,7 @@ class AudioAnalyzer:
             mask = (freqs >= lo) & (freqs < hi)
             if not np.any(mask):
                 return 0.0
-            return float(np.sqrt(np.mean(mag[mask] ** 2) + 1e-12))
+            return float(np.sqrt(np.mean(mag[mask] ** 2)))
 
         bass_raw = band(40, 180)
         mid_raw = band(180, 2000)

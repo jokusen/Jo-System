@@ -86,3 +86,88 @@ class AudioFileTests(unittest.TestCase):
         self.assertGreaterEqual(len(beats), 4)
         self.assertAlmostEqual(beats[-1].bpm, 117.1875, places=5)
         self.assertGreater(beats[-1].beat_confidence, .9)
+
+    def test_silent_wav_has_zero_spectral_bands(self):
+        from JoLight.audio_file import analyze_wav
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "silence.wav"
+            with wave.open(str(path), "wb") as file:
+                file.setparams((1, 2, 48000, 0, "NONE", "not compressed"))
+                file.writeframes(bytes(4096))
+            row, = analyze_wav(path)
+            self.assertEqual((row.bass, row.mid, row.high), (0., 0., 0.))
+
+    def test_oversized_riff_chunk_reports_invalid_input(self):
+        import struct
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "broken.wav"
+            path.write_bytes(b"RIFF" + struct.pack("<I", 12) + b"WAVEJUNK"
+                             + struct.pack("<I", 100))
+            run = subprocess.run([sys.executable, "-m", "JoLight.audio_file", str(path)],
+                                 capture_output=True, text=True)
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertEqual(run.stdout, "")
+            self.assertIn("WAV-Auswertung abgebrochen:", run.stderr)
+            self.assertNotIn("Traceback", run.stderr)
+
+    def test_blocked_capture_cannot_restart_before_worker_exits(self):
+        import threading
+        from unittest.mock import patch
+        from JoLight.audio import AudioAnalyzer
+        analyzer = AudioAnalyzer()
+        entered, release = threading.Event(), threading.Event()
+
+        def blocked():
+            entered.set()
+            release.wait(5)
+
+        with patch.object(analyzer, "_run_source", side_effect=blocked) as backend:
+            analyzer.start("first", lambda row: None)
+            old = analyzer._thread
+            try:
+                self.assertTrue(entered.wait(2))
+                analyzer.stop()
+                self.assertTrue(old.is_alive())
+                analyzer.start("second", lambda row: None)
+                self.assertIs(analyzer._thread, old)
+                self.assertFalse(analyzer._running)
+                self.assertEqual(backend.call_count, 1)
+            finally:
+                release.set()
+                old.join(2)
+                analyzer.stop()
+            analyzer.start("second", lambda row: None)
+            analyzer._thread.join(2)
+            analyzer.stop()
+            self.assertEqual(backend.call_count, 2)
+
+    def test_stopped_soundcard_discards_late_block(self):
+        import threading
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        import numpy as np
+        from JoLight.audio import AudioAnalyzer
+        analyzer = AudioAnalyzer()
+        entered, release = threading.Event(), threading.Event()
+        records = []
+
+        def record(**kwargs):
+            entered.set()
+            release.wait(5)
+            return np.ones((2048, 2), dtype=np.float32)
+
+        mic = SimpleNamespace(recorder=lambda **kw: nullcontext(SimpleNamespace(record=record)))
+        fake = SimpleNamespace(get_microphone=lambda **kw: mic)
+        with patch.dict(sys.modules, {"soundcard": fake}):
+            analyzer.start("sc:example", records.append)
+            old = analyzer._thread
+            try:
+                self.assertTrue(entered.wait(2))
+                analyzer.stop()
+            finally:
+                release.set()
+                old.join(2)
+                analyzer.stop()
+            self.assertFalse(old.is_alive())
+            self.assertEqual(records, [])
