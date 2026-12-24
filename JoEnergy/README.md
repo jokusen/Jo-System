@@ -25,3 +25,19 @@ Pro Zeile erwartet das Programm ein JSON-Objekt mit `observed_at_utc` (ISO-Zeits
 Die Ausgabe trennt gültige Werte, echte 0 W und ausdrücklich fehlende Werte. Sie zeigt die höchste gemessene Leistung und den letzten gültigen Wert mit Zeitstempel. Nicht aufgezeichnete Zeitpunkte werden nicht ergänzt; das Programm berechnet keine kWh. Fehlerhafte Zeilen und doppelte oder rückwärts laufende Zeitstempel brechen mit Rückgabecode 2 ohne Teilausgabe ab.
 
 Die Datei bleibt unverändert. Es gibt keinen Netzwerk- oder Gerätezugriff. Reale Protokolle nicht in öffentliche Issues hochladen. Python-Code: [MIT](../LICENSES/MIT.txt).
+
+## Datenfrische und Störungsverlauf prüfen
+
+Aus dem bestehenden JoHealth-/JoHome-Statusleser übernommen. Unter Linux mit Python 3.10+ auf **vertrauenswürdigen, abgeschlossenen lokalen Kopien** ausführen:
+
+```sh
+python3 -B -m JoEnergy.health_status eigene-statuskopie.json --heating-unit 7 --meter-unit 8 --database eigene-health-kopie.sqlite3
+```
+
+Die Nummern 7 und 8 sind erfundene Beispiele; die tatsächlichen Schlüssel des eigenen Monitors müssen angegeben werden. Die Datenbank ist optional und muss eine konsistente, eigenständige SQLite-Sicherung ohne WAL-, SHM- oder Journal-Dateien sein. Keine aktive Datenbank mit immutable-Modus öffnen. Der Leser erwartet das bestehende Statusformat: Unix-Zeitstempel `ts`, darunter `joenergy` mit numerischen Geräteschlüsseln und den Feldern `fresh`, `alarm_active`, `phase`. Ein Beispiel (Zeitstempel muss für einen aktuellen Test höchstens 180 Sekunden alt sein):
+
+```json
+{"ts": 1767225600, "joenergy": {"7": {"fresh": true, "alarm_active": false, "phase": "healthy"}, "8": {"fresh": false, "alarm_active": true, "phase": "alarm"}}}
+```
+
+Alte oder fehlende Monitorzustände werden als unbekannt ausgegeben, nicht als gesund. Aktive Alarme, noch laufende Prüfungen und gemeldete gesunde Zustände bleiben getrennt. Falls vorhanden, werden höchstens acht passende Verlust-/Wiederherstellungsereignisse aus der Tabelle `alerts` gelesen; private Detailtexte werden nicht ausgegeben. Ein nicht verfügbarer Verlauf wird gesondert kenntlich gemacht. Rückgabecode 0 bedeutet einen frischen, lesbaren Monitorzustand, **nicht**, dass alle Geräte gesund sind; Code 2 bedeutet nicht verfügbar oder ungültige Aufrufparameter. Die Ausgabe basiert auf den Angaben des Monitors, nicht auf einer unabhängigen Live-Geräteprüfung. Kein Netzwerk, keine Steuerbefehle und keine Änderung der Kopien. Tatsächliche Statusdaten und Ergebnisse bleiben privat.
