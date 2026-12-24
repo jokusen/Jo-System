@@ -259,6 +259,22 @@ Die [generische Beispieldefinition](examples/fixture_reference/EXAMPLE_generic_r
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_fixture_profiles.py -v`.
 
+## Komplette virtuelle Frameberechnung und Show-Simulation
+
+`offline_frames.py` übernimmt den bisherigen Rendering-Kern (semantische Rollen, optionales Rezept, Raumplanung, geglättete Bewegung und Zielkoordinaten, bestehende Geräteprofile). Er berechnet im Speicher ein virtuelles Universum mit 512 Kanalwerten und dekodiert die bekannten Profile für die Auswertung. Der echte Ausgabethread, Gerätezugriffe, Freigaben und Blackout-Betriebslogik gehören nicht dazu. Die virtuelle Nullanzeige ist ausdrücklich kein physischer Blackout. Nebel wird in dieser Offline-Berechnung nicht angefordert.
+
+`simulator.py` verwendet die bisherigen vier deterministischen Szenarien und die bestehende Teacher-Bewertung, mit zwei fiktiven Leuchten und einer fiktiven Raumgeometrie:
+
+```sh
+python3 -m JoLight.simulator --output neuer-simulationsbericht.json
+```
+
+Der lokale JSON-Bericht enthält 5.160 Frames als Auswertungsgrundlage (30 Hz, 172 s), vier Szenarien, berechnete Bewegungs- und Intensitätskennzahlen, virtuelle Zielzonen und Hindernisse, Einzelprüfungen und Teacher-Scores. Die einzelnen Kanalframes bleiben im Speicher; der Bericht enthält Kennzahlen und geometrische Stichproben, keine Audiodateien. Vorhandene Berichte werden nicht überschrieben; Rückgabecode 2 bedeutet, dass mindestens ein Bewertungskriterium nicht erfüllt ist. Standardmäßig verwendet die Vorschau die öffentliche Basis-Teacher-Logik ohne persönliche Lernwerte oder Rezept-Overlay. Ein explizites `RecipeEngine`-Objekt kann an `run_simulation(patch, room, recipes=...)` übergeben werden.
+
+Alle Ergebnisse beruhen auf numerischen, künstlichen Audio-Merkmalen, nicht auf aufgenommener Musik oder einem echten Lichtaufbau. Die Szenario-Bewertung akzeptiert nur die fünf vorhandenen eingebauten Profile mit passendem Decoder; unvollständig dekodierbare generische Profile bekommen keinen Score. Der bekannte Kanaldecoder, die virtuellen Raummaße und Bewertungsgrenzen sind Näherungen. Ein guter Score misst die Modellkriterien im Beispiel, nicht die Qualität realer Shows und nicht die Zulässigkeit einer echten DMX-Ausgabe. Keine Live-Ausgabe, keine Gerätefreigabe, keine privaten Lern- oder Kameradaten.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_offline_simulator.py -v`.
+
 ### Öffentliche Weiterentwicklung
 
-Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Geräteprofil-Kanalberechnung, Feedbackbewertung, Fusion von Kamerabeobachtungen, lokale Kamera-Warnungsanalyse, Raumgeometrie/-ansicht, semantische Raumplanung, Fixture Knowledge, Raumscanimport und HTML-Raumvorschau) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
+Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Geräteprofil-Kanalberechnung, virtueller Rendering-Kern und Show-Simulation, Feedbackbewertung, Fusion von Kamerabeobachtungen, lokale Kamera-Warnungsanalyse, Raumgeometrie/-ansicht, semantische Raumplanung, Fixture Knowledge, Raumscanimport und HTML-Raumvorschau) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
