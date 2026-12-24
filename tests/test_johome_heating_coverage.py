@@ -152,6 +152,31 @@ class ShadowHistoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             history_evidence(db=self.db, heating_key='7.*', now=self.now)
 
+    def test_trailing_rows_count_only_actual_in_window_timestamps(self):
+        iso=lambda t:datetime.fromtimestamp(t,timezone.utc).isoformat()
+        # A later row contains a valid passive observation just before cutoff;
+        # its cloud poll is after cutoff and must not be counted.
+        self.put(self.now,self.payload(self.now))
+        r=history_evidence(db=self.db,heating_key='7',now=self.now)
+        self.assertEqual(r["lg_valid_days"],1)
+        self.assertEqual(r["room_cloud_days"]["wohnzimmer"],0)
+        # A later Health row can describe an earlier cloud poll.
+        ts=self.now+10
+        x=self.payload(ts)
+        x["room_climate"]["cloud_polled_at"]=iso(self.now-2)
+        self.put(ts,x)
+        # A later verified record may contain an in-window physical timestamp.
+        ts=self.now+100
+        x=self.payload(ts,confirm=True,verified_source=True)
+        for reading in x["room_climate"]["rooms"].values():
+            reading["physical_sample_at"]=iso(self.now-5)
+        self.put(ts,x)
+        r=history_evidence(db=self.db,heating_key='7',now=self.now)
+        self.assertEqual(r["room_cloud_days"]["wohnzimmer"],1)
+        self.assertEqual(r["room_verified_days"]["wohnzimmer"],1)
+        self.assertEqual(r["lg_valid_days"],1)
+        self.assertFalse(r["control_enabled"])
+
     def test_row_limit_no_partial_counts_and_selected_key_only(self):
         from unittest.mock import patch
         from JoHome import heating_coverage as coverage

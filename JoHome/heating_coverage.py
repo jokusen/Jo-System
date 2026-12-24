@@ -19,6 +19,10 @@ ROOMS = ("wohnzimmer", "kinderzimmer", "badezimmer", "draußen")
 INDOORS = ("wohnzimmer", "kinderzimmer", "badezimmer")
 WINDOW_SECONDS = 14 * 86400
 MAX_ROWS = 40000
+# A stored row may precede the Cloud poll by 60 s or follow it by 600 s;
+# a verified sensor timestamp can precede its recording by another 5400 s.
+ROW_LOOKBACK = 60
+ROW_LOOKAHEAD = 600 + 5400
 
 
 def _stamp(value):
@@ -84,12 +88,12 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
                   CASE WHEN json_valid(payload) THEN json_extract(payload, '$.room_climate') END,
                   CASE WHEN json_valid(payload) THEN json_extract(payload, ?) END
                 FROM samples WHERE ts >= ? AND ts < ? ORDER BY ts LIMIT ?
-            """, (heating_path, start - 60, end, MAX_ROWS + 1))
+            """, (heating_path, start - ROW_LOOKBACK, end + ROW_LOOKAHEAD, MAX_ROWS + 1))
             for ts, room_json, lg_json in cursor:
                 seen += 1
                 if seen > MAX_ROWS:
                     return _empty("Datenmenge überschreitet sichere Auswertungsgrenze.", start=start, end=end)
-                if _number(ts, start - 60, end) is None:
+                if _number(ts, start - ROW_LOOKBACK, end + ROW_LOOKAHEAD) is None:
                     continue
                 room_data = json_object(room_json)
                 schema, state = room_data.get("schema"), room_data.get("state")
@@ -103,8 +107,7 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
                     event_time = _stamp(room_data.get(
                         "cloud_polled_at" if is_cloud else "recorded_at"))
                     # The Health row is created before the Cloud callback.
-                    if (event_time is not None and ts - 600 <= event_time <= ts + 60
-                            and start <= event_time < end):
+                    if event_time is not None and ts - 600 <= event_time <= ts + 60:
                         readings = room_data.get("rooms")
                         if isinstance(readings, dict):
                             for room in ROOMS:
@@ -117,7 +120,8 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
                                 if is_cloud:
                                     # Even contradicting 'verified' fields in
                                     # Cloud-v1 cannot override its known quality.
-                                    cloud_days[room].add(int((event_time - start) // 86400))
+                                    if start <= event_time < end:
+                                        cloud_days[room].add(int((event_time - start) // 86400))
                                     continue
                                 physical = _stamp(reading.get("physical_sample_at"))
                                 # Neither the Cloud poll nor a global
