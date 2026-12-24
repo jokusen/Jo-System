@@ -34,6 +34,20 @@ class RunHistoryTests(unittest.TestCase):
         self.assertTrue(all(v is None for v in run_history.parse_result(
             log+"\n=== 1 failed, 2 passed in 61.00s (private) ===").values()))
 
+    def test_terminal_sgr_color_preserves_final_failure(self):
+        log = "3 passed in 1.00s\n\x1b[1m=== \x1b[31m1 failed\x1b[0m, 2 passed\x1b[1m in 0.25s ===\x1b[0m"
+        metrics = run_history.parse_result(log)
+        self.assertEqual((metrics["passed"], metrics["failed"], metrics["duration_ms"]), (2, 1, 250))
+        self.assertEqual(run_history.sanitized_pytest_summary(log), "1 failed, 2 passed in 0.25s")
+
+    def test_no_collection_invalidates_earlier_summary(self):
+        for final in ("no tests ran in 0.01s", "=== no tests ran in 0.01s ===",
+                      "\x1b[33m=== no tests ran in 0.01s ===\x1b[0m"):
+            with self.subTest(final=final):
+                log = "3 passed in 1.00s\n" + final
+                self.assertTrue(all(v is None for v in run_history.parse_result(log).values()))
+                self.assertEqual(run_history.sanitized_pytest_summary(log), "")
+
     def test_no_partial_or_invented_counts(self):
         for log in ("secret command 3 passed in 1.0s","3 passed, 1 xfailed in 1.0s",
                     "3 passed, 4 passed in 1.0s","3 passed in "+("9"*400)+"s",
