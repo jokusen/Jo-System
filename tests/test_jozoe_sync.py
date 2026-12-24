@@ -1,6 +1,7 @@
 """RX11 host export contract; all transport is fake."""
 import importlib.util
 import io
+from http.client import BadStatusLine
 import json
 from pathlib import Path
 import sys
@@ -161,3 +162,13 @@ class SyncTests(unittest.TestCase):
             finally:
                 server.shutdown()
                 worker.join(2)
+
+    def test_protocol_error_does_not_log_raw_response(self):
+        from contextlib import redirect_stderr
+        error = io.StringIO()
+        with patch.object(sync, 'sync_once', side_effect=BadStatusLine('synthetic-private-response')), \
+             redirect_stderr(error):
+            result = sync.main(['--url', ORIGIN, '--dest', str(self.dest)])
+        self.assertEqual(result, 1)
+        self.assertIn('BadStatusLine', error.getvalue())
+        self.assertNotIn('synthetic-private-response', error.getvalue())

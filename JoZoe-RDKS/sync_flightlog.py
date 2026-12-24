@@ -7,6 +7,7 @@ No receiver deletion, firmware update, or background polling.
 """
 import argparse
 import hashlib
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -147,7 +148,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         result = sync_once(args.url, args.dest)
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, ValueError, RuntimeError, HTTPException) as exc:
         # Do not log a receiver URL, payload, device identity or credentials.
         print(f"RX11 export failed: {type(exc).__name__}", file=sys.stderr)
         return 1
