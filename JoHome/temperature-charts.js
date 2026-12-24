@@ -56,9 +56,17 @@ function nearestHistoryPoint(points, stamp, maxDistance) {
     else high = middle;
   }
   const before = points[low - 1], after = points[low];
-  const point = before && (!after || stamp - before[0] <= after[0] - stamp) ? before : after;
-  return point && Number.isFinite(point[1]) && Math.abs(point[0] - stamp) <= maxDistance
-    ? point : null;
+  const index = before && (!after || stamp - before[0] <= after[0] - stamp) ? low - 1 : low;
+  const point = points[index];
+  if (!point || Math.abs(point[0] - stamp) > maxDistance) return null;
+  // A gap and a real observation can have the same timestamp. Prefer an
+  // existing value only within that timestamp, never across a distinct gap.
+  let first = index;
+  while (first > 0 && points[first - 1][0] === point[0]) first--;
+  for (let i = first; i < points.length && points[i][0] === point[0]; i++) {
+    if (Number.isFinite(points[i][1])) return points[i];
+  }
+  return null;
 }
 
 function adjacentHistoryPoint(enabled, stamp, direction) {

@@ -26,6 +26,13 @@ const precise=vm.runInContext(`(() => {
   return [back,nearestHistoryPoint(points,back,45),next];
 })()`,context);
 assert.equal(JSON.stringify(precise),JSON.stringify([100100.8,[100100.8,21],100160.9]));
+const coincident=vm.runInContext(`(() => {
+  const points=[[100000,40],[100010,null],[100010,42],[100020,null],[100030,43]];
+  return [nearestHistoryPoint(points,100010,45),
+    nearestHistoryPoint(points,100009.9,45),nearestHistoryPoint(points,100011,45),
+    nearestHistoryPoint(points,100020,45)];
+})()`,context);
+assert.equal(JSON.stringify(coincident),JSON.stringify([[100010,42],[100010,42],[100010,42],null]));
 const out = vm.runInContext(`(() => {
   const keys=HISTORY_GROUPS.flatMap(g=>g.curves.map(c=>c[0]));
   const good={range:"6h",start:1767225600,end:1767247200,unit:"°C",
