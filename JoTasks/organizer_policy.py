@@ -29,8 +29,9 @@ _PROJECT_GROUPS = {
     "jotasks": "jocontrol",
 }
 _PROJECT_NAMES = re.compile(
+    # Text is already normalized and lowercased before matching. Keep Unicode
+    # word boundaries, but do not admit case-insensitive lookalike spellings.
     r"(?<![\w])(?:" + "|".join(map(re.escape, _PROJECT_GROUPS)) + r")(?![\w])",
-    re.IGNORECASE,
 )
 # Hints only apply if no explicit project name occurs. They never become
 # execution scope without later owner/operator confirmation.

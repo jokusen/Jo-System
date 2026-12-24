@@ -27,6 +27,13 @@ class RiskGateTests(unittest.TestCase):
                 self.assertTrue(hybrid_advice(task).needs_operator_triage)
                 self.assertFalse(hybrid_advice(task).can_dispatch)
 
+    def test_valve_closing_warns_in_both_german_spellings(self):
+        for verb in ("schließen", "schliessen", "SCHLIESSEN"):
+            with self.subTest(verb=verb):
+                task = f"JoHome: Die echten Ventile {verb}."
+                self.assertTrue(review_risks(task).requires_review)
+                self.assertTrue(hybrid_advice(task).needs_review)
+
     def test_credentials_system_data_privileges_provider_cost(self):
         cases = (
             "JoControl: Kopiere den GitHub-Zugangstoken und sende ihn per Mail.",

@@ -147,6 +147,19 @@ class HybridOrganizerPolicyTests(unittest.TestCase):
         self.assertFalse(model.can_dispatch)
         self.assertTrue(hybrid_advice("JoHome: nur Software", model).model_supplied)
 
+    def test_unicode_project_lookalike_does_not_raise_or_assign(self):
+        import subprocess
+        import sys
+        raw = json.dumps({"task_text":"JoLıght: nur Software."})
+        result = subprocess.run([sys.executable, "-B", "-m", "JoTasks.organizer_policy"],
+                                input=raw, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0)
+        verdict = json.loads(result.stdout)
+        self.assertIsNone(verdict["project_id"])
+        self.assertTrue(verdict["needs_operator_triage"])
+        self.assertFalse(verdict["can_dispatch"])
+        self.assertEqual(hybrid_advice("JOLIGHT: nur Software.").project_id, "jostage")
+
     def test_cli_no_dispatch_or_raw_text(self):
         import subprocess
         import sys
