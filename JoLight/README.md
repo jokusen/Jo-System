@@ -177,6 +177,32 @@ Der künstliche Raum enthält einen Lautsprecher im direkten Strahl. Das bestehe
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_spatial_planner.py -v`.
 
+## Fixture Knowledge: Gerätewissen nachvollziehbar speichern
+
+`fixture_knowledge.py` enthält den bestehenden geräteunabhängigen Wissensspeicher aus VisionLab. Er trennt Modell- und Einzelgerätewissen, versieht Beobachtungen mit Herkunft, Zeitpunkt und Profil-/Algorithmusidentität und hält widersprüchliche bzw. veraltete Erkenntnisse fest. Der JSON-Speicher unterstützt Schema-Migration, Wiederladen und atomaren Dateiaustausch. Keine Hardware wird geöffnet.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from JoLight.fixture_knowledge import Capability, ChannelRange, Coverage, Evidence, FixtureIdentity, FixtureKnowledgeStore
+
+with TemporaryDirectory() as temp:
+    path = Path(temp) / "knowledge.json"
+    identity = FixtureIdentity("Example", "Synthetic Mover", "11ch", 11)
+    store = FixtureKnowledgeStore(path)
+    knowledge = store.create(identity, profile_fingerprint="example-profile", algorithm_fingerprint="example-algorithm")
+    knowledge.record_observation("dimmer", Capability.DIMMER,
+        Evidence("synthetic", "linear", .7, coverage=Coverage((0, 64, 255))),
+        location=ChannelRange(8))
+    store.save()
+    fact = FixtureKnowledgeStore.open(path).query(identity, "dimmer")
+    print(fact.state.value, fact.confidence, fact.executable_authorization)
+```
+
+Erwartet: `suspected 7000 False`. Auch bei explizit bestätigten Erkenntnissen bleibt die Ausgabeautorisierung immer falsch. Die Vertrauenswerte und Bestätigungsflags werden vom Aufrufer geliefert, nicht unabhängig verifiziert. Nur vertrauenswürdige lokale Daten und eigene Speicherpfade verwenden. Die Datei enthält möglicherweise private Gerätekennungen, Messwerte, Notizen und Referenzen; solche Daten nicht mitveröffentlichen. Das Modul ist keine manipulationssichere Belegsignatur oder Freigabe zur DMX-Ausgabe. Keine tatsächlichen Gerätekonfigurationen, Lernarchive oder Kameradaten enthalten.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_fixture_knowledge.py -v`.
+
 ### Öffentliche Weiterentwicklung
 
-Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen und Raumgeometrie/-ansicht und semantische Raumplanung) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
+Für die hier freigegebenen Offline-Komponenten (Modelle, Audioanalyse, Strukturtracker, Szenen, Kernlogik, Rezepte/Profile, Feedbackbewertung, Fusion von Kamerabeobachtungen, Raumgeometrie/-ansicht, semantische Raumplanung und Fixture Knowledge) sollen neue fachliche Änderungen in diesem öffentlichen Ordner mit Tests und Pull Requests erfolgen. Die private Geräteintegration, lokalen Einstellungen, Messungen und Betriebsnachweise bleiben separat. Die bestehende Installation wird dadurch nicht automatisch aktualisiert; deren Anbindung an die öffentlichen Komponenten ist ein eigener noch offener Schritt.
