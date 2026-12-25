@@ -50,7 +50,7 @@ def day_pv_report(records, as_of, tz, *, max_gap_seconds=60):
         raise ValueError("invalid report time or gap threshold")
     tz = ZoneInfo(tz)
     local = now.astimezone(tz)
-    start = local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+    start = local.replace(hour=0, minute=0, second=0, microsecond=0, fold=0).astimezone(timezone.utc)
     rows = []
     previous = None
     last = None

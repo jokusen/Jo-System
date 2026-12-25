@@ -67,6 +67,15 @@ class DailyPVTests(unittest.TestCase):
         self.assertIsNone(midnight["generation_kwh"])
         self.assertEqual(midnight["elapsed_minutes"],0)
 
+    def test_repeated_local_midnight_includes_first_occurrence(self):
+        rows=[row(f"2020-11-01T04:{minute:02}:00Z",600)
+              for minute in (0,15,30,45)]
+        rows += [row(f"2020-11-01T05:{minute:02}:00Z",600) for minute in (0,15,30)]
+        r=self.report(rows,at="2020-11-01T05:30:00Z",tz="America/Havana")
+        self.assertEqual(r["start"],"2020-11-01T04:00:00+00:00")
+        self.assertAlmostEqual(r["generation_kwh"],.9)
+        self.assertEqual(r["elapsed_minutes"],90)
+
     def test_tiny_positive_generation_is_not_measured_zero(self):
         rows=[row("2020-01-01T00:00:00Z",.1),row("2020-01-01T00:00:01Z",.1)]
         r=self.report(rows,at="2020-01-01T00:00:01Z",gap=60)
