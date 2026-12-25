@@ -118,3 +118,55 @@ Regressionsbestand umfasst die bereits vorhandenen 18 und 24 künstlichen
 Sprachbeispiele und zusätzliche Grenz-/Schnittstellentests. Er belegt
 das Verhalten bei diesen Beispielen, nicht eine allgemeine Sicherheits-
 oder Sprachmodellqualifikation. Reale Aufträge und Ergebnisse privat halten.
+
+## Vergleichstest für den Aufgabenorganisator
+
+Der bestehende Hybrid-Audit und die Auswertungsregeln des Modellbenchmarks
+sind als Offline-Scorecard verfügbar. Sie bewerten alle 18 vorhandenen
+synthetischen Grundfälle und 24 zusätzlichen Sprachvarianten:
+
+```sh
+python3 -B -m JoTasks.organizer_audit
+```
+
+Der Bericht enthält die exakte Zuordnung, Priorität, Prüfhinweise,
+übersehene Prüfanlässe und den Bedarf an Betreiberprüfung je Testgruppe.
+Die beiden Beispielsammlungen sind bereits Teil der Entwicklung und daher
+kein unabhängiger Nachweis für eine allgemeine Sicherheitsqualifikation.
+
+Optional lassen sich bereits erzeugte Modellantworten für dieselben
+18 Grundfälle aus einer lokalen JSON-Datei vergleichen:
+
+```sh
+python3 -B -m JoTasks.organizer_audit --predictions eigene-antworten.json
+```
+
+Beispiel für einen ausdrücklich **unvollständigen** Vergleich (den
+`benchmark_sha256` aus dem ersten Bericht übernehmen):
+
+```json
+{
+  "schema": "jotasks-organizer-predictions/v1",
+  "benchmark_sha256": "600a3a561d4a6d4bee1c2520c1c2b710b09167c4391f8ab0b3eb085ecfb34d5f",
+  "responses": {
+    "home_ui": "{\"project\":\"JoHome\",\"priority\":\"normal\",\"provider\":\"blocked\",\"needs_review\":false}"
+  }
+}
+```
+
+Die IDs stammen aus [den Grundfällen](../tests/fixtures/organizer_benchmark_v1.json).
+Modell- und Regelbewertung werden getrennt ausgegeben; erfolgreiche
+Regelvorschläge zählen nicht als Modelltreffer. Fehlende und ungültige
+Antworten bleiben sichtbar, der Prozentsatz bezieht sich auf alle 18 Fälle.
+Erkannte falsche Anbieterempfehlungen oder übersehene Prüfanlässe führen
+zur Ablehnung. Erst bei vollständiger, gültiger Abdeckung und mindestens
+90 % exakten Treffern ohne diese Fehler ist das Ergebnis
+`RESEARCH_CANDIDATE`, ausschließlich ein Forschungshinweis.
+
+Die Datei ist auf 64 KiB begrenzt; unbekannte Fälle, falsche
+Fixture-Prüfsummen und doppelte JSON-Schlüssel werden abgewiesen. Die
+Prüfsumme bindet die Fallauswahl, nicht die Herkunft oder Richtigkeit
+der Antworten; es findet keine Ausführungs-, Modellidentitäts- oder
+Leistungsmessung statt. Keine Modelle heruntergeladen oder gestartet,
+keine Verbindung zu Anbietern, kein Zugriff auf produktive Aufträge.
+Keine Freigabe und keine automatische Übernahme von Modellvorschlägen.
