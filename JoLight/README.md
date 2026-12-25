@@ -499,5 +499,33 @@ Unterstützt werden einfache UTF-8-QXF-Dateien (bis 1 MiB, 32 Modi,
 512 lückenlos nummerierte Kanäle pro Modus) einschließlich des leeren
 FixtureDefinition-DOCTYPEs. Andere DTD/Entity-Deklarationen, ungültige
 Wertebereiche und mehrdeutige Kanalnummern werden abgewiesen. Komplexe
-und mehrteilige Geräte sowie GDTF-Archive sind noch nicht Bestandteil
-dieser Vorschau. Eigene Definitionen und Berichte bleiben lokal.
+und mehrteilige Geräte sind noch nicht Bestandteil dieser Vorschau.
+Eigene Definitionen und Berichte bleiben lokal.
+
+### GDTF-Gerätedateien als Importvorschau
+
+Auch die vorhandene GDTF-Auswertung ist über denselben lokalen Befehl
+erreichbar:
+
+```sh
+python3 -B -m JoLight.fixture_import eigene-definition.gdtf
+```
+
+Der Bericht zeigt die expliziten DMX-Offsets der einfachen Modi,
+erkannte Attribute (z. B. Dimmer, RGBW, Pan/Tilt), zusätzliche Bytes,
+nicht zugeordnete Nummern und die Anzahl nicht ausgewerteter virtueller
+Kanäle. Mehrdeutige oder noch nicht unterstützte Kanalattribute werden
+nicht als bestätigte Funktion ausgegeben. Ein erkannter Pan-/Tilt-Kanal
+mit zwei Bytes erhält eine vorläufige Grob-/Fein-Zuordnung.
+Die GDTF-Vorschau ist deaktiviert, keine aktivierbare Profil-Datei.
+Auch der deklarierte Rückfallwert 0 ist nicht sicherheitsgeprüft.
+
+Nur einfache Modi für DMXBreak 1 ohne Geometriereferenzen werden
+unterstützt. Keine vollständige Auswertung von Geometrie, komplexen
+Kanalfunktionen, Kanalbereichen, 3D-Modellen oder Gobodateien.
+Es wird ausschließlich die eindeutige `description.xml` im
+Archivwurzelverzeichnis gelesen (Archiv bis 32 MiB/2048 Einträge,
+XML bis 1 MiB, bis 32 Modi). Keine Extraktion, keine DTD oder
+Entity-Deklarationen, kein Laden anderer Dateien, keine Registrierung
+oder Ausgabe an Geräte. Eigene Herstellerdateien und Ergebnisse
+bleiben lokal.

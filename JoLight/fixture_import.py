@@ -4,6 +4,8 @@ import json
 import os
 import re
 import math
+import zipfile
+import stat
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
@@ -180,7 +182,7 @@ class ImportedProfile:
 
     def as_json(self) -> dict:
         return {
-            'schema': 'jolight-qxf-preview/v1', 'key': self.key, 'name': self.name, 'manufacturer': self.manufacturer,
+            'schema': f'jolight-{self.source_format}-preview/v1', 'key': self.key, 'name': self.name, 'manufacturer': self.manufacturer,
             'model': self.model, 'mode': self.mode, 'channels': self.channels,
             'fixture_type': self.fixture_type, 'capabilities': self.capabilities,
             'mapping': self.mapping, 'source': {'format': self.source_format, 'file': self.source_file},
@@ -302,18 +304,171 @@ def import_qxf(path: str) -> list[ImportedProfile]:
 
 
 
+def _gdtf_attribute_kind(attr: str) -> str | None:
+    a = attr.lower()
+    # Restrict the original heuristics to clear attribute names. In particular,
+    # PanTiltSpeed and rotation/macro functions are not position channels.
+    if a in ('pan', 'tilt', 'dimmer'):
+        return a
+    for letter, kind in (('r','red'), ('g','green'), ('b','blue'), ('w','white')):
+        if a in (f'coloradd_{letter}', f'colouradd_{letter}'):
+            return kind
+    if re.fullmatch(r'(?:shutter|strobe)[0-9]*', a): return 'strobe'
+    if re.fullmatch(r'gobo[0-9]*', a): return 'gobo_wheel'
+    if re.fullmatch(r'colou?r[0-9]*', a): return 'color_wheel'
+    return None
+
+
+def _gdtf_description(path: str) -> ET.Element:
+    try:
+        with open(path, 'rb') as handle:
+            if handle.seek(0, os.SEEK_END) > 32 * 1024 * 1024:
+                raise ValueError('GDTF überschreitet 32 MiB')
+            handle.seek(0)
+            with zipfile.ZipFile(handle) as archive:
+                infos = archive.infolist()
+                if len(infos) > 2048:
+                    raise ValueError('Zu viele GDTF-Archiveinträge')
+                matches = [i for i in infos
+                           if i.filename.replace('\\', '/').rsplit('/', 1)[-1].casefold() == 'description.xml']
+                if len(matches) != 1 or matches[0].filename != 'description.xml':
+                    raise ValueError('Genau eine description.xml im Archivwurzelverzeichnis erwartet')
+                info = matches[0]
+                file_type = stat.S_IFMT(info.external_attr >> 16)
+                if info.is_dir() or file_type not in (0, stat.S_IFREG) or info.flag_bits & 1:
+                    raise ValueError('Ungültiger GDTF-Deskriptoreintrag')
+                if info.file_size > 1024 * 1024:
+                    raise ValueError('GDTF-Deskriptor überschreitet 1 MiB')
+                if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                    raise ValueError('Nicht unterstützte GDTF-Kompression')
+                # Only this entry is decompressed in memory. No extraction.
+                with archive.open(info) as descriptor:
+                    raw = descriptor.read(1024 * 1024 + 1)
+                if len(raw) != info.file_size or len(raw) > 1024 * 1024:
+                    raise ValueError('Ungültige GDTF-Deskriptorgröße')
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError) as exc:
+        raise ValueError('Ungültiges GDTF-Archiv') from exc
+    xml = raw.decode('utf-8-sig')
+    if '\x00' in xml or re.search(r'<!\s*(DOCTYPE|ENTITY)', xml, re.IGNORECASE):
+        raise ValueError('DTD/Entity-Deklarationen sind nicht zugelassen')
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError as exc:
+        raise ValueError('Ungültiges GDTF-XML') from exc
+    if _local(root.tag) != 'GDTF' or sum(1 for _ in root.iter()) > 12000:
+        raise ValueError('Ungültiger GDTF-Deskriptor')
+    return root
+
+
+def import_gdtf(path: str) -> list[ImportedProfile]:
+    root = _gdtf_description(path)
+    fixtures = _children(root, 'FixtureType')
+    if len(fixtures) != 1:
+        raise ValueError('Genau ein GDTF-FixtureType erwartet')
+    fixture = fixtures[0]
+    if _first(fixture, 'GeometryReference') is not None:
+        raise ValueError('GDTF-Geometriereferenzen noch nicht unterstützt')
+    manufacturer = fixture.attrib.get('Manufacturer', 'Unknown')
+    model = fixture.attrib.get('LongName') or fixture.attrib.get('Name') or fixture.attrib.get('ShortName') or os.path.splitext(os.path.basename(path))[0]
+    containers = _children(fixture, 'DMXModes')
+    if len(containers) != 1:
+        raise ValueError('Genau ein GDTF-DMXModes-Abschnitt erwartet')
+    modes = _children(containers[0], 'DMXMode')
+    if not 1 <= len(modes) <= 32:
+        raise ValueError('1–32 GDTF-DMX-Modi erwartet')
+    out = []
+    keys = set()
+    cmap = {'pan':'position.pan','tilt':'position.tilt','dimmer':'dimmer',
+            'red':'color.rgb','green':'color.rgb','blue':'color.rgb','white':'color.white',
+            'strobe':'strobe','gobo_wheel':'gobo','color_wheel':'color.wheel'}
+    for mode in modes:
+        mode_name = mode.attrib.get('Name', 'Mode')
+        if any(len(v) > 1024 for v in (manufacturer, model, mode_name)):
+            raise ValueError('GDTF-Identitätsfeld zu lang')
+        mapping = []; warnings = []; caps = set(); used = set(); virtual = 0
+        groups = _children(mode, 'DMXChannels')
+        if len(groups) != 1:
+            raise ValueError('Genau ein DMXChannels-Abschnitt je Modus erwartet')
+        for dmx in _children(groups[0], 'DMXChannel'):
+            if dmx.attrib.get('DMXBreak', '1') != '1':
+                raise ValueError('Nur GDTF-DMXBreak 1 wird unterstützt')
+            offset = dmx.attrib.get('Offset')
+            if offset == 'None':
+                virtual += 1
+                continue
+            if offset is None:
+                raise ValueError('Fehlender GDTF-Offset')
+            try:
+                offsets = [int(part.strip()) for part in offset.split(',')]
+            except ValueError as exc:
+                raise ValueError('Ungültiger GDTF-Offset') from exc
+            if (not 1 <= len(offsets) <= 4 or any(not 1 <= n <= 512 for n in offsets)
+                    or len(set(offsets)) != len(offsets) or used.intersection(offsets)):
+                raise ValueError('Ungültige oder mehrdeutige GDTF-Offsets')
+            used.update(offsets)
+            logical = _children(dmx, 'LogicalChannel')
+            functions = [f for l in logical for f in _children(l, 'ChannelFunction')]
+            attrs = [(f.attrib.get('Attribute') or '').split('.')[-1] for f in functions]
+            logical_attr = (logical[0].attrib.get('Attribute','').split('.')[-1] if len(logical)==1 else '')
+            attr = attrs[0] if len(attrs)==1 and attrs[0] else logical_attr
+            if len(attr) > 1024 or any(len(a)>1024 for a in attrs):
+                raise ValueError('GDTF-Attribut zu lang')
+            # Multi-function channels cannot be reduced to the first function.
+            kind = _gdtf_attribute_kind(attr) if len(logical)==1 and len(functions)==1 else None
+            if attrs and logical_attr and attrs[0] and logical_attr != attrs[0]:
+                kind = None
+            base = offsets[0]
+            if kind is None:
+                warnings.append(f'Kanal {base}: GDTF-Attribut nicht eindeutig unterstützt; keine geprüfte Zuordnung.')
+            for index, n in enumerate(offsets):
+                label = attr or f'Channel {base}'
+                candidate = kind if index == 0 else kind+'_fine' if index == 1 and kind in ('pan','tilt') else None
+                entry = {'number':n, 'name':label if index==0 else f'{label} Byte {index+1}',
+                         'kind':candidate or 'constant', 'unverified_default':0}
+                if candidate is None:
+                    entry['params'] = {'unsupported':True, 'source_attribute':attr}
+                    if index == 0:
+                        entry['params']['source_function_attributes'] = attrs
+                    else:
+                        warnings.append(f'Kanal {n}: zusätzliches Datenbyte nicht unterstützt.')
+                mapping.append(entry)
+            if kind in cmap:
+                caps.add(cmap[kind])
+        if not used:
+            raise ValueError('GDTF-Modus enthält keine physischen DMX-Kanäle')
+        maxch = max(used)
+        key = _slug(f'gdtf_{manufacturer}_{model}_{mode_name}')
+        if key in keys:
+            raise ValueError('Mehrdeutige GDTF-Moduskennung')
+        keys.add(key)
+        if virtual:
+            warnings.append(f'{virtual} virtuelle Kanäle nicht ausgewertet.')
+        out.append(ImportedProfile(key, f'{manufacturer} {model} – {mode_name}', manufacturer, model, mode_name,
+                                   maxch, 'GDTF Fixture', sorted(caps), sorted(mapping,key=lambda x:x['number']),
+                                   'gdtf', os.path.basename(path), warnings,
+                                   metadata={'virtual_channels':virtual, 'unassigned_offsets': sorted(set(range(1,maxch+1))-used),
+                                             'geometry_verified':False, 'channel_functions_verified':False}))
+    return out
+
+
 def main() -> int:
     import argparse
-    parser = argparse.ArgumentParser(description="Lokale QXF-Importvorschau, ohne Geräteausgabe")
-    parser.add_argument("qxf", help="Eigene UTF-8-QXF-Datei")
+    parser = argparse.ArgumentParser(description="Lokale QXF/GDTF-Importvorschau, ohne Geräteausgabe")
+    parser.add_argument("fixture", help="Eigene QXF- oder GDTF-Datei")
     args = parser.parse_args()
     try:
-        profiles = import_qxf(args.qxf)
-        print(json.dumps({"schema": "jolight-qxf-report/v1",
+        ext = os.path.splitext(args.fixture)[1].lower()
+        if ext == ".qxf":
+            profiles = import_qxf(args.fixture)
+        elif ext == ".gdtf":
+            profiles = import_gdtf(args.fixture)
+        else:
+            raise ValueError("QXF oder GDTF erwartet")
+        print(json.dumps({"schema": f"jolight-{profiles[0].source_format}-report/v1",
                           "profiles": [p.as_json() for p in profiles]},
                          ensure_ascii=False, allow_nan=False, indent=2))
     except (OSError, ValueError) as exc:
-        parser.exit(2, f"QXF nicht ausgewertet: {exc}\n")
+        parser.exit(2, f"Fixturedefinition nicht ausgewertet: {exc}\n")
     return 0
 
 
