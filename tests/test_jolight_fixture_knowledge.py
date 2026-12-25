@@ -461,5 +461,68 @@ class FixtureKnowledgeTests(unittest.TestCase):
         self.assertEqual(len(fact.active_evidence), 1)
         self.assertEqual(type(fact).from_dict(fact.to_dict()).state, KnowledgeState.CONFIRMED)
 
+
+    def test_return_to_asserted_result_with_overlapping_contradiction(self):
+        knowledge = FixtureKnowledgeStore("unused").create(self.identity(), profile_fingerprint="p", algorithm_fingerprint="a")
+        for value, point, strong in (("off", 0, False), ("bright", 255, False), ("off", 255, True)):
+            fact = knowledge.record_observation("dimmer", Capability.DIMMER,
+                Evidence("fixture_research", value, .95, visually_confirmed=strong,
+                         coverage=Coverage((point,)), source_reference=f"{value}-{point}"),
+                location=ChannelRange(8))
+        self.assertEqual(fact.state, KnowledgeState.CONFLICTING)
+
+    def test_disjoint_confirmed_response_curve_survives_reload(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "knowledge.json"
+            store = FixtureKnowledgeStore(path)
+            knowledge = store.create(self.identity(), profile_fingerprint="p", algorithm_fingerprint="a")
+            for value, point, strong in (("off", 0, False), ("bright", 255, False), ("off", 0, True)):
+                fact = knowledge.record_observation("dimmer", Capability.DIMMER,
+                    Evidence("fixture_research", value, .95, visually_confirmed=strong,
+                             coverage=Coverage((point,)), source_reference=f"{value}-{point}-{strong}"),
+                    location=ChannelRange(8))
+            self.assertEqual(fact.state, KnowledgeState.CONFIRMED)
+            store.save()
+            restored = FixtureKnowledgeStore.open(path).query(self.identity(), "dimmer")
+            self.assertEqual(restored.state, KnowledgeState.CONFIRMED)
+            self.assertEqual(len(restored.evidence), 3)
+            store.save()
+
+    def test_multiple_unsaved_identity_changes_keep_original_disk_binding(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "knowledge.json"
+            store = FixtureKnowledgeStore(path)
+            for profile in ("p1", "p2", "p3"):
+                knowledge = store.create(self.identity(), profile_fingerprint=profile, algorithm_fingerprint="a")
+                knowledge.record_observation("pan", Capability.PAN,
+                    self.evidence(profile, source_reference=profile), location=ChannelRange(1))
+                if profile == "p1":
+                    store.save()
+            store.save()
+            restored = FixtureKnowledgeStore.open(path).query(self.identity(), "pan")
+            self.assertEqual(restored.asserted_result, "p3")
+            self.assertEqual(len(restored.evidence), 3)
+            self.assertEqual(len(restored.active_evidence), 1)
+
+    def test_retained_fact_reference_stays_live_after_save_merge(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "knowledge.json"
+            store = FixtureKnowledgeStore(path)
+            knowledge = store.create(self.identity(), profile_fingerprint="p", algorithm_fingerprint="a")
+            fact = knowledge.record_observation("pan", Capability.PAN,
+                self.evidence("left"), location=ChannelRange(1))
+            store.save()
+            other = FixtureKnowledgeStore.open(path)
+            other.query(self.identity(), "pan").record(self.evidence("left", source_reference="other"))
+            other.save()
+            store.save()
+            self.assertIs(fact, knowledge.query("pan"))
+            self.assertEqual(len(fact.evidence), 2)
+            fact.record(self.evidence("left", .95, visually_confirmed=True, source_reference="direct"))
+            store.save()
+            restored = FixtureKnowledgeStore.open(path).query(self.identity(), "pan")
+            self.assertEqual(restored.state, KnowledgeState.CONFIRMED)
+            self.assertEqual(len(restored.evidence), 3)
+
 if __name__ == "__main__":
     unittest.main()
