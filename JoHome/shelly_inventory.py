@@ -22,7 +22,10 @@ MAC_PATTERN = re.compile(r"[0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5}\Z")
 
 
 def parse_bthome(encoded):
-    """Decode only exact, unencrypted Shelly BLU H&T ZB BTHome v2 fields."""
+    """Decode documented unencrypted climate fields; ignore button events.
+
+    Packet ID is optional and is never fabricated.
+    """
     if not isinstance(encoded, str) or len(encoded) > 120:
         raise ValueError("payload")
     try:
@@ -32,7 +35,7 @@ def parse_bthome(encoded):
     if not 8 <= len(data) <= 40 or data[0] != 0x40:
         raise ValueError("header_or_encrypted")
     values = {}
-    widths = {0x00: 1, 0x01: 1, 0x2e: 1, 0x45: 2,
+    widths = {0x00: 1, 0x01: 1, 0x2e: 1, 0x3a: 1, 0x45: 2,
               0xf0: 2, 0xf1: 4, 0xf2: 3}
     index = 1
     while index < len(data):
@@ -44,10 +47,10 @@ def parse_bthome(encoded):
         raw = data[index:index+width]
         index += width
         values[kind] = raw
-    required = (0x00, 0x01, 0x2e, 0x45)
+    required = (0x01, 0x2e, 0x45)
     if any(item not in values for item in required):
         raise ValueError("incomplete")
-    pid = values[0x00][0]
+    pid = values[0x00][0] if 0x00 in values else None
     battery = values[0x01][0]
     humidity = values[0x2e][0]
     temperature = round(int.from_bytes(values[0x45], "little", signed=True) / 10, 1)
@@ -58,9 +61,10 @@ def parse_bthome(encoded):
 
 def _candidates(data, now, allowed_macs, gateway):
     if not _valid_relay_page(data, now):
-        return []
+        return [], []
     ts, devices = data["ts"], data["devices"]
     found = []
+    rejected = []
     for item in devices:
         if not isinstance(item, dict) or len(item) != 1:
             continue
@@ -74,16 +78,19 @@ def _candidates(data, now, allowed_macs, gateway):
         if (type(seen) is not int or seen < 0 or seen > ts + 5
                 or seen > now + 5 or not isinstance(sdata, dict)):
             continue
-        encoded = sdata.get("fcd2")
+        if "fcd2" not in sdata:
+            continue
+        encoded = sdata["fcd2"]
         try:
             pid, battery, humidity, temp = parse_bthome(encoded)
         except ValueError:
+            rejected.append({"mac": mac.lower(), "received": seen})
             continue
         # Age is based on a checked gateway clock, never on Shelly Cloud poll time.
         found.append({"mac": mac.lower(), "received": seen,
                       "pid": pid, "battery": battery, "humidity": humidity,
                       "temp": temp, "gateway": gateway})
-    return found
+    return found, rejected
 
 
 def _valid_mac(value):
@@ -104,18 +111,23 @@ def _valid_relay_page(data, now):
             and 0 <= data["count"] <= 30)
 
 
-def _entry(room, outdoor, receipts, gateway_names, now):
+def _entry(room, outdoor, receipts, rejections, gateway_names, now):
     sorted_receipts = sorted(receipts, key=lambda item: item["received"], reverse=True)
     newest = sorted_receipts[0] if sorted_receipts else None
-    conflict = bool(newest and any(
-        item["received"] == newest["received"]
-        and (item["pid"], item["battery"], item["humidity"], item["temp"])
-        != (newest["pid"], newest["battery"], newest["humidity"], newest["temp"])
-        for item in sorted_receipts[1:]))
+    latest = [item for item in sorted_receipts
+              if newest and item["received"] == newest["received"]]
+    values = {(item["battery"], item["humidity"], item["temp"]) for item in latest}
+    known_pids = {item["pid"] for item in latest if item["pid"] is not None}
+    conflict = len(values) > 1 or len(known_pids) > 1
+    rejected_latest = bool(rejections and (not newest or max(
+        item["received"] for item in rejections) >= newest["received"]))
     age = now - newest["received"] if newest else None
-    recent = bool(newest and not conflict and 0 <= age <= MAX_AGE_SECONDS)
+    recent = bool(newest and not conflict and not rejected_latest
+                  and 0 <= age <= MAX_AGE_SECONDS)
     if conflict:
         status = "conflict"
+    elif rejected_latest:
+        status = "decode_rejected"
     elif not newest:
         status = "not_seen"
     elif recent and room is not None and not outdoor and not (-30 <= newest["temp"] <= 55):
@@ -137,8 +149,9 @@ def _entry(room, outdoor, receipts, gateway_names, now):
         "temperature_c": newest["temp"] if recent else None,
         "humidity_percent": newest["humidity"] if recent else None,
         "battery_percent": newest["battery"] if recent else None,
-        "gateway": gateway_names.get(newest["gateway"]) if newest and not conflict else None,
-        "gateway_age_seconds": age if newest and not conflict and age >= 0 else None,
+        "gateway": gateway_names.get(newest["gateway"]) if newest and not conflict and not rejected_latest else None,
+        "gateway_age_seconds": age if newest and not conflict and not rejected_latest and age >= 0 else None,
+        "decode_rejected_receipts": len(rejections),
         "identity_verified": False,
         "physical_sample_time_verified": False,
     }
@@ -167,6 +180,7 @@ def inventory_snapshot(pages, sensors, *, now):
         mapped[mac] = ("Sensor " + str(i), sensor["outdoor"])
 
     groups = {}
+    rejected_groups = {}
     gateways = {i: "Gateway " + str(i + 1) for i in range(len(pages))}
     valid_gateways = 0
     for gateway, data in enumerate(pages):
@@ -180,20 +194,24 @@ def inventory_snapshot(pages, sensors, *, now):
             mac = next(iter(item))
             if _valid_mac(mac):
                 macs.add(mac.lower())
-        for item in _candidates(data, now, macs, gateway):
+        accepted, rejected = _candidates(data, now, macs, gateway)
+        for item in accepted:
             groups.setdefault(item["mac"], []).append(item)
+        for item in rejected:
+            rejected_groups.setdefault(item["mac"], []).append(item)
 
-    entries = [_entry(room, outdoor, groups.get(mac, []), gateways, now)
+    entries = [_entry(room, outdoor, groups.get(mac, []), rejected_groups.get(mac, []), gateways, now)
                for mac, (room, outdoor) in mapped.items()]
     unknown = sorted(mac for mac in groups if mac not in mapped)
     for mac in unknown[:MAX_UNASSIGNED]:
-        entries.append(_entry(None, False, groups[mac], gateways, now))
+        entries.append(_entry(None, False, groups[mac], rejected_groups.get(mac, []), gateways, now))
     return {
         "state": "ok" if valid_gateways else "gateways_unavailable",
         "source": "shelly_local_ble_relay_snapshot",
         "as_of": now,
         "gateway_count": len(pages),
         "gateways_valid": valid_gateways,
+        "decode_rejected_receipts": sum(len(items) for items in rejected_groups.values()),
         "assigned_count": len(mapped),
         "unassigned_count": len(unknown),
         "unassigned_truncated": len(unknown) > MAX_UNASSIGNED,

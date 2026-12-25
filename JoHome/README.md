@@ -103,8 +103,12 @@ Die 14 Abschnitte enden am Bewertungszeitpunkt und sind keine Kalendertage. Auch
 
 Der tatsächliche BTHome-Dekoder und die passive Geräteübersicht aus JoHome
 sind jetzt auch als eigenständige Offline-Auswertung verfügbar. Es werden
-nur die vorhandenen, unverschlüsselten BTHome-v2-Klimasensorfelder
-(Paketnummer, Batterie, Luftfeuchtigkeit und Temperatur) unterstützt.
+nur die dokumentierten, unverschlüsselten BTHome-v2-Klimasensorfelder
+(optionale Paketnummer, Batterie, Luftfeuchtigkeit und Temperatur) unterstützt.
+Periodische Messpakete ohne Paketnummer sowie Messpakete mit Button-Event
+werden erkannt; das Button-Feld wird nicht als Aktion verarbeitet.
+Siehe [Shelly BLU H&T ZB](https://shelly-api-docs.shelly.cloud/docs-ble/Devices/BLU_ZB/ht_ZB/)
+und [BTHome v2](https://bthome.io/format/).
 
 ```sh
 python3 -B -m JoHome.shelly_inventory eigene-relay-kopie.json
@@ -137,7 +141,8 @@ Beispiel mit fiktiven Daten:
 
 Der streng geprüfte Decoder erkennt hier 22,4 °C. Mehrere Beobachtungen
 derselben BLE-Adresse werden zusammengefasst. Widersprüche bei gleicher
-Empfangszeit, alte Werte (über 600 Sekunden), zukünftige Empfangszeit oder
+Empfangszeit (abweichende Messwerte oder verschiedene vorhandene Paketnummern;
+eine fehlende Nummer allein ist kein Widerspruch), alte Werte (über 600 Sekunden), zukünftige Empfangszeit oder
 unplausible Werte ergeben keine aktuelle Temperatur. Bei zugeordneten
 Innensensoren gilt zusätzlich der ursprüngliche Innenbereich −30 bis 55 °C.
 Die Seiten müssen vollständig sein; Gateway-Uhrzeit maximal 120 Sekunden
@@ -147,6 +152,17 @@ fünf Seiten mit je höchstens 30 Geräten, bis zu 30 Zuordnungen; höchstens
 Seiten von fehlenden oder ungültigen. `state=ok` und Exit 0 bedeuten mindestens
 eine gültige Seite, nicht fehlerfreie Sensoren oder vollständige Abdeckung.
 Exit 2 bedeutet keine gültige Seite oder kein auswertbarer Eingang.
+`decode_rejected_receipts` zählt nicht dekodierbare FCD2-Einträge aus gültigen
+Seiten mit plausiblem Empfangszeitstempel und gültiger BLE-Adresse, insgesamt
+und je ausgegebenem Sensor. Das sind Relay-Beobachtungen, keine eindeutigen
+Funkpakete; fehlende FCD2-Felder und ungültige Seiten zählen nicht dazu. Ein
+zugeordneter Sensor ohne gültige Dekodierung (oder mit einem mindestens ebenso
+neuen abgewiesenen Eintrag) meldet `decode_rejected` statt einen älteren Wert
+als aktuell auszugeben; erkannte gleichzeitige Widersprüche bleiben `conflict`.
+Eine neuere gültige Beobachtung kann wieder Werte liefern. Unbekannte Adressen
+ohne gültige Dekodierung werden nicht einzeln aufgeführt. `not_seen` bedeutet
+keinen auswertbaren FCD2-Eintrag, nicht nachgewiesenen Funkverlust. Es gibt
+keine Aussage über die Anzahl physischer Messungen oder Empfangsabdeckung.
 
 `Sensor N` bezeichnet nur die Position in der eigenen Zuordnung,
 `Gateway N` die Position der Seite. Keine BLE-Adressen, Paket-IDs, Netzadressen

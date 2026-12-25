@@ -31,9 +31,74 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(parse_bthome(encoded(254,-8.2,72,91)), (254,91,72,-8.2))
         self.assertEqual(parse_bthome(encoded(extra=bytes([0xf0,0x11,0x00]))), (1,89,45,22.4))
 
+    def test_documented_periodic_without_id(self):
+        raw = base64.b64decode(encoded())
+        self.assertEqual(parse_bthome(base64.b64encode(raw[:1]+raw[3:]).decode()),
+                         (None,89,45,22.4))
+
+    def test_documented_button_measurement(self):
+        raw = base64.b64decode(encoded())
+        for payload, pid in ((raw[:1]+raw[3:7]+b"\x3a\x01"+raw[7:], None),
+                             (raw[:7]+b"\x3a\x01"+raw[7:], 1)):
+            with self.subTest(pid=pid):
+                self.assertEqual(parse_bthome(base64.b64encode(payload).decode()),
+                                 (pid,89,45,22.4))
+
+    def test_missing_id_does_not_create_spurious_conflict(self):
+        raw = base64.b64decode(encoded())
+        no_id = base64.b64encode(raw[:1]+raw[3:]).decode()
+        result = inventory_snapshot([page((A,NOW-5,no_id)),
+                                     page((A,NOW-5,encoded()))],SENSORS,now=NOW)
+        self.assertEqual(result["devices"][0]["status"],"recent")
+        self.assertEqual(result["devices"][0]["temperature_c"],22.4)
+        other = base64.b64decode(encoded(temp=21))
+        other = base64.b64encode(other[:1]+other[3:]).decode()
+        result = inventory_snapshot([page((A,NOW-5,no_id)),
+                                     page((A,NOW-5,other))],SENSORS,now=NOW)
+        self.assertEqual(result["devices"][0]["status"],"conflict")
+
+    def test_missing_id_does_not_mask_conflicting_known_ids(self):
+        raw = base64.b64decode(encoded())
+        no_id = base64.b64encode(raw[:1]+raw[3:]).decode()
+        result = inventory_snapshot([page((A,NOW-5,no_id)),
+                                     page((A,NOW-5,encoded(pid=1))),
+                                     page((A,NOW-5,encoded(pid=2)))],SENSORS,now=NOW)
+        self.assertEqual(result["devices"][0]["status"],"conflict")
+
+    def test_no_bthome_field_is_not_decode_rejection(self):
+        other = page((A,NOW-5,encoded()))
+        other["devices"][0][A]["sdata"] = {"other": "invalid"}
+        result = inventory_snapshot([other],SENSORS,now=NOW)
+        self.assertEqual(result["devices"][0]["status"],"not_seen")
+        self.assertEqual(result["decode_rejected_receipts"],0)
+
+    def test_encrypted_climate_packet_not_accepted(self):
+        raw = base64.b64decode(encoded())
+        with self.assertRaises(ValueError):
+            parse_bthome(base64.b64encode(b"\x41"+raw[1:]).decode())
+
+    def test_decode_rejection_distinct_from_no_observation(self):
+        result = inventory_snapshot([page((A,NOW-4,"invalid"))],SENSORS,now=NOW)
+        self.assertEqual(result["devices"][0]["status"],"decode_rejected")
+        self.assertIsNone(result["devices"][0]["temperature_c"])
+        self.assertEqual(result["devices"][0]["decode_rejected_receipts"],1)
+        self.assertEqual(result["devices"][1]["status"],"not_seen")
+        self.assertEqual(result["decode_rejected_receipts"],1)
+
+    def test_latest_rejected_does_not_hide_behind_older_value(self):
+        result = inventory_snapshot([page((A,NOW-5,encoded())),
+                                     page((A,NOW-4,"invalid"))],SENSORS,now=NOW)
+        self.assertEqual(result["devices"][0]["status"],"decode_rejected")
+        self.assertIsNone(result["devices"][0]["temperature_c"])
+        result = inventory_snapshot([page((A,NOW-5,"invalid")),
+                                     page((A,NOW-4,encoded()))],SENSORS,now=NOW)
+        self.assertEqual(result["devices"][0]["status"],"recent")
+        self.assertEqual(result["devices"][0]["decode_rejected_receipts"],1)
+
     def test_invalid_payloads(self):
         for bad in ("not_base64!!", "", base64.b64encode(b"\x41\x00").decode(),
-                    encoded(extra=b"\x00\x03"), encoded(extra=b"\x99\x01"),
+                    encoded(extra=b"\x00\x03"), encoded(extra=b"\x3a"),
+                    encoded(extra=b"\x3a\x01\x3a\x01"), encoded(extra=b"\x99\x01"),
                     encoded(battery=101), encoded(humidity=101), encoded(temp=85.1)):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 parse_bthome(bad)
