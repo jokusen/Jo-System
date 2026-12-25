@@ -199,3 +199,65 @@ Protocol references:
 [Switch](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Switch/),
 [EM](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/EM/),
 [EMData](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/EMData/).
+
+### Thermondo smart: copied site-point response
+
+The existing `ThermondoSmartLocalSource` field mapping is also available
+as a pure offline normalizer. This is a reader of the HEMS's output, not
+an input interface for Thermondo or a heating-control connection. Supply
+one locally stored response using the existing v2 point structure.
+Synthetic example:
+
+```json
+{
+  "source": {
+    "source_id": "example-hems",
+    "domain": "HEMS",
+    "backend": "thermondo_local",
+    "device_id": "example-manager",
+    "channel_id": "site",
+    "read_only": true
+  },
+  "observed_at_utc": "2020-01-01T10:00:10Z",
+  "monotonic_s": 100,
+  "point": {
+    "v": 2,
+    "t": "2020-01-01T10:00:00Z",
+    "cW": 850,
+    "pW": 300,
+    "iWh": 1.9,
+    "eWh": 0.2
+  }
+}
+```
+
+```sh
+python3 -B -m JoPower.thermondo_snapshot eigene-hems-kopie.json
+```
+
+The JoPower telemetry record keeps consumption, production, battery charge
+and discharge powers separate. Import/export and other supplied Wh values
+remain **interval energy**, never cumulative meter readings. The generic
+telemetry counter-delta summary therefore does not subtract these values.
+No interval duration, missing intervals or derived total is inferred.
+
+The caller supplies the actual capture timestamp and monotonic clock value;
+the provider's timezone-aware `t` is separate, and its reported age relative
+to capture is informational. Missing, invalid or later provider timestamps
+are rejected rather than replaced by the current time. Version 2 is required.
+Invalid directional metrics are null, genuine numerical zeros are retained,
+and quality indicates invalid fields or missing metrics. Numeric bounds are
+software bounds, not a physical meter specification. The presence of a
+copied response (`online=true`) does not establish current connectivity,
+freshness, physical sample time or source identity. No per-device payload or
+unknown fields are forwarded.
+
+The caller must establish the actual site, capture provenance and clock
+association. The result remains private, including explicitly provided
+source identifiers. Maximum input 256 KiB; duplicate keys, invalid JSON,
+wrong source roles and error responses are rejected with exit 2. Use a
+separate output file; never redirect over the input. No actual request,
+credentials, device configuration change or installation is included.
+The original local API shape is exercised by synthetic fixtures; real
+device compatibility and Thermondo's ability to accept our own exported
+measurements are separate and have not been verified by this module.
