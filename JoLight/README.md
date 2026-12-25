@@ -475,3 +475,29 @@ QXF/GDTF-Bibliothek. Sie verändert die globale Profilregistrierung nicht,
 rendert keine DMX-Frames, aktiviert keine Profile und steuert weder
 Lampen noch Hazer. Deklarierte Kanäle/Faktoren sind keine physische
 Vorführung oder Sicherheitsabnahme.
+
+### QLC+-Fixturedefinitionen als Importvorschau
+
+Der vorhandene QXF-Importer ist nun als rein lesende, lokale Vorschau
+verfügbar. Er zeigt die Modi, Kanalnummern, ursprünglichen
+Wertebereiche und vorgeschlagenen semantischen Zuordnungen
+(z. B. Dimmer, RGB, Pan/Tilt, Strobe, Farb- und Goborad).
+
+```sh
+python3 -B -m JoLight.fixture_import eigene-definition.qxf
+```
+
+Der JSON-Bericht wird auf der Standardausgabe angezeigt. Die Zuordnungen
+sind Heuristiken, die vor einer tatsächlichen Geräteintegration geprüft
+werden müssen. Unbekannte Kanäle bleiben als solche gekennzeichnet;
+`unverified_default` ist ausdrücklich **kein** sicherer DMX-Wert.
+Jeder Modus ist deaktiviert und hat `hardware_verified: false`.
+Der Bericht ist kein aktivierbares Geräteprofil. Es gibt keine
+Registrierung, Speicherung von Profilen, Netz- oder DMX-Ausgabe.
+
+Unterstützt werden einfache UTF-8-QXF-Dateien (bis 1 MiB, 32 Modi,
+512 lückenlos nummerierte Kanäle pro Modus) einschließlich des leeren
+FixtureDefinition-DOCTYPEs. Andere DTD/Entity-Deklarationen, ungültige
+Wertebereiche und mehrdeutige Kanalnummern werden abgewiesen. Komplexe
+und mehrteilige Geräte sowie GDTF-Archive sind noch nicht Bestandteil
+dieser Vorschau. Eigene Definitionen und Berichte bleiben lokal.
