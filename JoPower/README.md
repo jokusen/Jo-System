@@ -167,3 +167,35 @@ Die JSON-Ausgabe enthält private Quellkennungen und Messdaten; nur lokal
 speichern. Niemals in die Eingabedatei umleiten oder echte Datensätze
 veröffentlichen. Maximal 256 KiB Eingabe; doppelte JSON-Schlüssel, ungültige
 Quell-/Komponentenstruktur oder Zeitangaben werden mit Exit 2 abgewiesen.
+
+### Direct local Shelly meter reading (Gen2+)
+
+`JoPower.shelly_local` adapts the existing JoPower RPC transport and meter
+sources to the shared telemetry format: a single, explicitly configured
+read from a Switch/PM or three-phase EM + EMData component. No Shelly Cloud,
+switch commands, scans, background services, writes to the meter or retries.
+The caller supplies the device's LAN IPv4 address (RFC1918, optional port),
+the expected exact Shelly device ID and the component. Loopback is accepted
+for local testing. The expected device ID is matched before and after the
+read, not inferred from the IP. These plain HTTP observations are **not**
+cryptographic authentication or proof of the physical sample time.
+
+Use `python3 -B -m JoPower.shelly_local --help` for the one-shot private
+capture interface. Or import `read_meter(address, source)` with a
+`PowerSourceDescriptor` whose backend is `shelly_switch` or `shelly_em` and
+channel is respectively `switch:0` or `em:0` (or the explicitly known
+component ID). Choose the domain for the actual meter role, not by device
+type. The result can feed the existing telemetry recorder. Output contains
+private source identifiers and should remain private. Transport or identity
+failures yield no record, never a fabricated zero. Device-reported errors
+remain quality flags. Socket timeout is per operation, not a whole-request
+deadline. Authenticated endpoints are not implemented: keep existing device
+security enabled and treat a 401 as a failed read. Gen1, EM1 and BLE gateways
+are separate integrations. No external HEMS input or production installation
+is implied.
+
+Protocol references:
+[Device identity](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Shelly/#shellygetdeviceinfo),
+[Switch](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Switch/),
+[EM](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/EM/),
+[EMData](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/EMData/).
