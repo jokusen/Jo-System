@@ -7,9 +7,6 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from datetime import datetime, timezone
-from enum import Enum
-import hashlib
 import json
 import math
 import os
@@ -17,37 +14,9 @@ from pathlib import Path
 import sys
 from typing import Any, Mapping
 
-class PowerDomain(str, Enum):
-    JOLAB_POWER = "JOLAB_POWER"
-    HOUSE_MAIN = "HOUSE_MAIN"
-    AUXILIARY = "AUXILIARY_UNASSIGNED"
-    EV_CHARGING = "EV_CHARGING"
-    HEMS = "HEMS"
-    PV = "PV"
-
-
-def _canonical(value: Any) -> str:
-    return json.dumps(
-        value,
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-        allow_nan=False,
-    )
-
-
-def _sha256_bytes(data: bytes) -> str:
-    return "sha256:" + hashlib.sha256(data).hexdigest()
-
-
-def _sha256_json(value: Any) -> str:
-    return _sha256_bytes(_canonical(value).encode("utf-8"))
-
-
-
-MAX_BYTES = 16 * 1024 * 1024
-MAX_LINE = 128 * 1024
-MAX_ROWS = 100_000
+from .telemetry_record import (
+    PowerDomain, MAX_BYTES, MAX_LINE, MAX_ROWS, _number, validate_record,
+)
 
 def _unique_pairs(pairs):
     result = {}
@@ -62,12 +31,6 @@ def _invalid_constant(value):
     raise ValueError("nonfinite JSON")
 
 
-def _number(value, low, high):
-    if type(value) not in (int, float) or not low <= value <= high:
-        return None
-    return float(value)
-
-
 def _metric_number(record: Mapping[str, Any], *names: str) -> float | None:
     metrics = record["metrics"]
     for name in names:
@@ -78,43 +41,6 @@ def _metric_number(record: Mapping[str, Any], *names: str) -> float | None:
             low = -limit if name in ("active_power_w", "total_active_power_w") else 0
             return _number(metrics[name], low, limit)
     return None
-
-
-def _stamp(value):
-    if not isinstance(value, str) or len(value) > 64:
-        raise ValueError("invalid timestamp")
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        raise ValueError("missing timezone")
-    return parsed.astimezone(timezone.utc)
-
-
-def _validate(row):
-    if not isinstance(row, dict) or row.get("schema") != "jolight.power-telemetry/v1":
-        raise ValueError("invalid telemetry schema")
-    source = row.get("source")
-    if not isinstance(source, dict) or set(source) != {
-        "source_id","domain","backend","device_id","channel_id","read_only"
-    }:
-        raise ValueError("incomplete source descriptor")
-    if (any(not isinstance(source[k], str) or not source[k].strip() or len(source[k]) > 256
-            for k in ("source_id","domain","backend","device_id","channel_id"))
-            or type(source["read_only"]) is not bool
-            or source["domain"] not in {d.value for d in PowerDomain}):
-        raise ValueError("invalid source descriptor")
-    record_id = row.get("record_id")
-    if not isinstance(record_id, str) or len(record_id) != 71:
-        raise ValueError("missing or invalid record identity")
-    body = {k:v for k,v in row.items() if k != "record_id"}
-    if record_id != _sha256_json(body):
-        raise ValueError("record hash mismatch")
-    if (not isinstance(row.get("metrics"), dict) or type(row.get("online")) is not bool
-            or not isinstance(row.get("quality"), str) or not row["quality"].strip()
-            or len(row["quality"]) > 128):
-        raise ValueError("invalid observation fields")
-    if _number(row.get("monotonic_s"), 0, 1e15) is None:
-        raise ValueError("invalid monotonic timestamp")
-    return _stamp(row.get("observed_at_utc"))
 
 
 def summarize_telemetry_file(path: str | os.PathLike[str]) -> dict[str, Any]:
@@ -136,7 +62,7 @@ def summarize_telemetry_file(path: str | os.PathLike[str]) -> dict[str, Any]:
                 continue
             try:
                 row = json.loads(raw, object_pairs_hook=_unique_pairs, parse_constant=_invalid_constant)
-                stamp = _validate(row)
+                stamp = validate_record(row)
                 if previous is not None and stamp <= previous:
                     raise ValueError("timestamp not strictly increasing")
                 if source is not None and row["source"] != source:
