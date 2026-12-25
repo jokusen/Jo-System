@@ -29,3 +29,58 @@ Python-Code: [MIT](../LICENSES/MIT.txt).
 `trends.summarize` nimmt bereits erfasste Laufmetadaten in zeitlicher Reihenfolge (neuester zuerst). Für einen Vergleich müssen Herkunft und Testsuite-Signatur übereinstimmend und die Quellrevisionen bekannt sein. Beispielsweise können numerische Metriken aus [JoTasks.run_history](../JoTasks/README.md#numerische-ergebnisse-aus-testprotokollen-lesen) übernommen werden; der tatsächliche Status und die Provenienz müssen unabhängig belegt werden. Eine kopierte Textzeile allein ist kein Ausführungs- oder Versionsnachweis.
 
 Fehlende Teilzählungen und nicht abgeschlossene Aufträge gelten nicht als stabile oder wiederhergestellte Tests. Gemeldete Fehler oder fehlgeschlagene Tests zählen auch bei einem widersprüchlichen `done`-Status als Fehler. Ein vollständig belegter fehlgeschlagener Lauf ohne Zusammenfassung darf weiterhin als Abbruch verglichen werden; eine abweichende Testanzahl macht zwei vorhandene Summen unvergleichbar. Unzulässige Laufzeitwerte werden nicht als Zeitgewinn oder Zeitverlust interpretiert. Ein gleicher Teststand ist keine Garantie für funktionierende Produktion; Laufzeitänderungen sind nur Hinweise.
+
+## Softwareänderungs-Vorschläge vorprüfen
+
+Der ursprünglich in JoControl/JoTasks entwickelte reine Vorschlagsvertrag
+(PR-B0) kann jetzt auch als eigenständige Offline-Prüfung verwendet werden.
+Er ist absichtlich **kein ausführbarer Auftrag und keine Freigabe**.
+Die öffentliche Variante benötigt Repository und Basiscommit ausdrücklich
+als unabhängig ermittelte Referenz, statt ein privates Repository
+einzubauen.
+
+Beispiel mit fiktivem Repository und Basiscommit (als `vorschlag.json`
+speichern):
+
+```json
+{
+  "version": "jocontrol-software-change-proposal-v1",
+  "issue_id": 31,
+  "repository": "example-owner/example-project",
+  "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "intent": "documentation_only",
+  "paths": ["docs/SECURITY.md"],
+  "test_profile": "jotasks-stdlib-simulated"
+}
+```
+
+```sh
+python3 -B -m JoControl.proposal_check --repository example-owner/example-project --base-sha aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa < vorschlag.json
+```
+
+Repository und Commit bei eigenen Vorschlägen selbst aus einer
+vertrauenswürdigen, aktuellen Quelle ermitteln, nicht einfach aus der
+ungeprüften Vorschlagsdatei übernehmen. Der Prüfer fragt GitHub nicht ab.
+Er prüft die exakte Übereinstimmung sowie das feste Schema, die Issue-Nummer,
+den historischen Testprofil-Bezeichner und den beschränkten Pfadumfang.
+Dieser Vertrag gilt nur für die zwei ursprünglichen Vorschlagsarten:
+`documentation_only` (Markdown unter `docs/`) oder `test_only`
+(Testmodule unter `tests/` mit Dateinamen `test_*.py`). Höchstens drei
+Pfade, Eingabe und kanonisches JSON höchstens 2048 Byte. Keine
+Pfadüberläufe über Verzeichnisse, versteckten Komponenten, doppelten
+Schlüssel, mehrdeutigen Groß-/Kleinschreibungen, kollidierenden Datei-
+und Verzeichnispfade, reservierten Windows-Gerätenamen oder Zusatzfelder
+wie Freigaben und Befehle. Es werden nur die angegebenen Zeichenketten
+geprüft, nicht der wirkliche Dateisystem- oder Git-Zustand.
+
+Exit 0 ergibt einen formal passenden, aber weiterhin **blockierten**
+Vorschlag mit SHA-256 und einem deterministischen Branch-Namensvorschlag.
+Die Prüfsumme bindet die Eingabefelder und die Reihenfolge der Pfadliste;
+die Ausgabe sortiert die Pfade. Sie ist keine Signatur oder
+Authentizitätsbestätigung. Exit 2 weist eine ungültige Eingabe mit einem
+festen Fehlercode zurück. Ein formal passender Pfad sagt nichts über
+den tatsächlichen Inhalt, mögliche gefährliche Testdateien, Symlinks,
+vorhandene Dateien oder erforderliche weitere Prüfungen aus.
+Keine Änderung an Arbeitskopien, Branches, Issues, CI, Jobwarteschlangen,
+Betriebsfreigaben oder produktiven Diensten. Das Modul verändert
+weder die aktive JoTasks-Ausführung noch deren Kontingentregeln.
