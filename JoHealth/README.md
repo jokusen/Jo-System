@@ -1,0 +1,57 @@
+# JoHealth: gespeicherte Systemzustände diagnostizieren
+
+Die bestehende JoHealth-Auswertung für Systemzustände ist als reine
+Offline-Funktion verfügbar. Sie vergleicht vorhandene
+`health`-Messsätze ohne zusätzliche Systemabfragen, Dienste oder SMART-Tests.
+
+```sh
+python3 -B -m JoHealth.snapshot_diagnostics eigene-zustandskopie.json
+```
+
+Der Eingabedatensatz enthält `as_of` (Bezugszeit, Unix-Sekunden),
+`current` (vorliegender JoHealth-Snapshot) und optional `previous`
+(ein älterer Snapshot). Ein erfundenes minimales Beispiel:
+
+```json
+{"as_of":1060,"current":{"ts":1060,"mem_pct":94,"services":{"example.service":"failed"}}}
+```
+
+Der Bericht meldet die beiden bekannten Warnregeln (RAM ≥94 %,
+Dienst nicht aktiv), kennzeichnet fehlende Messabschnitte als
+unverfügbar und bestätigt keine Systemgesundheit. Zusätzlich
+verwendet er die vorhandenen Diagnosegrenzen für Temperatursensoren
+(70/80 °C), GPU (83 °C), belegten Speicher (90 %), gemeldete
+Kernel-Ereignisse und SMART-Warnungen. Diese Grenzen sind
+JoHealth-Diagnosehinweise, keine Herstellergrenzwerte.
+Ein nicht verfügbarer Dienststatus ist unbekannt, nicht als
+funktionierender oder definitiv ausgefallener Dienst bestätigt.
+Ein leerer oder fehlender Abschnitt ist kein Nachweis, dass die
+jeweilige Abfrage funktioniert oder keine Probleme vorliegen.
+Alte Messungen können als historische Warnhinweise sichtbar bleiben;
+`snapshot_recent` bezieht sich nur auf das Snapshot-Alter (≤180 s),
+nicht auf den unabhängig zu prüfenden Zeitpunkt einzeln gecachter
+SMART-/Kernelwerte.
+
+Optional `same_counter_sources: true` **nur** wenn unabhängig bestätigt
+wurde, dass vorheriger und aktueller Snapshot vom selben Boot und
+denselben Zählerquellen stammen. Dann sind bei einem Abstand von 1
+bis 600 Sekunden mittlere Disk-/Netzwerkraten in Bytes/s möglich.
+Ein fehlender Wert, ein Zählerrückgang in einer der beiden Richtungen
+oder ein ungeeigneter Zeitabstand unterbindet die betreffende
+Berechnung. Null ist nur ein tatsächlich unveränderter Zähler,
+nicht der Ersatz für einen fehlenden Wert. SMART-Zunahmen werden
+nur bei älterem Vergleichssatz und gleicher angegebener
+Laufwerksseriennummer gemeldet; sie bleiben Hinweise aus dem Bericht,
+kein neuer SMART-Test.
+
+Maximal 4 MiB JSON, 1024 Einträge je ausgewerteter Zuordnung, explizite
+Bezugszeit. Exit 0 bedeutet lesbare Auswertung, **nicht**, dass Systeme
+gesund sind; Exit 2 bedeutet ungültige Eingabe. Originaldatei bleibt
+unverändert, kein Netzwerk, keine Geräte- oder Systemänderung und
+keine automatische Reparatur. Seriennummern werden nicht ausgegeben;
+Geräte-, Schnittstellen-, Mount- und Dienstnamen können im privaten
+Ergebnis stehen. Reale Daten und Berichte nicht veröffentlichen und
+Ausgabe niemals in die Eingabedatei umleiten.
+
+[Synthetische Tests](../tests/test_johealth_snapshot_diagnostics.py).
+[MIT-Lizenz](../LICENSES/MIT.txt).
