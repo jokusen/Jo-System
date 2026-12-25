@@ -17,7 +17,7 @@ def find_clear_target(room, origin, desired_xy, zone, *, max_radius: float=1.5):
             a=2*math.pi*k/16
             x=max(xmin,min(xmax,desired_xy[0]+math.cos(a)*r)); y=max(ymin,min(ymax,desired_xy[1]+math.sin(a)*r))
             d=math.hypot(x-desired_xy[0],y-desired_xy[1])
-            if d<.05:continue
+            if d<.05 or d>max_radius+1e-9:continue
             if first_beam_hit(room,origin,(x,y,0.0)) is None:
                 # Prefer the smallest correction, then points away from zone edges.
                 edge=min(x-xmin,xmax-x,y-ymin,ymax-y)

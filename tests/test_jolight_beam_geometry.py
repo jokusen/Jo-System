@@ -1,4 +1,5 @@
 import unittest
+import math
 from types import SimpleNamespace as NS
 
 from JoLight.collision import first_beam_hit, beam_visibility
@@ -59,6 +60,21 @@ class BeamGeometryTests(unittest.TestCase):
         self.assertEqual(hit.object_id,"narrow")
         self.assertIsNone(first_beam_hit(site,self.origin,(*xy,0.)))
         self.assertTrue(2 <= xy[0] <= 6 and 4 <= xy[1] <= 6)
+
+    def test_zone_inset_cannot_exceed_maximum_correction(self):
+        site = room(obstacle("narrow", x=0, width=.1))
+        zone = NS(x=0, y=4, width=10, depth=2)
+        xy, hit, changed = find_clear_target(site, (0,1,2), (0,5), zone,
+                                             max_radius=.1)
+        self.assertFalse(changed)
+        self.assertEqual(xy, (0,5))
+        self.assertEqual(hit.object_id, "narrow")
+        # A larger permitted radius still permits a clear target.
+        xy, hit, changed = find_clear_target(site, (0,1,2), (0,5), zone,
+                                             max_radius=.3)
+        self.assertTrue(changed)
+        self.assertLessEqual(math.dist(xy, (0,5)), .3 + 1e-9)
+        self.assertIsNone(first_beam_hit(site, (0,1,2), (*xy,0.)))
 
     def test_no_alternate_target_preserves_blocker(self):
         site = room(obstacle("wide",width=20))
