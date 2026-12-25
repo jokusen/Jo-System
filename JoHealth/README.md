@@ -55,3 +55,37 @@ Ausgabe niemals in die Eingabedatei umleiten.
 
 [Synthetische Tests](../tests/test_johealth_snapshot_diagnostics.py).
 [MIT-Lizenz](../LICENSES/MIT.txt).
+
+## Gespeicherte Systemverläufe auswerten
+
+Der bestehende Dashboard-Verlaufsleser ist als lokale,
+schreibfreie Auswertung der vorhandenen Health-Datenbank verfügbar:
+
+```sh
+python3 -B -m JoHealth.history eigene-health-kopie.sqlite3 --hours 24 --as-of 1700000000
+```
+
+Die Datei muss eine konsistente, separat erstellte SQLite-Sicherung
+sein, nicht die laufende Datenbank; SQLite-Journaldateien sind nicht erlaubt.
+`--as-of` ist die explizite Bezugszeit in Unix-Sekunden. Erlaubte Zeiträume
+sind 1, 6, 24, 72 und 168 Stunden. Das Ergebnis enthält chronologische
+Messpunkte für CPU/RAM, Temperaturen, GPU, gespeicherte Disk-/Netzwerkraten
+und gemeldete Kernel-Ereignisse. Es enthält außerdem die Anzahl der
+gespeicherten WARNING/CRITICAL-Ereignisse genau in diesem Zeitraum.
+Keine Gerätenamen, privaten Rohdetails oder Seriennummern in der Ausgabe.
+Die eigentlichen Messwerte bleiben dennoch privat.
+
+Gegenüber dem früheren Leser werden fehlende bzw. unvollständig gemeldete
+Raten nicht mehr als Null ausgegeben, und spätere oder außerhalb des
+Zeitfensters liegende Daten ersetzen keine fehlenden Messungen.
+Ungültige, zu große oder zeitlich widersprüchliche JSON-Messsätze bleiben
+als explizite Lücken erhalten. Es gelangen höchstens 12.000 Messpunkte
+und je 1 MiB Payload in die Verarbeitung; bei zu vielen Messpunkten
+einen kürzeren Zeitraum auswählen statt stillschweigend abzuschneiden.
+Raten sind Summen vollständig gemeldeter Einträge je Richtung, keine
+nachträgliche Bestätigung der Vollständigkeit sämtlicher Host-Zähler.
+`stale` kennzeichnet nur das Alter des letzten gespeicherten
+Messsatzes (>180 s). Exit 0 bedeutet einen lesbaren Verlauf,
+nicht Gesundheit des Systems; Exit 2 keine auswertbare Historie.
+Keine Installation, neue Abfrage, Datenbankänderung oder automatische
+Reparatur.
