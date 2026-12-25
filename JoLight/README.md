@@ -325,3 +325,41 @@ endlich und im Bereich 0–10 sein. Keine Quellenpfade oder persönlichen
 Notizen in der HTML-Datei, alle angezeigten Bezeichnungen werden als
 Text maskiert; trotzdem können Szenen- oder Recipe-Namen persönlich
 sein und der Bericht bleibt privat. Keine Geräte, kein Netzwerk.
+
+## Räumlichen Simulationsbericht als Draufsicht öffnen
+
+Der vorhandene räumliche JoLight-Bericht ist jetzt an das öffentliche
+`offline-preview-v2`-Format des Simulators angebunden. Er liest bereits
+gespeicherte simulierte Frames und Raum-Zonen, ohne die Geräte oder
+Simulation erneut zu starten.
+
+```sh
+python3 -B -m JoLight.simulator --output neuer-simulationsbericht.json
+python3 -B -m JoLight.spatial_report neuer-simulationsbericht.json --output neue-draufsicht.html
+```
+
+Die Simulation liefert eine neue JSON-Datei mit vier fiktiven Szenarien;
+der zweite Befehl erzeugt ausschließlich eine neue lokale HTML-Datei.
+Diese im Browser öffnen. Bei einem im Bericht gemeldeten geometrischen
+Treffer endet der rote Strahl am Trefferpunkt (Kreuz statt Zielring).
+Blau kennzeichnet ein virtuelles Ziel ohne gemeldeten Treffer, grau eine
+Leuchtenposition ohne Zielgeometrie. Die Darstellung verwendet keine
+tatsächlichen Lichtfarben. Trefferanteile, Raumüberschreitungen,
+Blockierungsanteile, Zieltempo, Beschleunigung und abgedeckte 0,5-m-Zellen
+werden aus den gespeicherten Kennzahlen übernommen. Ohne gemessene
+Beschleunigungsstichprobe steht "nicht gemessen" statt 0 m/s².
+PASS/FAIL und Teacher-Score sind Aussagen des gespeicherten Berichts,
+keine unabhängige Neubewertung. Die Momentaufnahmen sind keine
+vollständige Objektszene; der Bericht enthält keine Objektgeometrie.
+
+Eingabe reguläre lokale UTF-8-JSON-Datei bis 8 MiB, höchstens 32 Szenarien,
+je 128 Momentaufnahmen und 128 Leuchten, bis 128 Zonen. Der Renderer
+prüft die verwendeten Felder und lehnt widersprüchliche Treffer,
+ungültige Kennzahlen sowie doppelte JSON-Schlüssel ab. Er erzeugt keine
+fehlenden Daten. Exit 0 bedeutet lokal erzeugter Bericht, nicht
+bestandenes Szenario; Exit 2 bedeutet ungültige Eingabe oder kein
+geschriebener vollständiger Bericht. Bestehende Dateien werden nicht
+überschrieben. Keine Skripte oder externe Ressourcen in der HTML-Datei;
+keine Netzverbindung, keine DMX-Ausgabe, keine Gerätefreigabe. Eigene
+geometrische Daten und Ergebnisse privat halten. Reale Kalibrierung,
+Photometrie und Sicherheitsprüfung bleiben separat.
