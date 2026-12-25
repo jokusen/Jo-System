@@ -54,7 +54,7 @@ class RecipeLibrary:
         self.colors=colors; self.positions=positions; self.recipes=recipes
 
     @classmethod
-    def from_root(cls, root: str) -> "RecipeLibrary":
+    def from_root(cls, root: str, *, include_overlay: bool = True) -> "RecipeLibrary":
         ppath=os.path.join(root,"presets","library.json")
         rpath=os.path.join(root,"recipes","library.json")
         with open(ppath,"r",encoding="utf-8") as f: p=json.load(f)
@@ -74,6 +74,8 @@ class RecipeLibrary:
                 accent_scale=float(raw.get("accent_scale",1.0)),
                 strobe_scale=float(raw.get("strobe_scale",1.0)),
                 haze_scale=float(raw.get("haze_scale",1.0)), priority=int(raw.get("priority",0))))
+        if not include_overlay:
+            return cls(colors, positions, recipes)
         # Optional learned overlay. Hand-written recipes remain the immutable base.
         learned_path=os.environ.get("JOLIGHT_RECIPE_OVERLAY") or os.path.join(root,"config","learned_recipes.json")
         try:

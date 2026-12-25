@@ -363,3 +363,33 @@ geschriebener vollständiger Bericht. Bestehende Dateien werden nicht
 keine Netzverbindung, keine DMX-Ausgabe, keine Gerätefreigabe. Eigene
 geometrische Daten und Ergebnisse privat halten. Reale Kalibrierung,
 Photometrie und Sicherheitsprüfung bleiben separat.
+
+### Recipe-Tournament als rein virtuelle Vergleichsprüfung
+
+Der vorhandene JoLight-Recipe-Trainer funktioniert jetzt mit der öffentlichen
+Referenzbibliothek und dem Offline-Simulator, ohne persönliche Dateien oder
+ein aktives gelerntes Overlay:
+
+```sh
+python3 -B -m JoLight.recipe_learning --generations 1 --candidates 2 --seed 90421
+```
+
+Der Trainer verändert ausschließlich semantische Rezeptparameter (Intensität,
+Bewegung, Geschwindigkeit, Akzent und Strobe-Skalierung) in einem temporären
+Kandidaten im Arbeitsspeicher sowie zugelassene Farb-/Positionspresets.
+Originale Rezeptidentitäten, Rollen, Szenen, Prioritäten und Haze-Skalierung
+bleiben unverändert. Kein Zugriff auf Geräte, Audioaufnahmen, persönliche
+Geschmacksdaten, Konfigurations-Overlays oder DMX-Ausgaben.
+
+Verglichen werden die vier Standard-Szenarien und die vier vorhandenen
+abweichenden synthetischen Songformen bei identischem 30-fps-Zeitraster.
+Die ursprüngliche synthetische Fitnessformel bleibt erhalten. Nur Kandidaten
+mit bestandenen **Simulationsprüfungen** und besserer Fitness werden als
+Vorschlag ausgewählt. Identische Kandidaten verwenden vorhandene
+Auswertungsergebnisse, statt nochmals alle Szenarien zu simulieren.
+Die Vergleichsszenarien werden zur Auswahl verwendet und sind daher
+keine unabhängige Validierung. Die Ausgabe sind nachvollziehbare
+`suggested_overrides`, Einzelscores und Auswahlentscheidungen, keine
+automatische Aktivierung. Exit 0 bedeutet die finalen virtuellen Checks
+sind bestanden, nicht die Eignung für einen realen Saal oder eine
+physisch sichere Ausgabe. Reale Musik- und Lichtakzeptanz bleiben getrennt.
