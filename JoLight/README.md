@@ -444,3 +444,34 @@ Keine Musikdateien, Titellisten, personenbezogene Daten, automatisches
 Lernen, Speicherung, Netz- oder Hardwarezugriff. Exit 0 bedeutet
 erfolgreiche Auswertung; die Ergebnisse stehen in den JSON-Statusfeldern.
 Exit 2 bedeutet ungültige Eingabe. Eigene Messdaten bleiben privat.
+
+### Bibliotheksübersicht für Rezepte und Fixtureprofile
+
+Die vorhandenen Recipe- und Fixture-Berichte liegen als gemeinsame,
+statische HTML-Übersicht vor. Der Bericht zeigt alle mitgelieferten
+14 semantischen Rezepte, Farb- und Positionspresets sowie die fünf
+eingebauten Softwareprofile. Die separat mitgelieferte deaktivierte
+RGBW-PAR-Beispieldefinition wird ausdrücklich als Vorschau angezeigt,
+einschließlich der angegebenen Kanäle und deklarierten Rückfallwerte
+(Standard 0 bei fehlendem Wert).
+
+```sh
+python3 -B -m JoLight.library_report bibliothek.html
+```
+
+Die neue HTML-Datei in einem vorhandenen vertrauenswürdigen Verzeichnis
+erstellen und lokal im Browser öffnen; vorhandene Dateien werden nicht
+überschrieben. Die Ansicht zeigt die Rezeptfaktoren für Intensität,
+Bewegung, Geschwindigkeit, Akzent, Strobe und Haze sowie Priorität und
+semantische Rollen. Die Farbflächen sind Vorschauen, kein Farbabgleich.
+Bei eigenen bereits geladenen Python-Bibliotheken kann
+`render_library_report(library, profiles)` eine HTML-Zeichenkette erzeugen;
+die ausdrücklich übergebenen Objekte werden nicht verändert. Eigene
+Bibliotheken und Ergebnisse privat halten.
+
+Die Standardübersicht liest nur die mitgelieferten Referenzdateien, keine
+gelernten Overrides, keine installierte Patch-Liste und keine lokale
+QXF/GDTF-Bibliothek. Sie verändert die globale Profilregistrierung nicht,
+rendert keine DMX-Frames, aktiviert keine Profile und steuert weder
+Lampen noch Hazer. Deklarierte Kanäle/Faktoren sind keine physische
+Vorführung oder Sicherheitsabnahme.
