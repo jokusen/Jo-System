@@ -31,6 +31,12 @@ def analyze_load(samples, start: datetime, end: datetime, *,
     invalid_count = 0
     gap_count = 0
     cutovers_ts = sorted(t.timestamp() for t in cutovers)
+    # A known calibration change invalidates its UTC bucket even when
+    # no consecutive observed samples straddle the change.
+    for cut in cutovers_ts:
+        bucket = math.floor(cut / 300) * 300
+        if bucket in buckets:
+            buckets[bucket]["tainted"] = True
 
     def taint_between(a, b):
         lower, upper = min(a, b), max(a, b)

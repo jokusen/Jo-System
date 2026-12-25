@@ -81,6 +81,18 @@ class EnergyAnalyticsTests(unittest.TestCase):
         self.assertEqual(report["peak_events"][0]["power_w"],4000)
         self.assertEqual(analyze_load(samples,at(0),at(900))["peak_events"],[])
 
+    def test_cutovers_taint_buckets_even_without_crossing_sample_interval(self):
+        for series, cut in [
+            ([(at(t),1000) for t in range(60,301,60)],at(30)),
+            ([(at(t),1000) for t in range(0,241,60)],at(270)),
+            ([(at(t),1000) for t in range(0,301,60)],at(0)),
+        ]:
+            with self.subTest(cut=cut):
+                result=analyze_load(series,at(0),at(300),cutovers=[cut])
+                self.assertEqual(result["valid_5min_buckets"],0)
+                self.assertEqual(result["coverage_percent"],0)
+                self.assertIsNone(result["median_5min_w"])
+
     def test_invalid_time_interval_and_gap(self):
         for fn in (integrate_grid, analyze_load):
             for start,end,gap in [(at(60),at(0),60),(dt.datetime(2020,1,1),at(60),60),

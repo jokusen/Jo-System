@@ -87,7 +87,9 @@ Minimum, Maximum, Median und auffällige Bezugsspitzen (erst ab sechs
 gültigen Zeitabschnitten). Nur vollständige, an UTC ausgerichtete
 Zeitabschnitte im gewählten Fenster zählen; mindestens 240 von
 300 Sekunden müssen aus gültigen Intervallen bestehen und es darf keine
-in diesen Abschnitt fallende explizite Lücke geben. Werte unter null
+in diesen Abschnitt fallende explizite Lücke oder einen angegebenen
+Kalibrierungswechsel geben, auch wenn keine zwei Messpunkte diesen
+Wechsel einschließen. Werte unter null
 bleiben Einspeisung, nicht Grundlast. Der Abdeckungswert zählt die
 beobachteten Sekunden in nicht durch Störungen markierten
 5-Minuten-Abschnitten; auch ein noch nicht hinreichend abgedeckter
