@@ -25,6 +25,7 @@ def analyze_load(samples, start: datetime, end: datetime, *,
         t: {"ws": 0.0, "seconds": 0.0, "tainted": False}
         for t in range(first_bucket, math.floor((finish - 300) / 300) * 300 + 1, 300)
     }
+    previous_observed = None
     previous = None
     previous_w = None
     valid_samples = 0
@@ -53,6 +54,13 @@ def analyze_load(samples, start: datetime, end: datetime, *,
         t = stamp.timestamp()
         if t < begin or t > finish:
             continue
+        # Retain observation chronology even when the power reading is invalid.
+        # A long known gap taints every overlapped bucket on either side.
+        long_gap = previous_observed is not None and t - previous_observed > max_gap_seconds
+        if long_gap:
+            gap_count += 1
+            taint_between(previous_observed, t)
+        previous_observed = t
         if not valid_power(watts):
             invalid_count += 1
             taint_between(t, t)
@@ -64,8 +72,9 @@ def analyze_load(samples, start: datetime, end: datetime, *,
             delta = t - previous
             crosses = crosses_cutover(cutovers_ts, previous, t)
             if delta <= 0 or delta > max_gap_seconds or crosses:
-                gap_count += 1
-                taint_between(previous, t)
+                if not long_gap:
+                    gap_count += 1
+                    taint_between(previous, t)
             else:
                 point = previous
                 while point < t:

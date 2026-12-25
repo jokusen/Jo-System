@@ -93,6 +93,18 @@ class EnergyAnalyticsTests(unittest.TestCase):
                 self.assertEqual(result["coverage_percent"],0)
                 self.assertIsNone(result["median_5min_w"])
 
+    def test_long_gaps_next_to_invalid_readings_taint_all_overlapped_buckets(self):
+        for series in [
+            [(at(t),1000) for t in range(0,241,60)] + [(at(360),None)] + [(at(t),1000) for t in range(420,601,60)],
+            [(at(t),1000) for t in range(0,181,60)] + [(at(240),None)] + [(at(t),1000) for t in range(360,601,60)],
+            [(at(t),1000) for t in range(0,241,60)] + [(at(t),1000) for t in range(360,601,60)],
+        ]:
+            with self.subTest(series=series):
+                result=analyze_load(series,at(0),at(600))
+                self.assertEqual(result["valid_5min_buckets"],0)
+                self.assertEqual(result["coverage_percent"],0)
+                self.assertEqual(result["gap_count"],1)
+
     def test_invalid_time_interval_and_gap(self):
         for fn in (integrate_grid, analyze_load):
             for start,end,gap in [(at(60),at(0),60),(dt.datetime(2020,1,1),at(60),60),
