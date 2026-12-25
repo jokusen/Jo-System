@@ -110,3 +110,60 @@ Der Record-Hash belegt die interne Konsistenz des serialisierten
 Datensatzes, nicht die tatsächliche Identität des Geräts oder die
 Messgenauigkeit. Ein Hash ersetzt keine separate Herkunftsprüfung.
 Eingehende Daten und erzeugte reale Messdateien bleiben privat.
+
+## Gespeicherte lokale Shelly-Strommessungen in JoPower übernehmen
+
+Die bestehenden Messwert-Zuordnungen aus `ShellySwitchMeterSource` und
+`ShellyEMSource` sind als schreibfreie Normalisierung für bereits gespeicherte
+[Switch.GetStatus](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Switch/),
+[EM.GetStatus](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/EM/)
+und [EMData.GetStatus](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/EMData/)
+Resultatobjekte verfügbar. Keine HTTP-Abfrage, kein Cloud-Zugang und keine
+Schaltbefehle. Mit fiktiven Daten:
+
+```json
+{
+  "source": {
+    "source_id": "example", "domain": "JOLAB_POWER",
+    "backend": "shelly_switch", "device_id": "example-device",
+    "channel_id": "switch:0", "read_only": true
+  },
+  "observed_at_utc": "2020-01-01T04:00:00Z",
+  "monotonic_s": 1.0,
+  "status": {"id": 0, "output": true, "apower": 42.0,
+             "aenergy": {"total": 12.5}}
+}
+```
+
+```sh
+python3 -B -m JoPower.shelly_snapshot eigene-statuskopie.json
+```
+
+Die Ausgabe ist ein Datensatz im bestehenden JoPower-JSONL-Format.
+Er enthält hier 42 W und 12,5 Wh; fehlende Werte bleiben null. Bei einem
+dreiphasigen EM die Quelle mit Backend `shelly_em` und Kanal `em:0` (bzw.
+tatsächlicher Komponenten-ID) angeben sowie `energy` (Resultatobjekt von
+EMData.GetStatus) und `energy_observed_at_utc` zusätzlich zum Status
+übergeben. Die Status- und Energiezeitpunkte sind getrennte Empfangszeiten,
+keine bestätigten physischen Messzeiten. Die Energieantwort muss aus derselben
+Quelle und derselben, sequenziellen Abfrage stammen; die Komponenten-IDs
+müssen zum angegebenen Kanal passen. EM1/EM1Data wird nicht unterstützt.
+Der Aufrufer muss Geräteidentität, Messrolle, Reihenfolge und Zusammengehörigkeit
+der Antworten belegen. Keine Kombination von Hausanschluss- und Wärmepumpenmessung.
+
+Der vorhandene `PowerTelemetryRecorder` kann die Datensätze von
+`switch_record(...)` bzw. `em_record(...)` oder `parse_snapshot(...)` aufnehmen.
+Bei zeitlich aufeinanderfolgenden, nicht überlappenden Abfragen derselben
+Quelle liefert die vorhandene Auswertung die getrennten Zählerdifferenzen.
+Keine Synchronisierung, Interpolation oder Berechnung fehlender Phasen.
+Reportierte Komponenten-/Phasenfehler sperren konservativ die Messwerte;
+EMData-Fehler sperren die Energiezähler, aber nicht fehlerfreie Statuswerte.
+Ungültige, nicht endliche oder fehlende Werte bleiben null; echte numerische
+Nullen bleiben erhalten. Die breiten Zahlenbereiche sind Softwaregrenzen,
+keine Geräte- oder Kalibrierungsspezifikation. `online=true` bedeutet hier
+lediglich ein vorhandenes Resultatobjekt, nicht einen aktuellen Online-Nachweis.
+Ein Fehlerbericht oder fehlende Messwerte werden nicht als gültige Nullen gezählt.
+Die JSON-Ausgabe enthält private Quellkennungen und Messdaten; nur lokal
+speichern. Niemals in die Eingabedatei umleiten oder echte Datensätze
+veröffentlichen. Maximal 256 KiB Eingabe; doppelte JSON-Schlüssel, ungültige
+Quell-/Komponentenstruktur oder Zeitangaben werden mit Exit 2 abgewiesen.
