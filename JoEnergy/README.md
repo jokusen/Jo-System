@@ -162,3 +162,64 @@ lesbarer Bericht, nicht nachgewiesene Gerätefunktion. Keine Roh-Mitschnitt-
 Korrelation, keine Netzverbindung, keine Geräteabfrage, keine Steuerung.
 Die Eingabedatei wird nicht verändert. Reale Daten und Ergebnisse privat
 halten, Ausgabe nicht in die Eingabedatei umleiten.
+
+## PV-AC-Tagesbericht aus vorhandenen Messdateien
+
+Die bisherige JoEnergy-Tagesauswertung für separat gemessene
+Wechselrichter-AC-Leistung ist als Offline-Leser verfügbar. Im Gegensatz
+zur Netzleistungsanalyse oben wird hier ausschließlich eine vom Anwender
+zugeordnete Wechselrichter-Erzeugung ausgewertet, kein Netzsaldo.
+
+```sh
+python3 -B -m JoEnergy.pv_ac eigene-pv-kopie.jsonl --as-of 2020-01-01T10:00:00Z --timezone Europe/Berlin
+```
+
+Der Bezugszeitpunkt muss eine Zeitzone enthalten. Für die lokale
+Tagesgrenze ist eine IANA-Zeitzone mit verfügbarer Zeitzonendatenbank
+erforderlich. Unter Windows ohne Datenbank muss diese separat vorhanden
+sein. Beispielzeile (erfundene Daten):
+
+```jsonl
+{"schema":"joenergy.pv-ac/v1","observed_at_utc":"2020-01-01T10:00:00Z","online":true,"ac_power_w":42.5,"source_id":"example"}
+```
+
+Eine oder mehrere (höchstens acht) abgeschlossene Dateikopien
+in chronologischer Reihenfolge aus **derselben unabhängig zugeordneten
+Messquelle** angeben. Falls eine Quellkennung `source_id` vorhanden
+ist, muss sie in allen Zeilen identisch sein; fehlt sie, kann das Programm
+die Quellenidentität nicht bestätigen. Keine stillschweigende
+Zusammenfassung verschiedener Wechselrichter. Fehlerhafte JSON-Zeilen,
+ein anderes Schema oder doppelte/rückläufige Zeitstempel ergeben
+keinen gültigen Bericht. Gültige Zeilen nach dem Bezugszeitpunkt werden
+separat gezählt und nicht für den Bericht verwendet.
+Maximal 16 MiB, 100.000 Zeilen und 128 KiB pro Zeile.
+
+Die letzte aufgezeichnete Messung enthält Zeit, Alter, gemeldeten
+Online-Zustand und Leistung (echte 0 bleibt erhalten, ungültig/offline
+ergibt null). `fresh` ist nur bei einer gültigen, maximal 60 Sekunden
+alten Beobachtung relativ zum Bezugszeitpunkt wahr. Eine frühere
+gültige Messung ersetzt keine jüngere ausgefallene Abfrage. Das ist
+keine Live-Abfrage oder Bestätigung der Gerätefunktion.
+
+Für die geschätzte Tageserzeugung werden gültige benachbarte Werte
+innerhalb des bisherigen lokalen Tages linear interpoliert.
+Standardabstand höchstens 60 Sekunden; bei vorhandenen
+15-Minuten-Abfragen kann man **ausdrücklich** beispielsweise
+`--max-gap-seconds 1200` wählen. Das erweitert nur die PV-Auswertung
+(bis 20 Minuten), nicht die Netzleistungsanalyse. Eine übersprungene
+15-Minuten-Abfrage führt bei diesem Beispiel weiterhin zu einer Lücke.
+Offline-/ungültige Messwerte unterbrechen die Integration. Kein
+Auffüllen vor der ersten oder nach der letzten Messung, auch nicht
+nachts, kein Hochrechnen auf volle Tage. Ohne gültiges Intervall bleibt
+die Erzeugung null (unbekannt); ein beobachtetes Null-Leistungsintervall
+liefert 0 kWh. Kleine positive Schätzungen werden nicht pauschal auf
+0 gerundet. Die Abdeckung bezieht sich auf den tatsächlich verstrichenen
+lokalen Tag, einschließlich Zeitumstellung; `complete` bedeutet nur
+mindestens 95 % rechnerisch abgedeckte Zeit. Auch für eine hohe
+Abdeckung sind die kWh Schätzungen und keine Zähler-/Abrechnungswerte.
+
+Exit 0 bedeutet einen lesbaren Bericht, nicht vollständige PV-Daten.
+Exit 2 bedeutet ungültige oder nicht verfügbare Eingabe. Eingabe und
+laufende PV-Erfassung bleiben unverändert, keine Verbindung zum
+Wechselrichter, keine Uhr- oder Steuerbefehle. Reale Messdaten und
+Ergebnisse privat halten, Ausgabe nie in die Eingabedatei umleiten.
