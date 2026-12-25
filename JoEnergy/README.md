@@ -144,7 +144,8 @@ vorgesehenen Altersgrenzen sind für die Näherung verwendbar.
 
 Ein COP wird nur geschätzt, wenn die vorliegenden Register einen
 laufenden Verdichter im Heizbetrieb ohne Abtauung/WW-Bereitung melden,
-Durchfluss, Vor-/Rücklauf und elektrische Leistung plausibel sind und
+Durchfluss, Vor-/Rücklauf (für die Wasser-Näherung jeweils strikt
+zwischen 0 und 100 °C) und elektrische Leistung plausibel sind und
 alle verwendeten Zeitstempel höchstens zehn Sekunden auseinanderliegen.
 Bei 10 l/min, 5 K Spreizung und 1500 W elektrischer Leistung ergibt das
 rechnerisch etwa 3,48 kW Wärmeleistung und COP 2,32. Wasser ohne

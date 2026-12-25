@@ -77,6 +77,15 @@ class HeatingSnapshotTests(unittest.TestCase):
         rows=fixture()+[word(7,4,38,1,4),word(7,4,39,2,4,"2020-01-01T10:00:16Z")]
         self.assertIsNone(self.result(rows)["metrics"]["electric_total"])
 
+    def test_absolute_water_temperature_must_be_plausible(self):
+        for inlet,outlet in ((64536,64586),(990,1040),(0,50)):
+            with self.subTest(inlet=inlet,outlet=outlet):
+                rows=fixture()
+                rows[1]["raw"],rows[2]["raw"]=outlet,inlet
+                r=self.result(rows)
+                self.assertIsNone(r["cop"]["heat_output_estimate_w"])
+                self.assertIsNone(r["cop"]["cop_estimate"])
+
     def test_cli_preserves_input(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"input.json"

@@ -127,7 +127,13 @@ def approximate_cop(registers, meter, thermal_register=None, *, heating_unit):
         result["reason"] = "Temperatursensor nicht auswertbar."
         return result
     lpm = float(flow["value"])
-    delta = float(outlet["value"]) - float(inlet["value"])
+    outlet_c = float(outlet["value"])
+    inlet_c = float(inlet["value"])
+    # Broad liquid-water estimate bounds, not manufacturer operating limits.
+    if not (0 < inlet_c < 100 and 0 < outlet_c < 100):
+        result["reason"] = "Absolute Wassertemperaturen für die Näherung ungeeignet."
+        return result
+    delta = outlet_c - inlet_c
     if not (1 <= lpm <= 80 and .3 <= delta <= 20):
         result["reason"] = "Durchfluss oder Temperaturdifferenz für COP ungeeignet."
         return result
