@@ -393,3 +393,54 @@ keine unabhängige Validierung. Die Ausgabe sind nachvollziehbare
 automatische Aktivierung. Exit 0 bedeutet die finalen virtuellen Checks
 sind bestanden, nicht die Eignung für einen realen Saal oder eine
 physisch sichere Ausgabe. Reale Musik- und Lichtakzeptanz bleiben getrennt.
+
+### Music Lab: vorhandene semantische Bewertung ohne Audio-Ausgabe
+
+Die bisherige Music-Lab-Bewertung für Bewegung, Helligkeit, Lookwechsel,
+Akzent-/Strobe-Anforderungen, erkannte Abschnittstypen, BPM und virtuelle
+Reset/Auto/Sound-Treffer ist als eigenständige Offline-Auswertung nutzbar.
+Sie verwendet die mitgelieferten Teacher-Referenzprofile und die ursprüngliche
+Score-Formel. Sie benötigt lediglich ausdrücklich bereitgestellte
+Analysekennzahlen, keine Musikdateien und keine Geräte.
+
+```sh
+python3 -B -m JoLight.music_lab eigene-analyse.json
+```
+
+Beispiel für einen rein synthetischen Eingabedatensatz (keine Messung):
+```json
+{
+  "training_only": true,
+  "tracks": [{
+    "reference": {
+      "expected_mode": "Rock", "expected_bpm": 120,
+      "expected_sections": ["verse", "chorus"], "use_for_training": true
+    },
+    "metrics": {
+      "duration": 30, "analysis_blocks": 600, "detected_bpm": 120,
+      "movement_mean": 0.145, "intensity_mean": 0.465,
+      "accent_duty_pct": 6.3, "strobe_request_duty_pct": 0,
+      "look_changes_per_min": 8, "sections": {"verse": 300, "chorus": 300},
+      "unsafe_hits": 0
+    }
+  }]
+}
+```
+
+`training_only: true` wertet nur Trainingseinträge aus; `false` nur die
+explizit nicht als Training markierten Einträge. Das ist keine unabhängige
+Validierung der Auswahl. Fehlende Messzusammenfassungen werden mit
+`metrics: null` angegeben. Zu kurze Analysen (maximal 1 Sekunde oder 20
+Blöcke) erhalten keinen Score. Leere/fehlende Auswertungen können weder den
+Gesamttest noch die künstlerischen Checks bestehen. `average_score` ist der
+Mittelwert der tatsächlich bewerteten Einträge; bei `complete: false` ist er
+nur ein Teilwert. Null BPM bedeutet keine Erkennung, nicht 0 Fehler.
+Null unerlaubte Treffer und die Strobe-Schwelle sind Softwarekriterien aus
+den gelieferten Daten, kein Nachweis sicherer Lichtausgabe.
+
+Eingabe: lokale JSON-Datei bis 4 MiB, keine zusätzlichen Felder oder
+doppelten Schlüssel; Abschnittszahlen entsprechen den Analyseblöcken.
+Keine Musikdateien, Titellisten, personenbezogene Daten, automatisches
+Lernen, Speicherung, Netz- oder Hardwarezugriff. Exit 0 bedeutet
+erfolgreiche Auswertung; die Ergebnisse stehen in den JSON-Statusfeldern.
+Exit 2 bedeutet ungültige Eingabe. Eigene Messdaten bleiben privat.
