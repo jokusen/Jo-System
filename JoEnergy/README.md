@@ -223,3 +223,44 @@ Exit 2 bedeutet ungültige oder nicht verfügbare Eingabe. Eingabe und
 laufende PV-Erfassung bleiben unverändert, keine Verbindung zum
 Wechselrichter, keine Uhr- oder Steuerbefehle. Reale Messdaten und
 Ergebnisse privat halten, Ausgabe nie in die Eingabedatei umleiten.
+
+### Datenstillstand und Wiederkehr zuverlässig unterscheiden
+
+`JoEnergy.freshness` macht die vorhandene Entprellung des JoEnergy-Health-
+Monitors als reine Funktion für bereits beobachtete Messdaten nutzbar.
+Jede Messquelle erhält ihren eigenen Zustand; eine andere Messquelle,
+ein Decoder-Ausfall oder fehlende Beobachtung beweisen keinen Gerätefehler.
+Das vorhandene Zeitmodell bleibt erhalten: FAST-Messung höchstens 35 s alt,
+60 s Entprellzeit, höchstens 120 s Abstand zwischen Prüfungen.
+Neu: Eine längere unbeobachtete Pause startet sowohl die mögliche
+Verlust- als auch die Wiederkehrphase neu. Ein bereits bestätigter Alarm
+bleibt erhalten; eine Wiederkehr erfordert neuere gültige Beobachtungen.
+Bei rückwärts laufender Prüfuhr beginnt die Zeitprüfung neu. Ungültige,
+widersprüchliche oder ausgefallene Decoder-Evidenz ergibt `unknown`
+statt eines bestätigten Datenstillstands oder Entwarnung.
+
+```sh
+python3 -B -m JoEnergy.freshness eigene-beobachtung.json
+```
+
+Synthetisches Beispiel für eine erste Beobachtung:
+
+```json
+{"source_id":"example-meter","now":1000,"observation":{"fresh":false,"observed_at":900,"reason":"stale"}}
+```
+
+Die Ausgabe enthält unter `state` den zur Messquelle gehörenden Zustand,
+der als `previous` in die nächste Abfrage übernommen werden kann.
+Bei bestätigtem Datenstillstand bzw. Wiederkehr erscheint einmalig
+`event: "data_lost"` bzw. `event: "data_restored"`.
+`observation` verwendet dieselben Felder `fresh`, `observed_at`
+(Unix-Sekunden oder null), `reason` wie der bisherige Health-Reader.
+`missing` muss ausdrücklich als fehlende Beobachtung einer verfügbaren
+Messquelle gemeldet werden; `null` für die ganze Beobachtung ist unbekannt.
+Die Meldungen beziehen sich auf die bereitgestellten Messdaten,
+nicht auf den physisch verifizierten Gerätebetrieb. Diese reine Funktion
+prüft weder einen Decoder noch die physische Herkunft; Zeitbasis,
+Quellidentität und vertrauenswürdige Zustandsspeicherung sind Sache des
+Aufrufers. Keine Modbus-Abfrage, Steuerung, Installation, Änderung der
+Datenbank oder Versendung von Benachrichtigungen. Keine privaten
+Quellkonfigurationen erforderlich.
