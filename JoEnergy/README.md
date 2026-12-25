@@ -111,3 +111,53 @@ Nur geschätzte kWh, **keine abrechnungsgeeigneten Zählerstände oder
 Verbrauchs-/Einsparnachweise**. Keine Steuerung, kein Netzwerkzugriff;
 Eingabe bleibt unverändert. Ausgabe auf Standardausgabe privat halten,
 niemals in die Eingabedatei umleiten, keine echten Messdaten veröffentlichen.
+
+## Heizungsregister und COP-Näherung aus einer Kopie auswerten
+
+Die vorhandene LG-/Eastron-Registerdekodierung und die wasserbasierte
+COP-Näherung aus der passiven JoEnergy-Auswertung sind lokal nutzbar:
+
+```sh
+python3 -B -m JoEnergy.heating_snapshot eigene-registerkopie.json --heating-unit 7 --meter-unit 8
+```
+
+Die Gerätenummern sind hier frei erfunden. Unterstützt wird die
+JoEnergy-Registerübersicht für LG HM093MR und Eastron SDM72D-M.
+Der Leser erwartet **eine abgeschlossene, vertrauenswürdige Kopie** eines
+bereits korrelierten Registerberichts mit `as_of` und `registers`. Benötigte
+Felder je Eintrag: `unit`, `fc`, `address0` (0-basiert),
+`raw` (Registerwort bzw. Bit), `sample_id` (Antwortkennung),
+`observed_at` (Zeit mit Zeitzone) und `quality`. Beispiel für ein
+erfundenes einzelnes Vorlaufregister:
+
+```json
+{"as_of":"2020-01-01T10:00:20Z","registers":[{"unit":7,"fc":4,"address0":3,"raw":350,"sample_id":1,"observed_at":"2020-01-01T10:00:15Z","quality":"current"}]}
+```
+
+Das Vorlaufregister ergibt 35 °C, die COP-Felder bleiben null. Die
+Original-Registertabelle kennzeichnet unbestätigte Erweiterungen;
+bekannte auszuschließende LG-Eingangsregister werden nicht ausgewertet.
+32-Bit-Werte erfordern dieselbe Antwortkennung **und** denselben
+Beobachtungszeitpunkt. Für die Eastron-Leistung wird der vorhandene
+IEEE754-Decoder verwendet. Nur gemeldete aktuelle Werte innerhalb der
+vorgesehenen Altersgrenzen sind für die Näherung verwendbar.
+
+Ein COP wird nur geschätzt, wenn die vorliegenden Register einen
+laufenden Verdichter im Heizbetrieb ohne Abtauung/WW-Bereitung melden,
+Durchfluss, Vor-/Rücklauf und elektrische Leistung plausibel sind und
+alle verwendeten Zeitstempel höchstens zehn Sekunden auseinanderliegen.
+Bei 10 l/min, 5 K Spreizung und 1500 W elektrischer Leistung ergibt das
+rechnerisch etwa 3,48 kW Wärmeleistung und COP 2,32. Wasser ohne
+Glykolkorrektur ist angenommen. Die Bedeutung der Statusbits, die
+tatsächliche Messwertidentität sowie die Zuordnung des Stromzählers zur
+Wärmepumpe müssen unabhängig geprüft werden. Der Bericht bestätigt
+keine reale Betriebsart, Messgenauigkeit, Einsparung oder tatsächliche
+Arbeitszahl; `confirmed` und `provenance_verified` sind weiterhin falsch.
+Auch ein veralteter Wert kann als solcher in der Registerliste erscheinen.
+
+Maximal 4 MiB JSON und 8192 Register. Ungültige, doppelte oder vom
+Berichtszeitpunkt aus zukünftige Register werden abgelehnt. Exit 0 heißt
+lesbarer Bericht, nicht nachgewiesene Gerätefunktion. Keine Roh-Mitschnitt-
+Korrelation, keine Netzverbindung, keine Geräteabfrage, keine Steuerung.
+Die Eingabedatei wird nicht verändert. Reale Daten und Ergebnisse privat
+halten, Ausgabe nicht in die Eingabedatei umleiten.
