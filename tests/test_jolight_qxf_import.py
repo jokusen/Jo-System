@@ -52,3 +52,17 @@ class QxfImportTests(unittest.TestCase):
     def test_nonfinite_focus(self):
         with self.assertRaises(ValueError):
             self.parse(fixture(extra='<Physical><Focus PanMax="inf"/></Physical>'))
+
+    def test_speed_before_generic_position(self):
+        for name in ("Pan Tilt Speed", "Pan/Tilt Speed"):
+            xml=fixture().replace('Name="Dimmer" Preset="IntensityDimmer"', f'Name="{name}"').replace('>Dimmer</Channel>', f'>{name}</Channel>')
+            row=self.parse(xml)[0].as_json()
+            self.assertEqual(row['mapping'][0]['kind'], 'move_speed_fastslow')
+            self.assertEqual(row['capabilities'], ['position.speed'])
+    def test_per_mode_focus(self):
+        xml=fixture().replace('<Mode Name="One">','<Physical><Focus PanMax="180" TiltMax="90"/></Physical><Mode Name="One">').replace('</FixtureDefinition>', '<Mode Name="Two"><Physical><Focus PanMax="540"/></Physical><Channel Number="0">Dimmer</Channel></Mode></FixtureDefinition>')
+        one,two=self.parse(xml)
+        self.assertEqual(one.metadata, {'pan_degrees':180.,'tilt_degrees':90.})
+        self.assertEqual(two.metadata, {'pan_degrees':540.,'tilt_degrees':90.})
+        with self.assertRaises(ValueError):
+            self.parse(xml.replace('PanMax="540"', 'PanMax="inf"'))

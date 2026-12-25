@@ -66,12 +66,12 @@ def _map_preset(preset: str, name: str, group: str) -> str | None:
     }
     if p in exact:
         return exact[p]
+    if 'xy speed' in n or 'pan tilt speed' in n or 'pan/tilt speed' in n: return 'move_speed_fastslow'
     if 'pan fine' in n: return 'pan_fine'
     if 'tilt fine' in n: return 'tilt_fine'
     if n == 'pan' or ('pan' in n and 'fine' not in n): return 'pan'
     if n == 'tilt' or ('tilt' in n and 'fine' not in n): return 'tilt'
     if 'dimmer' in n and 'strobe' not in n: return 'dimmer'
-    if 'xy speed' in n or 'pan tilt speed' in n or 'pan/tilt speed' in n: return 'move_speed_fastslow'
     if n in ('color mode','colour mode','color speed','colour speed'): return 'constant'
     if n in ('red', 'rot'): return 'red'
     if n in ('green', 'grün', 'gruen'): return 'green'
@@ -188,6 +188,29 @@ class ImportedProfile:
         }
 
 
+def _focus_metadata(scope: ET.Element) -> dict:
+    # Direct physical settings of this fixture or mode, never a sibling mode.
+    focuses = _children(scope, 'Focus')
+    for physical in _children(scope, 'Physical'):
+        focuses.extend(_children(physical, 'Focus'))
+    if len(focuses) > 1:
+        raise ValueError('Mehrdeutige Fokuswinkel')
+    metadata = {}
+    if focuses:
+        for source_key, target_key in (('PanMax', 'pan_degrees'), ('TiltMax', 'tilt_degrees')):
+            if source_key not in focuses[0].attrib:
+                continue
+            try:
+                value = float(focuses[0].attrib[source_key])
+                if not math.isfinite(value) or value < 0:
+                    raise ValueError('Ungültiger Fokuswinkel')
+                if value > 0:
+                    metadata[target_key] = value
+            except (TypeError, ValueError) as exc:
+                raise ValueError('Ungültiger Fokuswinkel') from exc
+    return metadata
+
+
 def import_qxf(path: str) -> list[ImportedProfile]:
     with open(path, 'rb') as handle:
         raw = handle.read(1024 * 1024 + 1)
@@ -227,18 +250,9 @@ def import_qxf(path: str) -> list[ImportedProfile]:
     if not modes:
         raise ValueError('QXF enthält keinen Mode.')
     out: list[ImportedProfile] = []
-    physical_metadata={}
-    focus=_first(root,'Focus')
-    if focus is not None:
-        for source_key,target_key in (('PanMax','pan_degrees'),('TiltMax','tilt_degrees')):
-            try:
-                value=float(focus.attrib.get(source_key,'0'))
-                if not math.isfinite(value) or value < 0:
-                    raise ValueError('Ungültiger Fokuswinkel')
-                if value>0: physical_metadata[target_key]=value
-            except (TypeError,ValueError) as exc:
-                raise ValueError('Ungültiger Fokuswinkel') from exc
+    physical_metadata = _focus_metadata(root)
     for mode in modes:
+        mode_metadata = {**physical_metadata, **_focus_metadata(mode)}
         mode_name = mode.attrib.get('Name', 'Mode')
         if len(mode_name) > 1024:
             raise ValueError('QXF-Modusname zu lang')
@@ -283,7 +297,7 @@ def import_qxf(path: str) -> list[ImportedProfile]:
         keys.add(key)
         out.append(ImportedProfile(key, f'{manufacturer} {model} – {mode_name}', manufacturer, model, mode_name,
                                    max((n for n,_ in ordered), default=0), fixture_type, sorted(caps), mapping,
-                                   'qxf', os.path.basename(path), warnings,dict(physical_metadata)))
+                                   'qxf', os.path.basename(path), warnings,mode_metadata))
     return out
 
 
