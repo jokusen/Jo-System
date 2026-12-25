@@ -225,3 +225,36 @@ enthalten dennoch private Klimadaten. Diese lokal behalten, nicht in
 die Eingabedatei umleiten und keine echten Daten ins Repository laden.
 Keine Abfrage, Speicherung, Regelung oder Geräteänderung; `control_enabled`
 bleibt false.
+
+### Lokale BLE-Gateways direkt abfragen
+
+Der vorhandene JoHome-Relay-Leser und das korrigierte BTHome-Inventar
+werden gemeinsam nutzbar: `python3 -B -m JoHome.shelly_relay private-relay-config.json`.
+Die Konfiguration enthält genau `version: 1`, `gateways` (Liste von ein
+bis fünf explizit bekannten lokalen IPv4-Adressen, optional mit Port)
+und `sensors` (die bereits beim Inventar verwendete Liste aus
+`mac` und booleschem `outdoor`). Keine fest hinterlegten IPs, Räume,
+Geräte oder Zugangsdaten. Konfigurationsdateien privat halten.
+
+Die einmalige Abfrage verwendet ausschließlich den bestehenden
+`BLE.CloudRelay.ListInfos`-Lesepfad (HTTP GET). Sie setzt voraus, dass
+die Geräte bereits als Relay empfangen werden; weder neue Registrierung
+noch Geräteerkennung im Netzwerk, Konfigurationsänderung, Cloud-Zugriff
+oder Schaltbefehle. Der Socket-Timeout gilt pro blockierender Operation.
+Authentifizierte Endpunkte bleiben unverändert und werden bei
+fehlender Berechtigung als nicht erreichbar behandelt.
+
+Das Ergebnis verwendet dasselbe JoHome-Inventarformat und ergänzt
+`gateway_results` in Konfigurationsreihenfolge: `valid`,
+`transport_unavailable`, `invalid_response` oder `invalid_page`.
+Bei einem Teilausfall lautet der Gesamtstatus `partial`; fehlende
+oder veraltete Sensordaten bleiben null und sind kein Nachweis eines
+Geräteausfalls. Unvollständige Seiten werden nicht als gültige leere
+Antwort behandelt; keine automatische Seitennavigation oder Wiederholung.
+Exit 0 bedeutet mindestens eine auswertbare Gatewayseite, Exit 2 keine
+auswertbare Antwort oder eine ungültige Konfiguration.
+Ausgegeben werden Positionsnamen, keine MAC-/IP-Adressen. Die Messdaten
+bleiben dennoch privat. Der Empfangszeitpunkt eines Gateway-Pakets
+ist nicht der verifizierte physische Messzeitpunkt. LAN-Identität und
+Gateway-Uhr sind nicht authentifiziert. Die Funktion ist lokal lesend,
+kein Dauerbetrieb und keine Thermondo-Anbindung.
