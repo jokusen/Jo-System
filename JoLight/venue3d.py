@@ -299,7 +299,12 @@ class Venue3DRenderer:
             c.create_text(center[0],center[1]-14,text=obj.name,fill='#ffcf85' if selected else '#c7c7cf',font=('Segoe UI',8,'bold'))
 
     def _draw_objects(self, proj: Projector3D) -> None:
-        for obj in sorted(getattr(self.room,'objects',{}).values(), key=lambda o:(o.y,o.z)):
+        # Objects use the same back-to-front camera space convention as faces.
+        # This is center-depth ordering, not a per-pixel depth buffer.
+        def depth(obj):
+            center = (obj.x, obj.y, obj.z + max(.02, obj.height)/2)
+            return _dot(_sub(center, proj.cam), proj.forward)
+        for obj in sorted(getattr(self.room,'objects',{}).values(), key=depth, reverse=True):
             self._draw_object(proj,obj)
 
     @staticmethod

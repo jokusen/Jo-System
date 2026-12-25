@@ -85,6 +85,26 @@ class VenueDemoTests(unittest.TestCase):
         renderer.draw(lights)
         self.assertEqual(canvas.delete.call_count, 2)
 
+    def test_object_order_follows_orbit(self):
+        from types import SimpleNamespace as NS
+        def box(label, x, y):
+            return NS(id=label, name=label, type="box", x=x, y=y, z=0,
+                      width=.5, depth=.5, height=1, rotation_deg=0, color="#77777f")
+        for azimuth, a, b, expected in [
+            (90, box("A", 4, 1), box("B", 4, 3), ["A", "B"]),
+            (270, box("A", 4, 1), box("B", 4, 3), ["B", "A"]),
+            (0, box("A", 2, 2), box("B", 6, 2), ["A", "B"]),
+            (180, box("A", 2, 2), box("B", 6, 2), ["B", "A"]),
+        ]:
+            with self.subTest(azimuth=azimuth):
+                room = NS(width=8, depth=6, height=3.4, objects={"a":a,"b":b})
+                canvas = Mock()
+                renderer = Venue3DRenderer(canvas, room, bind_controls=False)
+                renderer.camera.azimuth_deg = azimuth
+                renderer._draw_objects(Projector3D(renderer.camera, 1000, 700))
+                labels = [call.kwargs["text"] for call in canvas.create_text.call_args_list]
+                self.assertEqual(labels, expected)
+
     def test_renderer_import_does_not_require_tkinter(self):
         import subprocess
         import sys
