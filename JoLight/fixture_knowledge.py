@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import datetime, timezone
 from enum import Enum
 import hashlib
@@ -428,20 +428,15 @@ class KnowledgeFact:
         if previous_state in (KnowledgeState.UNKNOWN, KnowledgeState.STALE) or was_empty:
             self.asserted_result = deepcopy(item.observed_result)
             self.state = KnowledgeState.CONFIRMED if item.strong_confirmation else KnowledgeState.SUSPECTED
-        elif _canonical(item.observed_result) != _canonical(self.asserted_result):
-            # Different results at different DMX support points describe a response
-            # curve; only overlapping tested support is contradictory evidence.
-            overlaps_different = any(
-                _coverage_overlaps(existing.coverage, item.coverage)
-                and _canonical(existing.observed_result) != _canonical(item.observed_result)
-                for existing in previous_active
-            )
-            if overlaps_different or previous_state is KnowledgeState.CONFLICTING:
-                self.state = KnowledgeState.CONFLICTING
-            else:
-                self.state = KnowledgeState.SUSPECTED
-        elif previous_state is KnowledgeState.CONFLICTING:
+        elif previous_state is KnowledgeState.CONFLICTING or any(
+                _canonical(existing.observed_result) != _canonical(item.observed_result)
+                and _coverage_overlaps(existing.coverage, item.coverage)
+                for existing in previous_active):
+            # Compare overlapping observations even when the new result agrees
+            # with the assertion. Disjoint support describes a response curve.
             self.state = KnowledgeState.CONFLICTING
+        elif _canonical(item.observed_result) != _canonical(self.asserted_result):
+            self.state = KnowledgeState.SUSPECTED
         elif item.strong_confirmation or previous_state is KnowledgeState.CONFIRMED:
             self.state = KnowledgeState.CONFIRMED
         else:
@@ -503,8 +498,12 @@ class KnowledgeFact:
         if declared_state is KnowledgeState.CONFIRMED:
             matching = [item for item in fact.active_evidence
                         if _canonical(item.observed_result) == _canonical(fact.asserted_result)]
-            contradictory = [item for item in fact.active_evidence
-                             if _canonical(item.observed_result) != _canonical(fact.asserted_result)]
+            active = fact.active_evidence
+            contradictory = any(
+                _canonical(left.observed_result) != _canonical(right.observed_result)
+                and _coverage_overlaps(left.coverage, right.coverage)
+                for index, left in enumerate(active)
+                for right in active[index + 1:])
             if contradictory or not any(item.strong_confirmation for item in matching):
                 raise KnowledgeError("confirmed fact has inconsistent active evidence")
         if fact.safe_range_disputes and fact.state is not KnowledgeState.STALE:
@@ -618,7 +617,15 @@ class FixtureKnowledge:
             if current.safe_range_disputes and current.state is not KnowledgeState.STALE:
                 current.state = KnowledgeState.CONFLICTING
         candidate.updated_at = max((candidate.updated_at, other.updated_at), key=_timestamp_instant)
-        self.facts = candidate.facts
+        # Apply only after the entire candidate validates. Keep the existing
+        # fact objects live for callers that retain a query/record reference.
+        for key, merged in candidate.facts.items():
+            current = self.facts.get(key)
+            if current is None:
+                self.facts[key] = merged
+            else:
+                for attribute in fields(KnowledgeFact):
+                    setattr(current, attribute.name, getattr(merged, attribute.name))
         self.updated_at = candidate.updated_at
         return self
 
@@ -721,8 +728,8 @@ class FixtureKnowledgeStore:
         if existing is not None:
             if (existing.profile_fingerprint != profile_fingerprint or
                     existing.algorithm_fingerprint != algorithm_fingerprint):
-                self._expected_prior_fingerprints[key] = (
-                    existing.profile_fingerprint, existing.algorithm_fingerprint)
+                self._expected_prior_fingerprints.setdefault(key, (
+                    existing.profile_fingerprint, existing.algorithm_fingerprint))
                 existing.mark_stale_for_identity(profile_fingerprint=profile_fingerprint,
                                                  algorithm_fingerprint=algorithm_fingerprint)
                 existing.profile_fingerprint = str(profile_fingerprint)
