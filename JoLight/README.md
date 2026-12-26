@@ -693,3 +693,42 @@ sind offline getestet; eine grafische Abnahme des vollständigen
 Desktopfensters steht noch aus.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_visual_simulator.py -v`.
+
+## Raumplanung bearbeiten, ohne produktive Konfiguration zu ändern
+
+`room_editor_model.py` enthält die vorhandenen Planungsoperationen aus
+dem JoLight-Raumeditor: Raumgröße ändern, Zonen anlegen und entfernen,
+Objektvorlagen hinzufügen, Objekte kopieren, drehen und auf den Boden
+setzen, ausgewählte virtuelle Fixtures zentrieren bzw. gleichmäßig
+an der Stirnseite verteilen und bis zu 40 Änderungen rückgängig machen.
+Das Modell übernimmt die vorhandenen Geometrietypen aus `spatial.py`
+und die Objektbibliothek. Bei der Übernahme bleiben Pan-/Tilt-Verstärkungen
+und beim Duplizieren alle optischen Objekteigenschaften erhalten.
+Fehlerhafte Bearbeitungen verändern den Entwurf und seine Historie nicht.
+
+Ein vollständiger fiktiver Raum aus dem vorhandenen Beispiel:
+
+```sh
+python3 -B -c 'import json; from JoLight.spatial_demo import example_room; from JoLight.room_editor_model import RoomEditorModel; print(json.dumps(RoomEditorModel(example_room()).snapshot(), indent=2))' > room-demo.json
+python3 -B -m JoLight.room_editor_model room-demo.json --resize 8 6 3.2 --add-object stage --arrange Mover > room-preview.json
+python3 -B -m JoLight.venue3d_report --room room-preview.json --output room-preview.html
+```
+
+Dafür neue Dateinamen verwenden. Die CLI schreibt selbst keine Eingabe-
+oder Konfigurationsdateien; sie gibt ausschließlich JSON auf stdout aus,
+kompatibel mit `RoomModel.load`. Die Optionen werden in der Reihenfolge
+Raumgröße, neue Objekte, explizit benannte Fixtures verarbeitet.
+Hazer werden nicht automatisch verteilt. Weitere Operationen stehen
+über `RoomEditorModel` im Python-Arbeitsspeicher zur Verfügung.
+Der strikte Eingabe-Schnappschuss (maximal 1 MiB) enthält nur bekannte
+Geometriefelder, eindeutige Namen/IDs und die explizite Hauptzone
+`room` über die gesamte Raumfläche; andere Konfigurationsfelder werden
+nicht stillschweigend entfernt.
+Die Maße und Mittelpunktbegrenzungen sind virtuelle Planungshilfen;
+Objektflächen können über die Zimmergrenzen hinausragen. Keine
+Kollisions-, Rigging-, Last- oder Sicherheitsabnahme, keine reale
+Gerätebewegung. Die vollständige grafische Raumeditor-Oberfläche und
+das produktive Speichern sind nicht Bestandteil dieses Moduls.
+Eigene Raumdaten und daraus erzeugte Vorschauen privat halten.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_room_editor_model.py -v`.
