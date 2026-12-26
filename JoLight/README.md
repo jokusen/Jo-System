@@ -658,3 +658,38 @@ Dateien, Lampen, Hazer, Kameras oder Netzverbindungen. Hazer bleiben
 manuell zu behandeln. Private Gerätenamen nicht veröffentlichen.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_test_profiles.py -v`.
+
+## Virtuelle Show interaktiv abspielen
+
+Die vorhandene Virtual-Venue-Wiedergabe aus `visual_simulator.py`
+ist mit dem öffentlichen Offline-Renderer, den vier künstlichen
+Simulator-Szenarien und den bisherigen 2D-/3D-Ansichten verbunden.
+
+```sh
+python3 -B -m JoLight.visual_simulator
+```
+
+Auf einem Desktop mit Tkinter (unter Linux ggf. Python-Tk-Paket) öffnet
+sich die virtuelle Show, zunächst pausiert. Szenario, Start/Pause,
+Neustart, Wiedergabegeschwindigkeit (0,5× bis 4×), Zeitleiste und
+gewünschtes Raummuster sind wählbar. Die 3D-Kamera lässt sich wie in
+der bisherigen Raumansicht drehen, verschieben und zoomen.
+Die vollständige chronologische Modellberechnung pro Szenario wird
+vorab mit 30 Bildern/s durchgeführt; Springen, Zurückspulen und
+Pausieren ändern den Modellverlauf nicht mehr. Die Wiedergabe verwendet
+die zuletzt gewählte Zeit, ältere Bewegungsspuren werden aus den
+tatsächlichen vorangegangenen Modellbildern rekonstruiert.
+
+Nur frei erfundene Musikmerkmale, zwei virtuelle Leuchten und öffentliche
+Referenzrezepte werden verwendet. Die Zielpositionen stammen aus dem
+virtuellen Renderer, Farben und Intensitäten sind semantische
+Vorgaben und keine photometrische Messung. Raummuster sind Anforderungen
+an die Rezept-/Szenenlogik, keine garantierten realen Zielpositionen.
+Kein Audio, keine Live-Konfiguration, keine gelernte private
+Rezeptüberlagerung, keine DMX- oder Geräteausgabe. Der Raum- und
+Patch-Editor der privaten Desktop-Anwendung ist noch nicht integriert.
+Die Wiedergabesteuerung und die Zeichenaufrufe der beiden Ansichten
+sind offline getestet; eine grafische Abnahme des vollständigen
+Desktopfensters steht noch aus.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_visual_simulator.py -v`.
