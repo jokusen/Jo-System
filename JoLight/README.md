@@ -880,3 +880,19 @@ Keine serielle Schnittstelle, Netzwerkverbindung oder Kameraaktion.
 Kameradaten nicht veröffentlichen.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_jocam.py -v`.
+
+### JoCam: gespeicherte SSCMA-Transaktion prüfen
+
+`python3 -B -m JoLight.jocam_transaction private-transaction.json` prüft
+eine ausdrücklich bereitgestellte private JSON-Kopie der ursprünglichen
+`SSCMATransaction` (z. B. als `dataclasses.asdict(tx)` serialisiert).
+Die Prüfung übernimmt die originalen Befehls-/Antwortnamen, unterscheidet
+einfache Antworten und SAMPLE-/INVOKE-Ergebnisse und berücksichtigt
+Zeitüberschreitungen, Fehlercodes, Mehrdeutigkeiten, monotone Zeitstempel,
+Auflösungsangaben und die vorhandene JPEG-Markerprüfung. Das Ergebnis
+enthält nur Struktur-, Zeit- und Zählwerte, keine Bilder, Geräte-IDs oder
+Diagnosezeilen. Exit 0 bedeutet ausschließlich eine strukturell vollständige
+gespeicherte Antwort, nicht nachgewiesene Bilddekodierung, Hardwareidentität
+oder aktuelle Kamerafunktion. Keine Kamera, Netzwerkverbindung oder serielle
+Schnittstelle wird geöffnet. Eingabedatei privat halten; kein Live-Export
+oder produktiver Prozess wird eingerichtet.
