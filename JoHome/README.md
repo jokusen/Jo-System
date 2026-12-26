@@ -301,3 +301,27 @@ die eigenen Raumbezeichnungen und Messwerte und bleibt deshalb privat.
 Maximal 5 MiB JSON; Exit 2 bei ungültiger Eingabe. Keine externe
 Weitergabe, keine Thermondo-Anbindung und keine Änderung des laufenden
 Heizungsbetriebs.
+
+### Lokaler Heizungsbericht: Raumvergleich und Statusverlauf
+
+Die bestehende JoHome-Diagnoseansicht (vier Statuszeilen, Zeitabdeckung
+und beobachtete Zustandswechsel) steht als eigenständiger HTML-Bericht
+zur Verfügung. Sie verwendet die bereits vorhandenen Auswertungen,
+ohne zusätzliche Datenabfrage oder eine zweite Datenhaltung.
+
+```sh
+# Private Eingaben und Ausgabe im eigenen geschützten Verzeichnis halten.
+(umask 077; python3 -B -m JoHome.heating_report eigene-uebersicht.json \
+  eigene-rx-kopie --window 24h > heizungsbericht.html)
+```
+
+Der Eingang ist derselbe wie bei `JoHome.heating_overview`; der
+Zeitpunkt muss auf eine ganze Sekunde fallen und dient zugleich als
+Ende des passiven Modbus-Zeitfensters (6h, 24h oder 7d). Die täglichen
+RX-Kopien entsprechen `JoEnergy.heating_timeline`. Im Browser sind
+Raumvergleich, LG-Register, Abdeckung, die vier Statuszeilen (EIN/AUS
+als Schätzung, Lücken ohne Balken) und die letzten beobachteten
+Zustandswechsel sichtbar. Die Zeiten sind UTC. Keine physisch
+bestätigte Laufzeit, keine neue Messung, keine Steuerempfehlung.
+Keine Scripts, Netzwerkzugriffe oder automatische Veröffentlichung
+der persönlichen Messwerte. Die HTML-Datei bleibt privat.
