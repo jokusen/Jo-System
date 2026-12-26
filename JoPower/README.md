@@ -261,3 +261,52 @@ credentials, device configuration change or installation is included.
 The original local API shape is exercised by synthetic fixtures; real
 device compatibility and Thermondo's ability to accept our own exported
 measurements are separate and have not been verified by this module.
+
+### Existing JoPower switch-to-fixture configuration: offline preview
+
+The version-1 configuration parser from JoPower's existing fixture-power
+management is available for a **read-only, offline** consistency check.
+It preserves the device/component/fixture assignment structure without
+loading the switching backend. Supply your own private JSON file:
+
+```json
+{
+  "format_version": 1,
+  "enabled": true,
+  "automatic_power_control": false,
+  "automatic_reenable_after_outage": false,
+  "devices": [{
+    "device_id": "example-meter", "backend": "shelly_gen2plus_http",
+    "base_url": "http://127.0.0.1:8080", "switch_ids": [0, 1]
+  }],
+  "channels": [{
+    "channel_id": "shelly:example-meter:switch:0",
+    "name": "Example", "device_id": "example-meter", "switch_id": 0,
+    "boot_s": 90, "cooldown_s": 10,
+    "automatic_switching": false, "fixtures": ["fixture-a"]
+  }]
+}
+```
+
+```sh
+python3 -B -m JoPower.power_config private-config.json
+```
+
+The example reports one device, one assigned channel, one fixture assignment
+and one unassigned switch. The parser rejects ambiguous versions, invalid or
+non-finite delays, duplicate keys, unknown fields, duplicate configured origins,
+unexposed channels and overlapping fixture assignments. No automatic power
+control or restart-after-outage is permitted in this public preview.
+Device URLs must be HTTP(S) origins without credentials, paths, query strings
+or fragments. Names and HTTPS endpoints can be described but are not usable by
+the current direct reader: `channels_with_supported_address` counts only
+assigned channels with a literal local IPv4 HTTP origin compatible with
+`JoPower.shelly_local` (including loopback for tests). It does not resolve DNS,
+authenticate an endpoint, validate its device identity or verify fixture boot
+times. Aliases referring to the same hardware cannot be detected offline.
+The preview does not infer a meter role, establish calibration, call any device,
+change any file or grant switching authority. It is not a full inventory of
+EM/EM1 or BLE devices. Use the existing meter and BLE readers separately with
+explicit device IDs and measurement roles. Input is limited to 256 KiB and
+256 entries in each list. Exit 2 means invalid/unsupported input, not a device
+failure. Keep the actual configuration private.
