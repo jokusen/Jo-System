@@ -789,3 +789,52 @@ Bereinigung oder Freigabe zur Weitergabe. Einen neuen Ausgabedateinamen
 verwenden. Der Status allein ist kein Abnahmenachweis.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_mobile_monitor_report.py -v`.
+
+## Vision-Lab: virtuelle Langzeit-Lernplanung
+
+Die vorhandene Langzeitplanung für einzelne Fixtures, Rig-Runden und
+Erkennungsdatensätze steht nun ohne Kamera, DMX-Ausgabe oder laufenden
+Dienst bereit. Reihenfolge, Wiederanlaufpausen, Abkühlzeit, Laufzeit,
+akzeptierte/diagnostische Ergebnisse und Locator-Fehler werden mit einer
+expliziten virtuellen Uhr simuliert. Ein unterbrochener Schritt zählt
+nicht als Ergebnis; eine aktive Auswahl wird nicht erneut gestartet.
+Bildspeicher- und Qualitätsversuchsoptionen sind nur Metadaten.
+Ein Lauf, der vor Ablauf begann, darf in dieser Simulation abgeschlossen
+werden. Nach Ablauf startet kein neuer Lauf.
+
+Beispiel `scenario.json` (ausschließlich fiktive Werte):
+
+```json
+{
+  "settings": {"mode": "rig_long", "fixtures": ["A", "B"], "duration_s": 30,
+               "inter_fixture_pause_s": 2, "cycle_pause_s": 5},
+  "started_at": 0,
+  "events": [
+    {"at": 0, "action": "select"},
+    {"at": 3, "action": "complete", "accepted": true},
+    {"at": 5, "action": "select"},
+    {"at": 6, "action": "defer", "delay_s": 3},
+    {"at": 9, "action": "select"},
+    {"at": 12, "action": "complete", "accepted": false, "locator_found": false},
+    {"at": 30, "action": "select"}
+  ]
+}
+```
+
+```sh
+python3 -B -m JoLight.vision_autonomy scenario.json > simulation.json
+```
+
+Die maximal 256 KiB umfassende Eingabe enthält höchstens 1000
+chronologische Ereignisse. Modi: `single_long`, `rig_long`,
+`recognition_dataset`; `duration_s: null` simuliert unbegrenzte Dauer,
+bis ein explizites `stop`- oder `fail`-Ereignis vorliegt. Die CLI schreibt
+nur nach stdout. Die Klasse `LongLearningPlan` unterstützt explizite
+V1-Schnappschüsse für eine weitere virtuelle Analyse. Widersprüchliche
+Zähler, Zeitwerte und unbekannte Fixtures werden zurückgewiesen.
+Eine Momentaufnahme ist kein Nachweis echter Messungen, keine
+Gerätefreigabe und kein produktiver Wiederanlauf. Die übrigen
+Kamera-, Bildspeicher- und Modellschreibfunktionen sind hier nicht
+enthalten. Eigene Pläne und Ergebnisse privat halten.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_vision_autonomy.py -v`.
