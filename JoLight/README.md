@@ -529,3 +529,43 @@ XML bis 1 MiB, bis 32 Modi). Keine Extraktion, keine DTD oder
 Entity-Deklarationen, kein Laden anderer Dateien, keine Registrierung
 oder Ausgabe an Geräte. Eigene Herstellerdateien und Ergebnisse
 bleiben lokal.
+
+### Eigenen Music-Lab-Korpus vorbereiten
+
+Die lokale Korpusverwaltung aus JoLight prüft die vorhandene
+Manifeststruktur und die benannten Dateien, ohne Musik abzuspielen,
+zu kopieren oder herunterzuladen. Lege in einem eigenen privaten
+Arbeitsverzeichnis `training_music/manifest.json` und darunter
+`training_music/audio/` mit deinen rechtmäßig vorhandenen Dateien an.
+
+**Fiktiver** Manifesteintrag (keine Musikdatei enthalten):
+
+```json
+{"tracks":[{"id":"test-a","title":"Eigenes Beispiel",
+  "filename":"test-a.wav","use_for_training":false,
+  "expected_mode":"Rock","expected_bpm":120,
+  "expected_sections":["break","drop"],
+  "redistribute_with_jolight":false,"license":"unknown"}]}
+```
+
+```sh
+(umask 077; python3 -B -m JoLight.music_corpus eigenes-arbeitsverzeichnis > korpusstatus.json)
+```
+
+`use_for_training` muss ausdrücklich true oder false sein. Pro Eintrag
+enthält der Bericht die ID, einen Dateistatus und das mit
+`JoLight.music_lab` kompatible `reference`-Objekt. Für die spätere
+Auswertung mit eigenen Offline-Messwerten lässt sich dieses Objekt
+unverändert übernehmen. Fehlende, leere, nicht reguläre und mehrere
+Einträge derselben beobachteten Dateiidentität werden getrennt
+angezeigt; Dateinamen mit Verzeichniswechsel oder doppelte IDs werden
+abgewiesen. Vorhandene Dateien sind nur als vorhanden, nicht als
+abspielbar oder gleiche/verschiedene Aufnahmen bestätigt.
+
+Keine unabhängige Validierung allein durch die Training-/Vergleichs-
+Zuordnung, keine Rechteprüfung aus Lizenztexten oder booleschen Angaben.
+Keine Audiodaten, privaten Pfade oder Quellen-URLs im Status; selbst
+IDs und Referenzdaten können privat sein. Die Ausgabe nicht öffentlich
+hochladen. Der Befehl liest nur das explizit gewählte, während der
+Prüfung unveränderte lokale Verzeichnis und keine Musikdateiinhalte;
+keine Änderung der Lichtsteuerung.
