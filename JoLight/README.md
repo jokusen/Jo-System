@@ -838,3 +838,45 @@ Kamera-, Bildspeicher- und Modellschreibfunktionen sind hier nicht
 enthalten. Eigene Pläne und Ergebnisse privat halten.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_vision_autonomy.py -v`.
+
+## JoCam: stabile Endpunkte und gespeicherte SSCMA-Ereignisse
+
+Die vorhandene KiCam-Zuordnung (Geräte-ID zu HTTP/HTTPS-URL) und der
+SSCMA-Ereignisparser sind auch unabhängig von der Kamera-Hardware nutzbar.
+Der V1-Endpunktbestand enthält ausschließlich `network_url` je Geräte-ID.
+Benutzerinfo, Query/Fragment, uneindeutige URL-Syntax, doppelte
+JSON-Schlüssel und unbekannte Felder werden nicht übernommen.
+Bestehende Einträge mit Zusatzfeldern werden als Fehler gemeldet, damit
+sie bei einer Änderung nicht stillschweigend verloren gehen.
+Es erfolgt keine DNS-Auflösung und keine Aussage über Erreichbarkeit,
+tatsächliche Geräteidentität oder Netzwerkberechtigungen.
+
+```sh
+python3 -B -m JoLight.jocam_endpoints private-endpoints.json
+python3 -B -m JoLight.jocam_protocol private-capture.json
+```
+
+Der erste Aufruf prüft eine explizite Kopie des Bestands (256 KiB,
+maximal 256 Einträge) und gibt nur Anzahlen aus.
+Die originale `EndpointRegistry.set_endpoint()`-Funktion steht für
+eigene Arbeitskopien in einem vorhandenen vertrauenswürdigen privaten
+Ordner zur Verfügung. Sie verwendet eine exklusive temporäre Datei und
+atomaren Austausch, verweigert beschädigte Bestände oder Dateilinks und
+setzt einen einzelnen Schreiber voraus. Keine automatische Änderung
+aktiver Kamerakonfigurationen. URLs und Geräte-IDs selbst privat halten;
+keine Geheimnisse in URL-Pfaden oder IDs hinterlegen.
+
+Der zweite Aufruf liest genau ein explizit gespeichertes SSCMA-JSON-
+Ereignis (bis 2,9 MB). Typ und Rückgabecode müssen echte ganze Zahlen
+sein; doppelte Schlüssel und nicht endliche Zahlen werden abgewiesen.
+Eine vorhandene Base64-Aufnahme wird auf Größe, JPEG-Anfang/Ende und
+zulässiges Nullpadding (wie im vorhandenen Adapter) geprüft.
+Das ist **keine JPEG-Dekodierung** und kein Nachweis einer frischen,
+fehlerfreien oder authentischen Aufnahme. Das Ergebnis enthält weder
+Bildbytes noch beliebige Geräte-Metadaten. Rückgabecode 0 bedeutet nur,
+dass die strukturelle Prüfung und der gemeldete Ereigniscode keinen
+Fehler ergaben, nicht dass ein Gerät erfolgreich getestet wurde.
+Keine serielle Schnittstelle, Netzwerkverbindung oder Kameraaktion.
+Kameradaten nicht veröffentlichen.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_jocam.py -v`.
