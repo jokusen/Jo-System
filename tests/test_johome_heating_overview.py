@@ -85,3 +85,7 @@ class HeatingPanelTests(unittest.TestCase):
     def test_cloud_timestamp_conflict(self):
         cloud=dict(CLOUD,readings=[CLOUD["readings"][0],dict(CLOUD["readings"][1],cloud_status_updated_at="2020-01-01T11:40:00+00:00")])
         self.assertIsNone(report(cloud=cloud)["rooms"][0]["cloud"]["temperature_c"])
+    def test_reference_overlaps_across_function_codes(self):
+        collision={"unit":7,"fc":4,"address0":10002,"raw":500,"sample_id":1,"observed_at":NOW,"quality":"current"}
+        self.assertIsNone(report(registers=[collision])["lg"]["heating_target_c"])
+        self.assertEqual(report(registers=REG+[collision])["lg"]["heating_target_c"],37.0)

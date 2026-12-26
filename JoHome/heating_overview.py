@@ -34,7 +34,7 @@ def _registers(data):
         value = r["value"]
         display = _label(value, 65) if isinstance(value, str) else value if type(value) is bool else _numeric(value)
         output.append({
-            "unit": r["unit"], "fc": r["fc"],
+            "unit": r["unit"], "fc": r["fc"], "address0":r["address0"],
             "reference": reference(r["fc"], r["address0"]),
             "label": _label(r["label"]), "value": display, "units": _label(r["units"], 16),
             "fresh": r["fresh"], "age_seconds": r["age_seconds"],
@@ -44,8 +44,8 @@ def _registers(data):
     return output
 
 
-def _lg_value(rows, reference_id, heating_unit, *, text=False):
-    found = [r for r in rows if r["unit"] == heating_unit and r["reference"] == reference_id and r["fresh"]]
+def _lg_value(rows, fc, address0, heating_unit, *, text=False):
+    found = [r for r in rows if r["unit"] == heating_unit and r["fc"] == fc and r["address0"] == address0 and r["fresh"]]
     if len(found) != 1:
         return None
     value = found[0]["value"]
@@ -189,12 +189,12 @@ def heating_panel(data):
     unit = data["heating_unit"]
     local = _index_report(data["local"],"local",now)
     cloud = _index_report(data["cloud"],"cloud",now)
-    lg = {"mode":_lg_value(registers,"40001",unit,text=True),
-          "heating_target_c":_lg_value(registers,"40003",unit),
-          "current_curve_shift_k":_lg_value(registers,"40005",unit),
-          "flow_c":_lg_value(registers,"30004",unit),
-          "return_c":_lg_value(registers,"30003",unit),
-          "outdoor_c":_lg_value(registers,"30013",unit)}
+    lg = {"mode":_lg_value(registers,3,0,unit,text=True),
+          "heating_target_c":_lg_value(registers,3,2,unit),
+          "current_curve_shift_k":_lg_value(registers,3,4,unit),
+          "flow_c":_lg_value(registers,4,3,unit),
+          "return_c":_lg_value(registers,4,2,unit),
+          "outdoor_c":_lg_value(registers,4,12,unit)}
     lg["outdoor_c"] = _numeric(lg["outdoor_c"], -50, 80)
     return {
         "mode":"READ_ONLY_SHADOW", "as_of":heating["as_of"],
