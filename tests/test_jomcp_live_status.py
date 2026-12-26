@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -8,6 +9,7 @@ from types import SimpleNamespace
 from JoMCP import live_status, status_snapshot
 
 
+@unittest.skipUnless(os.name=="posix", "live status uses POSIX file metadata")
 class LiveStatusTests(unittest.TestCase):
     def setUp(self):
         self.tmp=self.enterContext(tempfile.TemporaryDirectory())
@@ -71,6 +73,13 @@ class LiveStatusTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 live_status.parse_service("jotasks.service",raw)
 
+    def test_root_is_refused_before_any_source_access(self):
+        with patch.object(live_status.os, "getuid", return_value=0):
+            with self.assertRaisesRegex(ValueError,"UNPRIVILEGED_ONLY"):
+                live_status.collect_snapshot(self.tasks,self.data)
+
+    @unittest.skipUnless(os.name=="posix" and os.getuid()!=0,
+                         "live collection intentionally requires an unprivileged user")
     def test_full_snapshot_real_sqlite_and_fixed_service_calls(self):
         calls=[]
         def run(args,**kwargs):
