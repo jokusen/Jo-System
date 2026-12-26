@@ -254,14 +254,15 @@ def load_patch(path: str) -> list[FixturePatch]:
     return patches
 
 
-def validate_patch(patches: Iterable[FixturePatch]) -> None:
+def validate_patch(patches: Iterable[FixturePatch], *, profiles=None) -> None:
+    profiles = PROFILES if profiles is None else profiles
     used: dict[tuple[int, int], str] = {}
     for p in patches:
         if not p.enabled:
             continue
-        if p.profile not in PROFILES:
+        if p.profile not in profiles:
             raise ValueError(f"Unbekanntes Fixture-Profil: {p.profile}")
-        profile = PROFILES[p.profile]
+        profile = profiles[p.profile]
         if not 1 <= p.address <= 512:
             raise ValueError(f"Ungültige DMX-Adresse für {p.name}: {p.address}")
         end = p.address + profile.channels - 1

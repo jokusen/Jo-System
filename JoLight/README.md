@@ -569,3 +569,42 @@ IDs und Referenzdaten können privat sein. Die Ausgabe nicht öffentlich
 hochladen. Der Befehl liest nur das explizit gewählte, während der
 Prüfung unveränderte lokale Verzeichnis und keine Musikdateiinhalte;
 keine Änderung der Lichtsteuerung.
+
+## Patchplanung und Raumzuordnung ohne Geräteausgabe
+
+`setup_model.py` übernimmt die bestehende JoLight-Setup-Logik für die
+fünf eingebauten Profiltypen, Rollen, freie DMX-Adressbereiche und
+Fixture-Positionen. Es prüft Überschneidungen, Kanalgrenzen und mehrdeutige
+Namen, zeigt fehlende/überzählige Raumpositionen und unbekannte Zielzonen.
+Deaktivierte Geräte reservieren keinen Kanal. Eine ungültige Bearbeitung
+verändert das Modell nicht mehr; beim Umbenennen bleibt die zugeordnete
+Position erhalten.
+
+Beispiel für einen ausdrücklich angegebenen lokalen JSON-Schnappschuss:
+
+```json
+{
+  "patch": {"fixtures": [{"name": "Demo A", "profile": "superfly_5", "address": 1}]},
+  "room": {"fixtures": [], "zones": [{"name": "room"}]},
+  "suggest_profile": "superfly_5"
+}
+```
+
+```sh
+python3 -B -m JoLight.setup_model setup-demo.json
+```
+
+Die Vorschau meldet den nächsten freien Startkanal 6 und die fehlende
+Raumposition. Die Python-Klasse `SetupDocument(patch_raw, room_raw)`
+erlaubt zusätzlich `upsert_fixture(item, old_name=None, pose=None)` als
+transaktionale Bearbeitung **nur im Arbeitsspeicher**. Ein gültiger Patch
+ist noch kein Nachweis echter Geräte-, Kanal- oder Sicherheitsfunktionen.
+Die Vorschau unterstützt nur die fünf mitgelieferten Profile und
+Universe 1; keine importierten Profile, Raumgeometrieprüfung,
+Geräte-Kalibrierung, produktive Speicherung oder DMX-Ausgabe.
+Die CLI akzeptiert eine explizite vertrauenswürdige lokale JSON-Datei
+(maximal 1 MiB); es werden keine Konfigurationen entdeckt oder verändert.
+Die Ausgabe kann private Raumnamen, Koordinaten und Gerätezuordnungen
+enthalten und sollte lokal bleiben.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_setup_model.py -v`.
