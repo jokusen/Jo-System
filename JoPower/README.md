@@ -310,3 +310,47 @@ EM/EM1 or BLE devices. Use the existing meter and BLE readers separately with
 explicit device IDs and measurement roles. Input is limited to 256 KiB and
 256 entries in each list. Exit 2 means invalid/unsupported input, not a device
 failure. Keep the actual configuration private.
+
+### Offline lifecycle and shared fixture-power simulation
+
+The existing JoPower fixture power lifecycle, reference-counted demand manager
+and fixture router are available together with the version-1 configuration
+preview above. This version accepts only the in-memory `NullPowerSwitch`;
+no real switch backend, credentials, network or device output is included.
+The simulator uses the configured boot and cooldown durations, but does not
+qualify them for actual fixtures. Use a private copy of the preceding example
+configuration. Provide a separate JSON array of chronological virtual events:
+
+```json
+[
+  {"at": 0, "action": "acquire", "fixture": "fixture-a"},
+  {"at": 10, "action": "release", "fixture": "fixture-a"},
+  {"at": 20, "action": "acquire", "fixture": "fixture-a"},
+  {"at": 90, "action": "tick"},
+  {"at": 100, "action": "release", "fixture": "fixture-a"},
+  {"at": 110, "action": "tick"}
+]
+```
+
+```sh
+python3 -B -m JoPower.lifecycle_simulation private-config.json events.json
+```
+
+The example advances an entirely virtual clock and reports a simulated channel
+state after each event. Reacquiring during the original boot restores the
+remaining boot wait rather than prematurely reporting ON. Releasing during boot
+does not schedule the power-off before boot plus cooldown. A new demand during
+normal cooldown cancels the pending power-off; only the last release causes
+cooldown, and duplicate demands are idempotent. Repeated precheck cannot bypass
+pending boot time. The simulator starts every output OFF and checks deadlines
+at each supplied event, before and after the demand action; it does not invent
+intermediate samples. Same-time events are evaluated in supplied order.
+Unknown fixture IDs, invalid/retrograde times and unsupported actions reject
+the scenario. Up to 1000 events, 256 KiB event input; nonnegative finite
+simulation times and durations up to 1e9 seconds. Timing uses floating-point
+virtual seconds, not a physical switching or timing guarantee.
+
+Output includes private fixture/channel IDs, demand counts and simulated states;
+keep it local. It never writes to the input, changes a configuration, authorizes
+operation, calls an actual device, or measures power consumption. The input's
+enabled flag is displayed but has no effect on the virtual simulation.
