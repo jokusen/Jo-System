@@ -264,3 +264,46 @@ Quellidentität und vertrauenswürdige Zustandsspeicherung sind Sache des
 Aufrufers. Keine Modbus-Abfrage, Steuerung, Installation, Änderung der
 Datenbank oder Versendung von Benachrichtigungen. Keine privaten
 Quellkonfigurationen erforderlich.
+
+### Passiver Statuszeitverlauf für die Wärmepumpe
+
+Die bisherige Auswertung des vorhandenen RX-Journals ist als
+eigenständiger Offline-Bericht verfügbar. Für die bekannte LG-Statusbit-
+Zuordnung werden Wasserpumpe, Verdichter, Abtauung und Warmwasser
+als beobachtete Zustandswechsel und zeitlich abgedeckte Abschnitte
+dargestellt. Es werden ausschließlich bereitgestellte Kopien gelesen.
+
+```sh
+python3 -B -m JoEnergy.heating_timeline eigene-rx-kopie --window 24h --as-of 1577880000 --heating-unit 7
+```
+
+Unix-Zeit und Gerätenummer im Beispiel sind fiktiv. Die tatsächliche
+Gerätenummer und der Zeitraum werden vom Aufrufer angegeben.
+Das Kopieverzeichnis enthält die vorhandenen Tagesdateien
+`rx_YYYY-MM-DD.jsonl` (UTC); nur benötigte Tage werden geprüft.
+Unterstützte Fenster: 6h, 24h, 7d. Ein Datensatz entspricht dem bisherigen
+Journalformat mit `timestamp` inklusive Zeitzone, `direction`,
+`hex` und optional `length` in Bytes. Nur RX-Antworten der angegebenen
+Einheit mit passender Rahmenform (FC02, drei Datenbytes) werden ausgewertet.
+
+Wichtig: Die Antwort allein enthält keine Startadresse der Anfrage.
+Die Interpretation setzt voraus, dass die zugehörige Anfrage tatsächlich
+ab Adresse 0 insgesamt 17 Statusbits gelesen hat.
+`request_address_verified: false` und
+`physical_runtime_verified: false` bleiben deshalb ausdrücklich gesetzt.
+Es handelt sich nicht um elektrische Messwerte oder nachgewiesene
+Laufzeiten, sondern um Schätzungen unter dieser Zuordnungsannahme.
+Zustandswechsel können nur zwischen zwei Beobachtungen lokalisiert
+werden (`previous_at` und `at`), nicht auf eine exakte physische Schaltzeit.
+
+Bei Lücken über 16 Sekunden werden weder Zeit noch Zustandswechsel
+angenommen. Fehlende Zeitabdeckung ergibt für die Laufzeitschätzung
+`null`, niemals eine vermeintlich gemessene Null. Widersprüchliche
+Zeitstempel, ungültige passende Rahmen und beschädigte JSON-Zeilen
+beenden die Auswertung statt sie unbemerkt zu überspringen.
+Identische Statusbeobachtungen mit demselben Zeitstempel zählen nur einmal.
+Maximal 45 MB pro Tagesdatei, 128 KiB pro Zeile, 250000 passende
+Rahmen, 6000 Zeitsegmente und die letzten 300 Ereignisse.
+Exit 0 bedeutet einen auswertbaren Bericht, Exit 2 einen Eingabefehler.
+Keine Modbus-Anfrage, Geräteänderung, neue Erfassung oder Übertragung
+von Messdaten. Eigene Mitschnitte und Berichte bleiben privat.
