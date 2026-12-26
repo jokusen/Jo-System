@@ -92,3 +92,39 @@ Nur einen vertrauenswürdigen Client verbinden: Dieser erhält die
 privaten aggregierten Betriebsdaten und kann sie selbst weitergeben.
 Keine automatische Installation, Freigabe an externe Dienste oder
 Änderung der laufenden Entwicklungszentrale.
+
+## Statusdatei einmalig und atomar aktualisieren
+
+Die vorhandene lokale Refresh-Funktion kann einen gerade erfassten,
+gültigen Status in das eigene, vom MCP-Server gelesene Statusverzeichnis
+übernehmen. Quelle und Ziel müssen ausdrücklich gewählt werden und
+der Status bleibt auf dem Rechner. Auf Linux/POSIX als normaler Nutzer:
+
+```sh
+# Beide vorhandenen Verzeichnisse gehören dem Nutzer und haben Modus 0700,
+# die bereits erzeugte private Statusdatei Modus 0600.
+python3 -B -m JoMCP.status_refresh /privat/quelle/kandidat.json /privat/status
+# Der Server wird mit /privat/status/status.json gestartet.
+```
+
+Der Kandidat muss jünger als fünf Sekunden sein. Die bestehende
+Statusdatei wird höchstens entsprechend dem vorhandenen
+Fünf-Sekunden-Intervall erneuert. Bei `NOT_DUE` bleibt sie unverändert,
+bei `UPDATED` wurde die neue kanonische Datei atomar aus einer
+exklusiv neu angelegten temporären Datei übernommen und zurückgelesen.
+Uhr-Rücksprünge, widersprüchliche gleiche Zeitstempel, ältere Kandidaten,
+fremde Dateitypen und ungültige vorherige Dateien werden abgewiesen.
+Eine Verzeichnissperre verhindert konkurrierende Aktualisierungen durch
+diesen Helfer. Ausschließlich ein dediziertes Vertrauensverzeichnis und
+diesen einzigen Schreiber verwenden; die Sperre schützt nicht vor
+beliebigen anderen Prozessen desselben Nutzers. Nach einem Abbruch
+übriggebliebene temporäre Dateien sind inaktiv, blockieren nicht und
+werden nicht automatisch gelöscht. Nach einem Fehler beim finalen
+Zurücklesen muss der lokale Zustand überprüft werden; kein Erfolg
+und kein automatischer erneuter Versuch.
+
+Die Funktion erfasst selbst keine neuen Daten, verändert keine
+Messzeit, startet keine Dienste und sendet nichts über das Netzwerk.
+Der tatsächliche Erfassungszeitpunkt bleibt eine Angabe des
+vorherigen Erfassers. Es wird kein vorhandener JoData- oder
+JoTasks-Auftrag gestartet oder verändert.

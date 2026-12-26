@@ -39,7 +39,12 @@ with sqlite3.connect(sys.argv[2]) as db:
         {cwd:fileURLToPath(new URL("../",import.meta.url)),encoding:"utf8"});
     assert.equal(exported.status,0,exported.stderr);
     const value=JSON.parse(exported.stdout);assert.deepEqual(value,expected);
-    replace(exported.stdout);
+    const candidate=join(directory,"candidate.json");
+    writeFileSync(candidate,exported.stdout,{mode:0o600});
+    const refreshed=spawnSync("python3",["-B","-m","JoMCP.status_refresh",candidate,directory],
+        {cwd:fileURLToPath(new URL("../",import.meta.url)),encoding:"utf8"});
+    assert.equal(refreshed.status,0,refreshed.stderr);
+    assert.equal(refreshed.stdout.trim(),"UPDATED");
     const client=new Client({name:"synthetic-client",version:"0.1.0"});
     const transport=new StdioClientTransport({command:process.execPath,args:[server,path],stderr:"ignore"});
     try {
@@ -52,7 +57,7 @@ with sqlite3.connect(sys.argv[2]) as db:
         let result=await call();
         assert.equal(result.isError??false,false);
         assert.deepEqual(JSON.parse(result.content[0].text),value);
-        assert.equal(readFileSync(path,"utf8"),canonical(value)+"\n");
+        assert.equal(readFileSync(path,"utf8"),canonical(value));
         assert.equal((await call({path:"/other/file"})).isError,true);
         assert.equal((await client.callTool({name:"start_task",arguments:{}})).isError,true);
         for(const raw of [canonical(fixture(120)),canonical(fixture(-100)),
