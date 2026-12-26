@@ -258,3 +258,46 @@ bleiben dennoch privat. Der Empfangszeitpunkt eines Gateway-Pakets
 ist nicht der verifizierte physische Messzeitpunkt. LAN-Identität und
 Gateway-Uhr sind nicht authentifiziert. Die Funktion ist lokal lesend,
 kein Dauerbetrieb und keine Thermondo-Anbindung.
+
+### Gemeinsame Heizungsübersicht mit lokalen und Cloud-Sensorwerten
+
+Die vorhandene Heizungsübersicht verbindet jetzt die schon veröffentlichten
+JoEnergy-Registerdecoder sowie lokale und Cloud-Shelly-Auswertungen.
+Damit können Raumtemperaturen und der Unterschied zwischen beiden
+Messwegen nebeneinander geprüft werden, ohne in die Heizung einzugreifen.
+
+```sh
+python3 -B -m JoHome.heating_overview eigene-uebersicht.json
+```
+
+Der lokale JSON-Eingang enthält:
+- `as_of`: gemeinsamer historischer Referenzzeitpunkt mit Zeitzone.
+- `registers`: Rohregister wie bei `JoEnergy.heating_snapshot`, dazu
+  `heating_unit` und `meter_unit` (explizite Modbus-Gerätenummern).
+- `local`: Ergebnis von `JoHome.shelly_inventory` oder
+  `JoHome.shelly_relay`, beziehungsweise null.
+- `cloud`: Ergebnis von `JoHome.shelly_cloud_status`, beziehungsweise null.
+- `rooms`: Liste eigener Zuordnungen, beispielsweise
+  `{"name":"Raum A","target_c":21,"local_slot":"Sensor 1","cloud_slot":"Sensor 2"}`.
+  Nicht vorhandene Zuordnungen sind null; für Außensensoren ist
+  `target_c` null. Dieselbe Slotnummer darf nicht mehreren Räumen
+  zugeordnet werden. Die Nummern in beiden Berichten sind unabhängig
+  voneinander! Die Zuordnung zum selben physischen Sensor muss der
+  Aufrufer vorab prüfen.
+
+Die Ansicht rechnet das jeweilige berichtete Alter bis zum gemeinsamen
+Zeitpunkt fort; vergangene Berichte werden nicht als neue Messung
+ausgegeben. Nur Werte innerhalb des bestehenden 600-Sekunden-Fensters
+und intern plausible Werte werden verglichen. Cloud-Zeitstempel und
+berichtetes Alter müssen zusammenpassen. Lokale Teilausfälle bleiben
+sichtbar. Veraltete, fehlende oder widersprüchliche Werte liefern null.
+Die Temperaturunterschiede sind Anhaltspunkte, kein Beleg synchroner
+Abtastung, Geräteidentität oder Kalibrierung. Die aktuellen LG-Werte
+werden mit der vorhandenen Register-Frischeprüfung ausgegeben.
+
+Keine hinterlegten echten Raumziele, Adressen oder Heizkurven;
+keine Steuerempfehlung oder neue Geräteanfrage. Das Ergebnis enthält
+die eigenen Raumbezeichnungen und Messwerte und bleibt deshalb privat.
+Maximal 5 MiB JSON; Exit 2 bei ungültiger Eingabe. Keine externe
+Weitergabe, keine Thermondo-Anbindung und keine Änderung des laufenden
+Heizungsbetriebs.
