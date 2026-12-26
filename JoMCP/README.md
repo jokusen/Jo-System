@@ -57,3 +57,38 @@ Der resultierende Status bleibt privat, auch wenn der Programmcode
 öffentlich ist. Keine Drive-Veröffentlichung, keine MCP-Server-
 Installation, kein Timer, keine neue Auftragswarteschlange und
 keine Änderung produktiver Systeme.
+
+## Lokaler lesender MCP-Server über stdio
+
+Die vorhandene schmale JoMCP-Schnittstelle steht zusätzlich als
+MCP-Server mit genau einem Werkzeug zur Verfügung. Benötigt werden
+Linux/POSIX mit unterstützten Dateirechten und Node.js ab 22.12
+(getestet unter Node 24). Das bestehende SDK der v1-Reihe ist mit
+Version 1.32.3 samt Abhängigkeiten festgeschrieben.
+
+```sh
+cd JoMCP
+npm ci --ignore-scripts --no-audit --no-fund
+node --test test_status_server.mjs
+# Start durch einen eigenen, ausdrücklich autorisierten lokalen MCP-Client:
+node status_server.mjs /pfad/zur/privaten/status.json
+```
+
+Der lokale Startprozess legt die einzige lesbare Datei fest; die
+MCP-Anfrage darf weder Pfad noch andere Parameter vorgeben.
+`get_system_status` liefert ausschließlich den oben beschriebenen
+aggregierten Status. Der Server erwartet kanonisches kompaktes,
+sortiertes JSON aus dem vorhandenen Exporter (optional mit einem
+Zeilenumbruch am Ende), eine reguläre Datei mit Rechten 0600 im
+Besitz des ausführenden Nutzers, keine Verknüpfungen, maximal 4096
+Bytes. Ab einem berichteten Alter von 120 Sekunden sowie bei
+Zukunftszeitpunkten, ungültigen Daten oder einem Leseproblem wird
+kein veralteter Ersatzstatus geliefert.
+
+Der Server aktualisiert die Statusdatei nicht, überwacht keine
+Geräte, startet keine Aufträge und öffnet keinen Netzwerkport.
+Die Zeitangabe bleibt die Angabe des ursprünglichen Erfassers.
+Nur einen vertrauenswürdigen Client verbinden: Dieser erhält die
+privaten aggregierten Betriebsdaten und kann sie selbst weitergeben.
+Keine automatische Installation, Freigabe an externe Dienste oder
+Änderung der laufenden Entwicklungszentrale.

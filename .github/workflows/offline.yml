@@ -35,6 +35,16 @@ jobs:
           "$RUNNER_TEMP/jo-offline/bin/python" -m unittest discover -s tests -v
       - name: JoHome-Temperaturdiagramme testen
         run: node tests/test_johome_temperature_charts.js
+      - name: Node für JoMCP
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: JoMCP Stdio-Schnittstelle testen
+        working-directory: JoMCP
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test test_status_server.mjs
       - name: JoLight-Beispiel testen
         shell: bash
         run: |
