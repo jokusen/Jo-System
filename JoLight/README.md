@@ -732,3 +732,32 @@ das produktive Speichern sind nicht Bestandteil dieses Moduls.
 Eigene Raumdaten und daraus erzeugte Vorschauen privat halten.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_room_editor_model.py -v`.
+
+## Patch-Editor als lokale Offline-Oberfläche
+
+Der vorhandene Tkinter-Patch-Editor wurde an `SetupDocument` angepasst.
+Er nutzt die fünf vorhandenen Geräteprofile und bietet Geräteauswahl,
+DMX-Adressvorschlag (Universe 1), Rollen, Heimposition, virtuelle
+Raumposition und Bearbeiten, Duplizieren und Entfernen im Arbeitsspeicher.
+Doppelte Namen erhalten einen freien Kopienamen; eine Kopie ohne
+Raumposition bleibt als solche sichtbar. Fehlerhafte Bearbeitungen
+verändern den Entwurf nicht.
+
+```sh
+python3 -B -m JoLight.patch_editor
+python3 -B -m JoLight.patch_editor setup-demo.json
+```
+
+Der erste Aufruf verwendet ausschließlich ein fiktives Gerät; der zweite
+liest eine eigene vertrauenswürdige Kopie im Format des Setup-Modells
+(maximal 1 MiB, JSON mit `patch` und `room`). Die Oberfläche benötigt
+einen grafischen Desktop mit Tkinter. Über „Vorschau exportieren“
+entsteht ausschließlich ein neuer JSON-Prüfbericht (kein
+wiederimportierbares Konfigurationspaket). Bestehende Dateien werden
+nicht überschrieben. Eigene Raumdaten und Vorschauen privat halten.
+Keine Live-Konfiguration, keine Profilinstallation, kein DMX-Senden,
+keine physische Abnahme. QXF/GDTF können unverändert separat mit den
+bestehenden Import-Vorschauen untersucht werden. Modell und Export
+sind offline getestet; eine grafische Desktopabnahme steht noch aus.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_patch_editor.py -v`.
