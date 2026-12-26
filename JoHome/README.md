@@ -325,3 +325,30 @@ Zustandswechsel sichtbar. Die Zeiten sind UTC. Keine physisch
 bestätigte Laufzeit, keine neue Messung, keine Steuerempfehlung.
 Keine Scripts, Netzwerkzugriffe oder automatische Veröffentlichung
 der persönlichen Messwerte. Die HTML-Datei bleibt privat.
+
+### Historische Heizkurve rechnerisch vergleichen
+
+Die bestehende Heizkurvenansicht steht auch als lokaler HTML-Bericht
+zur Verfügung. Zwei selbst dokumentierte, nicht live verifizierte
+Menü-Eckpunkte liefern die lineare Interpolation. Eine hypothetische
+Verschiebung (in Kelvin) wird daneben visualisiert. Außerhalb der
+dokumentierten Außentemperaturspanne erfolgt keine Extrapolation.
+
+Beispiel einer **rein erfundenen** Referenzdatei:
+
+```json
+{"status":"historical_menu_record_unverified","recorded_on":"2000-01-01",
+ "points":[{"outdoor_c":-10,"flow_target_c":50},
+           {"outdoor_c":10,"flow_target_c":30}]}
+```
+
+```sh
+(umask 077; python3 -B -m JoHome.heating_curve eigene-eckpunkte.json --shift-k 2 > heizkurve.html)
+```
+
+Öffne die erzeugte Datei im Browser; es werden keine Scripts oder
+Netzwerkzugriffe benötigt. Die Verschiebung (-10 bis +10 K, rein
+illustrativ) ist **keine Freigabe, Empfehlung oder Einstellung**. Die
+tatsächliche Herstellerkurve, deren Grenzen und Betriebsarten können
+abweichen. Keine Gerätekommunikation, keine Thermondo-Anbindung,
+keine Heizungsänderung. Eigene Referenzdaten und Ergebnisse privat halten.
