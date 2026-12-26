@@ -90,35 +90,41 @@ def _identity(path):
     return (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
 
 
+def _aggregate(db,*,data,deadline):
+    """Fixed aggregate queries shared by live and offline read-only callers."""
+    states=DATA_STATES if data else TASK_STATES
+    query=("SELECT state,count(*) FROM jobs GROUP BY state LIMIT 33" if data
+           else "SELECT status,count(*) FROM jobs GROUP BY status LIMIT 33")
+    db.execute("PRAGMA query_only=ON")
+    db.execute("PRAGMA trusted_schema=OFF")
+    db.set_progress_handler(lambda:int(time.monotonic()>=deadline),1000)
+    db.execute("BEGIN")
+    counts=dict.fromkeys(states,0)
+    for state,n in db.execute(query):
+        require(type(state) is str and state in counts and
+                _integer(n,MAX_COUNT) and n>0,"DB_STATE")
+        counts[state]=n
+    require(sum(counts.values())<=MAX_COUNT,"DB_COUNT")
+    grants=None
+    if not data:
+        # Unknown or malformed flags must not hide a potentially active grant.
+        invalid=db.execute("""SELECT 1 FROM project_development_permissions
+            WHERE typeof(active)!='integer' OR active NOT IN (0,1)
+               OR typeof(revoke_pending)!='integer' OR revoke_pending NOT IN (0,1)
+            LIMIT 1""").fetchone()
+        require(invalid is None,"GRANT_STATE")
+        grants=db.execute("""SELECT count(*) FROM project_development_permissions
+            WHERE active<>0 OR revoke_pending<>0""").fetchone()[0]
+        require(_integer(grants,MAX_COUNT),"GRANT_COUNT")
+    return counts,grants
+
+
 def _counts(path,*,data=False):
     """Existing fixed aggregate queries, against a complete quiescent copy."""
     identity=_identity(path)
     deadline=time.monotonic()+2
-    states=DATA_STATES if data else TASK_STATES
-    query=("SELECT state,count(*) FROM jobs GROUP BY state LIMIT 33" if data
-           else "SELECT status,count(*) FROM jobs GROUP BY status LIMIT 33")
     with closing(sqlite3.connect(path.as_uri()+"?mode=ro&immutable=1",uri=True,timeout=.25)) as db:
-        db.execute("PRAGMA query_only=ON")
-        db.execute("PRAGMA trusted_schema=OFF")
-        db.set_progress_handler(lambda:int(time.monotonic()>=deadline),1000)
-        db.execute("BEGIN")
-        counts=dict.fromkeys(states,0)
-        for state,n in db.execute(query):
-            require(type(state) is str and state in counts and
-                    _integer(n,MAX_COUNT) and n>0,"DB_STATE")
-            counts[state]=n
-        require(sum(counts.values())<=MAX_COUNT,"DB_COUNT")
-        grants=None
-        if not data:
-            # Unknown or malformed flags must not hide a potentially active grant.
-            invalid=db.execute("""SELECT 1 FROM project_development_permissions
-                WHERE typeof(active)!='integer' OR active NOT IN (0,1)
-                   OR typeof(revoke_pending)!='integer' OR revoke_pending NOT IN (0,1)
-                LIMIT 1""").fetchone()
-            require(invalid is None,"GRANT_STATE")
-            grants=db.execute("""SELECT count(*) FROM project_development_permissions
-                WHERE active<>0 OR revoke_pending<>0""").fetchone()[0]
-            require(_integer(grants,MAX_COUNT),"GRANT_COUNT")
+        counts,grants=_aggregate(db,data=data,deadline=deadline)
     require(_identity(path)==identity and time.monotonic()<deadline,"DB_CHANGED")
     return counts,grants
 

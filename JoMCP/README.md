@@ -128,3 +128,38 @@ Messzeit, startet keine Dienste und sendet nichts über das Netzwerk.
 Der tatsächliche Erfassungszeitpunkt bleibt eine Angabe des
 vorherigen Erfassers. Es wird kein vorhandener JoData- oder
 JoTasks-Auftrag gestartet oder verändert.
+
+## Einmaliger lokaler Status aus den laufenden Datenbanken
+
+Auf einem eigenen Linux-System mit den bereits eingerichteten
+JoTasks-/JoData-Diensten kann der ursprüngliche lokale Status-Erfasser
+einmalig explizit aufgerufen werden. Der normale Dienstnutzer (nicht
+root) gibt die zwei tatsächlich zugehörigen Datenbankdateien an.
+
+```sh
+# Private, neu benannte Ausgabedatei; kein automatischer Timer:
+(umask 077; python3 -B -m JoMCP.live_status /eigene/jotasks.sqlite3 /eigene/jodata.sqlite3 > kandidat.json)
+```
+
+Der Erfasser liest die vorhandenen, fest definierten Zähler mit
+SQLite `mode=ro` und `query_only`, einschließlich bereits bestätigter
+WAL-Transaktionen. Er fragt ausschließlich vier bekannte systemd-
+Benutzereinheiten über `systemctl --user show` ab und erfasst
+freien Speicher des Root-Dateisystems. Kein Start, Neustart,
+Provider-Aufruf, Änderungsbefehl oder Schreibzugriff auf Auftragsdaten.
+SQLite kann an normaler WAL-/SHM-Koordination teilnehmen; das ist
+kein garantiert schreibfreier forensischer Zugriff. Für solche Zwecke
+ausschließlich die abgeschlossene Sicherungskopie verwenden.
+
+Die Abfragen sind getrennte Lesetransaktionen, keine atomare
+Mehrquellenmessung. Der Zeitstempel bezeichnet den Beginn der
+Statusaufnahme; er wird für die Aktualisierung nicht nachträglich
+verjüngt. Vertrauenswürdige lokale Verzeichnisse und unveränderte
+Dateipfade vorausgesetzt. Besitzer, Dateityp und Identität werden
+geprüft; konkurrierende Datenbankaktivität ist grundsätzlich möglich.
+Fehlende Dienste, Sperren, unvollständiges Schema oder veraltete
+Erfassung führen zu Exit 2 statt einem scheinbar gültigen Ersatzstatus.
+Die Ausgabe entspricht dem bisherigen Statusformat und kann bei
+ausreichender Frische an den vorhandenen atomaren Refresh übergeben
+werden. Nur der explizite Aufruf erfasst Daten; keine Installation,
+kein neuer Zeitplan, keine Weitergabe. Reale Host-Abnahme separat.
