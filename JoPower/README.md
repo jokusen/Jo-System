@@ -354,3 +354,71 @@ Output includes private fixture/channel IDs, demand counts and simulated states;
 keep it local. It never writes to the input, changes a configuration, authorizes
 operation, calls an actual device, or measures power consumption. The input's
 enabled flag is displayed but has no effect on the virtual simulation.
+
+### Electrical fixture repeatability from recorded shared-meter deltas
+
+The existing JoPower electrical-knowledge ingest is available as a
+review-only preview of a locally copied `jopower-repeatability/v1` summary.
+It recomputes the original repeatability rule before making a candidate
+for review. Unlike an isolated electrical input measurement, these
+values describe differences against an adjacent dark state on a shared
+meter; they are not absolute appliance power or measured inrush.
+
+Example synthetic `summary.json`:
+
+```json
+{
+  "schema": "jopower-repeatability/v1",
+  "runs": ["run-1", "run-2", "run-3"],
+  "fixtures": {
+    "example-light": [{
+      "level_pct": 10, "values_w": [0.8, 0.9, 0.85],
+      "mean_w": 0.85, "span_w": 0.1,
+      "confirmation_span_limit_w": 0.35,
+      "confirmed_repeatability": true
+    }]
+  }
+}
+```
+
+Corresponding synthetic `metadata.json`:
+
+```json
+{
+  "fixture_profiles": {"example-light": "spotone_11"},
+  "source": {
+    "source_id": "example-meter", "domain": "JOLAB_POWER",
+    "backend": "shelly_switch", "device_id": "example-device",
+    "channel_id": "switch:0", "read_only": true
+  }
+}
+```
+
+```sh
+python3 -B -m JoPower.repeatability_report summary.json metadata.json
+```
+
+Every selected fixture requires at least three distinct declared run
+identifiers, one finite numeric value per declared run at each distinct
+integer level, and the explicit boolean confirmation. Mean, span and
+the limit are recalculated; claimed statistics may be rounded within
+0.0051 W, but the recomputed span itself must meet the original rule:
+span ≤ max(0.35 W, 10% of mean). Optional historical standard-deviation
+and CV are not trusted as evidence; population statistics are calculated
+locally, with CV omitted for nonpositive means. The zero level is excluded
+from the curve, and at least one nonzero level is required. Separate
+fixtures of the same declared profile keep separate candidates.
+
+Candidate identities bind the summary byte hash, declared source,
+fixture and profile, and the recomputed readings. This does **not** prove
+that the listed runs are independent physical observations or that
+the meter/profile identity, sample order or topology is correct.
+The original electrical-knowledge bridge's physical-confirmation flag
+is deliberately not produced by this preview. Nothing is imported into
+the fixture knowledge store or used to configure actual equipment.
+No credentials, live requests, new measurements, switching, writes,
+or inrush/thermal qualification are provided. Keep copied inputs and
+the report private. Summary input up to 1 MiB, metadata up to 64 KiB;
+up to 256 named runs and fixtures. Invalid input exits with status 2.
+
+Test: `python3 -m unittest discover -s tests -p test_jopower_repeatability_report.py -v`.
