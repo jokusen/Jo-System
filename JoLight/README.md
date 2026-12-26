@@ -608,3 +608,53 @@ Die Ausgabe kann private Raumnamen, Koordinaten und Gerätezuordnungen
 enthalten und sollte lokal bleiben.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_setup_model.py -v`.
+
+## Testprofil vor einer Geräteprüfung offline auswerten
+
+`test_models.py` und `test_profiles.py` übernehmen die bestehenden
+JoLight-Testprofiltypen, den Profilparser und die Auswahl aktivierter
+Geräte ohne ausgeschlossene Profile. Das Modul kombiniert sie mit der
+vorhandenen Patch-Prüfung aus `setup_model.py`. Es zeigt angeforderte
+Geräte, Kamerarollen, Testkategorien und fehlende Raumpositionen, ohne
+einen Test zu starten. Leere Auswahlen, Hazer in der angeforderten
+Auswahl und Abweichungen von zentraler Ausgabe oder vollständiger
+Kameraabdeckung werden ausdrücklich vermerkt.
+
+Fiktives `testprofil.json`:
+
+```json
+{
+  "schema": "jolight.test-profile/v1",
+  "profile_id": "demo",
+  "version": 1,
+  "fixtures": {"include": "all", "exclude_profiles": ["hz200_2"]},
+  "cameras": {"required_roles": ["calcam"], "allow_degraded": false},
+  "output": {"backend": "configured", "universe": 1, "require_central_output": true},
+  "safety": {"safe_dimmer_percent": 5, "initial_pan_tilt_offset_deg": 0},
+  "power": {"backend": "none"},
+  "tests": {"movement": false, "autonomous_learning": false}
+}
+```
+
+```sh
+python3 -B -m JoLight.test_profiles testprofil.json setup-demo.json
+```
+
+Für `setup-demo.json` kann das Beispiel aus der Patchplanung verwendet
+werden. Nur die fünf mitgelieferten Profile und Universe 1 werden
+unterstützt. Wie im ursprünglichen V1-Format werden nicht angegebene
+Testkategorien als angefordert angezeigt; die Vorschau startet sie
+**nicht**. Der Parser akzeptiert nun echte JSON-Booleans und ganze
+Zahlen statt stillschweigender Umwandlungen wie `"false"` zu wahr
+oder einer Dezimalzahl zu einer Ganzzahl. Unbekannte Felder und doppelte
+Einträge werden abgewiesen. Profil- und Setup-Dateien sind explizite,
+vertrauenswürdige lokale Eingaben (bis 64 KiB bzw. 1 MiB).
+Exitcode 0 bedeutet nur, dass die Vorschau erzeugt wurde; offene
+Punkte stehen in `issues` und `missing_selected_poses`.
+Die Ausgabe ist eine lokale Planung, keine Testfreigabe, kein
+Gerätenachweis und keine Bestätigung der deklarierten Dimmer- oder
+Bewegungswerte. Sie enthält keine Steuerbefehle und verändert keine
+Dateien, Lampen, Hazer, Kameras oder Netzverbindungen. Hazer bleiben
+manuell zu behandeln. Private Gerätenamen nicht veröffentlichen.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_test_profiles.py -v`.
