@@ -9,8 +9,6 @@ Du brauchst **Python 3.10 oder neuer**, für die drei folgenden Demos keine Zusa
 | Demo | Startbefehl | Erwartete Ausgabe |
 | --- | --- | --- |
 | [JoLight](JoLight/README.md) | `python3 -m JoLight.demo` | 20 JSON-Einträge mit Musikabschnitten und Lichtvorgaben. |
-| [JoHealth](JoHealth/README.md) | Beobachtung der Systemgesundheit | Vergleich gespeicherter Zustände, Warnhinweise und Disk-/Netzwerkraten |
-| [JoPower](JoPower/README.md) | Strommessquellen und Telemetrie | Herkunftsprüfung, Leistungsstatistik, getrennte Import-/Exportzähler aus gespeicherten Messreihen |
 | [JoHome](JoHome/README.md) | `python3 -m JoHome.temperature_demo` | Fünf Temperaturzeitpunkte; um 10:00 Uhr steht `[Messlücke]` statt 0 °C. |
 | [JoMeasure](JoMeasure/README.md) | `python3 -m JoMeasure.summary` | Eine CSV-Auswertung; der Beispielkanal `demo_b` hat drei Werte und den Mittelwert 19 °C. |
 
@@ -38,7 +36,7 @@ Du brauchst **Python 3.10 oder neuer**, für die drei folgenden Demos keine Zusa
 | [JoPower](JoPower/README.md) | Strommessquellen und Telemetrie | Herkunftsprüfung, Leistungsstatistik, getrennte Import-/Exportzähler aus gespeicherten Messreihen |
 | [JoHome](JoHome/README.md) | Lokale Bedienoberfläche | Offline-Temperaturbeispiel mit Messlücke und [Health-Verlaufsauswertung](JoHome/README.md#eigene-temperaturhistorie-aus-einer-health-kopie-lesen) mit [interaktiven Temperaturkurven](JoHome/README.md#temperaturkurven-im-browser-öffnen) [14-Tage-Messabdeckung](JoHome/README.md#14-tage-abdeckung-der-heizungsmessungen-prüfen) und [passiver Shelly-BLE-Sensorübersicht](JoHome/README.md#gespeicherte-shelly-ble-gateway-beobachtungen-auswerten) und [Cloud-Statusprüfung](JoHome/README.md#gespeicherte-shelly-cloud-klimadaten-auf-frische-prüfen) |
 | [JoTasks](JoTasks/README.md) | Aufgabenverwaltung | [Numerische Testauswertung](JoTasks/README.md#numerische-ergebnisse-aus-testprotokollen-lesen), [Ressourcenkoordination](JoTasks/README.md#ressourcenkoordination-mit-jodata) und [passive SMART-Auswertung](JoTasks/README.md#passive-auswertung-eines-smart-protokollsatzes) |
-| [JoMCP](JoMCP/README.md) | Lesende gemeinsame Statusschnittstelle | Aggregierte Statusdatei aus eigenen Sicherungskopien exportieren und auf Form und Alter prüfen |
+| [JoMCP](JoMCP/README.md) | Lesende gemeinsame Statusschnittstelle | [Lokaler lesender MCP-Server](JoMCP/README.md#lokaler-lesender-mcp-server-über-stdio), [einmalige Statusaufnahme](JoMCP/README.md#einmaliger-lokaler-status-aus-den-laufenden-datenbanken), Export aus Sicherungskopien und atomare Statusdatei-Aktualisierung |
 | [JoControl](JoControl/README.md) | Anbindung und Auswertung lokaler Dienste | Vergleich von Testläufen; [Ressourcenbeobachtung](JoControl/README.md#passive-ressourcenbeobachtung); [Vorschlagsprüfung](JoControl/README.md#softwareänderungs-vorschläge-vorprüfen) |
 | [JoData](JoData/README.md) | Bestandsaufnahme und Datenorganisation | Lokaler Ordnervergleich und Offline-Demo |
 | [JoMeasure](JoMeasure/README.md) | Messbox und Auswertung | CSV-Auswertung mit synthetischen Beispieldaten |

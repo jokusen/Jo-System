@@ -5,10 +5,12 @@
 - JoLamp CAD, zugehörige STL und Geometriegenerator in `JoLamp/cad/v1.18/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
 - Die neu erstellten README-Texte: [CC BY 4.0](LICENSES/CC-BY-4.0.txt), Namensnennung: Jo-System / jokusen.
 - Python-Dateien unter `JoLight/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
-- Python-Dateien unter `JoPrint/`, `JoEnergy/`, `JoPower/`, `JoHealth/`, `JoHome/`, `JoControl/`, `JoTasks/`, `JoData/`, `JoMeasure/`, `JoZoe-RDKS/` und `tests/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
+- Python-Dateien unter `JoPrint/`, `JoEnergy/`, `JoPower/`, `JoHealth/`, `JoHome/`, `JoControl/`, `JoTasks/`, `JoData/`, `JoMeasure/`, `JoZoe-RDKS/`, `JoMCP/` und `tests/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
 
 - Künstliche Beispieldaten in `JoMeasure/synthetic_measurements.csv`: [CC0 1.0](LICENSES/CC0-1.0.txt).
 
 - Allgemeine Referenzrezepte und Presets unter `JoLight/examples/recipe_reference/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
 
 - Generische Geräteprofil-Beispieldatei unter `JoLight/examples/fixture_reference/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
+
+- Eigene JavaScript-Dateien unter `JoMCP/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen. Abhängigkeiten behalten ihre jeweiligen Lizenzen.
