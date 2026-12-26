@@ -761,3 +761,31 @@ bestehenden Import-Vorschauen untersucht werden. Modell und Export
 sind offline getestet; eine grafische Desktopabnahme steht noch aus.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_patch_editor.py -v`.
+
+## Testmonitor: gespeicherte Vision-Lab-Momentaufnahme
+
+Der vorhandene mobile Testmonitor ist auch als statischer Offline-Bericht
+nutzbar. Er verwendet die Felder aus `MobileMonitorState.snapshot()`
+(Status, Modus, Gerät, Zyklen, Läufe, akzeptierte Läufe, Diagnosen,
+Locator-Fehler, Fortschritt, Restzeit und Hue-Grundlicht).
+Eine ausdrücklich bereitgestellte, eigene vertrauenswürdige JSON-Kopie
+(64 KiB) reicht; es wird kein laufender Monitor gesucht oder abgefragt.
+
+```sh
+python3 -B -m JoLight.mobile_monitor_report snapshot.json > testmonitor.html
+```
+
+Der Bericht übernimmt ausschließlich bekannte Anzeigefelder. Fehlende
+oder ungültige Werte werden nicht als Null angezeigt. Die Quellzeit
+`updated_at` wird als Unix-Zeit mit der aktuellen oder ausdrücklich
+gesetzten Referenzzeit (`--as-of`) verglichen; ab 30 Sekunden
+(`--max-age`) gilt sie standardmäßig als veraltet.
+Das gemeldete Vorhandensein eines Kamerabildes beweist weder dessen
+Aktualität noch die Bildqualität. Der Bericht enthält kein Bild, keinen
+HTTP-Server, keine Steuerroute, Token-Verwaltung oder Netzwerkabfrage.
+Momentaufnahme und Bericht sind privat zu halten: bekannte Statusfelder
+können selbst private Informationen enthalten. Keine automatische
+Bereinigung oder Freigabe zur Weitergabe. Einen neuen Ausgabedateinamen
+verwenden. Der Status allein ist kein Abnahmenachweis.
+
+Test: `python3 -m unittest discover -s tests -p test_jolight_mobile_monitor_report.py -v`.
