@@ -3,6 +3,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch, Mock
+from JoLight import patch_editor
 
 from JoLight.patch_editor import EditableSetup, write_preview, load_setup
 
@@ -76,6 +79,42 @@ class PatchEditorTests(unittest.TestCase):
             p.write_text('{"patch":{},"patch":{},"room":{}}')
             with self.assertRaises(ValueError):
                 load_setup(p)
+
+
+    def test_patch_only_gui_edit_does_not_invent_coordinates(self):
+        d = make(poses=[])
+        controls = {}
+        class Var:
+            def __init__(self, value=None):
+                self.value = value
+            def get(self):
+                return self.value
+            def set(self, value):
+                self.value = value
+        class Widget:
+            def __init__(self, *args, **kw):
+                if "command" in kw or "variable" in kw:
+                    controls[kw.get("text")] = kw
+            def __getattr__(self, name):
+                return lambda *args, **kw: None
+        tk = SimpleNamespace(Toplevel=Widget, StringVar=Var, IntVar=Var,
+                             DoubleVar=Var, BooleanVar=Var)
+        ttk = SimpleNamespace(**{name: Widget for name in
+            ("Frame", "Label", "Entry", "Combobox", "Spinbox", "Button",
+             "Separator", "Checkbutton")})
+        editor = SimpleNamespace(doc=d, profile_map={r["key"]: r for r in d.profile_rows()},
+                                 refresh_all=Mock())
+        msg = Mock()
+        with patch.object(patch_editor, "tk", tk), patch.object(patch_editor, "ttk", ttk, create=True), patch.object(patch_editor, "messagebox", msg, create=True):
+            patch_editor.PatchEditor._fixture_dialog(editor, 0)
+            controls["Übernehmen"]["command"]()
+            self.assertIn("A", d.report()["missing_poses"])
+            msg.showerror.assert_not_called()
+            patch_editor.PatchEditor._fixture_dialog(editor, 0)
+            controls["Raumposition festlegen"]["variable"].set(True)
+            controls["Übernehmen"]["command"]()
+            self.assertNotIn("A", d.report()["missing_poses"])
+            msg.showerror.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()

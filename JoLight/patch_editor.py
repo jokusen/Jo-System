@@ -172,6 +172,7 @@ class PatchEditor(tk.Toplevel if tk is not None else object):
             'address':tk.IntVar(value=int(old['address']) if old else 1),
             'side':tk.StringVar(value=old.get('side','center') if old else 'center'),
             'zone':tk.StringVar(value=old.get('zone','main') if old else 'main'),
+            'place':tk.BooleanVar(value=bool(pose0)),
             'target_zone':tk.StringVar(value=pose0.get('target_zone','dancefloor' if 'dancefloor' in self.doc.zones else self.doc.zones[0])),
             'x':tk.DoubleVar(value=float(pose0.get('x',width/2))),
             'y':tk.DoubleVar(value=float(pose0.get('y',0.5))), 'z':tk.DoubleVar(value=float(pose0.get('z',2.5))),
@@ -200,6 +201,7 @@ class PatchEditor(tk.Toplevel if tk is not None else object):
         for j,r in enumerate(dict.fromkeys((*DEFAULT_ROLES, *raw_roles))):
             v=tk.BooleanVar(value=r in selected); rolevars[r]=v; ttk.Checkbutton(rolef,text=role_label(r),variable=v).grid(row=j//3,column=j%3,sticky='w',padx=3)
         ttk.Separator(frm).grid(row=row,column=0,columnspan=2,sticky='ew',pady=8); row+=1
+        field('Raumposition', ttk.Checkbutton(frm, text='Raumposition festlegen', variable=vars['place'], state='disabled' if pose0 else 'normal'))
         field('Zielzone im Raum',ttk.Combobox(frm,textvariable=vars['target_zone'],values=self.doc.zones,state='readonly'))
         pos=ttk.Frame(frm)
         for lab,key in [('X','x'),('Y','y'),('Z','z')]: ttk.Label(pos,text=lab).pack(side='left'); ttk.Entry(pos,textvariable=vars[key],width=7).pack(side='left',padx=(2,8))
@@ -221,9 +223,11 @@ class PatchEditor(tk.Toplevel if tk is not None else object):
                 item=deepcopy(old or {}) | {'name':name,'profile':pk,'address':int(vars['address'].get()),'universe':int(vars['universe'].get()),'side':vars['side'].get(),'zone':vars['zone'].get().strip() or 'main','roles':roles,'enabled':bool(vars['enabled'].get()),'home_pan':hp,'home_tilt':ht}
                 item['invert_pan']=bool(vars['invert_pan'].get())
                 item['invert_tilt']=bool(vars['invert_tilt'].get())
-                p=self.profile_map[pk]; pose={'name':name,'kind':p['kind'],'x':float(vars['x'].get()),'y':float(vars['y'].get()),'z':float(vars['z'].get()),'target_zone':vars['target_zone'].get(),'beam_radius_m':float(vars['beam'].get())}
-                if 'position.pan' in p['capabilities'] or 'position.tilt' in p['capabilities']:
-                    pose.update(pan_center=float(pose0.get('pan_center',0.5)),tilt_center=float(pose0.get('tilt_center',0.5)),pan_span_m=float(pose0.get('pan_span_m',8.0)),tilt_span_m=float(pose0.get('tilt_span_m',7.0)),pan_gain=float(vars['pan_gain'].get()),tilt_gain=float(vars['tilt_gain'].get()))
+                pose = None
+                if vars['place'].get():
+                    p=self.profile_map[pk]; pose={'name':name,'kind':p['kind'],'x':float(vars['x'].get()),'y':float(vars['y'].get()),'z':float(vars['z'].get()),'target_zone':vars['target_zone'].get(),'beam_radius_m':float(vars['beam'].get())}
+                    if 'position.pan' in p['capabilities'] or 'position.tilt' in p['capabilities']:
+                        pose.update(pan_center=float(pose0.get('pan_center',0.5)),tilt_center=float(pose0.get('tilt_center',0.5)),pan_span_m=float(pose0.get('pan_span_m',8.0)),tilt_span_m=float(pose0.get('tilt_span_m',7.0)),pan_gain=float(vars['pan_gain'].get()),tilt_gain=float(vars['tilt_gain'].get()))
                 self.doc.upsert_fixture(item,old_name=old['name'] if old else None,pose=pose)
                 self.refresh_all();win.destroy()
             except Exception as exc:messagebox.showerror('Fixture',str(exc),parent=win)
