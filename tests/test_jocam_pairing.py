@@ -1,3 +1,4 @@
+import copy
 import json
 from pathlib import Path
 import tempfile
@@ -60,6 +61,20 @@ class JoCamPairingTests(unittest.TestCase):
             p.symlink_to(target)
             with self.assertRaises(ValueError): RoleRegistry(p).assign("test-left",L)
             self.assertEqual(target.read_text(),"{}")
+    def test_counters_at_least_recorded_successful_frames(self):
+        d=example()
+        for row in d["device_statistics"]:
+            for key in row.keys()-{"role","device_id"}:row[key]=0
+        with self.assertRaises(ValueError):summarize_evaluation(d)
+    def test_recorded_intervals_must_not_overlap_across_pairs(self):
+        d=example();other=copy.deepcopy(d["pairs"][0])
+        other.update(pair_id=2,order=[R,L],frames=[frame(L,3000000,4000000),frame(R,1000000,2000000)])
+        d["pairs"].append(other);d["statistics"]["successful_pairs"]=2
+        for row in d["device_statistics"]:
+            for key in ("invoke_attempts_total","logical_invokes_total","successful_invokes"):row[key]=2
+        with self.assertRaises(ValueError):summarize_evaluation(d)
+        other["frames"]=[frame(L,7000000,8000000),frame(R,5000000,6000000)]
+        self.assertEqual(summarize_evaluation(d)["successful_pairs"],2)
     def test_pair_metrics(self):
         r=summarize_evaluation(example())
         self.assertEqual(r["successful_pairs"],1)
@@ -72,6 +87,8 @@ class JoCamPairingTests(unittest.TestCase):
         d=example();p=d["pairs"][0];p["frames"].pop();p["pair_success"]=False
         p["errors"]={R:{"camera_timeout":True}};p["request_skew_ms"]=p["receive_skew_ms"]=None
         d["statistics"].update(successful_pairs=0,failed_pairs=1,pair_success_rate=0)
+        d["device_statistics"][1].update(successful_invokes=0,unrecovered_invokes=1,
+                                         invoke_timeouts_total=1,recovery_opportunities=1)
         r=summarize_evaluation(d)
         self.assertEqual(r["failed_pairs"],1); self.assertIsNone(r["max_receive_skew_ms"])
     def test_pair_overlap_and_wrong_identity_rejected(self):

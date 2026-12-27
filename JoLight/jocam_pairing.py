@@ -135,7 +135,7 @@ def _roles_by_id(raw):
     return devices
 
 
-def _statistics(rows, roles):
+def _statistics(rows, roles, minimum):
     received = set()
     total_logical = total_attempts = total_timeouts = total_recovered = total_opportunities = 0
     for item in _array(rows, 256):
@@ -153,6 +153,10 @@ def _statistics(rows, roles):
         if not logical <= attempts <= 3 * logical or timeouts > attempts - successes or recovered > timeouts:
             raise ValueError("Inconsistent attempt counters")
         _same_number(item.get("recovery_rate"), recovered / opportunities if opportunities else 0)
+        bounds=minimum[identity]
+        if any(actual < bound for actual, bound in zip(
+                (logical, attempts, timeouts, successes, recovered, unrecovered), bounds)):
+            raise ValueError("Counters below recorded pair activity")
         total_logical += logical
         total_attempts += attempts
         total_timeouts += timeouts
@@ -176,7 +180,9 @@ def summarize_evaluation(raw: Any) -> dict:
     if timing.get("not_hardware_synchronized") is not True:
         raise ValueError("Unsupported synchronization declaration")
     roles = _roles_by_id(doc.get("devices"))
-    counters = _statistics(doc.get("device_statistics"), roles)
+    minimum = {identity: [0]*6 for identity in roles}
+    by_role = {role: identity for identity, role in roles.items() if role in ROLES}
+    previous_receive = None
     pairs = _array(doc.get("pairs"), MAX_PAIRS)
     if not pairs:
         raise ValueError("Empty evaluation")
@@ -204,9 +210,28 @@ def summarize_evaluation(raw: Any) -> dict:
             if receive < request or attempts == 0 or timeouts != attempts - 1 or item.get("recovered") is not (timeouts > 0):
                 raise ValueError("Invalid frame timing or recovery metadata")
             frames[role] = (request, receive)
+            minimum[identity] = [a+b for a,b in zip(minimum[identity],
+                                 (1, attempts, timeouts, 1, int(timeouts > 0), 0))]
         errors = _obj(row.get("errors"))
         if set(errors) != set(ROLES) - set(frames) or any(not isinstance(value, dict) for value in errors.values()):
             raise ValueError("Pair error coverage does not match frames")
+        for role, error in errors.items():
+            timeout_flag = error.get("camera_timeout", False)
+            if type(timeout_flag) is not bool:
+                raise ValueError("Invalid pair error timeout flag")
+            attempts = _count(error.get("attempts", 1), 3)
+            timeouts = _count(error.get("timeout_count", int(timeout_flag)), 3)
+            if attempts == 0 or timeouts > attempts or (timeout_flag and timeouts == 0):
+                raise ValueError("Invalid pair error counts")
+            identity = by_role[role]
+            minimum[identity] = [a+b for a,b in zip(minimum[identity],
+                                 (1, attempts, timeouts, 0, 0, 1))]
+        for role in order:
+            if role in frames:
+                request, receive = frames[role]
+                if previous_receive is not None and request < previous_receive:
+                    raise ValueError("Recorded pair intervals overlap or run backward")
+                previous_receive = receive
         complete = set(frames) == set(ROLES)
         if row.get("pair_success") is not complete:
             raise ValueError("Inconsistent pair success")
@@ -223,6 +248,7 @@ def summarize_evaluation(raw: Any) -> dict:
             success += 1
         elif row.get("request_skew_ms") is not None or row.get("receive_skew_ms") is not None:
             raise ValueError("Incomplete pair cannot have pair skew")
+    counters = _statistics(doc.get("device_statistics"), roles, minimum)
     stats = _obj(doc.get("statistics"))
     failed = len(pairs) - success
     if stats.get("acquisition_mode") != MODE or _count(stats.get("successful_pairs")) != success or _count(stats.get("failed_pairs")) != failed:
