@@ -59,7 +59,7 @@ def parse_lights(raw: Any) -> list[HueLight]:
             reachable=state["reachable"], light_type=light_type,
             model_id=_label(value.get("modelid", "")),
             manufacturer=_label(value.get("manufacturername", "")),
-            supports_color=("hue" in state or "xy" in state or "color" in light_type.lower()),
+            supports_color=("hue" in state or "xy" in state or light_type.casefold() in {"color light", "extended color light"}),
             supports_temperature=("ct" in state or "temperature" in light_type.lower()),
         ))
     return sorted(lights, key=lambda item: (item.name.lower(), item.light_id))

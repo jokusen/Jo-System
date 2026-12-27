@@ -15,6 +15,15 @@ class HueInventoryTests(unittest.TestCase):
         rooms = parse_rooms({"1":{"type":"Room","name":"Demo","lights":["1"]},"0":{"type":"LightGroup","lights":["1","2"]}})
         self.assertEqual(preferred_room(rooms,room_id="1").light_ids, ("1",))
         self.assertEqual(len(rooms),1)
+    def test_temperature_only_is_not_color_capable(self):
+        lights = parse_lights({"1":{"type":"Color temperature light","state":{"reachable":True,"ct":250}},
+                              "2":{"type":"Color light","state":{"reachable":True}},
+                              "3":{"type":"Extended color light","state":{"reachable":True}}})
+        by_id={light.light_id:light for light in lights}
+        self.assertFalse(by_id["1"].supports_color)
+        self.assertTrue(by_id["1"].supports_temperature)
+        self.assertTrue(by_id["2"].supports_color)
+        self.assertTrue(by_id["3"].supports_color)
     def test_explicit_selection_never_falls_back(self):
         rooms=parse_rooms({"1":{"type":"Room","name":"Demo","lights":["1"]}})
         self.assertIsNone(preferred_room(rooms,room_id="99"))
