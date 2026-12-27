@@ -975,3 +975,31 @@ A synthetic example of the input shape is
 Reported capabilities, reachability and cached states are not measurements of
 physical output, proof of freshness or proof of a successful restore.
 No Bridge discovery, pairing, lamp writes or recovery actions are performed.
+
+### JoCam saved role assignments and paired-camera diagnostics
+
+The stock JoCam one-to-one left/right role registry and serialized evaluation
+statistics have an independent, standard-library-only entry point:
+
+```bash
+python3 -B -m JoLight.jocam_pairing roles private-roles.json
+python3 -B -m JoLight.jocam_pairing evaluation private-jocam-report.json
+```
+
+The first reads the existing `jocam-roles-v1` schema. The original assignment
+operation remains available in the `RoleRegistry.assign(device_id, role)` API
+for an explicitly chosen private copy in a trusted, existing directory with
+one writer. A malformed registry is never silently replaced.
+
+The second validates the saved `jocam-stock-evaluation-v2` schema: distinct
+device IDs and roles, alternating acquisition order, successful/failed pairs,
+non-overlapping recorded request/receive intervals of complete pairs, skew
+and cumulative INVOKE/recovery counters. Missing pairs do not yield zero skew.
+The cumulative counters may include earlier invocations and must not be
+interpreted as per-report counts. No value is returned for a recovery rate
+without any reported opportunity. No image, path, device ID or error text is
+printed. Keep the saved input and any images private.
+
+This is validation of recorded host-side observations, not proof of actual
+capture timing, physical device identity, image validity or hardware
+synchronization. No camera access or operation is performed.
