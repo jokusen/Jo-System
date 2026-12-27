@@ -1324,3 +1324,38 @@ authentifiziert; die gespeicherte Bildzeit ist eine lokale Empfangszeit.
 Die Daten und Bilder bleiben privat. Tests laufen mit künstlichen
 Serial-Antworten und einem lokalen Pseudoterminal mit pyserial, nicht an
 einer physischen KiCam.
+
+### CalCam per HTTP lokal lesen
+
+`JoLight.calcam_http.CalCamReader` nutzt die vorhandenen CalCam-Endpunkte:
+`/api/v1/status`, bei Firmware ohne separaten Stream-Port
+`/capture.jpg`, sonst `/stream` am gemeldeten Port desselben Hosts.
+Im Gegensatz zum kontinuierlichen Original-Viewer liefert `capture()`
+genau einen strukturell geprüften JPEG-Kandidaten und schließt anschließend
+die Verbindung. Ein valider Kandidat ist noch kein dekodiertes oder
+kalibriertes Messbild. Keine Statusänderung, AUTO/FIX, Kameraeinstellung,
+Suche, Wiederverbindung, Hintergrundaufnahme oder Speicherung.
+
+Nur im vertrauenswürdigen eigenen LAN mit explizit bekannter CalCam-Adresse
+verwenden (fiktive Referenzadresse):
+
+```python
+from JoLight.calcam_http import CalCamReader
+
+camera = CalCamReader("192.168.0.100")
+private_status = camera.read_status()
+# Bewusste Einzelabfrage; Bilddaten bleiben lokal:
+private_image = camera.capture()
+print(private_image.summary())
+```
+
+Der direkte HTTP-Client akzeptiert lokale IPv4-Adressen (Loopback für
+Tests), keine Weiterleitung, Proxies oder Zugangsdaten. Eine gemeldete
+IP-Adresse im Status ändert das Ziel nicht. Das Statusprotokoll identifiziert
+den Gerätetyp, nicht kryptografisch das konkrete Gerät. Eine ausdrücklich
+nicht bereite Kamera wird nicht abgefragt. Maximal 64 KiB Status, 2 MiB
+Einzelbild bzw. 4 MiB Streamdaten bis zum ersten vollständigen Kandidaten.
+Socket-Zeitgrenze pro blockierendem Vorgang; die Lesefrist wird zwischen
+Chunks geprüft. Lokale Anfrage-/Empfangszeiten, keine synchronisierte
+Kamerazeit. Tests verwenden ein künstliches HTTP-Gateway auf Loopback,
+keine physische CalCam.
