@@ -1549,3 +1549,46 @@ hierfür muss das lokale Dateisystem Hardlinks unterstützen. Kein
 Überschreib-Fallback, keine garantierte Stromausfall-Transaktion.
 Keine Kamera-, Video-, Licht- oder Netzwerkaktionen; ausschließlich
 synthetische Tests.
+
+### Langzeit-Lerndaten als Recognition-Dataset speichern und prüfen
+
+`JoLight.recognition_dataset` übernimmt das bestehende V1-Format
+von VisionStore: Manifest mit Langzeitplan und Zählern, JSONL mit
+Locator-, Kalibrierungs-, Fehler- und weiteren Messdatensätzen.
+Es ergänzt den bereits öffentlichen virtuellen Langzeitplan und
+ist von den Fixture-Research-Einzelkanalarchiven getrennt.
+
+```python
+from pathlib import Path
+from JoLight.vision_autonomy import LongLearningPlan, LongLearningSettings, MODE_DATASET
+from JoLight.recognition_dataset import RecognitionDatasetWriter, inspect_dataset
+
+root = Path("private-recognition")
+root.mkdir(exist_ok=True)
+plan = LongLearningPlan.create(LongLearningSettings(MODE_DATASET, ("Demo",), 60), 100)
+writer = RecognitionDatasetWriter(root, plan.snapshot(100), "Demo-Kamera")
+plan.next_fixture(101)
+writer.append("locator", "Demo", {"screen_x": 0.4, "screen_y": 0.5})
+plan.complete_current(accepted=False, now=102)
+writer.checkpoint(plan.snapshot(102))
+plan.stop()
+writer.finish(plan.snapshot(103), "Beispiel beendet")
+print(inspect_dataset(writer.directory))
+```
+
+Der gleiche Sitzungsname wird nicht wiederverwendet. Der Writer prüft
+Planidentität und Fortschrittszähler, schreibt und synchronisiert jede
+JSONL-Zeile vor dem atomaren Manifest-Update. Bei einem Schreibfehler
+können bereits geschriebene Zeilen erhalten bleiben; der Writer setzt
+die Sitzung nicht selbstständig fort. Der Leser
+(`python3 -B -m JoLight.recognition_dataset PRIVATE-SITZUNG`) unterscheidet
+fehlende Dateien, ungültige Zeilen, doppelte Sample-IDs und abweichende
+Zähler. Plan- und Bildzähler sind deklarierte Angaben, keine überprüften
+physischen Messungen. Der Reader verwendet die strenge öffentliche
+V1-Planvalidierung; widersprüchliche ältere Pläne werden abgelehnt.
+
+Ein einzelner Writer pro vertrauenswürdigem privatem Verzeichnis,
+keine parallelen externen Dateiänderungen. Dateiidentität und Größe
+sind kein kryptografischer Inhaltsnachweis. Keine Bilddateien,
+Videopfade, Hardwarezugriffe, automatische Fortsetzung oder
+Änderung der Fixture-Modelle. Messdaten und Metadaten bleiben privat.
