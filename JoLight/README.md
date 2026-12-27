@@ -1468,3 +1468,46 @@ tatsächliche RTSP-Verbindung. Kein Netzwerkscan, keine Kameraanmeldung,
 PTZ-Steuerung, Bildspeicherung oder Lichtausgabe. Tests prüfen kontrollierte
 Decoderfehler und echte OpenCV-Dekodierung eines künstlich erzeugten
 lokalen Videos; keine echte Netzwerkkamera und kein RTSP-Livebetrieb geprüft.
+
+### VisionLab-Forschungsdaten direkt in neue Sitzungsarchive schreiben
+
+`JoLight.research_writer.ResearchArchiveWriter` übernimmt das vorhandene
+VisionStore-Sitzungsformat: V1-Manifest, einzelne Beobachtungen als JSONL,
+Zwischenstand und ungeprüfter Modellkandidat. Der vorhandene
+`JoLight.research_archive`-Leser kann die neuen Verzeichnisse direkt prüfen.
+
+```python
+from pathlib import Path
+from JoLight.research_writer import ResearchArchiveWriter
+from JoLight.research_archive import inspect_archive
+
+# Ausschließlich das selbst gewählte private Verzeichnis verwenden.
+root = Path("private-research")
+root.mkdir(exist_ok=True)
+run = ResearchArchiveWriter(root, fixture="Beispiel", profile="virtuell",
+                            channels=3, camera_index="Demo", plan={"steps": 1})
+run.append({"phase": "sample", "channel": 1, "step_index": 0,
+            "metrics": {"brightness": 0.4}})
+run.checkpoint({"next_index": 1, "observation_count": 1})
+run.finish({"next_index": 1, "observation_count": 1}, {"fixture": "Beispiel"})
+print(inspect_archive(run.directory))
+```
+
+Jede Sitzung erhält ein neues Verzeichnis; gleichzeitige Startzeit und
+gleicher Fixture-Name führen nicht zu einer Überschreibung. Beobachtungen
+werden zuerst geschrieben und per `fsync` gesichert, dann wird das
+Manifest atomar ersetzt. Scheitert die Manifestaktualisierung, bleibt
+die bereits geschriebene Zeile erhalten; der Writer verweigert weitere
+Schreibversuche dieser Sitzung und der vorhandene Leser zeigt die
+abweichende Anzahl an. Zwischenstand und Kandidat werden nicht als
+physischer Messnachweis oder Ausführungsfreigabe gewertet.
+
+Ein einzelner Writer pro privatem Sitzungsverzeichnis, keine parallelen
+externen Änderungen. Er prüft Dateiidentität, Größe, JSON-Format und die
+bekannten Manifest-/Checkpoint-Inhalte; kein kryptografischer
+Integritätsnachweis sämtlicher zuvor geschriebener JSONL-Zeilen. Die
+Synchronisation einzelner Dateien ist kein garantierter Stromausfall-
+oder Mehrdatei-Transaktionsnachweis. Keine Bild-/Videodateien, keine
+automatische Fortsetzung, keine Kamera- oder Lichtausgabe; übergebene
+Metadaten und Messwerte bleiben lokal. Vor dem Teilen privater Archive
+stets deren Inhalt prüfen. Tests verwenden ausschließlich künstliche Daten.
