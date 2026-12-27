@@ -18,6 +18,7 @@ import xml.etree.ElementTree as ET
 
 NS={"s":"http://www.w3.org/2003/05/soap-envelope",
     "a":"http://www.w3.org/2005/08/addressing",
+    "wsadis":"http://schemas.xmlsoap.org/ws/2004/08/addressing",
     "d":"http://schemas.xmlsoap.org/ws/2005/04/discovery",
     "tds":"http://www.onvif.org/ver10/device/wsdl",
     "trt":"http://www.onvif.org/ver10/media/wsdl",
@@ -76,13 +77,13 @@ def _find(parent: ET.Element, key: str, *, required: bool = True) -> ET.Element 
     return nodes[0] if nodes else None
 
 
-def _text(node: ET.Element | None, limit: int = 4096) -> str | None:
+def _text(node: ET.Element | None, limit: int = 4096, *, allow_empty: bool = False) -> str | None:
     if node is None:
         return None
     if len(node):
         raise NetworkCameraError("Ungültiges ONVIF-Textfeld")
     value=(node.text or "").strip()
-    if not value or len(value)>limit or any(ord(c)<32 and c not in "\t\r\n" for c in value):
+    if (not value and not allow_empty) or len(value)>limit or any(ord(c)<32 and c not in "\t\r\n" for c in value):
         raise NetworkCameraError("Ungültiges ONVIF-Textfeld")
     return value
 
@@ -132,9 +133,20 @@ def parse_probe_response(data: bytes) -> list[OnvifDevice]:
         addresses=tuple(_url(x,{"http","https"}) for x in raw.split())
         if len(addresses)>32 or len(set(addresses))!=len(addresses):
             raise NetworkCameraError("Mehrdeutige Discovery-Adressen")
-        scopes=tuple((_text(_find(match,"d:Scopes",required=False)) or "").split())
-        ref=_find(match,"a:EndpointReference",required=False)
-        endpoint=_text(_find(ref,"a:Address"),512) if ref is not None else None
+        scopes=tuple((_text(_find(match,"d:Scopes",required=False),allow_empty=True) or "").split())
+        # WS-Discovery 2005/04 uses WS-Addressing 2004/08. Retain the
+        # original adapter's 2005/08 compatibility, without mixing them.
+        refs=[(prefix,ref) for prefix in ("wsadis","a")
+              if (ref:=_find(match,prefix+":EndpointReference",required=False)) is not None]
+        if len(refs)>1:
+            raise NetworkCameraError("Mehrdeutige EndpointReference")
+        endpoint=None
+        if refs:
+            prefix,ref=refs[0]
+            other="a" if prefix=="wsadis" else "wsadis"
+            if ref.findall(_tag(other+":Address")):
+                raise NetworkCameraError("Mehrdeutige EndpointReference")
+            endpoint=_text(_find(ref,prefix+":Address"),512)
         devices.append(OnvifDevice(addresses,scopes,endpoint))
     return devices
 
@@ -162,7 +174,7 @@ def parse_media_profiles(data: bytes) -> list[MediaProfile]:
         if not token or len(token)>256 or token!=token.strip() or token in tokens:
             raise NetworkCameraError("Fehlender oder mehrfacher Profil-Token")
         tokens.add(token)
-        name=_text(_find(node,"tt:Name",required=False),512) or token
+        name=_text(_find(node,"tt:Name",required=False),512,allow_empty=True) or token
         profiles.append(MediaProfile(token,name))
     return profiles
 

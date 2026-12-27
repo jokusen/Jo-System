@@ -37,6 +37,16 @@ class OnvifTests(unittest.TestCase):
         self.assertEqual(item.friendly_name,"Fictional Camera")
         self.assertEqual(item.endpoint_reference,"urn:uuid:fictional")
 
+    def test_standard_discovery_addressing(self):
+        raw=probe().replace(b"http://www.w3.org/2005/08/addressing",
+                            b"http://schemas.xmlsoap.org/ws/2004/08/addressing")
+        item,=parse_probe_response(raw)
+        self.assertEqual(item.endpoint_reference,"urn:uuid:fictional")
+
+    def test_empty_profile_name_uses_token(self):
+        item,=parse_media_profiles(profiles('<trt:Profiles token="main"><tt:Name/></trt:Profiles>'))
+        self.assertEqual(item.name,"main")
+
     def test_explicit_empty_discovery(self):
         self.assertEqual(parse_probe_response(soap('<d:ProbeMatches/>')),[])
 
