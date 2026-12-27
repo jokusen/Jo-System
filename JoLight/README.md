@@ -913,3 +913,23 @@ sind kein Nachweis verlorener Bilder; JPEG-Marker sind kein Dekodiertest.
 Maximal 128 MiB / 4096 Pakete; Exit 0 setzt mindestens ein strukturelles
 JPEG-Paket voraus. Nur synthetisch geprüft; kein Netzwerkzugriff, kein
 Kamerabefehl, keine reale Aufnahme oder Hardwareabnahme.
+
+### ONVIF: gespeicherte Discovery- und Media-Antworten prüfen
+
+`python3 -B -m JoLight.onvif_metadata discovery private-probe.xml`
+prüft eine explizit bereitgestellte private Kopie einer SOAP-1.2-Antwort
+im bisher verwendeten WS-Discovery-2005/04-Format. Die Modi
+`capabilities`, `profiles` und `stream` prüfen entsprechend die
+ursprünglich verwendeten ONVIF Device-/Media-v1-Antworten
+GetCapabilities, GetProfiles und GetStreamUri. Der wiederverwendbare
+Parser liest die vorhandenen Geräte-/Profil-Metadaten und RTSP-Adresse
+aus den expliziten Antwortfeldern, ohne sie aufzurufen. Er akzeptiert
+keine fremden Namensräume als echte Antworten, DTDs, doppelten
+Profil-Token, mehrdeutigen Adressen oder Zugangsdaten in URLs.
+Fehlende Media-Adresse bleibt fehlend; keine erfundene Ersatzadresse
+oder Auswahl eines anderen Dienstes. XML bis 256 KiB; CLI gibt nur
+Anzahl und Prüfgrenzen aus (Exit 0 bei mindestens einem gültigen
+Eintrag). Bibliothekswerte können private Geräteinformationen enthalten;
+nur lokal verwenden. Keine Zuordnung verschiedener Antworten zu
+einer nachgewiesenen Geräteidentität, keine aktive Suche, Netzwerk-
+verbindung, Kameraanmeldung, Streamdekodierung oder Hardwareabnahme.
