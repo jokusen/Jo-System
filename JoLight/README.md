@@ -1226,3 +1226,26 @@ hinter den gespeicherten Zeilen liegen. Ein Abschlussvermerk, vorhandene
 Kandidatendatei oder passende Zähler beweisen weder vollständige Messung
 noch gültige Fortsetzung. Kein Wiederanlauf, keine DMX-Ausgabe, keine
 Profilübernahme. Ausgabe enthält nur Zähler und Status.
+
+### Lokaler JoLight-Systemcheck
+
+`python3 -B -m JoLight.doctor`
+
+Der ursprüngliche JoLight-Systemcheck (`doctor.py`) ist für die öffentlichen
+Softwarebausteine verfügbar: mitgelieferte Geräteprofile und Presets,
+ArtDmx-Paketbau samt Rückdekodierung (530 Bytes), mathematische Raumprojektion
+und expliziter virtueller Null-Frame im Speicher. Jeder Teil wird separat
+geprüft; Fehler beenden nicht die übrigen Checks. Die Ausgabe ist JSON, bei
+einem fehlgeschlagenen Check ist der Exit-Code 1.
+
+Optional `--setup private-setup.json` für eine **Kopie** aus dem
+Setup-Modell; geprüft werden die unterstützten Geräteprofile, Adressen,
+Überlappungen und aktive Fixtures, fehlende Positionen und Hazer werden gezählt.
+Die Ausgabe enthält keine Fixture-Namen oder Dateipfade.
+`--strict` verlangt zusätzlich, dass die ursprünglichen Host-Abhängigkeiten
+(numpy, soundfile, soundcard, cv2, requests und unter Windows pyaudiowpatch)
+auffindbar sind. Auffindbarkeit bedeutet weder erfolgreichen Import noch
+funktionierende Hardware. Ohne `--strict` scheitert der reine Offline-Check
+nicht an fehlenden optionalen Paketen. Keine Audio-/Kamera-Initialisierung,
+Netzwerkverbindung, Konfigurationssuche, Profilübernahme oder reale Lichtausgabe.
+Auch ein grüner Check beweist keinen produktiven Start der Lichtsteuerung oder realen Blackout.
