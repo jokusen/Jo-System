@@ -106,3 +106,12 @@ class OnvifClientTests(unittest.TestCase):
         result=OnvifClient(self.device).resolve()[0]
         self.assertIsNone(result.rtsp_uri)
         self.assertEqual(result.status,"stream_unavailable")
+
+    def test_explicit_service_trailing_slashes_preserved(self):
+        # Both endpoints deliberately accept only the trailing-slash version.
+        self.responses["/onvif/device_service/"]=self.caps(self.media+"/")
+        self.responses["/onvif/media/"]=self.media_reply
+        result=OnvifClient(self.device+"/",media_url=self.media+"/").resolve()
+        self.assertEqual(result[0].status,"uri_reported")
+        self.assertEqual([x[0] for x in self.requests],
+                         ["/onvif/device_service/","/onvif/media/","/onvif/media/"])

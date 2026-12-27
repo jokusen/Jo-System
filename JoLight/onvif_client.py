@@ -50,9 +50,12 @@ def _endpoint(value):
     if not any(host in network for network in _LOCAL):
         raise ValueError("explicit local ONVIF IPv4 endpoint required")
     port = parsed.port or (443 if parsed.scheme == "https" else 80)
-    if not parsed.path:
+    # Registry normalization validates the original path but removes its
+    # trailing slash for base-URL joins. A SOAP service is an exact resource.
+    path = urlsplit(value).path
+    if not path:
         raise ValueError("explicit ONVIF service path required")
-    return (parsed.scheme, str(host), port), parsed.path
+    return (parsed.scheme, str(host), port), path
 
 
 def _credential_text(value):
