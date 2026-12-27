@@ -247,6 +247,8 @@ class FallbackKiCamTransport:
             _markers(result.jpeg)
         else:
             _check_identity(result, self.expected_device_id, self.role, required=name == "identify")
+        if name != "identify":
+            _check_identity(source.identify(), self.expected_device_id, self.role, required=True)
         return result
 
     def _call(self, name):

@@ -106,7 +106,7 @@ class FallbackTests(unittest.TestCase):
         n=Source(health={"device_id":"wrong"});u=Source()
         mixed=FallbackKiCamTransport(n,u,ID,ROLE)
         self.assertEqual(mixed.health()["transport_state"],"usb_fallback")
-        self.assertEqual(u.calls,["identify","health"])
+        self.assertEqual(u.calls,["identify","health","identify"])
 
     def test_invalid_frame_type_and_wrong_fallback_identity(self):
         n=Source(frame={"bad":True});u=Source(identity="wrong")
@@ -128,3 +128,13 @@ class FallbackTests(unittest.TestCase):
         with self.assertRaises(RuntimeError): mixed.health()
         self.assertEqual(n.calls,["identify"])
         self.assertEqual(mixed.last_primary_error,"network unavailable")
+
+    def test_injected_adapter_reconnect_during_read_rejected(self):
+        class Reconnect(Source):
+            def health(self):
+                self.identity="other"
+                return {"state":"OK"}
+        mixed=FallbackKiCamTransport(None,Reconnect(),ID,ROLE)
+        with self.assertRaises(RuntimeError):
+            mixed.health()
+        self.assertEqual(mixed.route_state,"unavailable")
