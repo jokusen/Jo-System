@@ -1076,3 +1076,43 @@ Covered targets describe the supplied evidence only; this does not verify a
 complete fixture inventory, physical observations, current identity or
 permission to execute anything. No fixture knowledge or hardware state is
 changed.
+
+### VisionLab: frame and sequence analysis
+
+`vision_observations.py` is the existing hardware-independent VisionLab 2
+observation engine. It takes caller-owned RGB arrays (uint8, uint16 or
+floating-point 0–1) with supplied camera metadata. It binds a background
+reference to an immutable pixel digest, camera ID, generation and mode.
+Compare one frame for emitter, brightness, color, region, movement, effect,
+texture and rotation evidence; compare a sequence for movement and flicker;
+aggregate same-kind observations without treating uncertainty as confirmation.
+
+Requires NumPy (see `requirements-audio.txt`); OpenCV is optional and the
+NumPy/Python connected-component fallback works without it. Example with
+entirely synthetic images, from the repository root:
+
+```python
+import numpy as np
+from JoLight.vision_observations import CameraMetadata, FrameSample, prepare_reference, compare_frame
+
+meta = CameraMetadata(10.0, 2.0, (1.0, 1.0, 1.0), "rgb")
+dark = np.zeros((64, 64, 3), dtype=np.uint8)
+lit = dark.copy()
+lit[20:36, 20:36] = (255, 255, 255)
+reference = prepare_reference(
+    FrameSample(dark, "background", "2026-01-02T03:04:05Z", "example", "g1", meta), "r1")
+result = compare_frame(
+    reference, FrameSample(lit, "frame", "2026-01-02T03:04:06Z", "example", "g1", meta))
+print([(item.kind.value, item.status.value) for item in result])
+```
+
+These are heuristic image observations, not physically verified fixture
+capabilities or calibration. The caller must supply comparable, chronologically
+ordered capture data for sequence analysis; speed and flicker are relative to
+the supplied frames, not calibrated time or physical motion. Confidence is an
+algorithm score, not a probability. IDs, capture times and metadata are supplied
+by the caller, not authenticated. Use bounded private inputs and keep reports
+containing camera/source IDs or metadata private. No camera, fixture, network,
+output control or knowledge promotion is performed. The synthetic regression
+suite can be run with
+`python3 -B -m unittest discover -s tests -p test_jolight_vision_observations.py`.
