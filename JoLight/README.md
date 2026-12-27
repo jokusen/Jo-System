@@ -1427,3 +1427,44 @@ der Lesefrist zwischen Chunks. Das Ergebnis enthält private JPEG-
 Kandidatenbytes, die weder dekodiert noch gespeichert werden. Kein
 Nachweis der Geräteidentität oder synchronisierten Kameraaufnahme.
 Geprüft mit künstlichem HTTP-Gateway, nicht mit physischer Sony-Kamera.
+
+### RTSP-Netzwerkkameras als aktuelle Bildquelle anbinden
+
+Der vorhandene `NetworkCameraCapture` aus JoLight steht als eigenständiger
+OpenCV-kompatibler Bildempfänger in `JoLight.rtsp_capture` zur Verfügung.
+Installation der optionalen Kamera-Abhängigkeit:
+
+```sh
+python3 -m pip install -r JoLight/requirements-camera-opencv.txt
+```
+
+Explizite bekannte RTSP-Adresse der eigenen Kamera im vertrauenswürdigen
+LAN, keine Suche (fiktiver Beispielpfad):
+
+```python
+from JoLight.rtsp_capture import open_rtsp_camera
+
+camera = open_rtsp_camera("rtsp://192.168.0.100:554/stream")
+try:
+    ok, frame = camera.read()
+    if ok:
+        print(frame.shape)  # Bilddaten lokal verarbeiten
+finally:
+    if not camera.release():
+        print("Decoder-Stopp noch nicht bestätigt")
+```
+
+Der FFmpeg-Decoder läuft in genau einem Hintergrundthread; UI-Zugriffe
+erhalten eine Kopie des zuletzt frisch empfangenen BGR-Bildes. Defekte,
+zu alte oder nach dem Schließen eintreffende Bilder gelten nicht mehr als
+gültig. Standardmäßig höchstens zwei Wiederverbindungen, ohne Geräte-
+oder Prozesskonfiguration zu verändern. OpenCV-Öffnungs- und Lesezeitlimits
+werden angefordert; ein blockierter nativer Decoder kann sie ignorieren.
+Der begrenzte Schließvorgang meldet dann den noch unbestätigten Stopp,
+und startet keinen zweiten Decoder. Für diese Schnittstelle sind nur
+explizite lokale IPv4-URLs ohne Zugangsdaten oder Suchparameter zulässig;
+die vertrauenswürdige Kamera und der native Decoder bestimmen die
+tatsächliche RTSP-Verbindung. Kein Netzwerkscan, keine Kameraanmeldung,
+PTZ-Steuerung, Bildspeicherung oder Lichtausgabe. Tests prüfen kontrollierte
+Decoderfehler und echte OpenCV-Dekodierung eines künstlich erzeugten
+lokalen Videos; keine echte Netzwerkkamera und kein RTSP-Livebetrieb geprüft.
