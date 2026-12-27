@@ -172,6 +172,17 @@ class ReferenceTests(unittest.TestCase):
                             ObservationKind.COLOR)
             self.assertEqual(color.status, ObservationStatus.UNCLEAR)
 
+    def test_wb_drift_makes_brightness_emitter_and_roi_unclear(self):
+        old = square(color=(.2, 0, 0))
+        reference = prepare_reference(sample(old), "wb-ref")
+        drifted = CameraMetadata(10, 2, (2, 1, 1), "rgb64")
+        results = compare_frame(reference, sample(square(color=(.4, 0, 0)), metadata=drifted))
+        for kind in (ObservationKind.BRIGHTNESS, ObservationKind.EMITTER, ObservationKind.ACTIVE_ROI):
+            with self.subTest(kind=kind):
+                result = by_kind(results, kind)
+                self.assertEqual(result.status, ObservationStatus.UNCLEAR)
+                self.assertIn("white_balance_drift", result.reason_codes)
+
     def test_wb_drift_is_not_fixture_color_change(self):
         drifted = CameraMetadata(10, 2, (1.2, 1, .8), "rgb64")
         result = by_kind(compare_frame(self.reference, sample(square(color=(1, .4, .1)), metadata=drifted)),
@@ -527,6 +538,24 @@ class MotionAndEffectTests(unittest.TestCase):
         fast_result = by_kind(analyze_sequence(reference, fast, "fast"), ObservationKind.MOVEMENT)
         self.assertLess(slow_result.value["relative_speed"], fast_result.value["relative_speed"])
         self.assertEqual(fast_result.status, ObservationStatus.OBSERVED)
+
+    def test_sequence_midpoint_samples_preserve_crossings(self):
+        reference = prepare_reference(sample(np.zeros((64, 64, 3))), "ref")
+        levels = (0, .5, 1, .5, 0, .5, 1, .5, 0)
+        frames = [sample(square(color=(level,)*3), f"level-{i}") for i, level in enumerate(levels)]
+        result = by_kind(analyze_sequence(reference, frames, "fade"), ObservationKind.FLICKER)
+        self.assertEqual(result.status, ObservationStatus.OBSERVED)
+        self.assertEqual(result.metrics["transitions"], 4)
+
+    def test_sequence_moving_emitter_is_not_confirmed_flicker(self):
+        reference = prepare_reference(sample(np.zeros((64, 64, 3))), "ref")
+        frames = [sample(square(x, 20), f"move-{i}") for i, x in enumerate((8, 32, 8))]
+        results = analyze_sequence(reference, frames, "moving")
+        self.assertEqual(by_kind(results, ObservationKind.MOVEMENT).status, ObservationStatus.OBSERVED)
+        flicker = by_kind(results, ObservationKind.FLICKER)
+        self.assertEqual(flicker.status, ObservationStatus.UNCLEAR)
+        self.assertIn("spatial_displacement_may_explain_modulation", flicker.reason_codes)
+        self.assertLess(flicker.confidence, 3000)
 
     def test_stored_sequence_flicker_and_stable_negative(self):
         dark = np.zeros((64, 64, 3))

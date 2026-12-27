@@ -804,7 +804,7 @@ def compare_frame(reference: VisionReference, sample: FrameSample) -> tuple[Obse
                             and abs(scale - 1.0) > .03 and scale_residual < .015)
     global_shift = additive_shift or multiplicative_shift
 
-    if brightness_drift or (global_shift and abs(mean_delta) > .03):
+    if brightness_drift or wb_drift or (global_shift and abs(mean_delta) > .03):
         brightness_status, brightness_conf = ObservationStatus.UNCLEAR, 1_500
         brightness_reasons = drift_reasons + (["global_image_shift"] if global_shift else [])
     elif fragmented_balanced_noise:
@@ -1141,19 +1141,43 @@ def analyze_sequence(reference: VisionReference, samples: Iterable[FrameSample],
     luminance = [float(value) for value in intensities[:, peak_y, peak_x]]
     amplitude = float(temporal_ranges[peak_y, peak_x])
     midpoint = float((max(luminance) + min(luminance)) / 2)
-    transitions = int(sum((luminance[i]-midpoint)*(luminance[i-1]-midpoint) < 0 for i in range(1, len(frames))))
+    sides = [1 if value > midpoint else -1 for value in luminance if value != midpoint]
+    transitions = sum(a != b for a, b in zip(sides, sides[1:]))
     flicker = bool(amplitude >= .10 and transitions >= 2)
     camera_drift = bool(drift_reasons)
-    flicker_status = (ObservationStatus.UNCLEAR if camera_drift else
+    # Fixed-pixel modulation is also produced by an emitter traversing that pixel.
+    # Require both disappearing and appearing visible support to flag possible
+    # displacement; a stationary flashing patch alone changes only one side.
+    # Skip empty masks so an intervening dark frame cannot hide relocation.
+    previous_visible = None
+    spatial_displacement = False
+    if flicker:
+        for intensity in intensities:
+            visible = intensity > max(.035, float(np.median(intensity)) + .04)
+            if not visible.any():
+                continue
+            if (previous_visible is not None
+                    and previous_visible[peak_y, peak_x] != visible[peak_y, peak_x]
+                    and int((previous_visible & ~visible).sum()) >= 2
+                    and int((visible & ~previous_visible).sum()) >= 2):
+                spatial_displacement = True
+                break
+            previous_visible = visible
+    flicker_reasons = list(drift_reasons)
+    if spatial_displacement:
+        flicker_reasons.append("spatial_displacement_may_explain_modulation")
+    flicker_unclear = camera_drift or spatial_displacement
+    flicker_status = (ObservationStatus.UNCLEAR if flicker_unclear else
                       (ObservationStatus.OBSERVED if flicker else ObservationStatus.NO_RESPONSE))
-    flicker_obs = _observation(ObservationKind.FLICKER, flicker_status, 9_000 if flicker else 8_000,
-                               {"detected": flicker}, {"amplitude": round(amplitude, 6), "transitions": transitions,
+    flicker_obs = _observation(ObservationKind.FLICKER, flicker_status,
+                               1_500 if flicker_unclear else (9_000 if flicker else 8_000),
+                               {"detected": None if flicker_unclear else flicker}, {"amplitude": round(amplitude, 6), "transitions": transitions,
                                "frame_count": len(frames), "sequence_id": sequence_id,
                                "variation_pixel": [int(peak_x), int(peak_y)],
                                "frame_metadata": [{"source_id": item.source_id,
                                                    "metadata": item.metadata.to_dict()}
                                                   for item in frames]},
-                               drift_reasons if camera_drift else (() if flicker else ("sequence_stable",)),
+                               flicker_reasons if flicker_unclear else (() if flicker else ("sequence_stable",)),
                                last, reference, source_ids)
     centroids = []
     for item in frames:
