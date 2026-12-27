@@ -1394,3 +1394,36 @@ den Server nicht und schützt den Austausch nicht durch TLS.
 Keine Passwörter in Repository, Beispiel, Rückgabe oder Protokoll schreiben.
 Abfragepfade und Digest wurden mit synthetischem lokalem HTTP-Server geprüft;
 Hardwarekompatibilität, konkrete Geräteidentität und RTSP-Bild bleiben offen.
+
+### Sony-WLAN-Kamera: API-Liste und einzelnes Liveview-Bild
+
+Der vorhandene Sony Camera Remote API-Transport ist in
+`JoLight.sony_camera_client.SonyClient` mit der Sony-Paketdekodierung
+verbunden. Für ein Gerät mit geöffneter Smart-Remote-App im eigenen,
+vertrauenswürdigen Kameranetz (Beispieladresse, kein Suchlauf):
+
+```python
+from JoLight.sony_camera_client import SonyClient
+
+camera = SonyClient("http://192.168.0.100:8080/sony/camera")
+print(sorted(camera.available_apis()))  # nur API-Liste abfragen
+# Nur bei exklusiver Nutzung der Kamera bewusst ausführen:
+# private_packet = camera.capture_exclusive()
+```
+
+Optional bindet `source_ip` die Verbindung an die eigene lokale
+IPv4-Adresse des WLAN-Adapters, sodass LAN und Kameranetz getrennt
+bleiben können. Direkte HTTP-Verbindungen ohne Proxy, DNS, Weiterleitung
+oder Zugangsdaten. Die angegebene Stream-URL muss auf demselben lokalen
+Host liegen, darf aber einen anderen Port verwenden.
+
+Die Einzelaufnahme startet Liveview nur bei angebotener API und
+beendet eine bestätigte Sitzung auch bei ungültigem Bild oder Stream.
+Sie wechselt nicht in den Aufnahmemodus. Bei unbestätigtem Start oder
+Stopp ist eine Kontrolle an der Kamera erforderlich; kein automatischer
+Wiederholungsversuch. Maximal 64 KiB pro API-Antwort und 64 Pakete bzw.
+16 MiB Streamdaten. Socket-Zeitgrenze pro blockierendem Vorgang, Prüfung
+der Lesefrist zwischen Chunks. Das Ergebnis enthält private JPEG-
+Kandidatenbytes, die weder dekodiert noch gespeichert werden. Kein
+Nachweis der Geräteidentität oder synchronisierten Kameraaufnahme.
+Geprüft mit künstlichem HTTP-Gateway, nicht mit physischer Sony-Kamera.
