@@ -15,21 +15,11 @@ from typing import Any, Iterable
 
 import numpy as np
 
+from .hue_models import HueLight
+
 DEFAULT_PROBE_LEVELS = (3, 5, 8, 12, 15)
 MAX_AMBIENT_PERCENT = 15
 MAX_PIXELS = 2_100_000
-
-@dataclass(frozen=True, slots=True)
-class HueLight:
-    light_id: str
-    name: str
-    reachable: bool
-    light_type: str = ""
-    model_id: str = ""
-    manufacturer: str = ""
-    supports_color: bool = False
-    supports_temperature: bool = False
-
 
 @dataclass(frozen=True, slots=True)
 class AmbientInfluence:

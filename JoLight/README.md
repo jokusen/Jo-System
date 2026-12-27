@@ -954,3 +954,24 @@ Beide gespeicherten Bilder müssen unter vergleichbaren Bedingungen
 entstanden sein; das wird durch die Software nicht verifiziert.
 Bildwirkung ist eine Heuristik, kein Nachweis physischer Beleuchtung,
 Kalibrierung, Gerätestandorte oder sicherer Helligkeit.
+
+### Saved Hue v1 inventory and state diagnostics
+
+JoLight's Hue inventory, room/zone resolver and cached brightness summary can
+also run offline. Supply your own private JSON containing saved replies from
+`GET /lights` and `GET /groups` as `lights` and `groups`, optionally
+`room_id` or `room_name`. A missing explicit room never selects another
+room, ambiguous names are unresolved, and unknown cached on/brightness values
+are not counted as OFF or zero:
+
+```bash
+python3 -B -m JoLight.hue_inventory private-hue-inventory.json
+```
+
+Only counts and cached brightness ranges are printed. Keep the input private:
+it can contain room names, addresses, identifiers and device metadata.
+A synthetic example of the input shape is
+`{"lights":{"1":{"name":"Demo","type":"Dimmable light","state":{"reachable":true,"on":true,"bri":127}}},"groups":{"1":{"type":"Room","name":"Demo room","lights":["1"]}},"room_id":"1"}`.
+Reported capabilities, reachability and cached states are not measurements of
+physical output, proof of freshness or proof of a successful restore.
+No Bridge discovery, pairing, lamp writes or recovery actions are performed.
