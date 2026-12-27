@@ -1150,3 +1150,39 @@ Only header metadata and channel count are printed, not the channel values.
 No sockets, sends, scheduling, scanning, physical output or verification of
 fixture safety are included. Keep actual captured packet data private.
 Reference: [official Art-Net protocol specification](https://art-net.org.uk/art-net-specification/).
+
+### CalCam recorded-stream framing
+
+`calcam_stream.py` extracts the existing CalCam JPEG/MJPEG framing and
+snapshot-versus-stream decision into an offline component. It accepts supplied
+binary chunks of up to 64 KiB, retains incomplete candidates across chunks,
+and reports candidate and malformed-frame counts. Common baseline, extended
+sequential and progressive Huffman DCT JPEG marker layouts are supported.
+The original 128-byte minimum and 2 MiB maximum are retained. Unlike raw
+SOI/EOI searches, marker segments with declared lengths and escaped entropy
+bytes are handled separately, so a thumbnail inside an APP segment is not
+returned as another frame. A new SOI at a marker boundary can recover from
+a truncated stream. Corrupted segment lengths can prevent reliable recovery.
+
+```python
+from JoLight.calcam_stream import image_route, JpegStreamParser
+
+route = image_route({"protocol": "jolight-calcam-v1", "stream_port": 81})
+assert (route.port, route.path, route.transport) == (81, "/stream", "mjpeg")
+parser = JpegStreamParser()
+parser.feed(b"--example-boundary\r\n")
+parser.finish()
+assert parser.summary()["candidate_frames"] == 0
+```
+
+For a private saved raw byte stream (up to 128 MiB):
+`python3 -B -m JoLight.calcam_stream recording.bin`.
+It prints only counts and flags, never image bytes. This is not a MIME/HTTP
+parser, a camera client, a JPEG decoder or a conformance checker. A candidate
+does not establish image validity, source identity, frame time, dimensions or
+physical measurements; decode it independently before using it. The status
+is caller-provided, missing port defaults to the finite snapshot mode, invalid
+advertised ports are rejected. No camera access or configuration changes.
+Synthetic regression tests include generated baseline/progressive JPEGs, split
+chunks, embedded marker bytes, truncation and malformed lengths.
+Reference: [JPEG T.81, Annex B](https://www.w3.org/Graphics/JPEG/itu-t81.pdf).
