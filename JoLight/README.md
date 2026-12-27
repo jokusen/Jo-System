@@ -933,3 +933,24 @@ Eintrag). Bibliothekswerte können private Geräteinformationen enthalten;
 nur lokal verwenden. Keine Zuordnung verschiedener Antworten zu
 einer nachgewiesenen Geräteidentität, keine aktive Suche, Netzwerk-
 verbindung, Kameraanmeldung, Streamdekodierung oder Hardwareabnahme.
+
+### Umgebungslicht: vorhandene Hue-Bildauswertung und virtuelle Testszenen
+
+`python3 -B -m JoLight.ambient_analysis privat-off.npy privat-on.npy --percent 5`
+verwendet die vorhandene numpy-basierte JoLight-Bilddifferenz, um
+sichtbare Bildänderungen, betroffene Fläche, Signalstärke, neu
+überbelichtete Pixel, Schwerpunkt und eine vorgeschlagene Bildregion
+aus zwei explizit bereitgestellten privaten Bildern zu berechnen.
+Beide Arrays: gleiche Auflösung, uint8, 3/4 Kanäle, höchstens 2,1
+Millionen Pixel; NPY v1/v2 in C-Reihenfolge ohne Pickle.
+Die vorhandene Bibliothek `assess_ambient_separability` und der
+`AmbientScenarioPlanner` lassen sich mit `HueLight`-/`AmbientInfluence`-
+Datensätzen für virtuelle Robustheitsszenen verwenden. Nicht erreichbare,
+unbekannte oder nicht räumlich messbare Lampen zählen nicht als
+separate Bildgruppen. Prozentwerte sind ausschließlich simulierte
+Teststufen, keine Freigabe zur Geräteansteuerung. Keine Kamera,
+Hue-Bridge, Lampen, tatsächlichen Bilddateiexporte oder Netzwerkzugriffe.
+Beide gespeicherten Bilder müssen unter vergleichbaren Bedingungen
+entstanden sein; das wird durch die Software nicht verifiziert.
+Bildwirkung ist eine Heuristik, kein Nachweis physischer Beleuchtung,
+Kalibrierung, Gerätestandorte oder sicherer Helligkeit.
