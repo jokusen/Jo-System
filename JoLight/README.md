@@ -1119,3 +1119,34 @@ containing camera/source IDs or metadata private. No camera, fixture, network,
 output control or knowledge promotion is performed. The synthetic regression
 suite can be run with
 `python3 -B -m unittest discover -s tests -p test_jolight_vision_observations.py`.
+
+### ArtDmx protocol and virtual output
+
+The original JoLight ArtDmx builder is available as a pure byte codec with a
+strict decoder. `NullOutput` retains a copy of the latest in-memory DMX frame
+for tests and previews; it never creates network traffic. The encoder retains
+the original zero padding for fewer than two or odd-length channel counts.
+It rejects more than 512 channels and invalid addresses/sequences instead of
+silently truncating or wrapping. Art-Net's port-address starts at zero;
+this is not the one-based universe label used by the patch editor. Sequence
+zero means disabled sequencing. The decoder accepts exactly version 14, one
+complete ArtDmx datagram and its declared even payload length; it does not
+decode other packet types or pcap containers.
+
+```python
+from JoLight.artdmx import build_packet, decode_packet
+from JoLight.outputs import NullOutput
+
+virtual = NullOutput()
+virtual.send(bytes([10, 20, 30]))
+packet = build_packet(virtual.last, universe=0, sequence=1)
+assert decode_packet(packet).data == bytes([10, 20, 30, 0])
+print(decode_packet(packet).summary())
+```
+
+With a privately saved raw UDP payload:
+`python3 -B -m JoLight.artdmx private-datagram.bin`.
+Only header metadata and channel count are printed, not the channel values.
+No sockets, sends, scheduling, scanning, physical output or verification of
+fixture safety are included. Keep actual captured packet data private.
+Reference: [official Art-Net protocol specification](https://art-net.org.uk/art-net-specification/).
