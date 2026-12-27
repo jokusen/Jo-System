@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 import tempfile
+import subprocess
+import sys
 import unittest
 from JoLight.hue_inventory import parse_lights, parse_rooms, preferred_room, summarize_hue_snapshot, inventory_report, main
 
@@ -8,6 +10,14 @@ def lamp(name="Synthetic A", **state):
     return {"name": name, "type": "Extended color light", "state": state}
 
 class HueInventoryTests(unittest.TestCase):
+    def test_cli_with_standard_library_only(self):
+        with tempfile.TemporaryDirectory() as t:
+            p=Path(t)/"private.json"
+            p.write_text(json.dumps({"lights":{"1":lamp(reachable=True,on=True)},"groups":{}}))
+            proc=subprocess.run([sys.executable,"-S","-B","-m","JoLight.hue_inventory",str(p)],
+                                cwd=Path(__file__).resolve().parents[1],capture_output=True,text=True,timeout=10)
+            self.assertEqual(proc.returncode,0,proc.stderr)
+            self.assertEqual(json.loads(proc.stdout)["lights"],1)
     def test_inventory_and_room(self):
         lights = parse_lights({"1": lamp(reachable=True,on=True,bri=127,xy=[.2,.3]), "2": lamp("Synthetic B",reachable=False,on=False)})
         self.assertTrue(lights[0].supports_color)

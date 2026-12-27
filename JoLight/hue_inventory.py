@@ -12,7 +12,7 @@ import re
 import sys
 from typing import Any, Iterable
 
-from .ambient_analysis import HueLight
+from .hue_models import HueLight
 
 MAX_BYTES = 1024 * 1024
 MAX_ITEMS = 512
