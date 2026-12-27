@@ -1186,3 +1186,26 @@ advertised ports are rejected. No camera access or configuration changes.
 Synthetic regression tests include generated baseline/progressive JPEGs, split
 chunks, embedded marker bytes, truncation and malformed lengths.
 Reference: [JPEG T.81, Annex B](https://www.w3.org/Graphics/JPEG/itu-t81.pdf).
+
+### Static room-object and beam-centerline audit
+
+`venue_audit.py` combines the existing room-object library report and static
+beam/alternative-target report. It takes the detached snapshot from
+`RoomEditorModel.snapshot()`, uses existing oriented-box intersections and
+the existing bounded alternative-target search at the assigned zone center,
+and renders a private HTML table with object templates, effective blocking
+behavior, virtual alternatives, blocked or unevaluable centerlines.
+It never silently substitutes a missing zone or labels a zero-length ray
+clear. A custom object remains a custom type; its declared behavior and
+blocking flag are distinct from effective blocking.
+
+```bash
+python3 -B -m JoLight.venue_audit private-room.json > private-room-audit.html
+```
+
+Open the HTML locally. It contains the private room's names and geometry;
+do not publish it. This is a static, idealized centerline-to-floor audit,
+not beam-volume analysis, physical clearance, fixture positioning, rigging
+or safety verification. Objects at the ray origin are excluded by the existing
+geometry routine. Alternative points are mathematical candidates only.
+No device access, output, live setup changes or file discovery.
