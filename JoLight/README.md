@@ -1050,3 +1050,29 @@ recommended pose, a clearance check or proof of current conditions.
 The output contains historical geometry/metrics; keep it private along with
 the input. Neither command modifies the rig map, learned profiles, cameras,
 lamps or any running service. No output authority is implied.
+
+### Fixture Knowledge: offline learning-gap review
+
+The autonomous-learning planner's original capability ordering and evidence
+priority tiers are available independently of its hardware research steps.
+Use an explicitly saved private `FixtureKnowledge.to_dict()` record, and
+optionally list capabilities you expect the fixture to have:
+
+```bash
+python3 -B -m JoLight.knowledge_review private-fixture-record.json --expected emitter_on_off --expected dimmer_intensity --expected pan
+```
+
+Stale evidence, conflicts, suspected/low-confidence facts, unknown capabilities
+and missing supporting coverage are distinguished. Independently located
+facts remain separate target groups, but the report never returns channel
+numbers, values or executable probes. Restricted capabilities are separately
+listed, never prioritized for testing. A fact's coverage must support the
+asserted result, not a different result. If known, provide both
+`--current-profile-fingerprint` and `--current-algorithm-fingerprint` to
+compare against the saved record. Missing fingerprints are not silently
+assumed current.
+
+Covered targets describe the supplied evidence only; this does not verify a
+complete fixture inventory, physical observations, current identity or
+permission to execute anything. No fixture knowledge or hardware state is
+changed.
