@@ -1,7 +1,7 @@
 """Existing VisionStore long-learning recognition dataset, without live resume.
 
 V1 manifest and JSONL metrics records. An explicit trusted private folder,
-single writer, no image access, no model promotion or hardware actions.
+single writer, optional explicit private image triplets, no model promotion or hardware actions.
 """
 from __future__ import annotations
 
@@ -18,7 +18,8 @@ import uuid
 
 from .research_archive import MAX_JSON, MAX_LINE, MAX_ROWS, MAX_SAMPLES, _count, _decode, _object, _regular, _time, _version
 from .research_writer import _atomic_json, _identity, _json_bytes
-from .vision_autonomy import LongLearningPlan
+from .vision_autonomy import LongLearningPlan, MODE_DATASET
+from .recognition_images import MAX_IMAGE_BYTES, encode_triplet, inspect_inventory, publish_triplet
 
 
 def _label(value, *, empty=False, limit=256):
@@ -45,8 +46,8 @@ def _sample(raw):
     return kind
 
 
-def inspect_dataset(directory: str | Path):
-    """Inspect an explicit stable copy; no image files or metadata paths opened."""
+def inspect_dataset(directory: str | Path, *, include_images: bool = False):
+    """Inspect a stable copy; optional image inventory uses names and sizes only."""
     root = Path(directory)
     if root.is_symlink() or not root.is_dir():
         raise ValueError("explicit dataset directory required")
@@ -75,6 +76,7 @@ def inspect_dataset(directory: str | Path):
     present = _regular(path, MAX_SAMPLES)
     recorded = invalid = duplicate = total = total_bytes = errors = calibrations = locators = 0
     seen = set()
+    locator_ids = set()
     if present:
         with path.open("rb") as stream:
             while line := stream.readline(MAX_LINE + 1):
@@ -99,9 +101,11 @@ def inspect_dataset(directory: str | Path):
                 errors += kind == "error"
                 calibrations += kind == "calibration"
                 locators += kind == "locator"
+                if kind == "locator":
+                    locator_ids.add(identity)
     status = ("unverified" if not present or invalid or duplicate else
               "matches" if expected == recorded else "mismatch")
-    return {
+    result = {
         "schema": "jolight-recognition-dataset-inspection/v1",
         "sample_file": "present" if present else "missing",
         "manifest_samples": expected, "recorded_rows": recorded,
@@ -117,6 +121,9 @@ def inspect_dataset(directory: str | Path):
         "image_content_verified": False, "physical_measurement_verified": False,
         "profile_promotion_authorized": False, "execution_authorized": False,
     }
+    if include_images:
+        result["image_inventory"] = inspect_inventory(root, locator_ids, status == "matches", images, image_bytes)
+    return result
 
 
 class RecognitionDatasetWriter:
@@ -125,7 +132,8 @@ class RecognitionDatasetWriter:
     Appends are flushed before manifest updates. A manifest failure poisons
     this writer so inspection can diagnose the row/count discrepancy.
     """
-    def __init__(self, dataset_root: str | Path, snapshot: dict, camera_index: int | str):
+    def __init__(self, dataset_root: str | Path, snapshot: dict, camera_index: int | str,
+                 *, max_image_bytes: int = MAX_IMAGE_BYTES):
         root = Path(dataset_root)
         if root.is_symlink() or not root.is_dir():
             raise ValueError("explicit existing private dataset root required")
@@ -139,12 +147,18 @@ class RecognitionDatasetWriter:
                 raise ValueError("invalid camera index")
         else:
             _label(camera_index)
+        if type(max_image_bytes) is not int or not 0 <= max_image_bytes <= MAX_IMAGE_BYTES:
+            raise ValueError("invalid image storage limit")
+        self._max_image_bytes = max_image_bytes
+        self._locator_ids = set()
+        self._image_ids = set()
+        self._image_directory_id = None
         now = _time(time.time())
         self.directory = root / plan.session_id
         self._manifest = {"version": 1, "session_id": plan.session_id, "created_at": now,
                           "updated_at": now, "camera_index": camera_index, "plan": copy,
                           "samples": 0, "image_sets": 0, "image_bytes": 0,
-                          "privacy": "Metrics only. No raw image or video file created by this writer."}
+                          "privacy": "Metrics and optional private OFF/ON/difference stills; no video."}
         self._manifest_raw = _json_bytes(self._manifest)
         self.directory.mkdir(mode=0o700)  # Exclusive creation; no silent resume.
         self._directory_id, _ = _identity(self.directory, directory=True)
@@ -220,7 +234,49 @@ class RecognitionDatasetWriter:
             except (OSError, ValueError):
                 self._poisoned = True
                 raise
+            if kind == "locator":
+                self._locator_ids.add(identity)
             return self._sample_path, identity
+
+    def save_detection_images(self, sample_id: str, images):
+        """Store exactly one private triplet only for a written locator sample.
+
+        An explicit enabled recognition-dataset plan and an explicit call are
+        required. The byte ceiling applies to all images written by this writer.
+        """
+        with self._lock:
+            self._check()
+            plan = self._manifest["plan"]
+            if (plan["status"] != "running" or plan["settings"]["mode"] != MODE_DATASET
+                    or plan["settings"]["save_detection_images"] is not True):
+                raise ValueError("detection images not enabled for this session")
+            if (not isinstance(sample_id, str) or sample_id not in self._locator_ids
+                    or sample_id in self._image_ids):
+                raise ValueError("unknown or already recorded locator sample")
+            extension, encoded = encode_triplet(images)
+            added = sum(map(len, encoded))
+            count = _count(self._manifest["image_sets"] + 1)
+            total = self._manifest["image_bytes"] + added
+            if total > self._max_image_bytes:
+                return []
+            now = self._now()
+            manifest = self._manifest | {"image_sets": count, "image_bytes": total,
+                                         "updated_at": now}
+            raw = _json_bytes(manifest)
+            directory = self.directory / "images"
+            try:
+                if self._image_directory_id is None:
+                    directory.mkdir(mode=0o700)
+                    self._image_directory_id = _identity(directory, directory=True)[0]
+                elif _identity(directory, directory=True)[0] != self._image_directory_id:
+                    raise ValueError("image directory changed")
+                paths = publish_triplet(directory, sample_id, extension, encoded)
+                self._update(manifest, raw)
+            except (OSError, ValueError):
+                self._poisoned = True
+                raise
+            self._image_ids.add(sample_id)
+            return paths
 
     def _plan(self, snapshot):
         copy, plan = _session_plan(snapshot)
@@ -264,9 +320,10 @@ class RecognitionDatasetWriter:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--image-inventory", action="store_true")
     args = parser.parse_args(argv)
     try:
-        print(json.dumps(inspect_dataset(args.directory), allow_nan=False, indent=2))
+        print(json.dumps(inspect_dataset(args.directory, include_images=args.image_inventory), allow_nan=False, indent=2))
     except (OSError, ValueError, UnicodeError, RecursionError):
         print("Invalid or unavailable recognition dataset copy.", file=sys.stderr)
         return 2

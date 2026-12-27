@@ -1589,6 +1589,57 @@ V1-Planvalidierung; widersprüchliche ältere Pläne werden abgelehnt.
 
 Ein einzelner Writer pro vertrauenswürdigem privatem Verzeichnis,
 keine parallelen externen Dateiänderungen. Dateiidentität und Größe
-sind kein kryptografischer Inhaltsnachweis. Keine Bilddateien,
-Videopfade, Hardwarezugriffe, automatische Fortsetzung oder
+sind kein kryptografischer Inhaltsnachweis. Standardmäßig keine Bilddateien,
+keine Videopfade, Hardwarezugriffe, automatische Fortsetzung oder
 Änderung der Fixture-Modelle. Messdaten und Metadaten bleiben privat.
+Optionale Bildtripel werden im nächsten Abschnitt separat aktiviert.
+
+### Optional private OFF/ON/Differenz-Bilder zu einer Locator-Messung
+
+Die ursprüngliche VisionStore-Funktion `save_detection_images` ist
+jetzt in den öffentlichen Recognition-Dataset-Writer eingebunden.
+Nur ein explizit mit `save_detection_images=True` konfigurierter
+Recognition-Dataset-Plan (`MODE_DATASET`) und ein eigener Speicheraufruf
+erlauben Bilder. Es werden ausschließlich drei bereits übergebene,
+gleich große BGR-Arrays (uint8) verarbeitet. Keine Kameraaufnahme.
+
+```python
+import numpy as np
+from pathlib import Path
+from JoLight.vision_autonomy import LongLearningPlan, LongLearningSettings, MODE_DATASET
+from JoLight.recognition_dataset import RecognitionDatasetWriter, inspect_dataset
+
+root = Path("private-recognition-images")
+root.mkdir(exist_ok=True)
+plan = LongLearningPlan.create(
+    LongLearningSettings(MODE_DATASET, ("Demo",), 60, save_detection_images=True), 100)
+writer = RecognitionDatasetWriter(root, plan.snapshot(100), 0)
+_, sample_id = writer.append("locator", "Demo", {})
+# Ausschließlich synthetisches Beispiel, kein Kamerabild.
+off = np.zeros((16, 16, 3), dtype=np.uint8)
+on = np.full((16, 16, 3), 100, dtype=np.uint8)
+writer.save_detection_images(sample_id, (off, on, on - off))
+print(inspect_dataset(writer.directory, include_images=True))
+```
+
+OpenCV encodiert JPEGs wie im Original mit Qualitätsstufe 82.
+Bei fehlendem OpenCV wird das vorhandene Standardbibliothek-PNG-Verfahren
+verwendet; ein Fehler im vorhandenen JPEG-Encoder wird nicht stillschweigend
+umgangen. Der Writer prüft drei vollständige Bilder, Pixelgrenzen und die
+tatsächliche Summe encodierter Bytes vor dem Schreiben. Standardobergrenze:
+2.000.000.000 Bytes je Writer-Sitzung, bei Bedarf kleiner einstellbar.
+Die Dateinamen `<sample_id>_off/on/diff.jpg` bzw. `.png` bleiben zum
+ursprünglichen Format kompatibel. Jeder Locator-Datensatz erhält höchstens
+ein vollständiges, nicht überschreibbares Tripel. Dateien werden zunächst
+synchronisiert und anschließend ohne Ersetzen per Hardlink publiziert.
+Das Dateisystem muss Hardlinks unterstützen. Bei einem Fehler bleiben
+bereits publizierte Dateien diagnostizierbar; kein automatischer Wiederanlauf
+oder Löschvorgang. Dies gewährleistet keine Mehrdatei-Stromausfalltransaktion.
+
+`python3 -B -m JoLight.recognition_dataset PRIVATE-SITZUNG --image-inventory`
+vergleicht optional Namen, Dateitypen und Größen mit Locator-IDs und
+Manifestzählern. Unvollständige oder nicht exakt zuordenbare Tripel
+(einschließlich eventuell gekürzter historischer Namen) bleiben unbestätigt.
+Die Bildinhalte werden dabei nicht geöffnet oder bewertet; kein physischer
+Messnachweis. Bilder bleiben im privaten lokalen Archiv, werden niemals
+hochgeladen. Tests verwenden synthetische Pixelbilder.
