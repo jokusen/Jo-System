@@ -1249,3 +1249,40 @@ funktionierende Hardware. Ohne `--strict` scheitert der reine Offline-Check
 nicht an fehlenden optionalen Paketen. Keine Audio-/Kamera-Initialisierung,
 Netzwerkverbindung, Konfigurationssuche, Profilübernahme oder reale Lichtausgabe.
 Auch ein grüner Check beweist keinen produktiven Start der Lichtsteuerung oder realen Blackout.
+
+### JoCam-Gateway und WLAN-/USB-Rückfall
+
+`JoLight.kicam_transport` enthält den vorhandenen KiCam-HTTP-Adapter für
+endliche JoCam-Aufnahmen und die WLAN-/USB-Rückfalllogik. Er benötigt keine
+zusätzlichen Python-Pakete. **Nur mit einem eigenen, bereits eingerichteten
+Gateway im vertrauenswürdigen LAN verwenden.** Die Bibliothek sendet auf
+ausdrücklichen Methodenaufruf GET-Anfragen an die vorhandenen
+`/v1/identify`, `/v1/health`, `/v1/capabilities`, `/v1/snapshot` und
+`/v1/inference`-Endpunkte. Die letzteren beiden können eine Aufnahme bzw.
+Inferenz auslösen. Keine automatische Suche, Konfiguration oder dauerhafte
+Aufnahme. Beispiel (fiktive Referenzadresse und ID; an eigenes Gerät anpassen):
+
+```python
+from JoLight.kicam_transport import KiCamNetworkTransport
+
+camera = KiCamNetworkTransport("http://192.168.0.100", "demo-camera", "kicam_left")
+try:
+    private_status = camera.health()
+finally:
+    camera.close()
+```
+
+Der direkte HTTP-Client akzeptiert nur explizite lokale IPv4-Adressen
+(inklusive Loopback für Tests), keine Weiterleitungen, Proxies oder Zugangsdaten.
+JSON-Antworten sind auf 1 MiB begrenzt; der Socket-Timeout gilt pro blockierendem
+Vorgang. Die gemeldete Geräte-ID wird vor und nach der Abfrage verglichen.
+Eine fehlende ID im Frame ist ausdrücklich keine bestätigte Frame-Identität;
+Plain HTTP ist keine kryptografische Geräteauthentifizierung. JPEG-Markierungen
+und Metadaten werden strukturell geprüft, nicht das Bild dekodiert. Die Zeitwerte
+sind lokale Anfrage-/Empfangszeiten, keine synchronisierte Kamerazeit. Rückgaben
+können private Bild- und Geräteinformationen enthalten: lokal halten.
+`FallbackKiCamTransport(network, usb, expected_device_id, role)` kann auf
+einen ausdrücklich bereitgestellten, kompatiblen USB-Adapter zurückfallen,
+wenn die Netzwerkantwort fehlschlägt. Kein automatischer USB-Anschluss oder
+Treiberscan. Tests benutzen ein künstliches HTTP-Gateway auf Loopback und
+simulierte Adapter, keine physische Kamera.
