@@ -1511,3 +1511,41 @@ oder Mehrdatei-Transaktionsnachweis. Keine Bild-/Videodateien, keine
 automatische Fortsetzung, keine Kamera- oder Lichtausgabe; übergebene
 Metadaten und Messwerte bleiben lokal. Vor dem Teilen privater Archive
 stets deren Inhalt prüfen. Tests verwenden ausschließlich künstliche Daten.
+
+### Rig-Zuordnung und Show-Beobachtungen speichern
+
+`JoLight.vision_session_store.VisionSessionStore` übernimmt das bestehende
+VisionStore-V1-Format (`rig_camera_map.json` und `sessions/show_*.json`).
+Der letzte Rig-Stand bleibt eine atomar ersetzte Datei; zwei
+Show-Beobachtungen in derselben Sekunde überschreiben einander nicht.
+
+```python
+from pathlib import Path
+from JoLight.vision_session_store import VisionSessionStore, read_show_session
+
+root = Path("private-vision")
+root.mkdir(exist_ok=True)
+store = VisionSessionStore(root)
+store.save_rig_map([{"fixture": "Demo", "screen_x": 0.4,
+                    "screen_y": 0.6, "confidence": 0.8}], 0, (0, 0, 1, 1))
+print(store.load_rig_map())
+path = store.save_show_session({"frames": 2, "score": 92}, {"scene": "Demo"})
+print(read_show_session(path)["summary"])
+```
+
+Fehlende Rig-Dateien ergeben `None`; beschädigte oder falsche Formate
+führen zu einem Fehler. Die ROI enthält normierte Eckkoordinaten
+(x0, y0, x1, y1); eine nicht gefundene Lampe hat zwei Null-Koordinaten
+(JSON null). Fehlende Konfidenz bleibt unbekannt. Die gespeicherten
+Show-Scores sind historische heuristische Werte, kein Beweis für
+musikalische oder physische Qualität. Der Leser öffnet keine in
+Metadaten vermerkten Videopfade. Übergebene Metadaten können private
+Dateipfade enthalten und dürfen nicht ungeprüft geteilt werden.
+
+Vertrauenswürdiges lokales Privatverzeichnis, keine konkurrierenden
+Änderungen an der Rig-Datei. Show-Dateien werden nach vollständigem
+Schreiben und Datei-fsync durch einen exklusiven Hardlink publiziert;
+hierfür muss das lokale Dateisystem Hardlinks unterstützen. Kein
+Überschreib-Fallback, keine garantierte Stromausfall-Transaktion.
+Keine Kamera-, Video-, Licht- oder Netzwerkaktionen; ausschließlich
+synthetische Tests.
