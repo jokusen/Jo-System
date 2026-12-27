@@ -1209,3 +1209,20 @@ not beam-volume analysis, physical clearance, fixture positioning, rigging
 or safety verification. Objects at the ray origin are excluded by the existing
 geometry routine. Alternative points are mathematical candidates only.
 No device access, output, live setup changes or file discovery.
+
+### Gespeicherte Fixture-Forschung prüfen
+
+`python3 -B -m JoLight.research_archive private-research-copy`
+
+Die vorhandene VisionStore-Forschungsablage schreibt `manifest.json`,
+`samples.jsonl`, optional `checkpoint.json` und `candidate_fixture.json`.
+Das neue Modul prüft eine **stabile lokale Kopie** im ursprünglichen V1-Format,
+ohne Bilder, Geräte, Pfade aus den Metadaten oder das Kandidatenprofil zu öffnen.
+Es vergleicht den Manifestzähler mit den vollständigen JSONL-Datensätzen,
+meldet defekte Zeilen und trennt Messschritte von Diagnoseereignissen.
+Wiederholte Schrittindizes können zulässige Wiederholungen sein; sie gelten
+nicht als zusätzliche eindeutige Schritte. Ein Checkpoint kann absichtlich
+hinter den gespeicherten Zeilen liegen. Ein Abschlussvermerk, vorhandene
+Kandidatendatei oder passende Zähler beweisen weder vollständige Messung
+noch gültige Fortsetzung. Kein Wiederanlauf, keine DMX-Ausgabe, keine
+Profilübernahme. Ausgabe enthält nur Zähler und Status.
