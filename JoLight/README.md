@@ -1359,3 +1359,38 @@ Socket-Zeitgrenze pro blockierendem Vorgang; die Lesefrist wird zwischen
 Chunks geprüft. Lokale Anfrage-/Empfangszeiten, keine synchronisierte
 Kamerazeit. Tests verwenden ein künstliches HTTP-Gateway auf Loopback,
 keine physische CalCam.
+
+### ONVIF-Media-Profile direkt im lokalen Netz abfragen
+
+`JoLight.onvif_client.OnvifClient` übernimmt die drei vorhandenen
+ONVIF-Abfragen `GetCapabilities`, `GetProfiles` und `GetStreamUri`
+(Media v1). Kein Kamera- oder Netzwerk-Scan, keine Konfigurationsbefehle,
+kein RTSP-Verbindungsaufbau. Voraussetzung ist ein explizit bekannter
+Device-Service im **eigenen vertrauenswürdigen LAN** (fiktive Referenzadresse):
+
+```python
+from JoLight.onvif_client import OnvifClient
+
+client = OnvifClient("http://192.168.0.100/onvif/device_service")
+private_profiles = client.resolve()
+print([p.status for p in private_profiles])
+```
+
+Der Media-Service muss ausdrücklich im ONVIF-Status stehen und denselben
+Host und Ursprung nutzen. Ein abweichender Port am selben Host und mit
+demselben Protokoll kann separat durch `media_url` festgelegt werden;
+kein automatisches Folgen fremder Adressen, Weiterleitungen oder
+erratener Service-Pfade. RTSP-URIs werden nur als private Metadaten
+zurückgegeben, ohne Zugangsdaten einzufügen oder den Stream zu öffnen.
+Ein nicht ermittelbarer Stream wird pro Profil als `stream_unavailable`
+ausgewiesen. Maximal 32 Profile und 256 KiB pro SOAP-Antwort.
+
+Optional kann der Aufrufer Benutzername und Passwort nur im Speicher
+übergeben. Der Client verwendet das aus dem Original übernommene
+WS-Security-UsernameToken-Digest-Verfahren; kein HTTP-Digest-Fallback.
+HTTPS prüft Zertifikate regulär. Für ältere HTTP-Geräte ist die bewusste
+Option `allow_plain_http_credentials=True` nötig; Plain HTTP authentifiziert
+den Server nicht und schützt den Austausch nicht durch TLS.
+Keine Passwörter in Repository, Beispiel, Rückgabe oder Protokoll schreiben.
+Abfragepfade und Digest wurden mit synthetischem lokalem HTTP-Server geprüft;
+Hardwarekompatibilität, konkrete Geräteidentität und RTSP-Bild bleiben offen.
