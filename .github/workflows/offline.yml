@@ -25,10 +25,10 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Audio-Testabhängigkeit installieren
+      - name: Audio- und Serientestabhängigkeiten installieren
         run: |
           python3 -m venv "$RUNNER_TEMP/jo-offline"
-          "$RUNNER_TEMP/jo-offline/bin/python" -m pip install -r JoLight/requirements-audio.txt
+          "$RUNNER_TEMP/jo-offline/bin/python" -m pip install -r JoLight/requirements-audio.txt -r JoLight/requirements-camera-serial.txt
       - name: Offline-Tests
         run: |
           "$RUNNER_TEMP/jo-offline/bin/python" -c 'import numpy'
