@@ -225,12 +225,17 @@ class RecognitionDatasetWriter:
     def _plan(self, snapshot):
         copy, plan = _session_plan(snapshot)
         prior = self._manifest["plan"]
+        # Terminal snapshots may legitimately advance only the observation
+        # clock and derived remaining time; no plan state may change.
+        clock_fields = {"updated_at", "remaining_s"}
+        terminal_changed = (prior["status"] != "running" and
+                            any(copy[k] != prior[k] for k in prior if k not in clock_fields))
         if (plan.session_id != prior["session_id"] or copy["settings"] != prior["settings"]
                 or copy["started_at"] != prior["started_at"]
                 or copy["updated_at"] < prior["updated_at"]
                 or any(copy[k] < prior[k] for k in ("completed_runs", "accepted_runs",
                                                    "diagnostic_runs", "locator_failures"))
-                or (prior["status"] != "running" and prior != copy)):
+                or terminal_changed):
             raise ValueError("checkpoint belongs to another or earlier plan")
         return copy, plan
 

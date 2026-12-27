@@ -83,6 +83,16 @@ class RecognitionDatasetTests(unittest.TestCase):
         self.assertEqual(inspect_dataset(writer.directory)["count_status"], "matches")
         self.assertFalse(inspect_dataset(writer.directory)["finish_recorded"])
 
+    def test_fresh_terminal_snapshot_can_finalize_without_mutating_plan(self):
+        writer = self.start()
+        self.plan.stop()
+        writer.checkpoint(self.plan.snapshot(101))
+        modified = dict(self.plan.snapshot(102), last_message="changed")
+        with self.assertRaises(ValueError):
+            writer.finish(modified, "stopped")
+        writer.finish(self.plan.snapshot(103), "stopped")
+        self.assertTrue(inspect_dataset(writer.directory)["finish_recorded"])
+
     def test_external_change_and_bad_session_rejected(self):
         invalid = dict(self.plan.snapshot(100), session_id="../escape")
         with self.assertRaises(ValueError):
