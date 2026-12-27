@@ -1026,3 +1026,27 @@ uses the reported median gamma or a clearly identified linear fallback.
 This is camera-visible brightness prediction, not electrical dimmer or
 physical calibration. Keep the input and derived measurements private. No
 camera acquisition, model promotion, DMX output or profile write takes place.
+
+### Saved fixture locator and beam-target histories
+
+The original VisionStore recognition and recent-best beam-target aggregation
+can be inspected without camera or fixture access. Use explicit private
+copies of the existing v1 JSON files and one exact fixture label:
+
+```bash
+python3 -B -m JoLight.locator_history locator private-recognition-models.json --fixture demo --camera-index 0
+python3 -B -m JoLight.locator_history beam private-beam-target-learning.json --fixture demo
+```
+
+For locator records with a text camera identity, use `--camera-name` instead
+of `--camera-index`. Only explicitly accepted, complete full-frame-v2
+coordinates for that camera contribute; crop-relative legacy, rejected,
+incomplete and duplicate records are separated. Position, confidence and
+ROI medians reflect recorded observations, not verified fixture locations.
+The beam report describes the highest recorded score among the last 40
+unique accepted rows with consistent optical metrics. It is not a
+recommended pose, a clearance check or proof of current conditions.
+
+The output contains historical geometry/metrics; keep it private along with
+the input. Neither command modifies the rig map, learned profiles, cameras,
+lamps or any running service. No output authority is implied.
