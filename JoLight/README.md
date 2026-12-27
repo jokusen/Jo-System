@@ -1286,3 +1286,41 @@ einen ausdrücklich bereitgestellten, kompatiblen USB-Adapter zurückfallen,
 wenn die Netzwerkantwort fehlschlägt. Kein automatischer USB-Anschluss oder
 Treiberscan. Tests benutzen ein künstliches HTTP-Gateway auf Loopback und
 simulierte Adapter, keine physische Kamera.
+
+### Stock-KiCam direkt über USB-Serial
+
+`JoLight.jocam_serial` stellt den vorhandenen SSCMA-Serienadapter und einen
+kompatiblen `StockKiCamTransport` für die oben beschriebene Rückfalllogik
+bereit. Für tatsächliche serielle Ein-/Ausgabe:
+`python3 -m pip install -r JoLight/requirements-camera-serial.txt`.
+
+Nur bei einer eigenen, eindeutig identifizierten KiCam und mit **explizit**
+gewähltem COM-/TTY-Port verwenden. Beispiel mit erfundenem Port und Geräte-ID:
+
+```python
+from JoLight.jocam_serial import SSCMASerialTransport, StockKiCamTransport
+serial = SSCMASerialTransport("COM99", baudrate=921600)
+try:
+    camera = StockKiCamTransport(serial, "demo-camera", "kicam_left")
+    private_status = camera.health()
+finally:
+    serial.close()
+```
+
+Der Adapter behält die sechs ursprünglichen SSCMA-Kommandos für Identität,
+Version, Sensoren, Einzelaufnahme und Inferenz. Aufnahmen/Inferenz werden
+nur durch ausdrückliche Methodenaufrufe ausgelöst. Keine anderen Kommandos,
+Portsuchen, Firmware- oder Geräteänderungen. Ein Aufrufer besitzt den Port.
+Fragmentierte Zeilen werden bis zum Zeilenende gesammelt, Antworten auf
+Format, Größe, widersprüchliche Ereignisse und Ergebnisstruktur geprüft.
+Nach einer fehlgeschlagenen Transaktion wird diese Transportinstanz nicht
+erneut benutzt; kein automatischer Wiederholungsversuch oder Reconnect.
+Das Stock-Protokoll hat keine eindeutige Anfrage-ID: begrenztes Leeren des
+Eingabepuffers und Nachlesen reduzieren alte Antwortreste, beweisen aber
+keine kausale Zuordnung jeder Antwort. Die Zeitgrenze kann durch einen
+laufenden seriellen Lese-/Schreibvorgang kurz überschritten werden.
+Geräte-ID wird vor und nach der Aufnahme verglichen, nicht kryptografisch
+authentifiziert; die gespeicherte Bildzeit ist eine lokale Empfangszeit.
+Die Daten und Bilder bleiben privat. Tests laufen mit künstlichen
+Serial-Antworten und einem lokalen Pseudoterminal mit pyserial, nicht an
+einer physischen KiCam.
