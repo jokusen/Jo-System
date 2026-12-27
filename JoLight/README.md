@@ -896,3 +896,20 @@ gespeicherte Antwort, nicht nachgewiesene Bilddekodierung, Hardwareidentität
 oder aktuelle Kamerafunktion. Keine Kamera, Netzwerkverbindung oder serielle
 Schnittstelle wird geöffnet. Eingabedatei privat halten; kein Live-Export
 oder produktiver Prozess wird eingerichtet.
+
+### Sony-Liveview: gespeicherten Binärstream prüfen
+
+`python3 -B -m JoLight.sony_liveview private-liveview.bin` prüft eine
+explizit bereitgestellte private Kopie des ursprünglichen Sony-Liveview-
+Binärstroms (keine JPEG-Einzeldatei). Der aus dem vorhandenen Sony-Adapter
+übernommene Paketleser verarbeitet den gemeinsamen 8-Byte- und 128-Byte-
+Payload-Header, JPEG- und Frame-Info-Pakete samt Padding. Er lehnt
+abgeschnittene Header/Nutzdaten, unbekannte Typen, übergroße Pakete und
+widersprüchliche Längen ab. Der wiederverwendbare `read_packet(stream)`
+liefert Pakettyp, rohe Sequenz-/Zeitfelder und ggf. JPEG-Markerbytes.
+Der CLI-Bericht enthält nur Zählwerte und Sequenzabweichungen (inklusive
+16-Bit-Überlaufbehandlung), keine Bilder oder Adressen. Sequenzabweichungen
+sind kein Nachweis verlorener Bilder; JPEG-Marker sind kein Dekodiertest.
+Maximal 128 MiB / 4096 Pakete; Exit 0 setzt mindestens ein strukturelles
+JPEG-Paket voraus. Nur synthetisch geprüft; kein Netzwerkzugriff, kein
+Kamerabefehl, keine reale Aufnahme oder Hardwareabnahme.
