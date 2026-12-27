@@ -1132,37 +1132,51 @@ def analyze_sequence(reference: VisionReference, samples: Iterable[FrameSample],
     if global_shift:
         drift_reasons.append("global_image_shift")
 
-    # Select the pixel with the greatest temporal variation, rather than the
-    # brightest pixel in each frame. Stable hot pixels/other emitters therefore
-    # cannot hide a tiny flickering ROI.
+    # Evaluate repeated modulation throughout the image before choosing a
+    # representative pixel. A brighter one-time change must not mask flicker.
     intensities = np.stack([np.max(item.pixels, axis=2) for item in frames])
-    temporal_ranges = np.ptp(intensities, axis=0)
-    peak_y, peak_x = np.unravel_index(int(np.argmax(temporal_ranges)), temporal_ranges.shape)
-    luminance = [float(value) for value in intensities[:, peak_y, peak_x]]
-    amplitude = float(temporal_ranges[peak_y, peak_x])
-    midpoint = float((max(luminance) + min(luminance)) / 2)
-    sides = [1 if value > midpoint else -1 for value in luminance if value != midpoint]
-    transitions = sum(a != b for a, b in zip(sides, sides[1:]))
-    flicker = bool(amplitude >= .10 and transitions >= 2)
-    camera_drift = bool(drift_reasons)
-    # Fixed-pixel modulation is also produced by an emitter traversing that pixel.
-    # Require both disappearing and appearing visible support to flag possible
-    # displacement; a stationary flashing patch alone changes only one side.
-    # Skip empty masks so an intervening dark frame cannot hide relocation.
+    minimum, maximum = np.min(intensities, axis=0), np.max(intensities, axis=0)
+    temporal_ranges = maximum - minimum
+    midpoints = (minimum + maximum) / 2
+    previous_side = np.zeros(temporal_ranges.shape, dtype=np.int8)
+    transition_counts = np.zeros(temporal_ranges.shape, dtype=np.int64)
+    ambiguous_counts = np.zeros_like(transition_counts)
+    pending_spatial = np.zeros(temporal_ranges.shape, dtype=bool)
     previous_visible = None
-    spatial_displacement = False
-    if flicker:
-        for intensity in intensities:
-            visible = intensity > max(.035, float(np.median(intensity)) + .04)
-            if not visible.any():
-                continue
-            if (previous_visible is not None
-                    and previous_visible[peak_y, peak_x] != visible[peak_y, peak_x]
-                    and int((previous_visible & ~visible).sum()) >= 2
-                    and int((visible & ~previous_visible).sum()) >= 2):
-                spatial_displacement = True
-                break
+    for intensity in intensities:
+        visible = intensity > max(.035, float(np.median(intensity)) + .04)
+        if visible.any():
+            if previous_visible is not None:
+                # A stationary flash alone changes only one side. A swap
+                # of visible support can instead explain fixed-pixel modulation.
+                disappearing = previous_visible & ~visible
+                appearing = visible & ~previous_visible
+                if int(disappearing.sum()) >= 2 and int(appearing.sum()) >= 2:
+                    pending_spatial |= disappearing | appearing
             previous_visible = visible
+        # Ignore exact midpoint values without losing the last nonzero side
+        # or any intervening spatial ambiguity.
+        side = np.sign(intensity - midpoints).astype(np.int8)
+        non_midpoint = side != 0
+        crossing = non_midpoint & (previous_side != 0) & (side != previous_side)
+        transition_counts += crossing
+        ambiguous_counts += crossing & pending_spatial
+        np.copyto(previous_side, side, where=non_midpoint)
+        pending_spatial[non_midpoint] = False
+    eligible = (temporal_ranges >= .10) & (transition_counts >= 2)
+    clear = eligible & ((transition_counts - ambiguous_counts) >= 2)
+    # Choose the highest-amplitude candidate with two unambiguous crossings.
+    # Otherwise show the strongest ambiguous candidate, or the largest change
+    # for the negative diagnostic. Row-major argmax resolves ties consistently.
+    candidates = clear if clear.any() else eligible
+    scores = np.where(candidates, temporal_ranges, -1.0) if candidates.any() else temporal_ranges
+    peak_y, peak_x = np.unravel_index(int(np.argmax(scores)), temporal_ranges.shape)
+    amplitude = float(temporal_ranges[peak_y, peak_x])
+    transitions = int(transition_counts[peak_y, peak_x])
+    unambiguous_transitions = transitions - int(ambiguous_counts[peak_y, peak_x])
+    flicker = bool(eligible[peak_y, peak_x])
+    camera_drift = bool(drift_reasons)
+    spatial_displacement = flicker and not bool(clear[peak_y, peak_x])
     flicker_reasons = list(drift_reasons)
     if spatial_displacement:
         flicker_reasons.append("spatial_displacement_may_explain_modulation")
@@ -1172,6 +1186,7 @@ def analyze_sequence(reference: VisionReference, samples: Iterable[FrameSample],
     flicker_obs = _observation(ObservationKind.FLICKER, flicker_status,
                                1_500 if flicker_unclear else (9_000 if flicker else 8_000),
                                {"detected": None if flicker_unclear else flicker}, {"amplitude": round(amplitude, 6), "transitions": transitions,
+                               "unambiguous_transitions": unambiguous_transitions,
                                "frame_count": len(frames), "sequence_id": sequence_id,
                                "variation_pixel": [int(peak_x), int(peak_y)],
                                "frame_metadata": [{"source_id": item.source_id,

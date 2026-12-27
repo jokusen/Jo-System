@@ -1109,7 +1109,10 @@ print([(item.kind.value, item.status.value) for item in result])
 These are heuristic image observations, not physically verified fixture
 capabilities or calibration. The caller must supply comparable, chronologically
 ordered capture data for sequence analysis; speed and flicker are relative to
-the supplied frames, not calibrated time or physical motion. Confidence is an
+the supplied frames, not calibrated time or physical motion. Repeated modulation
+is evaluated across the image; swaps of visible regions can make crossings
+ambiguous, and two unambiguous crossings are needed for an observed result.
+Confidence is an
 algorithm score, not a probability. IDs, capture times and metadata are supplied
 by the caller, not authenticated. Use bounded private inputs and keep reports
 containing camera/source IDs or metadata private. No camera, fixture, network,

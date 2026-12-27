@@ -539,6 +539,20 @@ class MotionAndEffectTests(unittest.TestCase):
         self.assertLess(slow_result.value["relative_speed"], fast_result.value["relative_speed"])
         self.assertEqual(fast_result.status, ObservationStatus.OBSERVED)
 
+    def test_sequence_one_time_bright_change_cannot_hide_repeated_modulation(self):
+        reference = prepare_reference(sample(np.zeros((64, 64, 3))), "ref")
+        frames = []
+        for i, level in enumerate((0, .8, 0, .8, 0)):
+            frame = square(color=(level,)*3)
+            frame[2:4, 2:4] = 1 if i >= 2 else 0
+            frames.append(sample(frame, f"mixed-{i}"))
+        result = by_kind(analyze_sequence(reference, frames, "mixed"), ObservationKind.FLICKER)
+        self.assertEqual(result.status, ObservationStatus.OBSERVED)
+        self.assertEqual(result.metrics["transitions"], 4)
+        self.assertAlmostEqual(result.metrics["amplitude"], .8)
+        self.assertEqual(result.metrics["unambiguous_transitions"], 3)
+        self.assertEqual(result.metrics["variation_pixel"], (20, 20))
+
     def test_sequence_midpoint_samples_preserve_crossings(self):
         reference = prepare_reference(sample(np.zeros((64, 64, 3))), "ref")
         levels = (0, .5, 1, .5, 0, .5, 1, .5, 0)
@@ -556,6 +570,8 @@ class MotionAndEffectTests(unittest.TestCase):
         self.assertEqual(flicker.status, ObservationStatus.UNCLEAR)
         self.assertIn("spatial_displacement_may_explain_modulation", flicker.reason_codes)
         self.assertLess(flicker.confidence, 3000)
+        self.assertEqual(flicker.metrics["unambiguous_transitions"], 0)
+        self.assertIsNone(flicker.value["detected"])
 
     def test_stored_sequence_flicker_and_stable_negative(self):
         dark = np.zeros((64, 64, 3))
