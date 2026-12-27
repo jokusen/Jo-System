@@ -1003,3 +1003,26 @@ printed. Keep the saved input and any images private.
 This is validation of recorded host-side observations, not proof of actual
 capture timing, physical device identity, image validity or hardware
 synchronization. No camera access or operation is performed.
+
+### Saved visual calibration summaries and virtual brightness
+
+JoLight's VisionStore v3 median/majority aggregation and empirical visual
+gamma formula can be used without the camera stack. Specify a private copy
+of `fixture_vision_profiles.json` and an exact profile name; the tool
+recalculates the summary from the retained `runs`, not the stored model:
+
+```bash
+python3 -B -m JoLight.visual_learning_summary private-profiles.json --profile demo
+python3 -B -m JoLight.visual_learning_summary private-profiles.json --profile demo --rgb 255 100 0 --dimmer 0.5
+```
+
+Only unique run IDs with an explicit true acceptance flag enter the medians.
+Missing measurements stay missing; tied movement directions remain unknown.
+Position/direction evidence is not pooled across different recorded cameras,
+ROIs or fixture units. Matching recorded metadata alone does not establish
+capture comparability. The confidence median and original sample-count
+heuristic are separate; neither is a calibrated probability. The virtual RGB
+uses the reported median gamma or a clearly identified linear fallback.
+This is camera-visible brightness prediction, not electrical dimmer or
+physical calibration. Keep the input and derived measurements private. No
+camera acquisition, model promotion, DMX output or profile write takes place.
