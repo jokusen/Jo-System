@@ -469,9 +469,10 @@ def _key(value):
     return value
 
 
-def _json_label(value,*,empty=False):
-    if (type(value) is not str or len(value)>1024 or (not empty and not value.strip())
-            or any(ord(c)<32 or ord(c)==127 for c in value)):
+def _json_label(value,*,empty=False,multiline=False,limit=1024):
+    whitespace="\t\r\n" if multiline else ""
+    if (type(value) is not str or len(value)>limit or (not empty and not value.strip())
+            or any((ord(c)<32 or ord(c)==127) and c not in whitespace for c in value)):
         raise ValueError("invalid profile label")
     return value
 
@@ -562,7 +563,7 @@ def _json_profile(raw,path):
                     raise ValueError("invalid source range")
                 if _byte(r.get("min"))>_byte(r.get("max")):
                     raise ValueError("invalid source range")
-                if "label" in r:_json_label(r["label"],empty=True)
+                if "label" in r:_json_label(r["label"],empty=True,multiline=True,limit=1024*1024)
                 if "rgb" in r:
                     if type(r["rgb"]) is not list or len(r["rgb"])!=3:
                         raise ValueError("invalid source color")

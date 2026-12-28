@@ -142,3 +142,15 @@ class FixtureExportTests(unittest.TestCase):
         self.assertEqual(r.metadata["unassigned_offsets"],[3])
         self.assertFalse(r.as_json()["hardware_verified"])
         self.assertEqual(len(list((self.root/"gdtf-review").iterdir())),1)
+
+    def test_multiline_qxf_capability_roundtrip(self):
+        qxf=self.root/"multiline.qxf"
+        qxf.write_text('<FixtureDefinition><Manufacturer>Example</Manufacturer><Model>Virtual</Model>'
+          '<Channel Name="Dimmer" Preset="IntensityDimmer"><Group>Intensity</Group>'
+          '<Capability Min="0" Max="255">Dimmer\n0–100%\tlinear</Capability></Channel>'
+          '<Mode Name="One"><Channel Number="0">Dimmer</Channel></Mode></FixtureDefinition>')
+        profile=fi.import_fixture_file(qxf)[0]
+        paths=fi.write_imported_profiles([profile],self.root/"multiline-review")
+        imported=fi.import_fixture_file(paths[0])[0]
+        self.assertEqual(imported.mapping,profile.mapping)
+        self.assertEqual(imported.mapping[0]["source_ranges"][0]["label"],"Dimmer\n0–100%\tlinear")
