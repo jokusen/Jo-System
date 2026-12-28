@@ -85,3 +85,23 @@ summaries remain camera-specific; legacy coordinates do not become full-frame
 positions. Beam results remain historical recorded poses, not movement commands
 or clearance evidence. The active rig map and recognition/beam models are never
 written, and the same private atomic-write and lock convention applies.
+
+### JoLight: private native camera diagnostics
+
+The original runtime stderr diagnostic pump is available for an explicitly
+launched local process, with a new private log and a 2 MiB maximum. For example,
+the following uses a synthetic warning, not a real camera:
+
+```sh
+python3 -B -m JoLight.runtime_capture private-stderr.log -- python3 -c "import sys; sys.stderr.write('Corrupt JPEG data: 2 extraneous bytes\\n')"
+python3 -B -m JoLight.runtime_diagnostics private-stderr.log
+```
+
+Use a new log path in a trusted private directory. Stderr is forwarded to the
+console even after the log limit, and the child exit status is retained.
+Unlike a process-global stderr redirect, this wrapper leaves the parent's
+descriptor intact when log creation fails. Forwarding or write errors are
+reported separately from reaching the deliberate size cap. Launch only a
+trusted, explicitly selected command that closes its stderr on exit; this
+is not a timeout, sandbox, device discovery or live camera operation.
+Raw diagnostics can contain sensitive data and must remain private.
