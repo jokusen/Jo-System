@@ -1852,3 +1852,33 @@ Verbindung auf. Sie liefert 0 bei bestandenen Snapshot-Prüfungen,
 1 bei offenen Prüfungen und 2 bei ungültigen Eingaben. Aktualität,
 echte Gerätebereitschaft und Ausführungsberechtigung sind damit
 ausdrücklich nicht nachgewiesen.
+
+### Abgeschlossene Testläufe nachvollziehen
+
+Die Zustände und Ergebniszusammenfassung des vorhandenen TestOrchestrators
+sind für die lokale Auswertung seiner V1-Berichte verfügbar:
+
+```bash
+python3 -m JoLight.test_session_audit profile.json copied-session-folder
+```
+
+Der angegebene Ordner enthält die ursprünglichen Namen `session.json`,
+`fixtures.json`, `groups.json`, `learning.json` und `errors.json`.
+Das Programm prüft Profilkennung, Zustandsverlauf, Ende, berichtete
+Freigabe, Fixture-Abdeckung und die erkennbare Ergebnisstufe.
+Fehlende, doppelte, fremde oder übersprungene Fixture-Ergebnisse sind
+kein erfolgreicher vollständiger Test. Ein Fehler bei einer vorgesehenen
+Gruppen- oder Lernprüfung kann das Gesamtergebnis ebenfalls verschlechtern.
+Ein als simuliert protokollierter Lauf wird nicht als reale Messung gewertet.
+Auch ein konsistenter Fehlerbericht ist möglich: Exitcode 0 bedeutet
+Konsistenz, nicht zwingend einen bestandenen Test. Exitcode 1 kennzeichnet
+offene oder widersprüchliche Ergebnisse, 2 ungültige Eingaben.
+
+Die Kopie und das passende Profil müssen vom Anwender ausgewählt sein.
+Nebenberichte enthalten im ursprünglichen Format nicht durchgehend
+eine eigene Sitzungsbindung; daher ist ihre Herkunft damit nicht
+kryptografisch belegt. Es werden nur die festen Dateien gelesen,
+keine referenzierten Bilder oder anderen Pfade. Ausgegeben werden
+Zustände, Zähler und Diagnosecodes, keine privaten Gerätekennungen
+oder Fehlertexte. Keine Wiederaufnahme, keine Freigabe und kein
+Hardwarezugriff.
