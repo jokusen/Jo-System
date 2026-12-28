@@ -1816,3 +1816,39 @@ betreffen virtuelle Frames; es wird kein Licht-, Audio- oder Nebelgerät
 angesprochen. Ein bereits maximaler Score bedeutet nur, dass die
 vorhandenen synthetischen Kriterien ausgeschöpft sind, nicht dass die
 reale Show perfekt ist.
+
+### Testdienst-Vorprüfung mit vorhandenen Zustandsdaten
+
+Der vorhandene Dienstcheck aus `test_services.py` prüft Testprofil,
+Patch, Build, konfigurierte Ausgaberoute und aufgezeichnete Kamera-
+und Ausgabezustände gemeinsam. Drei ausdrücklich ausgewählte lokale
+JSON-Dateien genügen:
+
+```bash
+python3 -m JoLight.test_services profile.json setup.json copied-status.json
+```
+
+Der Aufbau von `profile.json` und `setup.json` entspricht der
+Testprofil-Vorschau. Die dritte Datei enthält die vorhandenen
+Statusfelder, beispielsweise rein fiktiv:
+
+```json
+{
+  "build": {"version":"example", "commit_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "dirty":false},
+  "output_backend_name":"example-backend",
+  "output_enabled":true,
+  "camera_status":{"calcam":{"connected":true}}
+}
+```
+
+Der Build muss eine vollständige angegebene Commit-SHA und einen
+ausdrücklich unveränderten Stand melden. Das ist keine unabhängige
+Git-Prüfung. Fehlende, getrennte und falsch typisierte Kamerazustände
+werden unterschieden; alle erforderlichen Rollen bleiben sichtbar,
+auch wenn das Profil einen degradierten Betrieb vorsieht. Ein
+konfigurierter Ausgang bedeutet nicht, dass er tatsächlich funktioniert.
+Die Auswertung gibt keine privaten Kameradetails aus und nimmt keine
+Verbindung auf. Sie liefert 0 bei bestandenen Snapshot-Prüfungen,
+1 bei offenen Prüfungen und 2 bei ungültigen Eingaben. Aktualität,
+echte Gerätebereitschaft und Ausführungsberechtigung sind damit
+ausdrücklich nicht nachgewiesen.
