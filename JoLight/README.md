@@ -2149,3 +2149,73 @@ GitHub. Die separate Sitzungsdatei wird vor dem Spiegel der letzten
 Sitzung geschrieben; ein Speicherfehler beendet den Lauf. Beide Dateien
 sind jeweils atomare Ersetzungen, jedoch keine gemeinsame
 Mehrdateien-Transaktion. Kein automatisch bestätigtes Gerätewissen.
+
+## Zusammenhängende lokale Hue-Umgebungsbeleuchtung
+
+Das ursprüngliche Hue-Ambient-Paket verbindet die schon öffentliche
+Kamera-Footprint-Analyse und Szenenplanung mit dem lokalen Hue-v1-Client.
+`JoLight.hue_ambient` stellt die öffentlichen Datenmodelle, Analyse,
+Lampen-/Rauminventar und `HueBridgeClient` / `HueConfigStore` gemeinsam
+bereit. Die bisherige Offline-Analyse bleibt unverändert.
+
+Der Client ist standardmäßig **nur lesend**. Ein Aufrufer wählt die
+vorhandene Bridge und kennt seinen privaten App-Schlüssel. Die HTTP-v1-
+Schnittstelle verwendet eine ausdrücklich angegebene lokale IPv4-Adresse
+(RFC 1918 oder Loopback) und keine Weiterleitungen, DNS-Namen, Proxys oder
+Cloud. Ein Hue-v1-App-Schlüssel liegt auf dem vertrauenswürdigen LAN im
+Klartext im API-Pfad; die Schnittstelle ist kein verschlüsselter oder
+kryptografisch authentifizierter Gerätekanal. Keine Portfreigabe nach außen.
+
+Verfügbare Bausteine:
+
+- Lesende Bridge-Identität, Lampen, Räume/Zonen und vollständiger Zustand
+  einer expliziten Lampenauswahl; optionale begrenzte SSDP-Discovery
+  muss selbst aufgerufen werden. Discovery verfolgt keine angebotenen URLs.
+- Lokale Kopplung nur auf ausdrücklichen Aufruf mit Bedienerbestätigung;
+  Bridge-Link-Taste und tatsächliche Geräteverbindung bleiben eine lokale
+  Voraussetzung. Fehler enthalten keine App-Schlüssel.
+- Private Konfiguration und jeweils eine explizite Pending-/Last-Restore-
+  Datei im gewählten existierenden privaten Verzeichnis. App-Schlüssel und
+  Zustand bleiben lokal, beim Schreiben wird eine private temporäre
+  Datei vor atomarem Ersetzen verwendet. Alte ungebundene
+  V1-Restore-Dateien dürfen nicht automatisch wiederhergestellt werden;
+  der neue V2-Zustand ist an Bridge-ID und ausgewählte Lampen gebunden.
+  Für jede Konfiguration ein eigenes Verzeichnis verwenden.
+- Explizite Steuerfreigabe für eine gegebene Bridge-ID und ausgewählte
+  Lampen, begrenzte Testhelligkeit 0–15 %, optional Farbtemperatur/Farbe,
+  vorgeschlagene Umgebungsszenen und Abschalten der ausgewählten Lampen.
+  Der Rückfall auf reine Helligkeit erfolgt nur bei expliziter
+  Ablehnung eines nicht unterstützten Farbparameters der betreffenden
+  Lampe; unklare Netzwerkfehler lösen keinen automatischen Test-Wiederholungsversuch aus.
+- Ursprüngliche gestufte Wiederherstellung (Aufwecken, Farbe, Helligkeit,
+  Ein-Zustand; vorher ausgeschaltete Lampen bleiben aus), begrenzte
+  Wiederholungen und verzögerte Status-Rücklesung. Vorab werden alle
+  Zustände und Lampen geprüft; eine nicht bestätigte Lampe bleibt im
+  Fehlerbericht. Eine komplette Szenenänderung ist keine atomare
+  Mehrlampen-Transaktion. Statusprüfung prüft den Bridge-Zustand, nicht
+  die tatsächliche physische Helligkeit.
+
+Die Konfiguration aktiviert keinerlei Dienste. Eine lokale Anwendung
+muss vor einem Test die explizit ausgewählten Zustände erfassen und
+die Wiederherstellung vorbereiten. Die API enthält keinen automatisch
+ausgeführten Zeitplan, keine Steuerung fremder Lampen, keinen
+pauschalen Vollhelligkeitsabschluss und keine Integration in eine
+laufende VisionLab-Sitzung. `full_brightness_hue_target()` erzeugt nur
+einen separaten Ziel-Datensatz; er wird von keinem Ablauf implizit angewandt.
+
+### Ohne echte Bridge testen
+
+```bash
+python3 -m unittest discover -s tests -p test_hue_bridge.py -v
+```
+
+Die Tests verwenden ausschließlich erfundene Lampen/Zustände, einen
+Testadapter, ein temporäres privates Dateiverzeichnis und einmal
+einen lokalen HTTP-Loopback-Server. Es werden keine echten Hue-Geräte
+gekoppelt oder geschaltet. Der Code für Lesen, explizite Kopplung,
+Zustandsprüfung, begrenzte Steuerung und Restore ist zusammen verfügbar;
+eine reale Geräteabnahme bleibt getrennt.
+
+Die beschriebenen Funktionen sind keine Voraussetzung für die
+bisherige Offline-Auswertung oder für den bereits vorhandenen
+Shelly-/JoHome-Betrieb.
