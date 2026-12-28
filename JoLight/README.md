@@ -445,6 +445,31 @@ Lernen, Speicherung, Netz- oder Hardwarezugriff. Exit 0 bedeutet
 erfolgreiche Auswertung; die Ergebnisse stehen in den JSON-Statusfeldern.
 Exit 2 bedeutet ungültige Eingabe. Eigene Messdaten bleiben privat.
 
+### Music Lab: lokale WAV-Datei bis zur virtuellen Lichtbewertung
+
+Die ursprüngliche Music-Lab-Analyse verbindet jetzt den vorhandenen WAV-Leser,
+AudioAnalyzer, LightingBrain, die Referenzrezepte, den OfflineFrameRenderer
+und die bestehende Bewertungsfunktion. Eine eigene, rechtmäßig vorhandene
+PCM-WAV-Datei (16 Bit, mono/stereo, 8–192 kHz) lässt sich ohne Audio- oder
+Lichtausgabe unmittelbar auswerten:
+
+```sh
+python3 -B -m JoLight.music_lab_wav eigene.wav --mode Rock --bpm 120 --section verse --section chorus
+```
+
+BPM und Abschnittstypen sind optionale Referenzwerte. Der Bericht enthält
+echte aus der Datei berechnete Analyseblöcke, Beat-/BPM-Schätzungen,
+semantische Rezept-, Bewegungs-, Helligkeits- und Strobe-Anforderungen,
+virtuelle Reset/Auto/Sound-Treffer und die vorhandene Softwarebewertung.
+Er verwendet ausschließlich die fiktive Referenz-Patchung; keine aktive
+Lernkonfiguration, keine physischen Geräte, keine Netzverbindung. Die
+Prozentwerte sind blockbezogene Anforderungen, keine gemessenen realen
+Lichtzeiten. Ein nach Mono-Mischung exakt stummes Signal erhält keinen Score.
+Zu kurze Analysen sind unbewertet, beschädigte Dateien werden abgewiesen.
+Grenzen: 20 Minuten, 192 MiB und 100.000 Analyseblöcke pro Datei.
+Keine Audiodateien, Pfade oder Titel werden in den Bericht übernommen.
+Der Test belegt weder tatsächliche Musiksynchronität noch physische Sicherheit.
+
 ### Bibliotheksübersicht für Rezepte und Fixtureprofile
 
 Die vorhandenen Recipe- und Fixture-Berichte liegen als gemeinsame,
