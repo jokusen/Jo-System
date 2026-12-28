@@ -1,0 +1,332 @@
+"""Interactive detached 3D room editor adapted from JoLight's RoomEditorFrame.
+
+Uses the public room model and venue renderer. No device output, production
+setup import/overwrite, or physical placement validation.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import stat
+import tempfile
+
+from .room_editor_model import RoomEditorModel, parse_room
+from .setup_model import _unique_pairs, _reject_constant
+from .venue3d import Projector3D, Venue3DRenderer
+from .venue_objects import OBJECT_TEMPLATES
+
+
+def plane_point(proj, x, y, z):
+    """Original inverse perspective ray intersected with a horizontal plane."""
+    nx=(x-proj.width/2)/proj.focal
+    ny=-(y-proj.height/2)/proj.focal
+    d=tuple(proj.forward[i]+nx*proj.right[i]+ny*proj.up[i] for i in range(3))
+    length=math.sqrt(sum(v*v for v in d))
+    if not length or not math.isfinite(length):
+        return None
+    d=tuple(v/length for v in d)
+    if abs(d[2])<1e-6:
+        return None
+    t=(z-proj.cam[2])/d[2]
+    if t<=0:
+        return None
+    point=(proj.cam[0]+d[0]*t,proj.cam[1]+d[1]*t,z)
+    return point if all(math.isfinite(v) for v in point) else None
+
+
+class RoomEditorController:
+    """One undo per completed drag, with an independent transient preview."""
+    def __init__(self, model, camera):
+        self.model=model
+        self.camera=camera
+        self.selected=None
+        self.preview=None
+        self.step=.25
+        self._drag=None
+        self._orbit=None
+
+    def press(self,x,y,width,height):
+        self.cancel()
+        projector=Projector3D(self.camera,width,height)
+        room=self.model.room
+        hits=[]
+        for kind,items in (("fixture",room.fixtures),("object",room.objects)):
+            for name,item in items.items():
+                z=item.z+(item.height/2 if kind=="object" else 0)
+                q=projector.project((item.x,item.y,z))
+                if q is None:
+                    continue
+                distance=math.hypot(q[0]-x,q[1]-y)
+                tolerance=18+(min(18,8*max(item.width,item.depth)) if kind=="object" else 0)
+                if distance<=tolerance:
+                    hits.append((distance,0 if kind=="fixture" else 1,q[2],kind,name,item,z))
+        if not hits:
+            self.selected=None
+            self._orbit=(x,y)
+            return
+        _,_,_,kind,name,item,z=min(hits,key=lambda hit:hit[:5])
+        self.selected=(kind,name)
+        anchor=plane_point(projector,x,y,z)
+        if anchor is not None:
+            self._drag=(projector,x,y,item.x,item.y,z,anchor,self.selected,self.model.snapshot())
+
+    def motion(self,x,y):
+        if self._orbit is not None:
+            ox,oy=self._orbit
+            self.camera.orbit(x-ox,y-oy)
+            self._orbit=(x,y)
+            return
+        if self._drag is None:
+            return
+        proj,sx,sy,ix,iy,z,anchor,selection,original=self._drag
+        if self.model.snapshot()!=original:
+            self.cancel()
+            return
+        if math.hypot(x-sx,y-sy)<2:
+            self.preview=None
+            return
+        point=plane_point(proj,x,y,z)
+        if point is None:
+            self.preview=None
+            return
+        self.preview=self.model.moved_room(*selection,ix+point[0]-anchor[0],
+                                           iy+point[1]-anchor[1],self.step)
+
+    def release(self,x,y):
+        self.motion(x,y)
+        if self.preview is not None and self._drag is not None:
+            kind,name=self._drag[7]
+            item=(self.preview.fixtures if kind=="fixture" else self.preview.objects)[name]
+            self.model.move_entity(kind,name,item.x,item.y,step=None)
+        self.cancel()
+
+    def cancel(self):
+        self.preview=None
+        self._drag=None
+        self._orbit=None
+
+
+def load_room(path):
+    if not stat.S_ISREG(Path(path).lstat().st_mode):
+        raise ValueError("expected regular snapshot")
+    with Path(path).open("rb") as stream:
+        raw=stream.read(1024*1024+1)
+    if len(raw)>1024*1024:
+        raise ValueError("room snapshot too large")
+    return parse_room(json.loads(raw,object_pairs_hook=_unique_pairs,
+                                 parse_constant=_reject_constant))
+
+
+def export_room(model,path):
+    """Publish a new private detached file, never overwrite a current setup."""
+    path=Path(path)
+    data=model.snapshot()
+    parse_room(data)
+    encoded=json.dumps(data,ensure_ascii=False,indent=2,allow_nan=False).encode("utf-8")
+    if len(encoded)>1024*1024:
+        raise ValueError("room snapshot too large")
+    temp=None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as handle:
+            temp=Path(handle.name)
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.link(temp,path)
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+def render_editor(renderer, controller):
+    room=controller.preview or controller.model.room
+    renderer.set_room(room)
+    selected=controller.selected
+    renderer.selected_object_id=selected[1] if selected and selected[0]=="object" else None
+    snapshots=[{"name":p.name,"fixture":(p.x,p.y,p.z),"kind":"fixture",
+                "rgb":(255,200,90) if selected==("fixture",p.name) else (145,145,160),
+                "intensity":0.0} for p in room.fixtures.values()]
+    renderer.draw(snapshots,"Virtuelle Geometrie · keine Geräteausgabe")
+    return room
+
+
+def open_editor(model):
+    import tkinter as tk
+    from tkinter import ttk, filedialog, messagebox, simpledialog
+
+    root=tk.Tk()
+    root.title("JoLight – Virtueller Raumeditor")
+    root.geometry("1000x720")
+    toolbar=ttk.Frame(root,padding=6)
+    toolbar.pack(fill="x")
+    second=ttk.Frame(root,padding=6)
+    second.pack(fill="x")
+    canvas=tk.Canvas(root,bg="#0d0d12",highlightthickness=0)
+    canvas.pack(fill="both",expand=True)
+    label=ttk.Label(root,text="Virtuell · Linksklick ziehen: Objekt/Lampe bewegen oder Kamera drehen")
+    label.pack(fill="x")
+    renderer=Venue3DRenderer(canvas,model.room,bind_controls=False)
+    renderer.show_beams=False
+    controller=RoomEditorController(model,renderer.camera)
+    snap=tk.BooleanVar(value=True)
+    chosen=tk.StringVar(value=next(iter(OBJECT_TEMPLATES)))
+    zone=tk.StringVar(value="room")
+    zone_box=ttk.Combobox(second,textvariable=zone,state="readonly",width=15)
+    zone_box.pack(side="left")
+    pan_start=None
+    saved_snapshot=model.snapshot()
+
+    def draw():
+        room=render_editor(renderer,controller)
+        selected=controller.selected
+        zone_box["values"]=tuple(room.zones)
+        if zone.get() not in room.zones:
+            zone.set("room")
+        label.configure(text=(f"Auswahl: {selected[1]}" if selected else "Keine Auswahl")
+                        +" · virtuell, keine Geräteausgabe"
+                        +(" · nicht exportiert" if model.snapshot()!=saved_snapshot else ""))
+
+    def operation(action):
+        controller.cancel()
+        try:
+            action()
+            if controller.selected:
+                kind,name=controller.selected
+                current=model.room
+                if name not in (current.fixtures if kind=="fixture" else current.objects):
+                    controller.selected=None
+        except (ValueError,OSError) as exc:
+            messagebox.showerror("Raumeditor",str(exc),parent=root)
+        draw()
+
+    def object_action(method):
+        if controller.selected and controller.selected[0]=="object":
+            operation(lambda:method(controller.selected[1]))
+
+    def resize():
+        old=model.room
+        values=[]
+        for title,current in (("Breite",old.width),("Tiefe",old.depth),("Höhe",old.height)):
+            value=simpledialog.askfloat("Raummaße",title+" (m)",initialvalue=current,
+                                        minvalue=1,maxvalue=1000,parent=root)
+            if value is None:
+                return
+            values.append(value)
+        operation(lambda:model.resize(*values))
+
+    def export():
+        nonlocal saved_snapshot
+        controller.cancel()
+        path=filedialog.asksaveasfilename(parent=root,defaultextension=".json",
+                                          filetypes=[("Raum-Snapshot","*.json")])
+        if path:
+            try:
+                export_room(model,path)
+                saved_snapshot=model.snapshot()
+            except (ValueError,OSError) as exc:
+                messagebox.showerror("Raumeditor",str(exc),parent=root)
+        draw()
+
+    def close():
+        if model.snapshot()==saved_snapshot or messagebox.askyesno(
+                "Nicht exportiert","Änderungen ohne Export verwerfen?",parent=root):
+            root.destroy()
+
+    def center():
+        if controller.selected and controller.selected[0]=="fixture":
+            operation(lambda:model.center_fixture(controller.selected[1],zone.get(),
+                                                  .25 if snap.get() else None))
+
+    for text,action in (("Rückgängig",lambda:operation(model.undo)),
+                        ("Wiederholen",lambda:operation(model.redo)),
+                        ("Raummaße",resize),
+                        ("Geräte verteilen",lambda:operation(lambda:model.auto_arrange(list(model.room.fixtures)))),
+                        ("Kamera Reset",lambda:operation(renderer.reset_camera)),
+                        ("Snapshot exportieren",export)):
+        ttk.Button(toolbar,text=text,command=action).pack(side="left",padx=2)
+    ttk.Checkbutton(toolbar,text="Rasterfang",variable=snap).pack(side="left",padx=4)
+    for text,action in (("+ Zone",lambda:operation(model.add_zone)),
+                        ("Zone löschen",lambda:operation(lambda:model.delete_zone(zone.get()))),
+                        ("Lampe zentrieren",center)):
+        ttk.Button(second,text=text,command=action).pack(side="left",padx=2)
+    ttk.Combobox(second,textvariable=chosen,state="readonly",
+                 values=tuple(OBJECT_TEMPLATES),width=13).pack(side="left")
+    for text,action in (("+ Objekt",lambda:operation(lambda:model.add_object_type(chosen.get()))),
+                        ("Kopieren",lambda:object_action(model.duplicate_object)),
+                        ("90°",lambda:object_action(model.rotate_object_90)),
+                        ("Boden",lambda:object_action(model.object_to_floor)),
+                        ("Löschen",lambda:object_action(model.delete_object))):
+        ttk.Button(second,text=text,command=action).pack(side="left",padx=2)
+
+    def press(event):
+        controller.step=.25 if snap.get() else None
+        controller.press(event.x,event.y,canvas.winfo_width(),canvas.winfo_height())
+        draw()
+
+    def motion(event):
+        try:
+            controller.motion(event.x,event.y)
+        except ValueError:
+            controller.cancel()
+        draw()
+
+    def release(event):
+        try:
+            controller.release(event.x,event.y)
+        except ValueError:
+            controller.cancel()
+        draw()
+
+    def right_press(event):
+        nonlocal pan_start
+        controller.cancel()
+        pan_start=(event.x,event.y)
+
+    def right_motion(event):
+        nonlocal pan_start
+        if pan_start is not None:
+            renderer.camera.pan(event.x-pan_start[0],event.y-pan_start[1])
+            pan_start=(event.x,event.y)
+            draw()
+
+    def right_release(_event):
+        nonlocal pan_start
+        pan_start=None
+
+    def zoom(steps):
+        controller.cancel()
+        renderer.camera.zoom(steps)
+        draw()
+
+    canvas.bind("<ButtonPress-1>",press)
+    canvas.bind("<B1-Motion>",motion)
+    canvas.bind("<ButtonRelease-1>",release)
+    canvas.bind("<ButtonPress-3>",right_press)
+    canvas.bind("<B3-Motion>",right_motion)
+    canvas.bind("<ButtonRelease-3>",right_release)
+    canvas.bind("<MouseWheel>",lambda e:zoom(e.delta/120))
+    canvas.bind("<Button-4>",lambda e:zoom(1))
+    canvas.bind("<Button-5>",lambda e:zoom(-1))
+    canvas.bind("<Configure>",lambda e:draw())
+    root.bind("<Escape>",lambda e:operation(controller.cancel))
+    root.protocol("WM_DELETE_WINDOW",close)
+    draw()
+    root.mainloop()
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("room",type=Path)
+    args=parser.parse_args(argv)
+    try:
+        model=RoomEditorModel(load_room(args.room))
+    except (OSError,ValueError,RecursionError):
+        parser.error("invalid or inaccessible detached room snapshot")
+    open_editor(model)
+
+
+if __name__=="__main__":
+    main()

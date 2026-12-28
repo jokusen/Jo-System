@@ -249,6 +249,21 @@ class RoomEditorModel:
         r.objects[oid]=replace(obj,rotation_deg=(obj.rotation_deg+90)%360)
         self._commit(r)
 
+    def moved_room(self, kind, identity, x, y, step=.25):
+        """Return a detached position preview; keep height and optical fields."""
+        r = self.room
+        x, y = _snap(_number(x), step), _snap(_number(y), step)
+        if kind == "fixture" and identity in r.fixtures:
+            r.fixtures[identity] = _clamp_pose(r, replace(r.fixtures[identity], x=x, y=y))
+        elif kind == "object" and identity in r.objects:
+            r.objects[identity] = _clamp_object(r, replace(r.objects[identity], x=x, y=y))
+        else:
+            raise ValueError("unknown movable item")
+        return r
+
+    def move_entity(self, kind, identity, x, y, step=.25):
+        self._commit(self.moved_room(kind, identity, x, y, step))
+
     def center_fixture(self,name,zone_name,step=.25):
         r=self.room
         if name not in r.fixtures or zone_name not in r.zones:

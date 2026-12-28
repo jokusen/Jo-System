@@ -1643,3 +1643,29 @@ Manifestzählern. Unvollständige oder nicht exakt zuordenbare Tripel
 Die Bildinhalte werden dabei nicht geöffnet oder bewertet; kein physischer
 Messnachweis. Bilder bleiben im privaten lokalen Archiv, werden niemals
 hochgeladen. Tests verwenden synthetische Pixelbilder.
+
+### Interaktiver, virtueller 3D-Raumeditor
+
+Der vorhandene Raumeditor wurde an das öffentliche, losgelöste
+`RoomEditorModel` und den 3D-Renderer angebunden. Er benötigt Python mit Tk
+und eine grafische Sitzung. Ein künstlicher Raum lässt sich so erstellen und
+öffnen:
+
+```sh
+python3 -B -c 'import json; from JoLight.spatial_demo import example_room; from JoLight.room_editor_model import RoomEditorModel; print(json.dumps(RoomEditorModel(example_room()).snapshot(), indent=2))' > room-demo.json
+python3 -B -m JoLight.room_editor room-demo.json
+```
+
+- Lampen oder Raumobjekte anklicken und auf ihrer Höhe ziehen; beim Ziehen
+  bleibt der relative Klickpunkt erhalten. Ein Drag ergibt einen Undo-Schritt.
+- Leere Fläche ziehen: Kamera drehen; rechts ziehen: verschieben; Rad: Zoom.
+- Raummaße, Zonen und Objekte ändern, Lampen verteilen, Objekte kopieren,
+  drehen oder auf den Boden setzen. Der Rasterfang ist optional.
+- Ein neuer JSON-Snapshot kann exportiert werden. Vorhandene Dateien werden
+  nicht überschrieben; nicht exportierte Änderungen bleiben im Arbeitsspeicher.
+
+Die gespeicherte Datei ist ein virtueller Geometrie-Snapshot (kein produktiver
+Patch, keine Freigabe). Es gibt keine Geräteausgabe und keine physische
+Aufstellungs- oder Kollisionsfreigabe. Geometrie, Drag, Undo, Export und
+Render-Aufrufe sind ohne Display getestet; die vollständige interaktive
+Tk-Sitzung benötigt eine separate Desktop-Abnahme.
