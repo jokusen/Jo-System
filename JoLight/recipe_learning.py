@@ -2,8 +2,9 @@
 
 Only the bundled reference recipes and virtual fixture setup are used.
 Optionally score explicitly selected local training audio with original weighted
-fitness. No personal taste data, hardware, learned overlay reads/writes,
-or production output. Comparison scenarios are used for candidate selection,
+fitness. Optionally use one explicit private feedback snapshot for preference
+ranking. No implicit feedback, hardware, learned overlay reads/writes, or
+production output. Comparison scenarios are used for candidate selection,
 not independent evidence of generalization or physical safety.
 """
 from __future__ import annotations
@@ -14,6 +15,7 @@ import json
 from pathlib import Path
 import random
 import math
+from html import escape
 
 from .recipes import Recipe, RecipeLibrary, RecipeEngine
 from .simulator import Scenario, Section, run_simulation, example_setup
@@ -144,7 +146,14 @@ def _real_summary(report):
                 virtual_checks_passed=virtual_ok,checks_passed=virtual_ok and worst>=82.0)
 
 
-def _fitness(std, comparison, real=None):
+def _taste_summary(library,events):
+    from .taste import score_events, _recipe_semantics
+    actual={recipe.name:_recipe_semantics(recipe) for recipe in library.recipes}
+    score,detail=score_events(events,actual,{})
+    return dict(score=score,events=detail["events"],matched=detail["matched"])
+
+
+def _fitness(std, comparison, real=None, taste=None):
     rows=std["results"]+comparison["results"]
     worst=min(r["teacher_score"] for r in rows)
     # Existing private trainer weights: real music is optional, never a
@@ -155,6 +164,12 @@ def _fitness(std, comparison, real=None):
     else:
         value=(.42*std["teacher_average"]+.28*comparison["teacher_average"]
                +.24*real["average"]+.06*min(worst,real["worst"]))
+    # Original trainer: preference contributes ten percent before penalties,
+    # never substitutes for the hard software gates used by improves().
+    if taste is not None:
+        if type(taste) not in (int,float) or not math.isfinite(taste) or not 0<=taste<=100:
+            raise ValueError("invalid preference score")
+        value=.90*value+.10*taste
     if not std["overall_ok"]:
         value-=35
     if not comparison["overall_ok"]:
@@ -164,7 +179,7 @@ def _fitness(std, comparison, real=None):
     return round(value,4)
 
 
-def _evaluate(library, training_root=None, snapshot=None):
+def _evaluate(library, training_root=None, snapshot=None, taste_events=None):
     engine=RecipeEngine(library)
     std=run_simulation(*example_setup(),fps=30,recipes=engine)
     comparison=run_simulation(*example_setup(),fps=30,scenarios=COMPARISON_SCENARIOS,recipes=engine)
@@ -181,7 +196,8 @@ def _evaluate(library, training_root=None, snapshot=None):
         if not real["listed"] or real["listed"]!=real["scored"]:
             raise ValueError("training corpus contains unscored recordings")
         worst=min(worst,real["worst"])
-    result={"fitness":_fitness(std,comparison,real),"standard":std["teacher_average"],
+    taste=_taste_summary(library,taste_events) if taste_events is not None else None
+    result={"fitness":_fitness(std,comparison,real,taste["score"] if taste is not None else None),"standard":std["teacher_average"],
             "comparison":comparison["teacher_average"],"worst":worst,
             "scenario_count":len(rows),
             "simulation_checks_passed":std["overall_ok"] and comparison["overall_ok"],
@@ -190,6 +206,8 @@ def _evaluate(library, training_root=None, snapshot=None):
                          for r in rows]}
     if real is not None:
         result["real_music"]=real
+    if taste is not None:
+        result["taste"]=taste
     return result
 
 
@@ -203,7 +221,7 @@ def improves(candidate,baseline):
             and candidate["fitness"]>baseline["fitness"]+.015)
 
 
-def run_tournament(*,generations=1,candidates_per_generation=2,seed=90421,training_root=None):
+def run_tournament(*,generations=1,candidates_per_generation=2,seed=90421,training_root=None,taste_feedback=None):
     if (type(generations) is not int or not 1<=generations<=3
             or type(candidates_per_generation) is not int or not 1<=candidates_per_generation<=8
             or type(seed) is not int or not 0<=seed<=2**64-1):
@@ -217,7 +235,12 @@ def run_tournament(*,generations=1,candidates_per_generation=2,seed=90421,traini
         raise ValueError("no selectable reference recipes")
     rng=random.Random(seed)
     snapshot=_training_snapshot(training_root) if training_root is not None else None
-    baseline=_evaluate(library,training_root,snapshot)
+    taste_events=None
+    if taste_feedback is not None:
+        from .taste_report import load_feedback
+        taste_events,_,_,_=load_feedback(taste_feedback)
+    # Reuse the same in-memory semantic feedback for all candidates.
+    baseline=_evaluate(library,training_root,snapshot,taste_events)
     best,recipes=baseline,dict(base)
     evaluated={tuple(base.values()):baseline}
     history=[]
@@ -230,7 +253,7 @@ def run_tournament(*,generations=1,candidates_per_generation=2,seed=90421,traini
             key=tuple(proposal.values())
             evaluated_now=key not in evaluated
             if evaluated_now:
-                evaluated[key]=_evaluate(RecipeLibrary(library.colors,library.positions,list(key)),training_root,snapshot)
+                evaluated[key]=_evaluate(RecipeLibrary(library.colors,library.positions,list(key)),training_root,snapshot,taste_events)
             ev=evaluated[key]
             row={"generation":generation,"candidate":candidate,"recipe":name,
                  "change":diff_from_base(base[name],mutated),"fitness":ev["fitness"],
@@ -238,6 +261,8 @@ def run_tournament(*,generations=1,candidates_per_generation=2,seed=90421,traini
                  "evaluated":evaluated_now}
             if training_root is not None:
                 row["real_music"]=ev["real_music"]
+            if taste_events is not None:
+                row["taste"]=ev["taste"]
             history.append(row)
             if improves(ev,best) and (winner is None or ev["fitness"]>winner[0]["fitness"]):
                 winner=ev,proposal,row
@@ -251,7 +276,50 @@ def run_tournament(*,generations=1,candidates_per_generation=2,seed=90421,traini
             "suggested_overrides":overrides if _checks_passed(best) else {},"history":history,"evaluated_candidates":len(evaluated)-1,
             "active_overlay_changed":False,
             "hardware_verified":False,"independent_validation":False,
-            "real_music_evaluated":training_root is not None,"output_enabled":False}
+            "real_music_evaluated":training_root is not None,
+            "taste_feedback_used":taste_events is not None and best["taste"]["score"] is not None,
+            "output_enabled":False}
+
+
+def render_tournament_html(report):
+    """Render the local candidate comparison, not an active recipe file."""
+    baseline,final=report["baseline"],report["final"]
+    def score(value):
+        return "—" if value is None else f"{value:.1f}"
+    def metrics(ev):
+        real=ev.get("real_music") or {}
+        taste=ev.get("taste") or {}
+        return (ev["fitness"],ev["standard"],ev["comparison"],real.get("average"),
+                taste.get("score"),ev["worst"])
+    labels=("Fitness","Standard","Synthetischer Vergleich","Audio-Training","Geschmack","Schlechtester Einzelwert")
+    measures="".join(f"<tr><td>{label}</td><td>{score(a)}</td><td>{score(b)}</td></tr>"
+             for label,a,b in zip(labels,metrics(baseline),metrics(final)))
+    taste=final.get("taste")
+    feedback=("Nicht ausgewählt" if taste is None else
+              f'{taste["matched"]} zugeordnete Recipe-Bewertungen aus {taste["events"]} Ereignissen')
+    accepted=[]
+    for row in report["history"]:
+        if row["selected"]:
+            accepted.append(f'<li>Generation {int(row["generation"])}: <b>{escape(row["recipe"])}</b> · '
+                            f'Fitness {score(row["fitness"])} · {escape(json.dumps(row["change"],ensure_ascii=False))}</li>')
+    overrides="".join(f'<tr><td>{escape(name)}</td><td><code>{escape(json.dumps(delta,ensure_ascii=False))}</code></td></tr>'
+                      for name,delta in sorted(report["suggested_overrides"].items()))
+    selected="".join(accepted) or "<li>Keine bessere Variante ausgewählt.</li>"
+    status="Virtuelle Auswahlkriterien bestanden" if _checks_passed(final) else "Virtuelle Auswahlkriterien nicht bestanden"
+    return f"""<!doctype html><html lang="de"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>JoLight Recipe Tournament</title>
+<style>body{{font:14px Segoe UI,Arial;background:#111;color:#eee;margin:28px;max-width:1100px}}section{{background:#1b1b1b;padding:16px;border-radius:12px;margin:16px 0}}table{{border-collapse:collapse;width:100%}}td,th{{padding:8px;border-bottom:1px solid #444;text-align:left}}code{{color:#9ad}}</style>
+<body><h1>JoLight – Recipe Tournament</h1><section><b>{status}</b><p>Geschmack: {feedback}</p>
+<table><tr><th>Messgröße</th><th>Basis</th><th>Ausgewählt</th></tr>{measures}</table></section>
+<section><h2>Akzeptierte Generationen</h2><ul>{selected}</ul></section>
+<section><h2>Vorgeschlagene Overrides (nicht aktiv)</h2><table><tr><th>Recipe</th><th>Änderungen</th></tr>{overrides or '<tr><td colspan="2">Keine</td></tr>'}</table></section>
+<p>Nur lokale virtuelle Vergleichsprüfung; keine automatische Übernahme, keine Hardwareausgabe, keine unabhängige Musikvalidierung. Der Bericht enthält keine Notizen, Aufnahmen oder Quellpfade.</p></body></html>"""
+
+
+def write_tournament_html(report,path):
+    html=render_tournament_html(report)
+    with Path(path).open("x",encoding="utf-8") as handle:
+        handle.write(html)
+    return str(path)
 
 
 def main():
@@ -260,9 +328,13 @@ def main():
     parser.add_argument("--candidates",type=int,default=2)
     parser.add_argument("--seed",type=int,default=90421)
     parser.add_argument("--training-root",type=Path,help="Explicit local Music Lab training corpus")
+    parser.add_argument("--taste-feedback",type=Path,help="Explicit private Taste Lab feedback snapshot")
+    parser.add_argument("--html-output",type=Path,help="Write a new private static report")
     args=parser.parse_args()
     try:
-        result=run_tournament(generations=args.generations,candidates_per_generation=args.candidates,seed=args.seed,training_root=args.training_root)
+        result=run_tournament(generations=args.generations,candidates_per_generation=args.candidates,seed=args.seed,training_root=args.training_root,taste_feedback=args.taste_feedback)
+        if args.html_output is not None:
+            write_tournament_html(result,args.html_output)
     except (OSError,ValueError,TypeError) as exc:
         parser.error(str(exc) if isinstance(exc,ValueError) else "local training unavailable")
     print(json.dumps(result,ensure_ascii=False,allow_nan=False))

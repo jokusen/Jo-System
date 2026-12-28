@@ -378,8 +378,8 @@ Der Trainer verändert ausschließlich semantische Rezeptparameter (Intensität,
 Bewegung, Geschwindigkeit, Akzent und Strobe-Skalierung) in einem temporären
 Kandidaten im Arbeitsspeicher sowie zugelassene Farb-/Positionspresets.
 Originale Rezeptidentitäten, Rollen, Szenen, Prioritäten und Haze-Skalierung
-bleiben unverändert. Standardmäßig kein Zugriff auf Audioaufnahmen; kein
-Zugriff auf Geräte, persönliche Geschmacksdaten, Konfigurations-Overlays
+bleiben unverändert. Standardmäßig kein Zugriff auf Audioaufnahmen oder
+persönliche Geschmacksdaten; kein Zugriff auf Geräte, Konfigurations-Overlays
 oder DMX-Ausgaben.
 
 Verglichen werden die vier Standard-Szenarien und die vier vorhandenen
@@ -409,6 +409,28 @@ aggregierte Audio-Scores und Rezeptvorschläge, keine Titel oder Pfade;
 kein automatisches Übernehmen in die aktive Konfiguration.
 Auch ein vollständig bestandener Lauf ist kein realer Lampentest oder
 unabhängiger Musikvergleich.
+
+Das vorhandene Taste-Lab-Feedback kann ebenfalls ausdrücklich lokal
+einbezogen werden. Dieselbe validierte, einmal eingelesene semantische
+Feedback-Kopie wird für Basis und alle Kandidaten verwendet. Die Originalformel
+mischt den Geschmacks-Score mit zehn Prozent in die Fitness (90 Prozent
+bisherige Fitness, vor den Fehlerabzügen); bestandene virtuelle Prüfungen
+und die Mindestwerte der Audioauswertung bleiben zwingend.
+Nicht zuordenbare Recipe-Snapshots werden nicht bewertet und als fehlende
+Zuordnung erkennbar, statt als null Punkte zu gelten. Keine implizite
+Suche im Benutzerprofil, keine Änderung der Feedback-Datei.
+
+```sh
+python3 -B -m JoLight.recipe_learning --taste-feedback private-taste.json --html-output neuer-privater-bericht.html
+```
+
+Der ursprüngliche Tournament-HTML-Bericht ist damit auch für den öffentlichen
+Trainer verfügbar. Der optionale HTML-Pfad muss neu sein; die Ausgabe
+enthält Basis/Final-Kennzahlen, ausgewählte Generationen und vorgeschlagene
+Overrides, aber keine persönlichen Notizen, Musikdateien oder Quellpfade.
+`--taste-feedback` und `--training-root` können kombiniert werden.
+Der Bericht bleibt privat; er ist keine aktivierbare Konfiguration und
+belegt keine tatsächliche Lampenwirkung.
 
 Die Vergleichsszenarien werden zur Auswahl verwendet und sind daher
 keine unabhängige Validierung. Die Ausgabe sind nachvollziehbare
