@@ -2219,3 +2219,79 @@ eine reale Geräteabnahme bleibt getrennt.
 Die beschriebenen Funktionen sind keine Voraussetzung für die
 bisherige Offline-Auswertung oder für den bereits vorhandenen
 Shelly-/JoHome-Betrieb.
+
+## Zusammenhängender mobiler Testmonitor
+
+Neben dem bisherigen statischen Snapshot-Bericht ist nun der ursprüngliche
+lokale Live-Monitor als eigenständiger Python-Baustein verfügbar:
+`JoLight.mobile_monitor.MobileMonitorState` und `MobileMonitorServer`.
+Er übernimmt ausschließlich ausdrücklich bereitgestellte Statuswerte.
+Es gibt keinen Kamera-Öffnungs-, Geräte-, Steuerungs- oder Stop-Befehl über HTTP.
+
+Der Monitor verwendet standardmäßig Loopback (127.0.0.1). Eine bestimmte
+private LAN-IPv4-Adresse darf nur ausdrücklich als Bind-Adresse mit
+`allow_lan=True` angegeben werden; Wildcard-Bindung, DNS-Raten und
+Internetfreigaben sind nicht vorgesehen. Die bestehende ursprüngliche
+URL-Token-Methode ist übernommen; der Schlüssel wird zufällig generiert
+oder aus einer ausdrücklich gewählten privaten Datei geladen. Der Token
+ist wie ein Passwort zu behandeln. HTTP im eigenen LAN ist **nicht**
+verschlüsselt; eine darüberhinausgehende Freigabe erfordert eine separat
+abgenommene geschützte Verbindung. Keine Tokens, Bilder oder privaten
+Statusmeldungen in GitHub einstellen.
+
+```python
+from JoLight.mobile_monitor import MobileMonitorState, MobileMonitorServer
+
+state = MobileMonitorState()
+state.update(status="Künstlicher Test", running=True, completed_runs=0)
+monitor = MobileMonitorServer(state, port=8765)
+print(monitor.start())  # nur im eigenen lokalen Terminal anzeigen
+try:
+    input("Enter zum Beenden: ")
+finally:
+    monitor.stop()
+```
+
+Der Browserstatus und der JSON-Endpunkt unterscheiden fehlende Werte
+von Nullwerten und prüfen die Aktualität des Snapshot-Zeitstempels.
+Der Server bietet nur exakt autorisierte GET-Routen unter dem Tokenpfad.
+Unbekannte Routen, falscher Host, falscher Token und Schreibmethoden werden
+abgewiesen. Die Bildroute ist standardmäßig nicht verfügbar. Sie benötigt
+sowohl `MobileMonitorState(allow_frames=True)` als auch
+`MobileMonitorServer(..., share_frames=True)`; nur vom Aufrufer explizit
+gelieferte begrenzte JPEG-Kandidaten werden temporär vorgehalten.
+Abgelaufene oder ungültige Frames werden nicht als aktuelles Bild angeboten.
+Die Bildrahmenprüfung ist keine bildinhaltliche oder physische
+Kamera-Verifikation.
+
+Für einen Neustart-stabilen Token kann eine vorhandene private
+Dateiablage ausdrücklich gewählt werden:
+
+```python
+from pathlib import Path
+from JoLight.mobile_monitor import load_or_create_monitor_token
+token = load_or_create_monitor_token(Path("private-directory") / "mobile.json")
+```
+
+Beschädigte oder nicht private Token-Dateien werden nicht stillschweigend
+überschrieben. Der ausgewählte Port wird nicht automatisch gewechselt.
+
+### Test ohne Geräte
+
+```bash
+python3 -m unittest discover -s tests -p test_mobile_monitor_live.py -v
+```
+
+Die Tests starten nur einen kurzlebigen Loopback-Server mit erfundenem
+Status und einem künstlichen Bildkandidaten. Sie prüfen echte HTTP-
+Antworten, Token-/Host-Grenzen, fehlende Werte, Bildfreigabe und
+Abschalten. Wer den Browser-Test auf Windows oder Linux ausprobieren
+möchte, kann das obige künstliche Beispiel verwenden: Der Laufzähler
+soll 0 anzeigen; nicht gemeldete Zähler bleiben als solche erkennbar;
+das Kamerabild bleibt verborgen. Entsprechendes Feedback mit OS,
+Python-Version und Commit ist unter dem bestehenden [Offline-Feedback](https://github.com/jokusen/Jo-System/issues/6)
+willkommen. Bitte niemals den privaten Monitorlink oder echte
+Geräteinformationen posten.
+
+Die konkrete Integration in das produktive VisionLab sowie die lokale
+Handy-Erreichbarkeit sind davon getrennt und nicht praktisch abgenommen.
