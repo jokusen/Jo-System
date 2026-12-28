@@ -112,3 +112,15 @@ def research_hints(profile: str, channels: int) -> tuple[ResearchChannelHint, ..
     return tuple(result)
 
 
+def research_baseline(profile: str, channels: int) -> list[int]:
+    baselines = {
+        "spotone_11": [127, 0, 127, 0, 4, 0, 0, 128, 96, 0, 0],
+        "washq_14": [127, 0, 127, 0, 96, 35, 255, 255, 255, 255, 0, 0, 0, 0],
+        "crownfx_22": [0] * 22,
+        "superfly_5": [64, 13, 0, 0, 0],
+        "hz200_2": [0, 0],
+    }
+    result = list(baselines.get(profile, [0] * channels))
+    return (result + [0] * channels)[:channels]
+
+
