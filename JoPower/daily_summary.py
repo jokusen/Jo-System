@@ -18,7 +18,8 @@ import stat
 
 from .telemetry_record import PowerDomain, PowerSourceDescriptor
 from .telemetry_summary import (_read_telemetry_file, _summarize_rows,
-                               _unique_pairs, _invalid_constant)
+                               _unique_pairs, _invalid_constant, _capture_power_number)
+from .thermondo_local import validate_source
 
 _SHA=re.compile(r"sha256:[0-9a-f]{64}\Z")
 _SOFTWARE=re.compile(r"(?:sha256:[0-9a-f]{64}|git:(?:[0-9a-f]{40}|[0-9a-f]{64}))\Z")
@@ -170,7 +171,9 @@ def _capture_manifest(root):
             raise ValueError("invalid capture source binding")
         prefix={"shelly_switch":"switch","shelly_em":"em"}.get(desc.backend)
         match=re.fullmatch(r"(switch|em):(0|[1-9][0-9]{0,2})",desc.channel_id)
-        if prefix is None or match is None or match[1]!=prefix or int(match[2])>255:
+        if desc.backend=="thermondo_local":
+            validate_source(desc)
+        elif prefix is None or match is None or match[1]!=prefix or int(match[2])>255:
             raise ValueError("invalid capture component")
         ids.add(desc.source_id.casefold())
         physical=(desc.device_id.casefold(),desc.channel_id)
@@ -216,10 +219,7 @@ def summarize_capture(root,date):
                 complete=False
             written+=len(rows)
             online+=sum(r["online"] is True for r in rows)
-            pkey="active_power_w" if source["backend"]=="shelly_switch" else "total_active_power_w"
-            power+=sum(r["online"] is True and r["quality"]=="raw"
-                       and type(r["metrics"].get(pkey)) in (int,float)
-                       and -1e9<=r["metrics"][pkey]<=1e9 for r in rows)
+            power+=sum(_capture_power_number(source["backend"],r) is not None for r in rows)
             qualities.update(r["quality"] for r in rows)
             sources.append(_summary_entry(source,rows,day))
         except FileNotFoundError:

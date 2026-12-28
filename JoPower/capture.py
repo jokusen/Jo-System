@@ -1,4 +1,4 @@
-"""Existing JoPower recording workflow for an explicit local Shelly capture.
+"""Existing JoPower recording workflow for an explicit local Shelly and HEMS capture.
 
 Uses the read-only local meter reader and the existing telemetry recorder.
 One new private directory per bounded capture; no device discovery,
@@ -21,7 +21,8 @@ import time
 
 from .shelly_local import read_meter, _address
 from .telemetry_record import PowerSourceDescriptor, PowerTelemetryRecord, PowerTelemetryRecorder
-from .telemetry_summary import _unique_pairs, _invalid_constant
+from .telemetry_summary import _unique_pairs, _invalid_constant, _capture_power_number
+from .thermondo_local import ThermondoSmartLocalSource, validate_source, _validate_key, _KEY_ENV
 
 
 def _fingerprint(value):
@@ -34,7 +35,7 @@ def _software_fingerprint():
     # This is reproducible provenance metadata, not runtime attestation.
     directory=Path(__file__).parent
     names=("capture.py","shelly_local.py","shelly_snapshot.py",
-           "telemetry_record.py","telemetry_summary.py")
+           "telemetry_record.py","telemetry_summary.py","thermondo_local.py","thermondo_snapshot.py")
     return _fingerprint({name:hashlib.sha256((directory/name).read_bytes()).hexdigest()
                          for name in names})
 
@@ -83,12 +84,17 @@ def _read_config(path):
         desc=PowerSourceDescriptor(*(item[k] for k in required),True)
         prefix={"shelly_switch":"switch","shelly_em":"em"}.get(desc.backend)
         match=re.fullmatch(r"(switch|em):(0|[1-9][0-9]{0,2})",desc.channel_id)
-        if prefix is None or match is None or match[1]!=prefix or int(match[2])>255:
-            raise ValueError("unsupported Shelly component")
-        component=int(match[2])
-        for key in ("switch_id","em_id"):
-            if key in item and (key!=prefix+"_id" or type(item[key]) is not int or item[key]!=component):
-                raise ValueError("inconsistent component ID")
+        if desc.backend=="thermondo_local":
+            validate_source(desc)
+            if "switch_id" in item or "em_id" in item:
+                raise ValueError("unexpected Shelly component for HEMS")
+        else:
+            if prefix is None or match is None or match[1]!=prefix or int(match[2])>255:
+                raise ValueError("unsupported Shelly component")
+            component=int(match[2])
+            for key in ("switch_id","em_id"):
+                if key in item and (key!=prefix+"_id" or type(item[key]) is not int or item[key]!=component):
+                    raise ValueError("inconsistent component ID")
         url=item.get("base_url")
         if type(url) is not str or not re.fullmatch(r"http://[0-9.]+(?::[0-9]{1,5})?/?",url):
             raise ValueError("explicit local HTTP origin required")
@@ -128,11 +134,24 @@ def _error_record(desc,exc):
         metrics={},online=False,quality="unavailable",extra={"error_type":type(exc).__name__})
 
 
-def capture(config_path,destination,*,samples=1):
+def capture(config_path,destination,*,samples=1,thermondo_key_source=None,thermondo_api_key=None):
     if type(samples) is not int or not 1<=samples<=1000:
         raise ValueError("invalid finite sample count")
     config,sources,interval=_read_config(config_path)
+    # Explicit, single-source capability; do not read ambient credentials or
+    # serialize the key, even into provenance metadata.
+    if (thermondo_key_source is None)!=(thermondo_api_key is None):
+        raise ValueError("HEMS key and matching source ID required together")
+    if thermondo_key_source is not None:
+        _validate_key(thermondo_api_key)
+        if not any(d.source_id==thermondo_key_source and d.backend=="thermondo_local" and enabled
+                   for d,_,_,enabled in sources):
+            raise ValueError("HEMS API key source must be enabled and match exactly")
     config_fp,software_fp=_fingerprint(config),_software_fingerprint()
+    # Construct every enabled HEMS source before any output or network I/O.
+    hems={d.source_id:ThermondoSmartLocalSource("http://"+address,source=d,
+          timeout_s=timeout,api_key=thermondo_api_key if d.source_id==thermondo_key_source else None)
+          for d,address,timeout,enabled in sources if enabled and d.backend=="thermondo_local"}
     # Caller chooses a trusted parent; never follow a stored output path or use
     # a device ID as a filename. Exclusive directory creation precedes network I/O.
     destination=Path(destination)
@@ -157,7 +176,8 @@ def capture(config_path,destination,*,samples=1):
                 if not enabled:
                     continue
                 try:
-                    record=read_meter(address,desc,timeout_s=timeout)
+                    record=(hems[desc.source_id].read() if desc.backend=="thermondo_local"
+                            else read_meter(address,desc,timeout_s=timeout))
                 except (OSError,ValueError,TypeError,OverflowError,RecursionError) as exc:
                     record=_error_record(desc,exc)
                 # A recorder failure is not a meter failure. Stop without
@@ -167,8 +187,7 @@ def capture(config_path,destination,*,samples=1):
                 written+=1
                 online+=int(record.online)
                 unavailable+=int(not record.online)
-                power_key="active_power_w" if desc.backend=="shelly_switch" else "total_active_power_w"
-                if record.online and record.quality=="raw" and record.metrics.get(power_key) is not None:
+                if _capture_power_number(desc.backend,record.to_dict()) is not None:
                     power_samples+=1
                 quality_counts[record.quality]=quality_counts.get(record.quality,0)+1
     result=dict(schema="jolight.power-capture-result/v1",capture_complete=True,
@@ -186,9 +205,12 @@ def main():
     parser.add_argument("--config",required=True,type=Path)
     parser.add_argument("--destination",required=True,type=Path,help="New private capture directory")
     parser.add_argument("--samples",type=int,default=1,help="Explicit finite number of reading cycles")
+    parser.add_argument("--thermondo-key-source",help=f"Exact enabled HEMS source ID for explicit {_KEY_ENV}")
     args=parser.parse_args()
     try:
-        result=capture(args.config,args.destination,samples=args.samples)
+        key=os.environ.get(_KEY_ENV) if args.thermondo_key_source is not None else None
+        result=capture(args.config,args.destination,samples=args.samples,
+                       thermondo_key_source=args.thermondo_key_source,thermondo_api_key=key)
         print(json.dumps(result,allow_nan=False))
     except (OSError,ValueError,TypeError,OverflowError,RecursionError):
         parser.exit(2,"Capture failed or incomplete; check private config and destination. No retry.\n")

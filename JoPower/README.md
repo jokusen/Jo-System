@@ -215,10 +215,10 @@ Die private Versions-1-Konfiguration enthält `format_version: 1`,
 `interval_s` (Sekunden zwischen Messzyklen, Standard 5) und eine
 `sources`-Liste. Jede Quelle benötigt `source_id`, `domain`, `backend`,
 `device_id`, `channel_id` und `base_url` (expliziter lokaler
-HTTP-Ursprung wie beim Einzel-Leser). Als Backend sind
+HTTP-Ursprung wie beim Einzel-Leser). Als Shelly-Backend sind
 `shelly_switch` mit `switch:N` beziehungsweise `shelly_em` mit
-`em:N` zulässig. Optional: `enabled`, `reason`, `timeout_s` und
-ein zum Kanal passender `switch_id` bzw. `em_id`. Keine Zugangsdaten,
+`em:N` zulässig; die HEMS-Erweiterung wird unten beschrieben. Optional: `enabled`, `reason`, `timeout_s` und
+ein zum Kanal passender `switch_id` bzw. `em_id`. Keine Zugangsdaten in der Konfiguration,
 keine gespeicherten Ausgabeziele, kein automatisches Umstellen anderer
 Anbindungen. Die tatsächliche Messrolle bestimmt die Domäne.
 Mit `--samples` werden 1 bis 1.000 Zyklen explizit gewählt;
@@ -247,7 +247,7 @@ Messbestands. Ein unterbrochener Zielordner bleibt als Teilbeleg.
 Kein Dauerbetrieb, kein Daemon und keine Geräteänderung; bisherige
 Dienste bleiben unverändert. Nur lokale, bereits zugelassene
 Shelly-Endpunkte benutzen, niemals Geräteseitenschutz abschalten.
-Thermondo-Live-Integration bleibt separat. Alle Messdaten und
+Lesende Thermondo-HEMS-Integration siehe unten. Alle Messdaten und
 Quellenmanifestdateien gehören in private Ablage.
 
 ### Tagesauswertung vorhandener Messdateien (UTC)
@@ -543,3 +543,85 @@ aktiver Fixture-Knowledge-Speicher. SHA-256 und rechnerische
 Wiederholbarkeit bestätigen keine physische Identität oder tatsächliche
 Messung. Keine automatische Übernahme, keine Steuerung, kein
 Inrush- oder Sicherheitsnachweis.
+
+### Thermondo smart: direkte lesende HEMS-Anbindung und gemeinsame Erfassung
+
+Der bisherige echte `ThermondoSmartLocalSource` (JoLightAI
+`power_sources.py`) ist nun mit der bereits öffentlichen v2-Normalisierung,
+dem JoPower-Recorder und der Tagesauswertung verbunden. Er verwendet
+ausschließlich die vorhandenen GET-Endpunkte `/v2/point` und auf
+ausdrücklichen Aufruf `/v2/devices`. Es ist die **Ausgabeseite** des
+HEMS, keine Schnittstelle zur Übergabe eigener Daten an Thermondo.
+
+```sh
+python3 -B -m JoPower.thermondo_local --help
+```
+
+Der Aufrufer wählt die tatsächliche, bereits zugelassene lokale HTTP-Adresse
+(RFC1918 oder Loopback, mit optionalem Port), eigene private Quellkennung
+und Geräte-/Standortbezeichnung ausdrücklich. Keine DNS-Suche, Cloud,
+Proxy, Umleitung, automatische Wiederholung oder Geräteänderung.
+Ein optionaler Schlüssel wird im Python-Aufruf als `api_key` übergeben
+oder nach bewusster Wahl von `--api-key-env` aus
+`JOPOWER_THERMONDO_API_KEY` gelesen; ohne diesen Schalter wird die
+Umgebungsvariable ignoriert. Keine Schlüssel in URL, CLI-Argumenten,
+Konfiguration, Export oder GitHub hinterlegen. HTTP verschlüsselt den
+Header nicht: nur im vertrauenswürdigen lokalen Netz mit zuvor geprüftem
+HEMS-Endpunkt verwenden; der Leser kann die Geräteidentität nicht
+kryptografisch bestätigen. Die lokale API muss bereits aktiviert und
+autorisiert sein; kein automatisches Umstellen oder Abschalten von Schutz.
+
+Für eine gemeinsame Messreihe kann die schon beschriebene
+`JoPower.capture`-Konfiguration neben Shelly-Quellen auch das Beispiel
+einer HEMS-Quelle (fiktive lokale Adresse) enthalten:
+
+```json
+{
+  "source_id": "example-hems",
+  "domain": "HEMS",
+  "backend": "thermondo_local",
+  "device_id": "example-manager",
+  "channel_id": "site",
+  "base_url": "http://127.0.0.1:8080"
+}
+```
+
+Diese Quelle ist Teil derselben `sources`-Liste; `switch_id` und
+`em_id` sind hier nicht zulässig. Beim expliziten Start kann
+`--thermondo-key-source example-hems` mit gesetztem
+`JOPOWER_THERMONDO_API_KEY` genau dieser aktivierten Quelle den Schlüssel
+zuordnen. Alle anderen Quellen erhalten ihn nicht; Schlüssel werden
+nicht in den Dateibelegen oder Fingerabdrücken gespeichert. Die
+Konfiguration und die erfassten Datensätze bleiben privat.
+Die vorhandene exklusive Zielordner- und Abschlussbeleglogik gilt für
+beide Arten von Quellen. In der HEMS-Erfassung ist der Referenzwert
+für `power_samples` die Standort-Verbrauchsleistung `consumption_w`,
+bei Shelly weiterhin die jeweilige Wirkleistung. Fehlerhafte, fehlende
+oder als veraltet markierte Werte zählen nicht als gültige Messung.
+Der live gelesene Anbieter-Zeitstempel muss vorhanden, zeitzonenbezogen
+und nicht später als die Erfassungszeit sein. Ein Alter von mehr als
+120 Sekunden führt zur Qualität `stale_provider_timestamp` (bewusst
+konservative Software-Freshness-Regel, keine Herstellerspezifikation);
+die gelieferten Werte bleiben für private Diagnose erhalten. Eine
+gültige Zeitangabe beweist weder unabhängige physische Messung
+noch korrekte Uhr oder Geräteidentität.
+
+In der Einzel- und Tagesauswertung stehen HEMS-Verbrauch, Produktion,
+Batterieladung und -entladung getrennt unter `hems`, mit Anzahl, Minimum,
+arithmetischem Mittelwert und Maximum der gültigen Erfassungen bzw.
+null bei fehlenden Werten. Echte Null bleibt Null. Keine Summierung
+mit Hausanschluss, PV oder Wärmepumpenzähler. Wh-Intervallwerte bleiben
+im Originaldatensatz und werden nicht als Zählerdifferenz interpretiert.
+Die Erfassungen sind sequenziell, nicht synchronisiert; mehrere Abrufe
+können denselben Anbieter-Zeitpunkt enthalten, die Stichproben sind
+keine nachgewiesen unabhängigen Messungen. `/v2/devices` liefert
+eine private Inventarantwort, die nicht automatisch gespeichert wird.
+Keine produktive Installation, kein neuer Dienst, keine HEMS-Steuerung,
+kein Nachweis tatsächlicher Gerätekompatibilität. Die GET-Abfragen,
+Headerzuordnung, Fehlergrenzen, gemischte Aufnahme und der
+Abschlussbeleg werden auf einem synthetischen lokalen HTTP-Testserver
+geprüft; bestehende Installationen bleiben unverändert.
+
+```sh
+python3 -B -m unittest discover -s tests -p test_jopower_thermondo_local.py
+```
