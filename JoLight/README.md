@@ -1669,3 +1669,18 @@ Patch, keine Freigabe). Es gibt keine Geräteausgabe und keine physische
 Aufstellungs- oder Kollisionsfreigabe. Geometrie, Drag, Undo, Export und
 Render-Aufrufe sind ohne Display getestet; die vollständige interaktive
 Tk-Sitzung benötigt eine separate Desktop-Abnahme.
+
+**3D-Scan im Raumeditor:** Über „3D-Scan“ einen lokalen RoomPlan-JSON-,
+OBJ- oder PLY-Scan auswählen. Hochachse und Voxelgröße einstellen, optional
+die Raummaße übernehmen, dann die Vorschau prüfen und importieren.
+Der Import nutzt die vorhandene Scan-Vereinfachung; die Vorschau enthält
+Format, Maße und Zahl der virtuellen Flächen. Der tatsächlich geprüfte
+Kandidat wird als ein Undo-Schritt übernommen, ohne die Quelle erneut
+einzulesen. Ein inzwischen veränderter Raum muss erneut geprüft werden.
+Vorhandene Objekte (auch frühere Scanflächen), Lampen und Zonen werden
+nicht gelöscht oder verschoben. Falls die neuen Maße nicht zu vorhandenen
+Positionen passen, wird der Import abgelehnt. Namens- und ID-Kollisionen
+werden aufgelöst. Der Export enthält nur die Geometrie, keine Quellpfade,
+Scan-Rohdaten oder Scan-Dichte-Metadaten. Die vereinfachten Flächen sind
+virtuelle Planungshilfen und keine vermessene Kollisionsfreigabe. Die
+grafische Sitzung selbst bleibt separat abzunehmen.

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 from copy import deepcopy
-from dataclasses import asdict, fields, replace
+from dataclasses import asdict, dataclass, fields, replace
 import json
 import math
 from pathlib import Path
@@ -13,6 +13,7 @@ import sys
 from .spatial import RoomModel, Zone, FixturePose, VenueObject
 from .venue_objects import OBJECT_TEMPLATES, new_object
 from .setup_model import _unique_pairs, _reject_constant
+from .scan_import import load_scan, apply_scan
 
 
 def _number(value, low=-100000, high=100000):
@@ -123,6 +124,15 @@ def _snap(v, step):
     return v if step is None else round(v / _number(step,.001,100)) * step
 
 
+@dataclass(frozen=True, slots=True)
+class ScanPreview:
+    format: str
+    dimensions: tuple[float, float, float]
+    objects: int
+    original: str
+    candidate: str
+
+
 class RoomEditorModel:
     """Edit a detached geometric model with the original 40-step undo history."""
 
@@ -160,6 +170,60 @@ class RoomEditorModel:
         self._undo.append(self._room)
         self._room = self._redo.pop()
         return True
+
+    def preview_scan(self, path, *, up_axis="Y", voxel=.4, adopt_room_size=False):
+        """Adapt the original scan dialog to a detached, append-only preview."""
+        if type(adopt_room_size) is not bool:
+            raise ValueError("invalid room-size choice")
+        scan = load_scan(str(path), up_axis=up_axis, voxel=voxel)
+        if not scan.objects or len(scan.objects) > 512 - len(self._room.objects):
+            raise ValueError("no scan objects or room object limit exceeded")
+        before = self.snapshot()
+        # The original importer removes objects by group when replacing a scan.
+        # Detached snapshots have no generated-object flag; never infer deletion.
+        raw = apply_scan(before, scan, replace_previous=False, adopt_room_size=False)
+        raw.pop("scan_sources", None)
+        names = {row["name"] for row in before["objects"]}
+        allowed = {f.name for f in fields(VenueObject)}
+        for index in range(len(before["objects"]), len(raw["objects"])):
+            obj = {k:v for k,v in raw["objects"][index].items() if k in allowed}
+            base = _text(obj["name"])
+            name, n = base, 2
+            while name in names:
+                suffix = f" ({n})"
+                name = base[:160-len(suffix)] + suffix
+                n += 1
+            obj["name"] = name
+            names.add(name)
+            raw["objects"][index] = obj
+        if adopt_room_size:
+            values = tuple(_number(max(minimum, value), 1, 1000)
+                           for minimum,value in zip((1,1,2),(scan.width,scan.depth,scan.height)))
+            raw["room"].update(zip(("width","depth","height"), values))
+            for zone in raw["zones"]:
+                if zone["name"] == "room":
+                    zone.update(width=values[0], depth=values[1])
+        if scan.format in ("obj", "ply"):
+            # Voxel centers are at cell midpoints, not measured extrema.
+            # Fit only generated columns at the edge, never existing objects.
+            for obj in raw["objects"][len(before["objects"]):]:
+                for axis, size, extent in (("x","width",scan.width),("y","depth",scan.depth)):
+                    room_limit = raw["room"][size]
+                    if extent <= room_limit:
+                        limit = max(.02, extent)
+                        obj[size] = min(obj[size],limit)
+                        half = obj[size]/2
+                        obj[axis] = max(half,min(limit-half,obj[axis]))
+        # Do not silently clamp or move existing fixtures/zones on import.
+        valid = parse_room(raw)
+        return ScanPreview(scan.format,(scan.width,scan.depth,scan.height),len(scan.objects),
+                           json.dumps(before,allow_nan=False),
+                           json.dumps(_snapshot(valid),allow_nan=False))
+
+    def import_scan(self, preview):
+        if not isinstance(preview, ScanPreview) or preview.original != json.dumps(self.snapshot(),allow_nan=False):
+            raise ValueError("scan preview is stale; preview again")
+        self._commit(parse_room(json.loads(preview.candidate)))
 
     def resize(self, width, depth, height):
         r = self.room

@@ -217,6 +217,76 @@ def open_editor(model):
             values.append(value)
         operation(lambda:model.resize(*values))
 
+    def scan_import_dialog():
+        controller.cancel()
+        path=filedialog.askopenfilename(parent=root,title="3D-Raumscan importieren",
+            filetypes=[("Raumscans","*.json *.obj *.ply"),("RoomPlan JSON","*.json"),
+                       ("OBJ Mesh","*.obj"),("PLY Punktwolke","*.ply")])
+        if not path:
+            draw()
+            return
+        win=tk.Toplevel(root)
+        win.title("3D-Scan importieren")
+        win.transient(root)
+        win.grab_set()
+        frame=ttk.Frame(win,padding=14)
+        frame.pack(fill="both",expand=True)
+        up=tk.StringVar(value="Y")
+        voxel=tk.StringVar(value="0.40")
+        adopt=tk.BooleanVar(value=False)
+        ttk.Label(frame,text="Hochachse").grid(row=0,column=0,sticky="w")
+        ttk.Combobox(frame,textvariable=up,values=("Y","Z"),state="readonly",width=8).grid(row=0,column=1)
+        ttk.Label(frame,text="Scan-Vereinfachung [m]").grid(row=1,column=0,sticky="w")
+        ttk.Spinbox(frame,from_=.15,to=1.,increment=.05,textvariable=voxel,width=8).grid(row=1,column=1)
+        ttk.Checkbutton(frame,text="Raumgröße aus Scan übernehmen",variable=adopt).grid(row=2,columnspan=2,sticky="w")
+        ttk.Label(frame,text="Nur neue virtuelle Objekte; vorhandene Geometrie bleibt erhalten. "
+                  "Tiefster Punkt wird Boden. RoomPlan verwendet seine eigene Achse.",
+                  wraplength=410).grid(row=3,columnspan=2,sticky="w",pady=8)
+        status=ttk.Label(frame,wraplength=410)
+        status.grid(row=4,columnspan=2,sticky="w")
+        prepared=None
+        def settings():
+            return up.get(),voxel.get(),adopt.get()
+        def preview():
+            nonlocal prepared
+            prepared=None
+            apply_button.configure(state="disabled")
+            try:
+                axis,step,adopt_size=settings()
+                step=float(step)
+                if not .15<=step<=1.:
+                    raise ValueError("Vereinfachung muss zwischen 0,15 und 1 m liegen.")
+                candidate=model.preview_scan(path,up_axis=axis,voxel=step,
+                                             adopt_room_size=adopt_size)
+                prepared=(settings(),candidate)
+                w,d,h=candidate.dimensions
+                status.configure(text=f"{candidate.format}: {w:.2f} × {d:.2f} × {h:.2f} m · "
+                                      f"{candidate.objects} neue Flächen; keine vorhandenen gelöscht.")
+                apply_button.configure(state="normal")
+            except (OSError,ValueError,TypeError,KeyError,OverflowError,RecursionError) as exc:
+                status.configure(text=f"Vorschau fehlgeschlagen: {exc}")
+        def apply():
+            if prepared is None or settings()!=prepared[0]:
+                status.configure(text="Einstellungen geändert; bitte Vorschau erneut prüfen.")
+                apply_button.configure(state="disabled")
+                return
+            try:
+                model.import_scan(prepared[1])
+            except ValueError as exc:
+                status.configure(text=str(exc))
+                apply_button.configure(state="disabled")
+                return
+            controller.selected=None
+            renderer.set_room(model.room,reset_camera=True)
+            win.destroy()
+            draw()
+        buttons=ttk.Frame(frame)
+        buttons.grid(row=5,columnspan=2,sticky="e",pady=6)
+        ttk.Button(buttons,text="Abbrechen",command=win.destroy).pack(side="left")
+        ttk.Button(buttons,text="Vorschau prüfen",command=preview).pack(side="left",padx=4)
+        apply_button=ttk.Button(buttons,text="Importieren",command=apply,state="disabled")
+        apply_button.pack(side="left")
+
     def export():
         nonlocal saved_snapshot
         controller.cancel()
@@ -243,6 +313,7 @@ def open_editor(model):
     for text,action in (("Rückgängig",lambda:operation(model.undo)),
                         ("Wiederholen",lambda:operation(model.redo)),
                         ("Raummaße",resize),
+                        ("3D-Scan",scan_import_dialog),
                         ("Geräte verteilen",lambda:operation(lambda:model.auto_arrange(list(model.room.fixtures)))),
                         ("Kamera Reset",lambda:operation(renderer.reset_camera)),
                         ("Snapshot exportieren",export)):
