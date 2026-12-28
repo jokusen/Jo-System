@@ -15,6 +15,8 @@ import sys
 import stat
 from typing import Any, Mapping
 
+_HEMS_POWER_FIELDS=("consumption_w","production_w","battery_charge_w","battery_discharge_w")
+
 from .telemetry_record import (
     PowerDomain, MAX_BYTES, MAX_LINE, MAX_ROWS, _number, validate_record,
 )
@@ -38,10 +40,19 @@ def _metric_number(record: Mapping[str, Any], *names: str) -> float | None:
         # A supplied but unusable primary metric must not fall through
         # to a different measurement under the alias.
         if name in metrics:
-            limit = 1e9 if name in ("active_power_w", "total_active_power_w") else 1e15
+            limit = 1e9 if name in ("active_power_w", "total_active_power_w", *_HEMS_POWER_FIELDS) else 1e15
             low = -limit if name in ("active_power_w", "total_active_power_w") else 0
             return _number(metrics[name], low, limit)
     return None
+
+
+def _capture_power_number(backend, row):
+    """The same quality and role check for both capture and receipt replay."""
+    if row["online"] is not True or row["quality"]!="raw":
+        return None
+    key={"shelly_switch":"active_power_w","shelly_em":"total_active_power_w",
+         "thermondo_local":"consumption_w"}.get(backend)
+    return _metric_number(row,key) if key else None
 
 
 def _read_telemetry_file(path):
@@ -69,6 +80,11 @@ def _read_telemetry_file(path):
             try:
                 row = json.loads(raw, object_pairs_hook=_unique_pairs, parse_constant=_invalid_constant)
                 stamp = validate_record(row)
+                descriptor=row["source"]
+                if descriptor["backend"]=="thermondo_local" and (
+                        descriptor["domain"]!=PowerDomain.HEMS.value
+                        or descriptor["channel_id"]!="site" or descriptor["read_only"] is not True):
+                    raise ValueError("invalid HEMS source role")
                 if previous is not None and stamp <= previous:
                     raise ValueError("timestamp not strictly increasing")
                 if source is not None and row["source"] != source:
@@ -86,7 +102,7 @@ def _read_telemetry_file(path):
                          "online":row["online"], "quality":row["quality"],
                          "metrics":{k:row["metrics"][k] for k in
                                     ("active_power_w","total_active_power_w",
-                                     "energy_import_wh","energy_export_wh")
+                                     "energy_import_wh","energy_export_wh",*_HEMS_POWER_FIELDS)
                                     if k in row["metrics"]}})
         if identity(os.fstat(handle.fileno()))!=identity(before) or identity(source_path.lstat())!=identity(before):
             raise ValueError("telemetry changed during read")
@@ -126,7 +142,7 @@ def _summarize_rows(source, rows):
     if power:
         power_summary = {"min":min(power),"mean":math.fsum(power)/len(power),"max":max(power)}
 
-    return {
+    report = {
         "schema":"jolight.power-telemetry-summary/v1",
         "source":{"domain":source["domain"]},
         "record_hashes_match":True,
@@ -143,6 +159,19 @@ def _summarize_rows(source, rows):
         "quality_counts":dict(sorted(Counter(row["quality"] for row in rows).items())),
         "control_enabled":False,
     }
+    if source["backend"]=="thermondo_local":
+        # Separate site consumption/production/battery directions from the
+        # general meter power statistic; do not subtract interval Wh fields.
+        report["active_power_w"]=None
+        report["energy_import_delta_wh"]=report["energy_export_delta_wh"]=None
+        report["hems"]={}
+        for name in _HEMS_POWER_FIELDS:
+            values=[value for row in online if row["quality"]=="raw"
+                    if (value:=_metric_number(row,name)) is not None]
+            report["hems"][name]=({"samples":len(values),"min":min(values),
+                "mean":math.fsum(values)/len(values),"max":max(values)} if values else None)
+        report["power_samples"]=sum(_capture_power_number("thermondo_local",r) is not None for r in rows)
+    return report
 
 
 def main():
