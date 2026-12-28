@@ -1684,3 +1684,17 @@ werden aufgelöst. Der Export enthält nur die Geometrie, keine Quellpfade,
 Scan-Rohdaten oder Scan-Dichte-Metadaten. Die vereinfachten Flächen sind
 virtuelle Planungshilfen und keine vermessene Kollisionsfreigabe. Die
 grafische Sitzung selbst bleibt separat abzunehmen.
+
+**Raum-Assistent und Eigenschaften:** Der ursprüngliche Assistent erzeugt
+Hauptzone, Bühne und Tanzfläche aus fünf Raummassen. Vorhandene benutzerdefinierte
+Zonen und Geometrie bleiben erhalten, werden bei einer Raumverkleinerung wie
+bei „Raummaße“ an den neuen Rahmen angepasst. Optional werden Nicht-Haze-Geräte
+an der Stirnseite angeordnet. Alles ist ein Undo-Schritt. „Auswahl bearbeiten“
+öffnet die numerischen Eigenschaften eines ausgewählten Gerätes oder Objektes,
+„Zone bearbeiten“ die gewählte Zone. Position, Zielzone, Strahlradius, Maße, Name,
+Gruppe, Drehung und Lichtverhalten sind entsprechend dem Objekttyp änderbar.
+Ungültige Werte werden abgelehnt, ohne Teiländerungen zu speichern.
+Die Hauptzone folgt weiter der Raumgröße. Die virtuelle Beam-Prüfung nutzt
+die vorhandene statische Raumprüfung für Moving-Posen und zeigt das
+Mittellinienergebnis, ohne die Planung oder reale Geräte zu verändern.
+Sie ist kein Nachweis physischer Strahlfreiheit oder Sicherheit.

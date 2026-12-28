@@ -164,6 +164,8 @@ def open_editor(model):
     toolbar.pack(fill="x")
     second=ttk.Frame(root,padding=6)
     second.pack(fill="x")
+    tools_row=ttk.Frame(root,padding=6)
+    tools_row.pack(fill="x")
     canvas=tk.Canvas(root,bg="#0d0d12",highlightthickness=0)
     canvas.pack(fill="both",expand=True)
     label=ttk.Label(root,text="Virtuell · Linksklick ziehen: Objekt/Lampe bewegen oder Kamera drehen")
@@ -216,6 +218,128 @@ def open_editor(model):
                 return
             values.append(value)
         operation(lambda:model.resize(*values))
+
+    def edit_form(title, fields, action, reset_camera=False):
+        """One explicit apply for all fields; invalid entries leave the dialog open."""
+        controller.cancel()
+        win=tk.Toplevel(root)
+        win.title(title)
+        win.transient(root)
+        win.grab_set()
+        frame=ttk.Frame(win,padding=12)
+        frame.pack(fill="both",expand=True)
+        variables={}
+        for row,(key,caption,value,choices) in enumerate(fields):
+            if type(value) is bool:
+                var=tk.BooleanVar(value=value)
+                ttk.Checkbutton(frame,text=caption,variable=var).grid(row=row,columnspan=2,sticky="w")
+            else:
+                var=tk.StringVar(value=str(value))
+                ttk.Label(frame,text=caption).grid(row=row,column=0,sticky="w",pady=2)
+                if choices is not None:
+                    widget=ttk.Combobox(frame,textvariable=var,values=choices,state="readonly")
+                else:
+                    widget=ttk.Entry(frame,textvariable=var)
+                widget.grid(row=row,column=1,sticky="ew",pady=2)
+            variables[key]=(var,value)
+        status=ttk.Label(frame,wraplength=390)
+        status.grid(row=len(fields),columnspan=2,sticky="w")
+        def apply():
+            try:
+                changes={k:float(v.get()) if type(initial) in (float,int) else v.get()
+                         for k,(v,initial) in variables.items()}
+                action(**changes)
+            except (ValueError,TypeError) as exc:
+                status.configure(text=str(exc))
+                return
+            if reset_camera:
+                renderer.set_room(model.room,reset_camera=True)
+            win.destroy()
+            draw()
+        buttons=ttk.Frame(frame)
+        buttons.grid(row=len(fields)+1,columnspan=2,sticky="e",pady=6)
+        ttk.Button(buttons,text="Abbrechen",command=win.destroy).pack(side="left")
+        ttk.Button(buttons,text="Übernehmen",command=apply).pack(side="left",padx=4)
+
+    def geometry_properties(kind,identity):
+        room=model.room
+        if kind=="fixture":
+            p=room.fixtures[identity]
+            fields=[(k,caption,getattr(p,k),None) for k,caption in
+                    (("x","X [m]"),("y","Y [m]"),("z","Höhe [m]"),("beam_radius_m","Strahlradius [m]"))]
+            fields.append(("target_zone","Zielzone",p.target_zone,tuple(room.zones)))
+        elif kind=="object":
+            obj=room.objects[identity]
+            fields=[(k,caption,getattr(obj,k),None) for k,caption in
+                    (("name","Name"),("group","Gruppe"),("x","X [m]"),("y","Y [m]"),
+                     ("z","Bodenabstand [m]"),("width","Breite [m]"),("depth","Tiefe [m]"),
+                     ("height","Höhe [m]"),("rotation_deg","Drehung [°]"))]
+            behaviors=tuple(dict.fromkeys((obj.light_behavior,"obstacle","target","ignore")))
+            fields.append(("light_behavior","Lichtverhalten",obj.light_behavior,behaviors))
+        else:
+            z=room.zones[identity]
+            fields=[("label","Anzeigename",z.label,None)]
+            if identity!="room":
+                fields += [(k,caption,getattr(z,k),None) for k,caption in
+                           (("x","X [m]"),("y","Y [m]"),("width","Breite [m]"),("depth","Tiefe [m]"))]
+        edit_form(f"Eigenschaften: {identity}",fields,
+                  lambda **changes:model.edit_geometry(kind,identity,**changes))
+
+    def selected_properties():
+        if controller.selected:
+            geometry_properties(*controller.selected)
+        else:
+            messagebox.showinfo("Eigenschaften","Zuerst ein Gerät oder Objekt auswählen.",parent=root)
+
+    def room_wizard():
+        r=model.room
+        fields=[("width","Raumbreite [m]",r.width,None),
+                ("depth","Raumtiefe [m]",r.depth,None),
+                ("height","Raumhöhe [m]",r.height,None),
+                ("stage_depth","Bühnen-/DJ-Tiefe [m]",max(.8,r.depth*.2),None),
+                ("dance_margin","Rand links/rechts der Tanzfläche [m]",max(.5,r.width*.2),None),
+                ("distribute","Geräte an der Stirnseite verteilen",False,None)]
+        edit_form("Raum-Assistent: Raum, Bühne und Tanzfläche neu einrichten",fields,
+                  model.room_wizard,reset_camera=True)
+
+    def beam_check_dialog():
+        from .venue_audit import analyze_room
+        controller.cancel()
+        try:
+            result=analyze_room(model.snapshot())
+        except ValueError as exc:
+            messagebox.showerror("Virtuelle Beam-Prüfung",str(exc),parent=root)
+            return
+        win=tk.Toplevel(root)
+        win.title("Virtuelle Beam-Prüfung")
+        win.transient(root)
+        frame=ttk.Frame(win,padding=12)
+        frame.pack(fill="both",expand=True)
+        ttk.Label(frame,text="Nur Mittellinien im Modell: keine physische Sicherheitsprüfung, "
+                  "keine Gerätebewegung oder Änderung der Zielzonen.",
+                  wraplength=660).pack(anchor="w",pady=(0,8))
+        table=ttk.Treeview(frame,columns=("fixture","zone","status"),show="headings",height=10)
+        for key,title,width in (("fixture","Gerät",160),("zone","Zielzone",110),("status","Modellergebnis",390)):
+            table.heading(key,text=title)
+            table.column(key,width=width)
+        table.pack(fill="both",expand=True)
+        labels={"not_evaluated":"Nicht auswertbar","clear_centerline":"Mittellinie frei",
+                "blocked_centerline":"Mittellinie blockiert",
+                "alternative_centerline":"Virtuelle Ersatz-Mittellinie gefunden"}
+        for row in result["fixtures"]:
+            desc=labels[row["status"]]
+            if row["hit_object"] is not None:
+                desc+=": "+row["hit_object"]
+            table.insert("","end",values=(row["name"],row["zone"],desc))
+        ttk.Label(frame,text=f'{result["moving_fixture_count"]} Moving-Posen; '
+                  f'{result["other_poses_not_evaluated"]} andere nicht geprüft.').pack(anchor="w")
+        ttk.Button(frame,text="Schließen",command=win.destroy).pack(anchor="e")
+        draw()
+
+    for title,action in (("Raum-Assistent",room_wizard),("Auswahl bearbeiten",selected_properties),
+                         ("Zone bearbeiten",lambda:geometry_properties("zone",zone.get())),
+                         ("Virtuelle Beam-Prüfung",beam_check_dialog)):
+        ttk.Button(tools_row,text=title,command=action).pack(side="left",padx=2)
 
     def scan_import_dialog():
         controller.cancel()

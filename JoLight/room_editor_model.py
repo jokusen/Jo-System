@@ -240,6 +240,54 @@ class RoomEditorModel:
         r.objects={oid:_clamp_object(r,o) for oid,o in r.objects.items()}
         self._commit(r)
 
+    def edit_geometry(self, kind, identity, **changes):
+        """Apply one validated inspector edit; preserve identities and other fields."""
+        r = self.room
+        options = {
+            "fixture": (r.fixtures, {"x","y","z","beam_radius_m","target_zone"}),
+            "object": (r.objects, {"name","group","x","y","z","width","depth","height",
+                                   "rotation_deg","light_behavior"}),
+            "zone": (r.zones, {"label","x","y","width","depth"}),
+        }
+        if kind not in options:
+            raise ValueError("unknown geometry kind")
+        rows, allowed = options[kind]
+        if identity not in rows or set(changes)-allowed:
+            raise ValueError("unknown geometry identity or property")
+        if kind == "zone" and identity == "room" and set(changes)-{"label"}:
+            raise ValueError("main zone dimensions follow the room")
+        current = rows[identity]
+        if "rotation_deg" in changes:
+            changes["rotation_deg"] = _number(changes["rotation_deg"]) % 360
+        if "light_behavior" in changes:
+            behavior = changes["light_behavior"]
+            if behavior != current.light_behavior:
+                if behavior not in ("target","ignore","obstacle"):
+                    raise ValueError("unknown light behavior")
+                changes["beam_blocking"] = behavior != "ignore"
+        rows[identity] = replace(current, **changes)
+        self._commit(r)
+
+    def room_wizard(self, width, depth, height, stage_depth, dance_margin, *, distribute=False):
+        """Original stage/dancefloor layout with an atomic detached edit."""
+        width,depth,height = (_number(x,2,1000) for x in (width,depth,height))
+        stage = max(.5,min(depth*.45,_number(stage_depth,0,1000)))
+        margin = max(.25,min(width*.42,_number(dance_margin,0,1000)))
+        if type(distribute) is not bool:
+            raise ValueError("invalid distribution choice")
+        staged = RoomEditorModel(self.room)
+        staged.resize(width,depth,height)
+        r = staged.room
+        r.zones["stage"] = Zone("stage","Bühne / DJ",max(.25,width*.08),.15,
+                               max(.5,width*.84),stage)
+        dance_y = min(depth-.6,stage+.45)
+        r.zones["dancefloor"] = Zone("dancefloor","Tanzfläche",margin,dance_y,
+                                    max(.5,width-2*margin),max(.5,depth-dance_y-.35))
+        staged._commit(r)
+        if distribute:
+            staged.auto_arrange(list(r.fixtures))
+        self._commit(staged.room)
+
     def add_zone(self):
         r=self.room
         i=1
