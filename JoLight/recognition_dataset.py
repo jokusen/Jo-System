@@ -6,6 +6,7 @@ single writer, optional explicit private image triplets, no model promotion or h
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -126,6 +127,14 @@ def inspect_dataset(directory: str | Path, *, include_images: bool = False):
     return result
 
 
+@dataclass(frozen=True, slots=True)
+class CalibrationReceipt:
+    sample_id: str
+    candidate_status: str
+    candidate_run_id: str | None = None
+    candidate_error: str | None = None
+
+
 class RecognitionDatasetWriter:
     """Create one new V1 session; existing session ID collisions are errors.
 
@@ -169,7 +178,7 @@ class RecognitionDatasetWriter:
         self._sample_id, self._size = _identity(self._sample_path)
         self._manifest_path = self.directory / "manifest.json"
         _atomic_json(self._manifest_path, self._manifest_raw)
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._poisoned = self._closed = False
 
     def _check(self):
@@ -237,6 +246,51 @@ class RecognitionDatasetWriter:
             if kind == "locator":
                 self._locator_ids.add(identity)
             return self._sample_path, identity
+
+    def record_calibration(self, result: dict, *, candidate_root=None):
+        """Route one copied result like the original persist_calibration_result.
+
+        Use the checkpointed plan, not caller-provided mode or authority. A
+        recognition dataset never touches the candidate store. Other modes
+        retain a linked *candidate*, not an active model. Two archives are not
+        an atomic transaction; a partial result is explicit and not replayed.
+        """
+        from .visual_candidate_store import append_run, validate_run
+        with self._lock:
+            self._check()
+            plan = self._manifest["plan"]
+            if plan["status"] != "running" or plan["active_fixture"] is None:
+                raise ValueError("checkpoint a running plan with an active fixture first")
+            if not isinstance(result, dict) or set(result) & {"run_id","dataset_sample_id","dataset_session_id"}:
+                raise ValueError("invalid or already assigned calibration result")
+            row = _decode(_json_bytes(result, limit=MAX_LINE))
+            camera = self._manifest["camera_index"]
+            if (row.get("fixture") != plan["active_fixture"] or
+                    type(row.get("camera_index")) is not type(camera) or row.get("camera_index") != camera or
+                    type(row.get("accepted_for_learning")) is not bool or
+                    ("cycle" in row and (type(row["cycle"]) is not int or row["cycle"] != plan["cycle"]))):
+                raise ValueError("calibration does not match checkpointed fixture, camera or cycle")
+            _time(row.get("created_at"))
+            dataset_only = plan["settings"]["mode"] == MODE_DATASET
+            if not dataset_only:
+                if candidate_root is None:
+                    raise ValueError("explicit existing private candidate root required")
+                root = Path(candidate_root)
+                if root.is_symlink() or not root.is_dir():
+                    raise ValueError("explicit existing private candidate root required")
+                validate_run(row)  # Reject bad candidate data before either append.
+            _, sample_id = self.append("calibration", row["fixture"], row)
+            if dataset_only:
+                return CalibrationReceipt(sample_id, "dataset_only")
+            linked = row | {"dataset_session_id":plan["session_id"],"dataset_sample_id":sample_id}
+            try:
+                run_id = append_run(root, linked)
+            except (OSError,ValueError,TypeError,RecursionError) as exc:
+                # The dataset row and manifest already exist. The candidate
+                # write could have failed after replace; do not retry blindly.
+                return CalibrationReceipt(sample_id,"candidate_unconfirmed",
+                                          candidate_error=type(exc).__name__)
+            return CalibrationReceipt(sample_id,"recorded",run_id)
 
     def save_detection_images(self, sample_id: str, images):
         """Store exactly one private triplet only for a written locator sample.
