@@ -1740,3 +1740,29 @@ beim Dataset-Schreiben verhindert die Kandidatenspeicherung. Keine
 Mehrdatei-Transaktion, kein Wiederanlauf, kein Kamerazugriff oder
 physischer Messnachweis. Das Beispiel enthält ausschließlich synthetische
 Daten.
+
+### Gemeinsamer Vision-Lab-Archivbericht
+
+Die ursprüngliche Vision-Lab-Auswertung für Lampenprofile, Rig-Kamerazuordnung
+und gespeicherte Shows ist als portabler, rein lesender Bericht verfügbar.
+Sie verbindet die vorhandenen öffentlichen Archivleser:
+
+```bash
+python3 -B -m JoLight.vision_report private-vision-copy > private-vision-report.html
+python3 -B -m JoLight.vision_report private-vision-copy --dataset private-dataset-copy --research private-research-copy --json
+```
+
+Der explizite stabile Archivordner kann die ursprüngliche V3-Datei
+`fixture_vision_profiles.json`, das getrennte Kandidatenarchiv
+`fixture_vision_candidates.json`, die V1-Rig-Karte sowie den Ordner
+`sessions` enthalten. Profilwerte werden aus den gespeicherten Läufen
+neu berechnet; alte zusammengefasste Modelle werden nicht als Beweis
+übernommen. Die letzten zwölf Show-Dateinamen werden geprüft und die
+Zahl nicht geprüfter bzw. fehlerhafter Dateien wird ausgewiesen.
+Optional können je ein kopiertes Erkennungsdataset und ein Forschungsarchiv
+angegeben werden. Fehlende, ungültige und nicht ausgewählte Quellen sind
+unterschieden. Fehlende Koordinaten und Kennzahlen bleiben unbekannt.
+Keine Verfolgung der gespeicherten Video-/Dateipfade, keine Hardwarezugriffe,
+kein Modellwechsel. Berichte enthalten lokale Profil-/Fixture-Namen und
+bleiben privat; die Veröffentlichung umfasst ausschließlich Quellcode und
+synthetische Tests. Der Bericht bestätigt keine physische Kalibrierung.
