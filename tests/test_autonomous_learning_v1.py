@@ -394,6 +394,50 @@ class AutonomousLearningV1Tests(unittest.TestCase):
             run.run_next()
         self.assertTrue(all(state.get(8, 128) == 128 for state in output.applied))
 
+    def test_primary_observation_id_can_be_a_provider_frame_id(self):
+        run = self.build()
+        original = run.observation_provider
+        def observe(probe, session):
+            from dataclasses import replace
+            return tuple(replace(item, observation_id="synthetic-frame-uuid")
+                         for item in original(probe, session))
+        run.observation_provider = observe
+        def research(probe, evidence):
+            observation = Observation(
+                ObservationKind.BRIGHTNESS, ObservationStatus.OBSERVED, 9000,
+                {"delta": .5}, {}, (), ("synthetic-frame-uuid",),
+                "camera-1", "ref-1", "gen-1", "2026-09-27T00:00:00Z",
+                {"exposure": 1, "gain": 1, "white_balance": [1, 1, 1], "mode": "fixed"},
+            )
+            report = evaluate_research(
+                self.identity, ResearchProvenance(run.session_id, "profile", "ref-1", "gen-1", "camera-1"),
+                (probe.step,), (ResearchSample("synthetic", probe.step.step_id, 1,
+                                             Acceptance.ACCEPTED, (observation,)),))
+            return {"candidate": {"delta": .5}, "report": report, "report_result": report.results[0]}
+        run.research = research
+        run.start()
+        self.assertEqual(run.run_next().knowledge_candidate, {"delta": .5})
+
+    def test_unsafe_preflight_releases_adapter_and_cleanup_once(self):
+        from dataclasses import replace
+        released = []
+        class Output(MemoryProbeOutput):
+            def release(self):
+                released.append("adapter")
+        output = Output()
+        run = self.build(output)
+        probe = run.plan.probes[0]
+        speed = ResearchStep("speed", 9, 64, Capability.MOVEMENT_SPEED, "Speed")
+        run.plan = replace(run.plan, probes=(replace(probe, step=speed),))
+        run.cleanup = lambda: released.append("callback")
+        run.authorize_real_output(local_operator_confirmed=True, mechanical_clearance_confirmed=True)
+        run.start()
+        with self.assertRaises(ValueError):
+            run.run_next()
+        self.assertEqual(released, ["adapter", "callback"])
+        self.assertFalse(run.real_output_authorized)
+        self.assertEqual(output.applied, [])
+
     def test_candidate_must_match_current_fixture_probe_and_fused_sources(self):
         run = self.build(); probe = run.plan.probes[0]
         observation = Observation(

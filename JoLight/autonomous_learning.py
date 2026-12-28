@@ -335,14 +335,13 @@ class AutonomousLearningExecutor:
         if probe is None:
             self._revoke_authority()
             self.state = "finished"; self._cleanup(); return None
+        # These failures occur before the transaction's cleanup scope.
+        # Leave state running until run_next's exception boundary revokes
+        # authority and releases caller-owned resources exactly once.
         if probe.step.capability is Capability.MOVEMENT_SPEED:
-            self._revoke_authority()
-            self.state = "error"
             raise ValueError("movement-speed probe requires a bounded timed motion procedure")
         unsafe = _unsafe(self.plan.identity, probe.step)
         if unsafe:
-            self._revoke_authority()
-            self.state = "error"
             raise ValueError("unsafe probe rejected: " + unsafe)
         output = self._validated_output()
         self._require_output_authority(output)
@@ -710,7 +709,7 @@ class AutonomousLearningExecutor:
             return {}
         candidate = dict(raw_candidate)
         report, report_result = result.get("report"), result.get("report_result")
-        primary_id = f"{probe.step.step_id}:calcam"
+        primary_id = evidence.primary_observation_id
         source_provider = getattr(self.observation_provider,
                                   "expected_research_sources", None)
         expected_sources = (set(source_provider(probe, self.session_id))
@@ -728,7 +727,7 @@ class AutonomousLearningExecutor:
                     and evidence.measurement_id == probe.step.step_id
                     and evidence.session_id == self.session_id
                     and report_result.step_id == probe.step.step_id
-                    and primary_id == evidence.primary_observation_id
+                    and bool(primary_id)
                     and primary_id in evidence.observation_ids
                     and "calcam" not in evidence.camera_errors
                     and "calcam" in evidence.features.get("camera_metrics", {})
