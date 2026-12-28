@@ -167,3 +167,14 @@ class FusionInputRegressionTests(unittest.TestCase):
         ]
         self.assertEqual(fuse_observations([first] + unrelated).confidence,
                          fuse_observations([first]).confidence)
+
+    def test_explicit_reported_conflict_survives_fusion(self):
+        from dataclasses import replace
+        conflicting = replace(observation("calcam", "c", {"fixture_response": True}),
+                              result_state=ResultState.CONFLICTING)
+        other = observation("kicam_left", "l", {"fixture_response": True})
+        for items in ([conflicting], [conflicting, other]):
+            result = fuse_observations(items)
+            self.assertEqual(result.state, ResultState.CONFLICTING)
+            self.assertFalse(result.fixture_no_response)
+            self.assertEqual(result.camera_errors, ())

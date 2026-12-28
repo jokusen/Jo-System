@@ -151,9 +151,8 @@ class AutonomousLearningExecutor:
 
     @property
     def requires_mechanical_clearance(self) -> bool:
-        motion = {Capability.PAN, Capability.PAN_FINE,
-                  Capability.TILT, Capability.TILT_FINE}
-        return any(probe.step.capability in motion for probe in self.plan.probes)
+        return any(self._probe_requires_mechanical_clearance(probe)
+                   for probe in self.plan.probes)
 
     def authorize_real_output(self, *, local_operator_confirmed: bool,
                               mechanical_clearance_confirmed: bool = False) -> None:
@@ -295,10 +294,21 @@ class AutonomousLearningExecutor:
                 output.apply_probe(state)
                 self._active_output = output
 
-    @staticmethod
-    def _probe_requires_mechanical_clearance(probe: PlannedProbe | None) -> bool:
-        return bool(probe and probe.step.capability in {
-            Capability.PAN, Capability.PAN_FINE, Capability.TILT, Capability.TILT_FINE})
+    def _probe_requires_mechanical_clearance(self, probe: PlannedProbe | None) -> bool:
+        if probe is None:
+            return False
+        if probe.step.capability in {Capability.PAN, Capability.PAN_FINE, Capability.TILT,
+                                    Capability.TILT_FINE, Capability.MOVEMENT, Capability.MOVEMENT_SPEED}:
+            return True
+        # The caller's capability label cannot turn a known axis channel (or
+        # its dependent axis helper) into a non-moving command.
+        hints = {item.number: item for item in research_hints(
+            self.plan.identity.profile_id or "", self.plan.identity.channel_count)}
+        hint = hints.get(probe.step.channel)
+        motion_kinds = {"pan", "pan_fine", "tilt", "tilt_fine", "movement_speed"}
+        return bool(hint and (hint.kind in motion_kinds or any(
+            channel in hints and hints[channel].kind in motion_kinds
+            for channel, _ in hint.dependencies)))
 
     def run_next(self) -> ProbeAudit | None:
         if not self._transaction_lock.acquire(blocking=False):
@@ -623,6 +633,17 @@ class AutonomousLearningExecutor:
                 separated_reference = 0
             if separated_reference is not None:
                 state[probe.step.channel] = separated_reference
+        if state.get(probe.step.channel) == probe.step.value:
+            # At a normal endpoint the static baseline may equal the requested
+            # sample. Choose a distinct profile-safe reference or refuse to
+            # perform a dependent comparison that cannot measure a change.
+            for value in (0, 64, 128, 192, 255):
+                if value != probe.step.value and not _unsafe(
+                        self.plan.identity, replace(probe.step, value=value)):
+                    state[probe.step.channel] = value
+                    break
+            else:
+                raise ValueError("no distinct safe reference for probe")
         return state
 
     def _probe_state(self, probe: PlannedProbe,

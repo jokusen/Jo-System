@@ -160,6 +160,7 @@ class FusedEvidence:
     algorithm: str = "jolight.multi-camera-evidence/v1"
     # Explicit association, not inferred from a caller-selected ID suffix.
     primary_observation_id: str | None = None
+    camera_conflicts: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         value = asdict(self); value["state"] = self.state.value
@@ -227,6 +228,9 @@ def fuse_observations(observations: list[CameraObservation]) -> FusedEvidence:
               if item.frame_valid is True and item.result_state is ResultState.VALID]
     errors = tuple(item.camera_role for item in observations
                    if item.result_state is ResultState.CAMERA_ERROR)
+    reported_conflicts = tuple(item.camera_role for item in observations
+                               if item.frame_valid is True
+                               and item.result_state is ResultState.CONFLICTING)
     # These sensor/view-dependent measurements are useful audit evidence, but
     # cameras with different lenses and ROIs cannot corroborate their absolute
     # values.  Preserve them per camera and fuse only semantic fixture claims.
@@ -252,7 +256,9 @@ def fuse_observations(observations: list[CameraObservation]) -> FusedEvidence:
             independent_support.append(len({item.camera_device_id for item in providers}))
         elif values:
             fused[key] = {"conflicting_values": values}; conflict = True
-    if not usable:
+    if reported_conflicts:
+        state, confidence = ResultState.CONFLICTING, 0
+    elif not usable:
         state, confidence = (ResultState.UNCLEAR, 0) if any(
             item.frame_valid is True and item.result_state is ResultState.UNCLEAR
             for item in observations) else (ResultState.CAMERA_ERROR, 0)
@@ -281,6 +287,7 @@ def fuse_observations(observations: list[CameraObservation]) -> FusedEvidence:
                          tuple(item.camera_device_id for item in usable), errors, session,
                          explicit_no_response,
                          primary_observation_id=next((item.observation_id for item in usable
-                                                      if item.camera_role == "calcam"), None))
+                                                      if item.camera_role == "calcam"), None),
+                         camera_conflicts=reported_conflicts)
 
 

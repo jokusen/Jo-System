@@ -119,6 +119,33 @@ class AutonomousLearningV1Tests(unittest.TestCase):
             run.authorize_real_output(local_operator_confirmed=True)
         self.assertFalse(run.real_output_authorized)
 
+    def test_motion_direction_or_mislabelled_motion_channel_requires_clearance(self):
+        for capability in (Capability.MOVEMENT, Capability.DIMMER):
+            with self.subTest(capability=capability):
+                output = MemoryProbeOutput()
+                run = self.build(output)
+                step = ResearchStep("axis", 1, 255, capability, "axis")
+                run.plan = plan_learning(self.identity, None, (step,))
+                self.assertTrue(run.plan.probes)
+                with self.assertRaises(PermissionError):
+                    run.authorize_real_output(local_operator_confirmed=True)
+                self.assertEqual(output.applied, [])
+
+    def test_washq_maximum_color_endpoint_has_distinct_safe_reference(self):
+        identity = FixtureIdentity("Purelight", "MUVY WashQ", "14ch", 14, "washq_14")
+        for channel, capability in ((7, Capability.RGB), (8, Capability.RGB),
+                                    (9, Capability.RGB), (10, Capability.RGBW)):
+            with self.subTest(channel=channel):
+                run = self.build()
+                step = ResearchStep("color", channel, 255, capability, "color")
+                run.plan = plan_learning(identity, None, (step,))
+                probe = run.next_probe
+                reference = run._reference_probe_state(probe)
+                test = run._probe_state(probe)
+                self.assertNotEqual(reference, test)
+                self.assertEqual(reference[6], test[6])
+                self.assertNotEqual(reference[channel], test[channel])
+
     def test_output_replacement_is_rejected_until_transmitting_adapter_is_dark(self):
         output=MemoryProbeOutput(); run=self.build(output); entered=threading.Event(); release=threading.Event()
         original=run.observation_provider
