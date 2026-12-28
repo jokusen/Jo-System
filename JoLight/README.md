@@ -2092,3 +2092,60 @@ Konsistenzprüfung, keine Signatur. Akzeptierte Kandidaten benötigen beim
 Laden die ursprünglichen im Prozess geprüften Berichte; gespeichertes
 JSON allein stellt keinen erneuten Nachweis dar. Keine automatische
 Übernahme in aktives Gerätewissen oder reale Ausgangsfreigabe.
+
+## Zusammenhängende Kamera-Beobachtung und Lernablauf
+
+Das ergänzende Originalmodul verbindet die typisierte Kamera-Beobachtung mit
+dem bereits veröffentlichten Lernplan und der Research-Auswertung:
+
+- `camera_observation.py` enthält den ursprünglichen V1-Beobachtungsvertrag
+  (`CameraObservation`), die Abbildung aus dem vorhandenen
+  `kicam_transport.UnifiedFrame` sowie `FusedEvidence` und deterministische
+  Fusion. Kameraabhängige Messwerte bleiben getrennt von semantischen
+  Fixture-Aussagen. Mehrfache Rollen, Geräte- oder Beobachtungs-IDs werden
+  abgewiesen; unklare Bilder sind nicht automatisch Kamerafehler.
+- `autonomous_learning.py` enthält den vorhandenen endlichen
+  `AutonomousLearningExecutor`: vorbereitete Probe, Referenzzustand,
+  injizierte Beobachtung, Fusions- und Research-Ergebnis, Protokollierung,
+  Kandidatenprüfung, Abbruch/Blackout und geordnete Weiterarbeit.
+  Die statischen Referenzannahmen stehen in `research_hints.py`.
+- Die Originaltests verwenden künstliche Beobachtungen und einen
+  **reinen Speicher-Testadapter**. Sie prüfen auch Autorisierung,
+  mechanische Freigabe, gleichzeitige Aufrufe, Unterbrechung, Referenz,
+  abweichende Sitzungen, Persistenzfehler und den begrenzten Wiederholungsfall.
+
+```bash
+python3 -m unittest discover -s tests -p test_camera_observation_model.py -v
+python3 -m unittest discover -s tests -p test_autonomous_learning_v1.py -v
+```
+
+Der Code startet weder einen Kameradienst noch einen Netzwerk- oder
+DMX-Ausgang. Die Aufrufer liefern einen vorbereiteten Lernplan,
+einen Beobachtungs- und Research-Callback sowie einen ausdrücklich
+gewählten privaten Audit-Pfad. Für einen Offline-Lauf ist die vorhandene
+`NullOutput`-Klasse vorgesehen. Sie sendet keine Daten an Geräte und ruft
+auch den Kandidatenspeicher-Callback nicht auf. Die im Test ersatzweise
+verwendeten Speicheradapter demonstrieren nur die Schnittstellenlogik.
+
+Die generische Ausgabeschnittstelle des Originalmoduls verlangt explizite
+lokale Freigabe durch den aufrufenden Betreiber; für Pan/Tilt ist zusätzlich
+die mechanische Freigabe nötig. Eine Änderung am vorbereiteten Plan,
+Budget oder Hilfskanalzustand übernimmt keine alte Autorisierung.
+Automatisches Umplanen darf innerhalb genehmigter Punkte umordnen; bei
+neuem Umfang muss der Auftraggeber die neue Vorbereitung prüfen.
+Die booleschen Freigabewerte sind Schnittstellenparameter, **kein**
+eigenständiger Nachweis einer Bedienhandlung. Die konkrete
+Art-Net-/Hardware-Integration und Kameraerfassung sind nicht Teil
+dieses Pakets und nicht praktisch abgenommen.
+
+Ein Audit enthält berichtete Beobachtungen einschließlich Kamera-ID,
+Mess-ID, Sitzung, Ergebnis, geprüfter Kandidatendaten und
+Softwareherkunft. Die Herkunftsdaten sind keine authentifizierte
+physische Messung; `real_camera_observation` bleibt false.
+`simulation_output` kennzeichnet ausschließlich die Nutzung von
+`NullOutput`, nicht die physische Echtheit eines anderen Adapters.
+Auditdateien können private Metadaten enthalten und gehören nicht in
+GitHub. Die separate Sitzungsdatei wird vor dem Spiegel der letzten
+Sitzung geschrieben; ein Speicherfehler beendet den Lauf. Beide Dateien
+sind jeweils atomare Ersetzungen, jedoch keine gemeinsame
+Mehrdateien-Transaktion. Kein automatisch bestätigtes Gerätewissen.
