@@ -625,3 +625,72 @@ geprüft; bestehende Installationen bleiben unverändert.
 ```sh
 python3 -B -m unittest discover -s tests -p test_jopower_thermondo_local.py
 ```
+
+### Shelly Gen2+/Gen3: vorhandener separater Schalt- und Messadapter
+
+Der ursprüngliche `ShellyGen2PlusPower`, seine Messwertklasse,
+Switch-/Meter-Protokolle, der Null-Messadapter und der lokale RPC-Transport
+aus JoLightAI `power.py` sind als eigenes Modul
+`JoPower.shelly_switch` verfügbar. Der bisherige lokale
+Strommess-Recorder bleibt rein lesend und die Lifecycle-Simulation
+akzeptiert weiterhin ausschließlich den speicherinternen Null-Switch.
+Keine automatische Schaltlogik, kein Hintergrunddienst und keine
+Anbindung an aktive Heizungs-, PV-, Haus- oder Laborsteuerungen.
+
+Die vorhandene API kann mit einem künstlichen Transport getestet werden;
+dies ist ein vollständiger, gerätefreier Aufruf:
+
+```python
+from JoPower.shelly_switch import NullPowerSwitch, NullPowerMeter
+
+switch = NullPowerSwitch(("example",))
+meter = NullPowerMeter(("example",))
+print(switch.set_power("example", True))  # nur im Speicher
+print(meter.read("example").simulated)    # True
+```
+
+Der lokale `HttpShellyRpcTransport` erwartet einen ausdrücklich gewählten
+vertrauenswürdigen HTTP-Ursprung im privaten IPv4-Netz (oder Loopback),
+die genaue gemeldete Geräte-ID und eine Liste konkreter Switch-Komponenten.
+Keine Suche, Proxy, Weiterleitung, DNS oder automatische Zugangsdaten.
+Authentifizierungspflichtige Geräte werden nicht unterstützt; vorhandenen
+Geräteschutz nicht deaktivieren. Die standardmäßige Funktion ist lesend:
+`ShellyGen2PlusPower.state()` und `read()` verwenden den definierten
+Kanal `shelly:<device-id>:switch:<id>`. Vor und nach einem Abruf wird
+die gemeldete Geräteidentität geprüft. Das ist bei HTTP ausdrücklich keine
+kryptografische Identitätsprüfung; eine IP kann einem anderen Gerät
+zugewiesen werden. Negative Wirkleistung und echte 0 W bleiben erhalten;
+fehlende oder ungültige Werte bleiben null. `simulated=False` bezeichnet
+den Backendtyp und beweist keine tatsächliche physische Messung.
+
+Die bereits im Original vorgesehene einzelne Schaltfunktion
+`set_power(channel_id, enabled)` ist standardmäßig gesperrt. Sie kann nur
+von einem getrennten ausdrücklich autorisierten lokalen Bedienpfad
+aufgerufen werden, der sowohl den konkreten Transport als auch das Backend
+für **dieselbe** feste Identität und die gleichen Komponenten mit
+`allow_switching=True` konfiguriert. Für tatsächliche Nutzung zunächst
+den physischen Verbraucher, Schaltrolle, Belastbarkeit und sichere
+Betriebsbedingungen separat prüfen. Keine generische Freigabe für
+Heizung, PV, Fahrzeugladung, Infrastruktur oder Hausanschluss ableiten.
+Der Transport schickt nur einen expliziten booleschen `Switch.Set` nach
+identifizierendem Statusabruf ohne gemeldeten Fehler und prüft die
+Identität danach erneut. Ein verlorener/ungültiger Schreibbeleg führt zu
+einem Fehler statt einer zweiten Schaltanforderung; das bedeutet nicht,
+dass der Verbraucher sicher aus ist. Nur die getrennten Statusabfragen
+des Backends können begrenzt wiederholt werden. Identitätsfehler beenden
+die Bestätigung. Die Sperre gilt auch bei direktem Aufruf des Transports.
+Mehrere konkurrierende Prozesse oder andere Schaltquellen sind nicht
+koordiniert; der Adapter erteilt keine alleinige Kontrolle und ersetzt
+keine physische Sicherheitsprüfung. Kein Schalt-CLI und keine
+automatische Einbindung in den bisherigen Lifecycle.
+
+Die zugrunde liegenden Originaltests und lokale künstliche HTTP-Geräte
+prüfen explizite Kanalbindung, Sperre, einzelne Schreibanforderung,
+Rücklesen, Fehlerzustände und Umgang mit ungültigen Messwerten.
+Keine echten Geräte wurden angesprochen oder geschaltet; keine
+produktive Installation oder Freigabe behauptet.
+
+```sh
+python3 -B -m unittest discover -s tests -p test_jopower_shelly_switch.py
+python3 -B -m unittest discover -s tests -p test_jopower_meter_protocol.py
+```
