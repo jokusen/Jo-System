@@ -470,6 +470,39 @@ Grenzen: 20 Minuten, 192 MiB und 100.000 Analyseblöcke pro Datei.
 Keine Audiodateien, Pfade oder Titel werden in den Bericht übernommen.
 Der Test belegt weder tatsächliche Musiksynchronität noch physische Sicherheit.
 
+### Music Lab: ganzen lokalen Musikkorpus bewerten
+
+Die vorhandene Stapelauswertung nutzt das private Manifest wie der
+Korpusstatus, die reale Dateidekodierung und dieselbe virtuelle Pipeline.
+Die Manifest-Markierung `use_for_training` legt ausdrücklich fest, welchem
+Bestand eine Datei angehört. Es wird genau ein Bestand verarbeitet:
+
+```sh
+python3 -m pip install -r JoLight/requirements-audio.txt
+python3 -B -m JoLight.music_lab_batch eigenes-arbeitsverzeichnis --split comparison
+(umask 077; python3 -B -m JoLight.music_lab_batch eigenes-arbeitsverzeichnis --split training --html > music-lab.html)
+```
+
+Mit --html entsteht statt JSON ein lokaler statischer HTML-Bericht.
+Unterstützt werden PCM-WAV wie oben sowie FLAC, OGG, MP3 und AIFF, soweit
+der lokale SoundFile/libsndfile-Decoder das Format unterstützt. Maximal
+zwei Kanäle, 8–192 kHz; blockweise Mono-Mischung bei nativer Abtastrate,
+dieselben Datei- und Analysegrenzen wie oben. M4A wird als nicht unterstützt
+ausgewiesen. Ein gültiger Decoder-Rückgabewert beweist nicht die vollständige
+Integrität einer Aufnahme, insbesondere bei verlustbehafteten Formaten.
+Dateien und Manifest sollten während der Auswertung unverändert bleiben.
+
+Fehlende, leere, nicht reguläre, nicht unterstützte, fehlerhafte, stumme
+oder zu kurze Dateien bleiben mit eigenem Status unbewertet. Identische
+Datei-Inodes werden auch über beide Bestände hinweg ausgeschlossen.
+Das beweist keine Dublettenfreiheit auf Aufnahmeebene. Die ursprüngliche
+arithmetische Durchschnittsbewertung enthält nur tatsächlich bewertete
+Dateien und ist bei unvollständigem Bestand lediglich ein Teilwert.
+Ein leerer oder unvollständiger Bestand kann nicht bestehen.
+Der Bericht enthält lokale IDs und Kennzahlen, keine Titel, Pfade,
+Quell-URLs oder Audioinhalte. Keine Downloads, keine automatische
+Korpusänderung, kein Lernen und keine physischen Geräte.
+
 ### Bibliotheksübersicht für Rezepte und Fixtureprofile
 
 Die vorhandenen Recipe- und Fixture-Berichte liegen als gemeinsame,
