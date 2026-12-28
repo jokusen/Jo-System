@@ -58,6 +58,17 @@ def read_archive(root):
     return _validate(_read_json(Path(root) / ARCHIVE_NAME))
 
 
+def validate_run(result):
+    """Check a copied result against the existing V3 candidate schema, no I/O."""
+    if not isinstance(result, dict) or "run_id" in result:
+        raise ValueError("Expected result without assigned run ID")
+    row = json.loads(json.dumps(result, allow_nan=False),
+                     object_pairs_hook=summary._pairs,
+                     parse_constant=summary._invalid_constant)
+    _validate({"version":3,"kind":KIND,"runs":[row | {"run_id":"validation"}]})
+    return row
+
+
 def append_run(root, result):
     """Append one copied result, return its new UUID; no silent history loss.
 

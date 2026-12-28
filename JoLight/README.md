@@ -1698,3 +1698,45 @@ Die Hauptzone folgt weiter der Raumgröße. Die virtuelle Beam-Prüfung nutzt
 die vorhandene statische Raumprüfung für Moving-Posen und zeigt das
 Mittellinienergebnis, ohne die Planung oder reale Geräte zu verändern.
 Sie ist kein Nachweis physischer Strahlfreiheit oder Sicherheit.
+
+### Kalibrierungsergebnisse aus einer Langlern-Sitzung speichern
+
+Der ursprüngliche `persist_calibration_result`-Pfad ist nun mit dem
+öffentlichen V1-Dataset-Writer und dem V3-Kandidatenarchiv verbunden:
+
+```python
+from JoLight.vision_autonomy import LongLearningPlan, LongLearningSettings, MODE_RIG
+from JoLight.recognition_dataset import RecognitionDatasetWriter
+plan = LongLearningPlan.create(LongLearningSettings(MODE_RIG, ("demo-1",), 3600), now=100)
+plan.next_fixture(now=101)
+# Beide Verzeichnisse müssen vorher lokal und privat angelegt worden sein.
+writer = RecognitionDatasetWriter("private-datasets", plan.snapshot(101), 0)
+receipt = writer.record_calibration({
+    "fixture": "demo-1", "profile": "demo", "camera_index": 0,
+    "created_at": 101, "accepted_for_learning": True, "confidence": .8,
+    "roi": [0, 0, 1, 1], "brightness_gamma": 1.4
+}, candidate_root="private-candidates")
+print(receipt)
+```
+
+Der Writer liest den Modus und die aktive virtuelle Lampe aus seinem
+gespeicherten Plan-Checkpoint. Nach einem Planwechsel zuerst den neuen
+Checkpoint speichern; fremde Lampen, Kameras, Zyklen und ungültige
+Qualitätsflags werden abgelehnt. Im Modus `recognition_dataset` wird nur
+die vollständige JSONL-Kalibrierungsprobe gespeichert, auch bei angegebener
+Kandidatenablage. Single-/Rig-Lernen verlangen eine explizite private
+Kandidatenablage; nach der Dataset-Quittung wird der geprüfte V3-Kandidat
+mit derselben Session- und Sample-ID verknüpft. Akzeptierte und abgelehnte
+Qualitätsergebnisse bleiben getrennt auswertbar; das aktive Lichtmodell
+wird nie geändert. Die virtuelle Planverwaltung wird nicht automatisch
+fortgeschrieben.
+
+`candidate_status` ist `dataset_only`, `recorded` oder
+`candidate_unconfirmed`. Beim dritten Status ist die Dataset-Probe bereits
+gespeichert, aber die zweite Speicherung nicht bestätigt. Via
+`inspect_dataset` und `read_archive` den Zustand und die Sample-ID
+prüfen; keinen automatischen Wiederholungsversuch starten. Ein Fehler
+beim Dataset-Schreiben verhindert die Kandidatenspeicherung. Keine
+Mehrdatei-Transaktion, kein Wiederanlauf, kein Kamerazugriff oder
+physischer Messnachweis. Das Beispiel enthält ausschließlich synthetische
+Daten.
