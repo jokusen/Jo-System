@@ -1,6 +1,49 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
+
+
+class TestState(str, Enum):
+    IDLE = "idle"
+    PRECHECK = "precheck"
+    WAIT_FOR_SESSION_AUTH = "wait_for_session_auth"
+    WAIT_FOR_DEVICES = "wait_for_devices"
+    CAMERA_CHECK = "camera_check"
+    DMX_CHECK = "dmx_check"
+    POWER_UP = "power_up"
+    PATCH_VERIFY = "patch_verify"
+    FIXTURE_SANITY = "fixture_sanity"
+    FIXTURE_TESTS = "fixture_tests"
+    GROUP_TESTS = "group_tests"
+    AUTONOMOUS_LEARNING = "autonomous_learning"
+    SAFE_DARK = "safe_dark"
+    REPORT = "report"
+    POWER_DOWN = "power_down"
+    COMPLETE = "complete"
+    BLOCKED = "blocked"
+    FAILED_SAFE = "failed_safe"
+    RECOVERY_REQUIRED = "recovery_required"
+    ABORTED = "aborted"
+
+
+class FixtureResultStatus(str, Enum):
+    PASS = "pass"
+    WARN = "warn"
+    FAIL = "fail"
+    PATCH_SUSPECT = "patch_suspect"
+    ISOLATED = "isolated"
+    SKIPPED = "skipped"
+    VERIFIED = "verified"
+    INCONCLUSIVE = "inconclusive"
+
+
+class TestResultLevel(str, Enum):
+    PASS = "pass"
+    WARN = "warn"
+    FAIL = "fail"
+    SAFETY_ABORT = "safety_abort"
+
 
 
 @dataclass(frozen=True, slots=True)
