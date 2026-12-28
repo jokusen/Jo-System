@@ -537,17 +537,24 @@ class AutonomousLearningExecutor:
                     self.candidate_sink(candidate)
                 self._require_not_blackout()
                 if callable(self.replan_provider):
+                    approved_scope = self._authorized_scope
+                    prior_scope_unchanged = approved_scope is not None and self._scope() == approved_scope
+                    approved_identity = self.plan.identity
                     new_plan = self.replan_provider()
-                    if new_plan.identity != self.plan.identity:
+                    prior_scope_unchanged = (prior_scope_unchanged
+                                             and self._authorized_scope == approved_scope
+                                             and self._scope() == approved_scope)
+                    if new_plan.identity != approved_identity:
                         raise ValueError("replanned fixture identity changed")
                     remaining = [item for item in new_plan.probes
                                  if item.step.step_id not in self.executed_probe_ids
                                  and item.step.step_id != probe.step.step_id]
                     # A dependent replan may reorder or remove pre-authorized
                     # points, but it does not grant authority for new points.
-                    within_scope = all(self._step_key(item) in self._authorized_steps
-                                       for item in remaining)
-                    self.plan = replace(new_plan, probes=tuple(remaining))
+                    within_scope = prior_scope_unchanged and all(
+                        self._step_key(item) in self._authorized_steps for item in remaining)
+                    replanned_plan = replace(new_plan, probes=tuple(remaining))
+                    self.plan = replanned_plan
                     self.index = 0; replanned = True
                     if type(output) is not NullOutput:
                         if not within_scope or (
@@ -557,7 +564,11 @@ class AutonomousLearningExecutor:
                             self._revoke_authority()
                             self.state = "paused"
                         else:
-                            self._authorized_scope = self._scope()
+                            # Carry the previously approved immutable budget
+                            # and helpers forward, never resnapshot mutable
+                            # fields that another callback could have changed.
+                            self._authorized_scope = (replanned_plan.to_json(),
+                                                      approved_scope[1], approved_scope[2])
                     next_after = remaining[0].step.step_id if remaining else None
                     audit = replace(audit, replanned_after_probe=True,
                                     next_probe_after_replan=next_after)
@@ -673,15 +684,17 @@ class AutonomousLearningExecutor:
 
     def _validated_candidate(self, probe: PlannedProbe, evidence: FusedEvidence,
                              result: Mapping[str, Any]) -> dict[str, Any]:
-        candidate = dict(result.get("candidate") or {})
-        if not candidate:
+        raw_candidate = result.get("candidate")
+        if not isinstance(raw_candidate, Mapping) or not raw_candidate:
             return {}
+        candidate = dict(raw_candidate)
         report, report_result = result.get("report"), result.get("report_result")
         primary_id = f"{probe.step.step_id}:calcam"
         source_provider = getattr(self.observation_provider,
                                   "expected_research_sources", None)
         expected_sources = (set(source_provider(probe, self.session_id))
-                            if callable(source_provider) else set(evidence.observation_ids))
+                            if callable(source_provider) else
+                            ({evidence.primary_observation_id} if evidence.primary_observation_id else set()))
         accepted = (isinstance(report, ResearchReport)
                     and isinstance(report_result, ResearchResult)
                     and is_validated_report_result(report, report_result)
@@ -694,6 +707,7 @@ class AutonomousLearningExecutor:
                     and evidence.measurement_id == probe.step.step_id
                     and evidence.session_id == self.session_id
                     and report_result.step_id == probe.step.step_id
+                    and primary_id == evidence.primary_observation_id
                     and primary_id in evidence.observation_ids
                     and "calcam" not in evidence.camera_errors
                     and "calcam" in evidence.features.get("camera_metrics", {})
@@ -711,7 +725,14 @@ class AutonomousLearningExecutor:
                                                  ResultStatus.SUSPECTED}
                     and (candidate == report_result.value
                          or candidate == {"research_value": report_result.to_dict()["value"]}))
-        return candidate if accepted else {}
+        if not accepted:
+            return {}
+        plain = report_result.to_dict()["value"]
+        # Never retain nested MappingProxyType from a sealed ResearchResult
+        # in the audit or callback payload; emit the evaluator's JSON value.
+        if candidate == report_result.value:
+            return plain if isinstance(plain, dict) else {}
+        return {"research_value": plain}
 
     def _persist(self) -> None:
         payload = {"schema_version": 1, "session_id": self.session_id,

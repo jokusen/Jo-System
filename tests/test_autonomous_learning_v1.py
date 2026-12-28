@@ -299,6 +299,74 @@ class AutonomousLearningV1Tests(unittest.TestCase):
         self.assertEqual(execute_case(stale=True), {})
         self.assertEqual(execute_case(extra=True), {})
 
+    def _research_for_current_probe(self, run, probe, *, value=None, kind=ObservationKind.BRIGHTNESS):
+        value = {"delta": .5} if value is None else value
+        observation = Observation(
+            kind, ObservationStatus.OBSERVED, 9000, value, {}, (),
+            (f"{probe.step.step_id}:calcam",), "camera-1", "ref-1", "gen-1",
+            "2026-09-27T00:00:00Z",
+            {"exposure": 1, "gain": 1, "white_balance": [1, 1, 1], "mode": "fixed"},
+        )
+        report = evaluate_research(
+            run.plan.identity, ResearchProvenance(run.session_id, "profile", "ref-1", "gen-1", "camera-1"),
+            (probe.step,),
+            (ResearchSample("synthetic", probe.step.step_id, 1, Acceptance.ACCEPTED, (observation,)),),
+        )
+        return {"candidate": report.results[0].value, "report": report, "report_result": report.results[0]}
+
+    def test_corroborating_camera_does_not_become_primary_research_source(self):
+        run = self.build()
+        original = run.observation_provider
+        def observe(probe, session):
+            primary = tuple(original(probe, session))
+            frame = UnifiedFrame("test-kicam", "kicam_left", "2026-09-27T00:00:00Z", 1, 2,
+                                 b"\xff\xd8x\xff\xd9", 640, 480, 1)
+            other = CameraObservation.from_frame(
+                frame, observation_id=f"{probe.step.step_id}:kicam_left",
+                measurement_id=probe.step.step_id, session_id=session,
+                software_provenance="git", features={"brightness_change": True})
+            return primary + (other,)
+        run.observation_provider = observe
+        run.research = lambda probe, evidence: self._research_for_current_probe(run, probe)
+        run.start()
+        self.assertEqual(run.run_next().knowledge_candidate, {"delta": .5})
+
+    def test_nested_validated_candidate_is_plain_json_in_durable_audit(self):
+        run = self.build()
+        step = ResearchStep("pan", 1, 128, Capability.PAN, "Pan")
+        run.plan = plan_learning(self.identity, None, (step,))
+        nested = {"centroid": {"x": .2, "y": .3}}
+        run.research = lambda probe, evidence: self._research_for_current_probe(
+            run, probe, value=nested, kind=ObservationKind.MOVEMENT)
+        run.start()
+        audit = run.run_next()
+        self.assertEqual(audit.knowledge_candidate, nested)
+        self.assertEqual(json.loads(run.audit_path.read_text())["probes"][0]["knowledge_candidate"], nested)
+
+    def test_replan_cannot_expand_budget_or_helper_scope(self):
+        output = MemoryProbeOutput()
+        run = self.build(output)
+        steps = (ResearchStep("pan", 1, 128, Capability.PAN, "Pan"),
+                 ResearchStep("tilt", 3, 64, Capability.TILT, "Tilt"))
+        original_plan = plan_learning(self.identity, None, steps)
+        run.plan = original_plan
+        run.max_total_probes = 1
+        run.dependency_overrides = {8: 128}
+        run._validated_candidate = lambda probe, evidence, raw_result: {"capability": "synthetic"}
+        def replan():
+            run.max_total_probes = 2
+            run.dependency_overrides[8] = 191
+            return original_plan
+        run.replan_provider = replan
+        run.authorize_real_output(local_operator_confirmed=True, mechanical_clearance_confirmed=True)
+        run.start()
+        run.run_next()
+        self.assertFalse(run.real_output_authorized)
+        self.assertEqual(run.state, "paused")
+        with self.assertRaises(RuntimeError):
+            run.run_next()
+        self.assertTrue(all(state.get(8, 128) == 128 for state in output.applied))
+
     def test_candidate_must_match_current_fixture_probe_and_fused_sources(self):
         run = self.build(); probe = run.plan.probes[0]
         observation = Observation(

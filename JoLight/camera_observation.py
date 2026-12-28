@@ -158,6 +158,8 @@ class FusedEvidence:
     # semantic claim, never from absence of raw image changes.
     fixture_no_response: bool = False
     algorithm: str = "jolight.multi-camera-evidence/v1"
+    # Explicit association, not inferred from a caller-selected ID suffix.
+    primary_observation_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         value = asdict(self); value["state"] = self.state.value
@@ -238,14 +240,16 @@ def fuse_observations(observations: list[CameraObservation]) -> FusedEvidence:
                            if key in camera_metrics}
         for item in usable}}
     conflict = False
-    agreeing = 0
+    independent_support: list[int] = []
     contributing = [item for item in usable
                     if any(key in item.features for key in keys)]
     for key in keys:
-        values = [item.features[key] for item in usable if key in item.features]
+        providers = [item for item in usable if key in item.features]
+        values = [item.features[key] for item in providers]
         agrees, combined = _fuse_values(values)
         if agrees:
-            fused[key] = combined; agreeing += len(values)
+            fused[key] = combined
+            independent_support.append(len({item.camera_device_id for item in providers}))
         elif values:
             fused[key] = {"conflicting_values": values}; conflict = True
     if not usable:
@@ -259,8 +263,10 @@ def fuse_observations(observations: list[CameraObservation]) -> FusedEvidence:
         state, confidence = ResultState.UNCLEAR, 2000
     else:
         state = ResultState.VALID
-        independent = len({item.camera_device_id for item in contributing})
-        confidence = min(9000, 4500 + 1500 * independent + min(500, agreeing * 50))
+        # Overall confidence cannot exceed the least corroborated included
+        # semantic claim. Disjoint singleton claims are not corroboration.
+        independent = min(independent_support)
+        confidence = min(9000, 4500 + 1500 * independent + min(500, independent * 50))
     identity = {"session_id": session, "measurement_id": measurement,
                 "observations": [item.to_dict() for item in sorted(
                     observations, key=lambda value: value.observation_id)]}
@@ -273,6 +279,8 @@ def fuse_observations(observations: list[CameraObservation]) -> FusedEvidence:
     return FusedEvidence("evidence-" + digest, measurement, state, confidence, fused,
                          tuple(item.observation_id for item in observations),
                          tuple(item.camera_device_id for item in usable), errors, session,
-                         explicit_no_response)
+                         explicit_no_response,
+                         primary_observation_id=next((item.observation_id for item in usable
+                                                      if item.camera_role == "calcam"), None))
 
 

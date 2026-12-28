@@ -158,3 +158,12 @@ class FusionInputRegressionTests(unittest.TestCase):
         result = fuse_observations([item])
         self.assertEqual(result.state, ResultState.UNCLEAR)
         self.assertFalse(result.fixture_no_response)
+
+    def test_unrelated_singleton_claims_do_not_strengthen_confidence(self):
+        first = observation("calcam", "c", {"fixture_response": True})
+        unrelated = [
+            observation("kicam_left", "l", {"color": "red"}),
+            observation("kicam_right", "r", {"gobo": "open"}),
+        ]
+        self.assertEqual(fuse_observations([first] + unrelated).confidence,
+                         fuse_observations([first]).confidence)
