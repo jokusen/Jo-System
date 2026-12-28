@@ -2018,3 +2018,77 @@ keine referenzierten Bilder oder anderen Pfade. Ausgegeben werden
 Zustände, Zähler und Diagnosecodes, keine privaten Gerätekennungen
 oder Fehlertexte. Keine Wiederaufnahme, keine Freigabe und kein
 Hardwarezugriff.
+
+## Zusammenhängendes Offline-Lernmodul für Fixture Research
+
+Die vorhandene VisionLab-Lernkette für bereits aufgezeichnete bzw. künstliche
+Beobachtungen ist als zusammenhängender Python-Baustein verfügbar:
+
+- `research_hints.py` und `learning_metadata.py`: statische Profilsemantik,
+  adressunabhängige Fixture-Identität und semantischer Profil-Fingerabdruck.
+- `fixture_research_integration.py`: typisierte Schritte, Beobachtungen,
+  Herkunft, abgelehnte Versuche, Kandidaten und unbestätigte Knowledge-Evidenz.
+- `autonomous_learning_planner.py`: priorisierte, begrenzte Lernplanung auf
+  Basis der offenen Wissenslücken; gleiche Schritte für überlappende
+  Wissensbereiche werden nur einmal eingeplant.
+- `learning_session.py`: zustandsbehaftete Offline-Sitzung, Ergebnisannahme,
+  unveränderlicher Plan, Checkpoint (Schema 3), Wiederherstellung sowie
+  Basis- und Expertenansicht.
+
+Die statischen Profilannahmen stammen aus der ursprünglichen
+Forschungsplanung; sie sind keine bestätigten Geräte- oder Firmwaredaten.
+Die ursprünglichen Forschungsmodule, ihr Datenmodell und ihre Tests wurden
+zusammen übernommen. Das Sitzungsmodul meldet im Bericht die Version
+1.16.0 als **Herkunftsversion des Lerncodes**, nicht als Release-Version
+des gesamten öffentlichen JoLight. Laufende Hardware-Forschung,
+Art-Net-Ausgabe, Live-Kamera- und Test-Worker sind nicht Teil dieses
+Pakets.
+
+### Eine vollständige Lernkette ohne Geräte prüfen
+
+Installiere im Repository-Hauptordner die Offline-Abhängigkeiten für
+NumPy / die optionalen Bildanalysewege, falls sie fehlen:
+
+```bash
+python3 -m pip install -r JoLight/requirements-audio.txt -r JoLight/requirements-camera-opencv.txt
+python3 -m unittest discover -s tests -p test_learning_public_bundle.py -v
+```
+
+Der integrierte Test verwendet keine echten Fotos oder Geräte: Er erzeugt
+eine Fixture-Identität, prüft den Fingerabdruck, erstellt einen Lernplan,
+wertet eine künstliche Helligkeitsbeobachtung aus, nimmt den Kandidaten in
+einer Sitzung an und lädt den Checkpoint aus einem temporären Verzeichnis
+wieder. Erwartet: alle Tests grün, keine Ausgabe am Gerät und kein
+bestätigtes Gerätewissen. Für die separate vollständige Lernmodulprüfung:
+
+```bash
+python3 -m unittest discover -s tests -p test_fixture_research_integration.py -v
+python3 -m unittest discover -s tests -p test_autonomous_learning_planner.py -v
+python3 -m unittest discover -s tests -p 'test_learning_session*.py' -v
+```
+
+Beispiel für die reine Auswahl von Forschungsfragen über die öffentliche API:
+
+```python
+from JoLight.learning_metadata import learning_fixture_identity, learning_profile_fingerprint
+from JoLight.fixture_research_integration import semantic_steps
+from JoLight.autonomous_learning_planner import plan_learning, PlannerPolicy
+
+identity = learning_fixture_identity("spotone_11")
+print(learning_profile_fingerprint("spotone_11"))
+plan = plan_learning(identity, None, semantic_steps(identity), PlannerPolicy(max_steps=4))
+print(plan.to_json())
+```
+
+Der Plan ist **keine Ausführungsberechtigung** und löst keine DMX-,
+Kamera- oder Netzwerkaktion aus. Auch die Sitzungsfreigabe gilt
+ausschließlich für die lokale Erfassung von Kandidaten mit exakt
+`NullOutput`. Für eigene Beobachtungen müssen die Aufrufer echte
+Herkunftsdaten zur Auswertung übergeben und den Checkpoint-Pfad
+ausdrücklich in einem vertrauenswürdigen privaten Arbeitsordner wählen.
+`save()` ersetzt einen vorhandenen Checkpoint desselben gewählten
+Pfads atomar; keine Produktivpfade verwenden. Die Prüfsumme ist eine
+Konsistenzprüfung, keine Signatur. Akzeptierte Kandidaten benötigen beim
+Laden die ursprünglichen im Prozess geprüften Berichte; gespeichertes
+JSON allein stellt keinen erneuten Nachweis dar. Keine automatische
+Übernahme in aktives Gerätewissen oder reale Ausgangsfreigabe.
