@@ -1794,3 +1794,25 @@ Original auf relativer Analyse-Energie; sie beweist keine musikalische
 Erkennung, langfristige Stabilität oder Hardwareabnahme. Die automatischen
 Tests nutzen synthetische Signalblöcke und simulierte Geräte, keine
 Aufnahme eines realen Windows-Ausgangs.
+
+### Teacher-Abstimmung im virtuellen Betrieb
+
+Das vorhandene Training aus `train_teacher.py` ist als eigenständiger
+Offline-Vergleich nutzbar:
+
+```bash
+python3 -m JoLight.teacher_training --output teacher-candidate.json
+```
+
+Die ursprünglichen 23 Rasterversuche für Dinner, Rock und Party
+vergleichen Aktivität, Akzentdauer und Strobe-Skalierung bei 30 fps
+an den vier vorhandenen synthetischen Shows. Der Ausgangswert und alle
+Versuche werden protokolliert. Ein Kandidat muss einen höheren mittleren
+Teacher-Score erreichen und darf keine zuvor bestandene Prüfung verlieren;
+bei Gleichstand bleibt die bisherige Einstellung erhalten. Der kombinierte
+Kandidat wird erneut ausgewertet. Das JSON wird ausschließlich neu
+angelegt, niemals als aktive Konfiguration übernommen. Alle Werte
+betreffen virtuelle Frames; es wird kein Licht-, Audio- oder Nebelgerät
+angesprochen. Ein bereits maximaler Score bedeutet nur, dass die
+vorhandenen synthetischen Kriterien ausgeschöpft sind, nicht dass die
+reale Show perfekt ist.

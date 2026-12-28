@@ -6,7 +6,7 @@ import math
 import statistics
 from typing import Iterable
 
-from .brain import LightingBrain
+from .brain import LightingBrain, _load_teacher_tuning
 from .offline_frames import OfflineFrameRenderer, decode_fixture_state
 from .fixtures import FixturePatch, PROFILES, SpotOne11, WashQ14, CrownFX22, SuperflyXS5, Hz200
 from .models import AudioFeatures
@@ -193,9 +193,31 @@ def example_setup():
     return patch, room
 
 
+def validate_teacher_tuning(tuning: dict) -> dict:
+    """Detached, complete tuning document; never silently fall back to defaults."""
+    defaults = _load_teacher_tuning(None)
+    if not isinstance(tuning, dict) or set(tuning) != set(defaults):
+        raise ValueError("complete teacher modes required")
+    limits = {"activity_scale": (.65, 1.35), "accent_seconds": (0., .2),
+              "strobe_scale": (0., 1.)}
+    result = {}
+    for mode, fields in defaults.items():
+        values = tuning[mode]
+        if not isinstance(values, dict) or set(values) != set(fields):
+            raise ValueError("complete teacher fields required")
+        result[mode] = {}
+        for field, value in values.items():
+            lo, hi = limits[field]
+            if type(value) not in (int, float) or not lo <= value <= hi:
+                raise ValueError("teacher tuning outside supported range")
+            result[mode][field] = float(value)
+    return result
+
+
 def run_simulation(patch: list[FixturePatch], room: RoomModel, fps: float = 30.0,
                    scenarios: Iterable[Scenario] | None = None,
-                   recipes: RecipeEngine | None = None) -> dict:
+                   recipes: RecipeEngine | None = None,
+                   tuning: dict | None = None) -> dict:
     patch = [p for p in patch if p.enabled]
     # A generic raw-channel profile has no semantic decoder. Do not assign
     # a favorable score to missing measurements or overwritten built-in keys.
@@ -220,6 +242,8 @@ def run_simulation(patch: list[FixturePatch], room: RoomModel, fps: float = 30.0
             end = sec.end
         if end != scenario.duration:
             raise ValueError("scenario sections must cover the declared duration")
+    if tuning is not None:
+        tuning = validate_teacher_tuning(tuning)
     teacher = TeacherLibrary()
     results=[]
     for scenario in selected:
@@ -227,6 +251,8 @@ def run_simulation(patch: list[FixturePatch], room: RoomModel, fps: float = 30.0
         # temporary directory keeps the example independent of personal data.
         with TemporaryDirectory() as temp:
             brain = LightingBrain(str(Path(temp) / "preferences.json"))
+        if tuning is not None:
+            brain.tuning = {mode: dict(values) for mode, values in tuning.items()}
         brain.set_mode(scenario.mode)
         engine = OfflineFrameRenderer(patch, room=room, recipes=recipes)
         engine.fps = fps
