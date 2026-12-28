@@ -620,7 +620,8 @@ def _export_payload(profile):
 
 
 def _write_new(path,raw):
-    with Path(path).open("xb") as handle:
+    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,"O_BINARY",0),0o600)
+    with os.fdopen(fd,"wb") as handle:
         if handle.write(raw)!=len(raw):
             raise OSError("incomplete preview write")
         handle.flush()

@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 from pathlib import Path
 import subprocess
 import sys
@@ -154,3 +156,18 @@ class FixtureExportTests(unittest.TestCase):
         imported=fi.import_fixture_file(paths[0])[0]
         self.assertEqual(imported.mapping,profile.mapping)
         self.assertEqual(imported.mapping[0]["source_ranges"][0]["label"],"Dimmer\n0–100%\tlinear")
+
+    @unittest.skipUnless(os.name=="posix","POSIX permissions")
+    def test_standalone_exports_have_private_permissions(self):
+        self.write()
+        profile=fi.import_fixture_file(self.source)[0]
+        dest=self.root/"public-directory"
+        dest.mkdir(mode=0o755)
+        old=os.umask(0o022)
+        try:
+            report=fi.write_import_report([profile],dest/"report.html")
+            preview=fi.write_imported_profile(profile,dest)
+        finally:
+            os.umask(old)
+        self.assertEqual(stat.S_IMODE(report.stat().st_mode),0o600)
+        self.assertEqual(stat.S_IMODE(preview.stat().st_mode),0o600)
