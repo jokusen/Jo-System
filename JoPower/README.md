@@ -510,3 +510,36 @@ the report private. Summary input up to 1 MiB, metadata up to 64 KiB;
 up to 256 named runs and fixtures. Invalid input exits with status 2.
 
 Test: `python3 -m unittest discover -s tests -p test_jopower_repeatability_report.py -v`.
+
+### Elektrische Messkurven als private Kandidatenhistorie speichern
+
+Der ursprüngliche elektrische Wissensspeicher wird als getrennte,
+ausdrücklich **nur zur Prüfung bestimmte** Historie bereitgestellt. So
+können wiederholt gemessene Leistungskurven über mehrere Tests verglichen
+werden, ohne die aktive Fixture-Knowledge-Datei zu verändern.
+
+```sh
+python3 -B -m JoPower.electrical_candidate_store privater-pruefordner summary.json metadata.json
+```
+
+Der vorhandene private Zielordner enthält anschließend die separate
+Datei `electrical_candidates.json`. Eingaben werden durch denselben
+Repeatability-Validator wie oben geprüft, danach die berechneten
+Messpunkte und ihre Quell-/Kandidatenidentität in der Historie bewahrt.
+Verschiedene deklarierte Fixture-Bezeichnungen, deklarierte Profile und
+Messquellen erhalten getrennte Reihen. Ein neuer Kandidat verschiebt den
+vorherigen Stand in die Historie; eine erneute Einreichung desselben
+bereits gespeicherten Standes erzeugt kein zweites Exemplar und macht
+einen alten Stand nicht wieder zum aktuellen.
+
+Die Datei enthält private Quellkennungen und Messkurven und ist nicht
+für GitHub bestimmt. Ein vorhandener ungültiger Archivstand wird
+abgewiesen, nicht ersetzt. Maximal 512 Kandidaten, 16 MiB Gesamtarchiv;
+keine stille Löschung alter Einträge. Der vorhandene kooperative
+Archiv-Schreibschutz und die atomare Dateiersetzung werden wiederverwendet;
+ein verbleibender Lock nach einem Prozessabbruch erfordert Prüfung vor Ort.
+Es wird ausschließlich die feste Kandidatendatei verwendet, kein
+aktiver Fixture-Knowledge-Speicher. SHA-256 und rechnerische
+Wiederholbarkeit bestätigen keine physische Identität oder tatsächliche
+Messung. Keine automatische Übernahme, keine Steuerung, kein
+Inrush- oder Sicherheitsnachweis.
