@@ -596,7 +596,8 @@ werden müssen. Unbekannte Kanäle bleiben als solche gekennzeichnet;
 `unverified_default` ist ausdrücklich **kein** sicherer DMX-Wert.
 Jeder Modus ist deaktiviert und hat `hardware_verified: false`.
 Der Bericht ist kein aktivierbares Geräteprofil. Es gibt keine
-Registrierung, Speicherung von Profilen, Netz- oder DMX-Ausgabe.
+Registrierung aktivierter Profile, Netz- oder DMX-Ausgabe. Eine optionale
+Speicherung deaktivierter Vorschauen ist unten beschrieben.
 
 Unterstützt werden einfache UTF-8-QXF-Dateien (bis 1 MiB, 32 Modi,
 512 lückenlos nummerierte Kanäle pro Modus) einschließlich des leeren
@@ -632,6 +633,38 @@ XML bis 1 MiB, bis 32 Modi). Keine Extraktion, keine DTD oder
 Entity-Deklarationen, kein Laden anderer Dateien, keine Registrierung
 oder Ausgabe an Geräte. Eigene Herstellerdateien und Ergebnisse
 bleiben lokal.
+
+### Lokale Fixture-Importdateien und Prüfbericht speichern
+
+Der ursprüngliche JoLight-JSON-Import und die Speicherung je Gerätemodus
+sind jetzt mit dem öffentlichen QXF/GDTF-Importer verbunden:
+
+```sh
+python3 -B -m JoLight.fixture_import eigene-definition.json --export-dir neue-fixture-vorschauen --html-output neuer-importbericht.html
+```
+
+Derselbe Befehl funktioniert mit QXF und GDTF. Die JSON-Eingabe
+(bis 1 MiB) enthält die bestehende JoLight-Profilstruktur mit
+`key`, `channels` und `mapping`. Kanalnummern, deklarierte Bytebereiche,
+Semantik und unbekannte oder unzugeordnete Felder bleiben prüfbar.
+Doppelte Kanalnummern, ungültige Dateinamenkennungen und widersprüchliche
+Rückfallwerte werden abgelehnt. Ein übergebener `safe_value` wird
+als `unverified_default` dokumentiert, nicht als bestätigter sicherer
+Ausgangswert. Auch angeblich aktivierte oder geprüfte importierte
+Profile werden ausschließlich zu deaktivierten Vorschauen.
+
+`--export-dir` speichert alle erkannten Modi in einem ausdrücklich
+neuen privaten Ordner. `--html-output` erzeugt den bisherigen
+Fixture-Importbericht mit ungeprüften Kanälen und Warnungen in einer
+neuen Datei. Beide Optionen sind unabhängig optional. Vorhandene
+Dateien werden nicht überschrieben; ein unterbrochener Export kann
+einen Teilordner hinterlassen. Reimport zur erneuten Prüfung ist möglich.
+Der bestehende generische Profil-Lader lehnt Vorschau-Schemata bzw.
+explizit hardware-unverifizierte Profile selbst bei versehentlich
+aktiviertem `enabled` ab. Eine qualifizierte Gerätezuordnung und
+tatsächliche Lampen-/Sicherheitsprüfung sind separate Arbeitsschritte.
+Es erfolgt keine Registrierung, Steuerung oder automatische Freigabe.
+Eigene Herstellerdateien und Vorschauen privat und lokal halten.
 
 ### Eigenen Music-Lab-Korpus vorbereiten
 

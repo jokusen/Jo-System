@@ -6,6 +6,8 @@ import re
 import math
 import zipfile
 import stat
+from pathlib import Path
+from html import escape
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
@@ -451,24 +453,235 @@ def import_gdtf(path: str) -> list[ImportedProfile]:
     return out
 
 
+# Original native JSON import and per-mode writer, with the public preview
+# contract preserved. This route deliberately does not register a profile.
+_PROFILE_KEY=re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,159}\Z")
+_RESERVED={"CON","PRN","AUX","NUL"}|{f"{p}{i}" for p in ("COM","LPT") for i in range(1,10)}
+_KINDS={"dimmer","red","green","blue","white","amber","uv","pan","pan_fine",
+        "tilt","tilt_fine","move_speed_slowfast","move_speed_fastslow","strobe",
+        "dimmer_strobe","color_wheel","gobo_wheel","haze","fan","constant"}
+
+
+def _key(value):
+    if (type(value) is not str or not _PROFILE_KEY.fullmatch(value)
+            or value.upper() in _RESERVED):
+        raise ValueError("invalid fixture profile key")
+    return value
+
+
+def _json_label(value,*,empty=False):
+    if (type(value) is not str or len(value)>1024 or (not empty and not value.strip())
+            or any(ord(c)<32 or ord(c)==127 for c in value)):
+        raise ValueError("invalid profile label")
+    return value
+
+
+def _unique_pairs(pairs):
+    out={}
+    for k,v in pairs:
+        if k in out:
+            raise ValueError("duplicate JSON key")
+        out[k]=v
+    return out
+
+
+def _invalid_constant(_):
+    raise ValueError("nonfinite JSON value")
+
+
+def _byte(value):
+    if type(value) is not int or not 0<=value<=255:
+        raise ValueError("invalid channel byte")
+    return value
+
+
+def _json_object(value):
+    if type(value) is not dict:
+        raise ValueError("invalid profile object")
+    # Reject nested non-finite numbers, including overflow exponent values.
+    return json.loads(json.dumps(value,ensure_ascii=False,allow_nan=False))
+
+
+def _labels(value,limit):
+    if type(value) is not list or len(value)>limit:
+        raise ValueError("invalid profile list")
+    return [_json_label(x) for x in value]
+
+
+def _json_profile(raw,path):
+    allowed={"schema","enabled","hardware_verified","key","name","manufacturer","model",
+             "mode","channels","fixture_type","capabilities","mapping","source","warnings","metadata"}
+    if type(raw) is not dict or set(raw)-allowed:
+        raise ValueError("invalid native profile fields")
+    if raw.get("schema") not in (None,"jolight-generic-fixture/v1","jolight-qxf-preview/v1",
+                                 "jolight-gdtf-preview/v1","jolight-jolight-json-preview/v1"):
+        raise ValueError("unsupported native profile schema")
+    for flag in ("enabled","hardware_verified"):
+        if flag in raw and type(raw[flag]) is not bool:
+            raise ValueError("invalid declared profile flag")
+    key=_key(raw.get("key"))
+    channels=raw.get("channels")
+    if type(channels) is not int or not 1<=channels<=512:
+        raise ValueError("invalid channel count")
+    source_mapping=raw.get("mapping")
+    if type(source_mapping) is not list or len(source_mapping)>channels:
+        raise ValueError("invalid channel mapping")
+    mapping=[]; used=set()
+    warnings=_labels(raw.get("warnings",[]),1024)
+    for row in source_mapping:
+        if type(row) is not dict or set(row)-{"number","kind","name","minimum","maximum",
+                                           "safe_value","unverified_default","params","source_ranges"}:
+            raise ValueError("unsupported channel fields")
+        n=row.get("number")
+        if type(n) is not int or not 1<=n<=channels or n in used:
+            raise ValueError("invalid or duplicate channel offset")
+        used.add(n)
+        kind=_json_label(row.get("kind"))
+        lo,hi=_byte(row.get("minimum",0)),_byte(row.get("maximum",255))
+        if lo>hi:
+            raise ValueError("invalid channel range")
+        declared=_byte(row.get("unverified_default",row.get("safe_value",0)))
+        if "safe_value" in row and _byte(row["safe_value"])!=declared:
+            raise ValueError("conflicting channel defaults")
+        item={"number":n,"kind":kind,"unverified_default":declared}
+        if "name" in row:item["name"]=_json_label(row["name"],empty=True)
+        for k,v in (("minimum",lo),("maximum",hi)):
+            if k in row:item[k]=v
+        params=_json_object(row.get("params",{}))
+        if kind not in _KINDS:
+            if not params.get("unsupported") is True:
+                warnings.append(f"Kanal {n}: Unbekannte Kanalart; Zuordnung ungeprüft.")
+            params["unsupported"]=True
+        if params:item["params"]=params
+        if "source_ranges" in row:
+            ranges=row["source_ranges"]
+            if type(ranges) is not list or len(ranges)>256:
+                raise ValueError("invalid declared source ranges")
+            for r in ranges:
+                if type(r) is not dict or set(r)-{"min","max","label","rgb"}:
+                    raise ValueError("invalid source range")
+                if _byte(r.get("min"))>_byte(r.get("max")):
+                    raise ValueError("invalid source range")
+                if "label" in r:_json_label(r["label"],empty=True)
+                if "rgb" in r:
+                    if type(r["rgb"]) is not list or len(r["rgb"])!=3:
+                        raise ValueError("invalid source color")
+                    for v in r["rgb"]:_byte(v)
+            item["source_ranges"]=ranges
+        mapping.append(item)
+    metadata=_json_object(raw.get("metadata",{}))
+    metadata["unassigned_offsets"]=sorted(set(range(1,channels+1))-used)
+    for k in ("pan_degrees","tilt_degrees"):
+        if k in metadata and (type(metadata[k]) not in (int,float) or
+                not math.isfinite(metadata[k]) or metadata[k]<=0):
+            raise ValueError("invalid declared focus angle")
+    if metadata["unassigned_offsets"] and "Nicht zugewiesene Kanäle bleiben ungeprüft." not in warnings:
+        warnings.append("Nicht zugewiesene Kanäle bleiben ungeprüft.")
+    return ImportedProfile(key,_json_label(raw.get("name",key)),
+              _json_label(raw.get("manufacturer",""),empty=True),
+              _json_label(raw.get("model",""),empty=True),
+              _json_label(raw.get("mode",""),empty=True),channels,
+              _json_label(raw.get("fixture_type","Fixture")),
+              _labels(raw.get("capabilities",[]),512),sorted(mapping,key=lambda x:x["number"]),
+              "jolight-json",Path(path).name,warnings,metadata)
+
+
+def import_fixture_file(path):
+    path=Path(path)
+    if not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError("regular fixture definition required")
+    ext=path.suffix.lower()
+    if ext==".qxf":return import_qxf(str(path))
+    if ext==".gdtf":return import_gdtf(str(path))
+    if ext==".json":
+        with path.open("rb") as stream:
+            raw=stream.read(1024*1024+1)
+        if len(raw)>1024*1024:
+            raise ValueError("native profile exceeds 1 MiB")
+        document=json.loads(raw,object_pairs_hook=_unique_pairs,parse_constant=_invalid_constant)
+        return [_json_profile(document,path)]
+    raise ValueError("QXF, GDTF or native JoLight JSON expected")
+
+
+def _export_payload(profile):
+    if not isinstance(profile,ImportedProfile):
+        raise ValueError("imported profile required")
+    _key(profile.key)
+    if profile.source_format not in ("qxf","gdtf","jolight-json"):
+        raise ValueError("unknown preview source format")
+    data=profile.as_json()
+    if any("safe_value" in item for item in data["mapping"]):
+        raise ValueError("unverified preview must not declare safe channel values")
+    encoded=(json.dumps(data,ensure_ascii=False,allow_nan=False,indent=2)+"\n").encode()
+    if len(encoded)>1024*1024:
+        raise ValueError("preview exceeds 1 MiB")
+    return profile.key+".json",encoded
+
+
+def _write_new(path,raw):
+    with Path(path).open("xb") as handle:
+        if handle.write(raw)!=len(raw):
+            raise OSError("incomplete preview write")
+        handle.flush()
+        os.fsync(handle.fileno())
+    return Path(path)
+
+
+def write_imported_profile(profile,directory):
+    """Export a new disabled preview inside an explicitly existing directory."""
+    name,raw=_export_payload(profile)
+    directory=Path(directory)
+    if not stat.S_ISDIR(directory.lstat().st_mode):
+        raise ValueError("regular preview directory required")
+    return _write_new(directory/name,raw)
+
+
+def write_imported_profiles(profiles,directory):
+    """All modes to one new private directory; never replace existing files."""
+    payloads=[_export_payload(p) for p in profiles]
+    if not 1<=len(payloads)<=32 or len({p[0].casefold() for p in payloads})!=len(payloads):
+        raise ValueError("empty or ambiguous fixture mode export")
+    directory=Path(directory)
+    directory.mkdir(mode=0o700,parents=False,exist_ok=False)
+    return [_write_new(directory/name,raw) for name,raw in payloads]
+
+
+def write_import_report(profiles,path):
+    """Original fixture import HTML report; all values are unverified."""
+    sections=[]
+    for p in profiles:
+        rows=[]
+        for c in p.mapping:
+            values=(c["number"],c.get("name",""),c["kind"],c.get("unverified_default","—"),
+                    json.dumps(c.get("source_ranges",[]),ensure_ascii=False))
+            rows.append("<tr>"+"".join(f"<td>{escape(str(v))}</td>" for v in values)+"</tr>")
+        warnings="".join(f"<li>{escape(w)}</li>" for w in p.warnings) or "<li>Keine Importwarnung erkannt; dennoch ungeprüft.</li>"
+        sections.append(f"<section><h2>{escape(p.name)}</h2><p>{p.channels} Kanäle · {escape(p.source_format)} · Ungeprüft, deaktiviert</p>"
+            f"<table><tr><th>Ch</th><th>Name</th><th>JoLight-Kind</th><th>Ungeprüfter Rückfallwert</th><th>Deklarierte Bereiche</th></tr>{''.join(rows)}</table><ul>{warnings}</ul></section>")
+    doc="""<!doctype html><html lang="de"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>JoLight – Fixture Import</title>
+<style>body{font:14px Segoe UI,Arial;background:#111;color:#eee;margin:28px;max-width:1300px}section{background:#1b1b1b;padding:16px;margin:16px 0;border-radius:12px}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #444;text-align:left;overflow-wrap:anywhere}</style>
+<body><h1>JoLight – Fixture Import</h1><p>Ungeprüfte Deklarationen, keine sichere Steuerung, keine aktive Registrierung oder Geräteausgabe.</p>"""+''.join(sections)+"</body></html>"
+    return _write_new(path,doc.encode("utf-8"))
+
+
 def main() -> int:
     import argparse
-    parser = argparse.ArgumentParser(description="Lokale QXF/GDTF-Importvorschau, ohne Geräteausgabe")
-    parser.add_argument("fixture", help="Eigene QXF- oder GDTF-Datei")
+    parser = argparse.ArgumentParser(description="Lokaler QXF/GDTF/JSON-Import, ohne Geräteausgabe")
+    parser.add_argument("fixture", help="Eigene QXF-, GDTF- oder JoLight-JSON-Datei")
+    parser.add_argument("--export-dir",type=Path,help="New private preview directory")
+    parser.add_argument("--html-output",type=Path,help="New private HTML report")
     args = parser.parse_args()
     try:
-        ext = os.path.splitext(args.fixture)[1].lower()
-        if ext == ".qxf":
-            profiles = import_qxf(args.fixture)
-        elif ext == ".gdtf":
-            profiles = import_gdtf(args.fixture)
-        else:
-            raise ValueError("QXF oder GDTF erwartet")
+        profiles=import_fixture_file(args.fixture)
+        if args.export_dir is not None:
+            write_imported_profiles(profiles,args.export_dir)
+        if args.html_output is not None:
+            write_import_report(profiles,args.html_output)
         print(json.dumps({"schema": f"jolight-{profiles[0].source_format}-report/v1",
                           "profiles": [p.as_json() for p in profiles]},
                          ensure_ascii=False, allow_nan=False, indent=2))
-    except (OSError, ValueError) as exc:
-        parser.exit(2, f"Fixturedefinition nicht ausgewertet: {exc}\n")
+    except (OSError,ValueError,TypeError,OverflowError,RecursionError):
+        parser.exit(2,"Fixturedefinition oder Ausgabe ungültig; kein bestehendes Profil überschrieben.\n")
     return 0
 
 

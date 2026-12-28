@@ -111,7 +111,13 @@ def load_generic_profiles(directory: str) -> dict[str, GenericFixtureProfile]:
         path = os.path.join(directory, filename)
         try:
             with open(path, 'r', encoding='utf-8') as f: raw = json.load(f)
-            if not raw.get('enabled', True): continue
+            # Import previews are not device profiles, even if a flag was
+            # inadvertently edited. A qualified active mapping is a separate artifact.
+            schema=raw.get('schema','')
+            if (raw.get('enabled',True) is not True
+                    or raw.get('hardware_verified') is False
+                    or (isinstance(schema,str) and schema.endswith('-preview/v1'))):
+                continue
             mapping = [GenericChannel(
                 number=int(c['number']), kind=str(c['kind']), name=str(c.get('name','')),
                 minimum=int(c.get('minimum', 0)), maximum=int(c.get('maximum', 255)),
