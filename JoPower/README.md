@@ -250,6 +250,44 @@ Shelly-Endpunkte benutzen, niemals Geräteseitenschutz abschalten.
 Thermondo-Live-Integration bleibt separat. Alle Messdaten und
 Quellenmanifestdateien gehören in private Ablage.
 
+### Tagesauswertung vorhandener Messdateien (UTC)
+
+Die bisherige JoPower-Tagesauswertung funktioniert mit dem ursprünglichen
+Messbaum `<root>/<domain>/<source_id>/YYYY-MM-DD.jsonl` und mit einem
+explizit ausgewählten neuen Erfassungsordner (siehe oben):
+
+```sh
+python3 -B -m JoPower.daily_summary --root privater-messbaum --date 2026-01-02
+python3 -B -m JoPower.daily_summary --root neue-messreihe --layout capture --date 2026-01-02
+```
+
+Ohne Datum wird wie im bisherigen Werkzeug der vorherige UTC-Tag
+ausgewertet. Alle Quellen bleiben getrennt. Bestehende Datensätze werden
+auf ihren Record-Hash, Reihenfolge und vollständige Quellzuordnung geprüft;
+falsche UTC-Tage im alten Dateibaum werden nicht stillschweigend mitgerechnet.
+Neue Messreihen können mehrere Kalendertage enthalten: alle Datensätze werden
+zuerst geprüft, danach wird nur der ausgewählte UTC-Tag zusammengefasst.
+Das bestehende Quellenmanifest und der Abschlussbeleg werden anhand
+tatsächlicher Dateizuordnung, erwarteter Datensatzanzahl, Fingerprints,
+Online-/Fehler-/Leistungszähler und Qualitätszustände abgeglichen.
+Fehlende oder ungültige Dateien und fehlende Abschlussbelege werden
+nicht zu bestätigten Messungen erklärt.
+
+Die Auswertung erfindet keine fehlenden Software- oder Konfigurationsfingerprints.
+Sie zeigt fehlende/ungültige Fingerprints gesondert an; alte Daten mit
+gültigem Record-Hash bleiben für die Diagnose auswertbar. Ein passender
+Abschlussbeleg ist kein Beweis, dass jede Messung physisch korrekt ist
+oder der vollständige Tag abgedeckt wurde. Keine Energiesumme über
+unterschiedliche Messrollen. Ausgabe auf stdout, keine Änderungen
+der Messdaten oder bereits existierender Zusammenfassungen. Der Bericht
+enthält private Quellkennungen und Messwerte und darf nicht veröffentlicht
+werden. Exit 0: ausgewertete Dateien gültig, am gewählten Tag mindestens
+ein Datensatz vorhanden, Fingerprints der ausgewerteten Datensätze
+vorhanden und ggf. konsistenter Erfassungsabschluss; Exit 1: Teilbeleg,
+fehlende Daten oder Fingerprints; Exit 2: ungültiger bzw. nicht lesbarer
+Eingabeordner. Kein Nachweis produktiver Installation oder Reparatur des
+bisherigen Tagesdienstes.
+
 ### Thermondo smart: copied site-point response
 
 The existing `ThermondoSmartLocalSource` field mapping is also available

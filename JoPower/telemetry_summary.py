@@ -12,6 +12,7 @@ import math
 import os
 from pathlib import Path
 import sys
+import stat
 from typing import Any, Mapping
 
 from .telemetry_record import (
@@ -43,15 +44,20 @@ def _metric_number(record: Mapping[str, Any], *names: str) -> float | None:
     return None
 
 
-def summarize_telemetry_file(path: str | os.PathLike[str]) -> dict[str, Any]:
-    """Summarize one source-separated JSONL file without changing sign semantics."""
+def _read_telemetry_file(path):
+    """Shared bounded, hash-checked reader for source-separated telemetry."""
     source_path = Path(path)
-    if not source_path.is_file():
+    def identity(info):
+        return (info.st_dev,info.st_ino,info.st_mode,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+    before=source_path.lstat()
+    if not stat.S_ISREG(before.st_mode):
         raise ValueError("regular input file required")
     rows = []
-    first = previous = source = None
+    previous = source = None
     total_bytes = 0
     with source_path.open("rb") as handle:
+        if identity(os.fstat(handle.fileno()))!=identity(before):
+            raise ValueError("telemetry changed before read")
         line_no = 0
         while raw := handle.readline(MAX_LINE + 1):
             line_no += 1
@@ -73,17 +79,32 @@ def summarize_telemetry_file(path: str | os.PathLike[str]) -> dict[str, Any]:
                 raise ValueError(f"invalid telemetry or provenance at line {line_no}") from exc
             if source is None:
                 source = row["source"]
-                first = stamp
             previous = stamp
             # Retain only the fields needed by the original summary.
-            rows.append({"online":row["online"], "quality":row["quality"],
+            rows.append({"stamp":stamp, "software_fingerprint":row.get("software_fingerprint"),
+                         "config_fingerprint":row.get("config_fingerprint"),
+                         "online":row["online"], "quality":row["quality"],
                          "metrics":{k:row["metrics"][k] for k in
                                     ("active_power_w","total_active_power_w",
                                      "energy_import_wh","energy_export_wh")
                                     if k in row["metrics"]}})
+        if identity(os.fstat(handle.fileno()))!=identity(before) or identity(source_path.lstat())!=identity(before):
+            raise ValueError("telemetry changed during read")
     if not rows:
         raise ValueError("telemetry file contains no samples")
 
+    return source, rows
+
+
+def summarize_telemetry_file(path: str | os.PathLike[str]) -> dict[str, Any]:
+    """Summarize one source-separated JSONL file without changing sign semantics."""
+    return _summarize_rows(*_read_telemetry_file(path))
+
+
+def _summarize_rows(source, rows):
+    if not rows:
+        raise ValueError("telemetry file contains no samples")
+    first,previous=rows[0]["stamp"],rows[-1]["stamp"]
     online = [row for row in rows if row["online"] is True]
     power = []
     for row in online:
