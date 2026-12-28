@@ -45,3 +45,24 @@ Du brauchst **Python 3.10 oder neuer**, für die drei folgenden Demos keine Zusa
 Diese Ausschnitte sind keine produktiven Installationen. Die neuen Offline-Beispiele verwenden ausschließlich künstliche Daten. Tests: `python3 -m unittest discover -s tests -v`.
 
 Die [JoLamp-Passproben](JoLamp/README.md) sind historische Prüfteile und kein empfohlener Einstieg. V1.7 hat einen bekannten Druckfehler.
+
+### JoLight: visual calibration candidate history
+
+The V3 fixture learning result writer from JoLight's VisionStore is available
+as a separate, local candidate archive. Store a copied result JSON (one run
+without an assigned `run_id`) in an existing private directory:
+
+```sh
+python3 -B -m JoLight.visual_candidate_store private-candidates copied-result.json
+python3 -B -m JoLight.visual_learning_summary private-candidates/fixture_vision_candidates.json --profile demo
+```
+
+Reported acceptance is not independently verified. Accepted and failed runs
+remain visible; the existing V3 summary calculates candidate metrics without
+applying or promoting them. Unique run IDs, strict acceptance/ROI validation,
+a cooperative exclusive writer lock and atomic replacement protect the history.
+The archive is bounded to 300 runs and 16 MiB; use a new directory when full,
+rather than silently discarding old runs. If a process is killed, inspect any
+remaining lock locally before removing it. Use a trusted private directory
+and keep real calibration results private. No capture, device control, model
+activation, or change to the active fixture profile is performed.
