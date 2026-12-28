@@ -66,3 +66,22 @@ rather than silently discarding old runs. If a process is killed, inspect any
 remaining lock locally before removing it. Use a trusted private directory
 and keep real calibration results private. No capture, device control, model
 activation, or change to the active fixture profile is performed.
+
+The corresponding V1 recognition and beam-target observations can now be
+stored privately alongside the V3 candidates:
+
+```sh
+python3 -B -m JoLight.locator_candidate_store locator private-candidates locator-run.json --fixture demo
+python3 -B -m JoLight.locator_history locator private-candidates/locator_candidates.json --fixture demo --camera-index 0
+python3 -B -m JoLight.locator_candidate_store beam private-candidates beam-run.json --fixture demo
+python3 -B -m JoLight.locator_history beam private-candidates/beam_target_candidates.json --fixture demo
+```
+
+Supply copied observations with capture timestamps and literal acceptance flags.
+Histories preserve the original 240 locator / 160 beam observations per fixture,
+but stop at the limit instead of discarding earlier records. Duplicate timestamps
+for the same fixture/camera (or fixture for beam records) are rejected. Locator
+summaries remain camera-specific; legacy coordinates do not become full-frame
+positions. Beam results remain historical recorded poses, not movement commands
+or clearance evidence. The active rig map and recognition/beam models are never
+written, and the same private atomic-write and lock convention applies.

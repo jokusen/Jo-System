@@ -76,20 +76,31 @@ def append_run(root, result):
                      object_pairs_hook=summary._pairs,
                      parse_constant=summary._invalid_constant)
     row["run_id"] = uuid.uuid4().hex
-    path = root / ARCHIVE_NAME
-    lock = root / (ARCHIVE_NAME + ".lock")
+    def change(data):
+        if len(data["runs"]) >= summary.MAX_RUNS:
+            raise ValueError("Candidate history full; use a new private directory")
+        data["runs"].append(row)
+        return row["run_id"]
+
+    return _update_archive(root / ARCHIVE_NAME,
+                           {"version": 3, "kind": KIND, "runs": []},
+                           _validate, change)
+
+
+def _update_archive(path, initial, validate, change):
+    """Update a bounded private JSON candidate archive under a cooperative lock."""
+    root = path.parent
+    lock = path.with_name(path.name + ".lock")
     fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     os.close(fd)
     temporary = None
     try:
         try:
-            data = read_archive(root)
+            data = validate(_read_json(path))
         except FileNotFoundError:
-            data = {"version": 3, "kind": KIND, "runs": []}
-        if len(data["runs"]) >= summary.MAX_RUNS:
-            raise ValueError("Candidate history full; use a new private directory")
-        data["runs"].append(row)
-        _validate(data)
+            data = initial
+        result = change(data)
+        validate(data)
         encoded = json.dumps(data, ensure_ascii=False, allow_nan=False,
                              indent=2).encode("utf-8")
         if len(encoded) > summary.MAX_BYTES:
@@ -101,7 +112,7 @@ def append_run(root, result):
             os.fsync(stream.fileno())
         os.replace(temporary, path)
         temporary = None
-        return row["run_id"]
+        return result
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
