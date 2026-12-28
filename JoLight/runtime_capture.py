@@ -98,15 +98,28 @@ def main(argv=None):
     command = args.command
     if command and command[0] == "--":
         command = command[1:]
+    # Use an unbuffered duplicate for CLI forwarding and diagnostics.
+    # A broken pipe then cannot leave data in sys.stderr's shutdown buffer.
+    def report(console, message):
+        try:
+            _write_all(console, (message + "\n").encode("utf-8"))
+        except (OSError, ValueError):
+            pass
+
     try:
-        result = capture_runtime_stderr(command, args.log, console=sys.stderr.buffer)
-    except (OSError, ValueError):
-        print("Capture could not start or complete; check the local command and log.", file=sys.stderr)
+        console = os.fdopen(os.dup(2), "wb", buffering=0)
+    except OSError:
         return 2
-    if result.console_write_failed or result.log_write_failed:
-        print("Capture incomplete: stderr forwarding or log write failed.", file=sys.stderr)
-    elif result.truncated:
-        print("Private stderr log reached its capture limit.", file=sys.stderr)
+    with console:
+        try:
+            result = capture_runtime_stderr(command, args.log, console=console)
+        except (OSError, ValueError):
+            report(console, "Capture could not start or complete; check the local command and log.")
+            return 2
+        if result.console_write_failed or result.log_write_failed:
+            report(console, "Capture incomplete: stderr forwarding or log write failed.")
+        elif result.truncated:
+            report(console, "Private stderr log reached its capture limit.")
     if result.returncode:
         # POSIX signal exits are negative; use corresponding shell status.
         return result.returncode if result.returncode >= 0 else 128-result.returncode

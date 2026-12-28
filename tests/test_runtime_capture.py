@@ -93,6 +93,18 @@ class RuntimeCaptureTests(unittest.TestCase):
         if os.name!="nt":
             self.assertEqual(self.log.stat().st_mode & 0o777,0o600)
 
+    def test_cli_closed_stderr_retains_child_status(self):
+        for status,expected in ((0,2),(7,7)):
+            with self.subTest(status=status):
+                log=self.root/f"closed-{status}.log"
+                with subprocess.Popen([sys.executable,"-B","-m","JoLight.runtime_capture",
+                        str(log),"--",sys.executable,"-c",
+                        f"import os,sys; os.write(2,b'error'); sys.exit({status})"],
+                        stderr=subprocess.PIPE,stdout=subprocess.DEVNULL) as proc:
+                    proc.stderr.close()
+                    self.assertEqual(proc.wait(timeout=10),expected)
+                self.assertEqual(log.read_bytes(),b"error")
+
     def test_cli_child_exit_and_original_analyzer(self):
         p=subprocess.run([sys.executable,"-B","-m","JoLight.runtime_capture",str(self.log),"--",
                           sys.executable,"-c","import sys; sys.stderr.write('Corrupt JPEG data: 2 extraneous bytes\\n'); sys.exit(3)"],
