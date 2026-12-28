@@ -8,7 +8,6 @@ import hashlib
 import json
 import os
 import re
-import shlex
 import subprocess
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -143,28 +142,49 @@ def _hash_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _patch_paths(patch: str) -> set[str]:
-    if "GIT binary patch" in patch or "Binary files " in patch:
-        raise BundleError("binary patches are forbidden")
+def _git_header_name(name: str, *, quote_high: bool) -> str:
+    """Encode a known safe UTF-8 path using Git's C-style header quoting."""
+    escaped = []
+    needs_quote = False
+    for char in name:
+        if char in ('"', "\\"):
+            escaped.append("\\" + char)
+            needs_quote = True
+        elif quote_high and ord(char) >= 128:
+            escaped.extend(f"\\{byte:03o}" for byte in char.encode("utf-8"))
+            needs_quote = True
+        else:
+            escaped.append(char)
+    content = "".join(escaped)
+    return '"' + content + '"' if needs_quote else content
+
+
+def _patch_paths(patch: str, expected_paths: set[str]) -> set[str]:
+    # We already have the exact manifest. Match complete canonical Git
+    # headers, rather than splitting on ambiguous embedded spaces or trying
+    # to interpret Git's octal escapes as shell syntax. Allow either
+    # core.quotePath setting. A rename cannot match a same-path header.
+    headers: dict[str, str] = {}
+    for path in expected_paths:
+        for quote_high in (False, True):
+            old = _git_header_name("a/" + path, quote_high=quote_high)
+            new = _git_header_name("b/" + path, quote_high=quote_high)
+            header = f"diff --git {old} {new}"
+            if header in headers and headers[header] != path:
+                raise BundleError("ambiguous Git patch header")
+            headers[header] = path
+
     paths: set[str] = set()
-    for line in patch.splitlines():
+    for raw_line in patch.split("\n"):
+        line = raw_line.removesuffix("\r")
+        if line == "GIT binary patch" or (line.startswith("Binary files ") and line.endswith(" differ")):
+            raise BundleError("binary patches are forbidden")
         if not line.startswith("diff --git "):
             continue
-        try:
-            parts = shlex.split(line)
-        except ValueError as exc:
-            raise BundleError("malformed diff --git header") from exc
-        if len(parts) != 4 or parts[0:2] != ["diff", "--git"]:
-            raise BundleError("malformed diff --git header")
-        old, new = parts[2], parts[3]
-        if not old.startswith("a/") or not new.startswith("b/"):
-            raise BundleError("patch paths must use a/ and b/ prefixes")
-        old_path, new_path = old[2:], new[2:]
-        _validate_path(old_path)
-        _validate_path(new_path)
-        if old_path != new_path:
-            raise BundleError("renames are not supported in delivery bundles")
-        paths.add(new_path)
+        path = headers.get(line)
+        if path is None or path in paths:
+            raise BundleError("patch/manifest path mismatch: unexpected or duplicate Git header")
+        paths.add(path)
     if not paths:
         raise BundleError("unified_patch contains no diff --git file headers")
     return paths
@@ -336,7 +356,7 @@ def validate_bundle(
     if patch is not None and not isinstance(patch, str):
         raise BundleError("unified_patch must be a string")
     if has_patch:
-        patch_paths = _patch_paths(patch)
+        patch_paths = _patch_paths(patch, seen)
         if patch_paths != seen:
             missing = sorted(seen - patch_paths)
             extra = sorted(patch_paths - seen)

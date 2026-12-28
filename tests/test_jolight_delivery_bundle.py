@@ -191,6 +191,21 @@ class DeliveryBundleValidationTests(unittest.TestCase):
         self.assertTrue(result["has_unified_patch"])
         self.assertTrue(result["has_complete_file_contents"])
 
+    def test_git_generated_patch_with_spaces_unicode_and_quotes(self):
+        for name in ("two words.txt", "café.txt", 'quote"file.txt'):
+            for quote in ("true", "false"):
+                with self.subTest(name=name, quote=quote), tempfile.TemporaryDirectory() as tmp:
+                    subprocess.run(["git", "init", "-q", tmp], check=True)
+                    (Path(tmp) / name).write_text(CONTENT, encoding="utf-8")
+                    subprocess.run(["git", "-C", tmp, "add", "--", name], check=True)
+                    patch = subprocess.check_output(
+                        ["git", "-C", tmp, "-c", f"core.quotePath={quote}", "diff", "--cached"],
+                        text=True)
+                    bundle = valid_bundle()
+                    bundle["files"][0]["path"] = name
+                    bundle["unified_patch"] = patch
+                    self.assertTrue(validate_bundle(bundle)["has_unified_patch"])
+
     def test_patch_cannot_replace_final_file_contents(self):
         bundle = valid_bundle()
         del bundle["files"][0]["content_utf8"]
@@ -218,6 +233,17 @@ class DeliveryBundleValidationTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(BundleError, "binary patches are forbidden"):
             validate_bundle(bundle)
+
+    def test_text_containing_binary_patch_words_is_not_a_binary_patch(self):
+        bundle = valid_bundle()
+        contents = "GIT binary patch\nBinary files a/test and b/test differ\n"
+        bundle["files"][0]["content_utf8"] = contents
+        bundle["files"][0]["sha256"] = hashlib.sha256(contents.encode()).hexdigest()
+        bundle["unified_patch"] = (
+            "diff --git a/jolight/example.py b/jolight/example.py\n"
+            "@@ -0,0 +1,2 @@\n+GIT binary patch\n+Binary files a/test and b/test differ\n"
+        )
+        self.assertTrue(validate_bundle(bundle)["has_unified_patch"])
 
     def test_explicit_null_content_on_delete_is_rejected(self):
         bundle = valid_bundle()

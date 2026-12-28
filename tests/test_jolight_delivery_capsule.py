@@ -169,6 +169,23 @@ class CapsuleTests(unittest.TestCase):
             with self.assertRaises((CapsuleError, BundleError)):
                 verify_index(bundle, root)
 
+    def test_index_comparison_does_not_hide_undeclared_gitlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            init_repo(root)
+            subprocess.run(["git", "-C", tmp, "commit", "--allow-empty", "-qm", "seed"], check=True)
+            bundle = sample_bundle()
+            parent = subprocess.check_output(
+                ["git", "-C", tmp, "rev-parse", "HEAD"], text=True).strip()
+            bundle["parent_sha"] = parent
+            (root / "demo.txt").write_text("hello\n", encoding="utf-8")
+            subprocess.run(["git", "-C", tmp, "add", "demo.txt"], check=True)
+            subprocess.run(["git", "-C", tmp, "config", "diff.ignoreSubmodules", "all"], check=True)
+            subprocess.run(["git", "-C", tmp, "update-index", "--add", "--cacheinfo",
+                            f"160000,{parent},hidden-submodule"], check=True)
+            with self.assertRaises(CapsuleError):
+                verify_index(bundle, root)
+
     def test_public_codec_cannot_overwrite_output_or_apply(self):
         import contextlib
         import io

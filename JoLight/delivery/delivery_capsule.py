@@ -310,7 +310,7 @@ def verify_index(bundle: dict[str, Any], root: Path) -> None:
         raise CapsuleError("checkout HEAD differs from exact bundle parent")
     expected = sorted(metadata["paths"])
     proc = git_read(root, "diff", "--cached", "--name-only", "-z", "--no-renames",
-                    "--no-ext-diff", "--no-textconv", head, "--", check=True)
+                    "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", head, "--", check=True)
     try:
         actual = sorted(
             item.decode("utf-8") for item in proc.stdout.split(b"\0") if item
