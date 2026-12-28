@@ -1766,3 +1766,31 @@ Keine Verfolgung der gespeicherten Video-/Dateipfade, keine Hardwarezugriffe,
 kein Modellwechsel. Berichte enthalten lokale Profil-/Fixture-Namen und
 bleiben privat; die Veröffentlichung umfasst ausschließlich Quellcode und
 synthetische Tests. Der Bericht bestätigt keine physische Kalibrierung.
+
+### Systemaudio-Eingang praktisch prüfen
+
+Der vorhandene Windows-Systemaudio-Test ist mit dem öffentlichen
+`AudioAnalyzer` nutzbar. Erfasst werden nur Anzahl und maximale Pegelwerte
+für den vom Nutzer ausdrücklich gewählten Loopback-Eingang:
+
+```bash
+python3 -m JoLight.audio_loopback_check --list
+python3 -m JoLight.audio_loopback_check --source "pawp:1" --seconds 6
+```
+
+Der zweite Befehl ist nur ein Beispiel: den exakten Token der eigenen
+Liste verwenden. Für Windows-WASAPI muss PyAudioWPatch, für den
+SoundCard-Systemaudio-Eingang SoundCard installiert sein. Beide Wege
+prüfen auch unmittelbar vor dem Öffnen, dass der Eingang als Loopback
+gekennzeichnet ist. Kein automatischer Wechsel auf ein Mikrofon.
+Während der kurzen Prüfung kann bereits laufender Ton analysiert werden;
+das Programm startet keine Wiedergabe und speichert keine Audiodateien.
+Es unterscheidet `signal_detected` (0), `low_signal` (5),
+`no_frames` (4), `capture_failed` (3) und `cleanup_unconfirmed` (6).
+Letzteres bedeutet, dass der Aufnahmeworker noch nicht nachweislich
+beendet ist: nicht erneut starten, sondern den lokalen Zustand prüfen.
+Ungültige Quellenauswahl liefert 2. Die Pegelschwelle basiert wie im
+Original auf relativer Analyse-Energie; sie beweist keine musikalische
+Erkennung, langfristige Stabilität oder Hardwareabnahme. Die automatischen
+Tests nutzen synthetische Signalblöcke und simulierte Geräte, keine
+Aufnahme eines realen Windows-Ausgangs.
