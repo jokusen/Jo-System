@@ -185,6 +185,16 @@ class AutonomousLearningPlannerTests(unittest.TestCase):
         self.assertEqual(len(plan.probes), 1)
         self.assertEqual(plan.probes[0].semantic_keys, ("a", "b"))
 
+    def test_confirmed_rgb_location_does_not_hide_unexamined_channels(self):
+        identity = FixtureIdentity("Purelight", "MUVY WashQ", "14ch", 14, "washq_14")
+        confirmed = self.fact(Capability.RGB, KnowledgeState.CONFIRMED, points=(64,), key="red", channel=7)
+        knowledge = FixtureKnowledge(identity, "profile", "knowledge",
+                                     {confirmed.semantic_key: confirmed}, NOW, NOW)
+        steps = tuple(self.step(Capability.RGB, 64, channel=channel) for channel in (7, 8, 9))
+        plan = plan_learning(identity, knowledge, steps)
+        self.assertEqual({probe.step.channel for probe in plan.probes}, {8, 9})
+        self.assertNotEqual(plan.early_stop_reason, "all_relevant_knowledge_confirmed")
+
     def test_unknown_profile_hint_blocks_adversarial_raw_probe(self):
         identity = FixtureIdentity("Unknown", "Unknown", "1ch", 1)
         plan = plan_learning(identity, None,

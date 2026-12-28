@@ -232,6 +232,8 @@ def _hint_value_restricted(hint: Any, value: int) -> bool:
 
 def step_restriction(identity: FixtureIdentity, step: ResearchStep) -> str | None:
     """Return the effective restriction, independent of caller-supplied flags."""
+    if step.restriction:
+        return step.restriction
     if step.capability in (Capability.AUTO_SOUND, Capability.RESET_SERVICE, Capability.SHUTTER_STROBE):
         return "restricted_capability"
     hints = {hint.number: hint for hint in research_hints(identity.profile_id or "", identity.channel_count)}
@@ -348,10 +350,24 @@ class ResearchReport:
             if result.status not in (ResultStatus.CANDIDATE, ResultStatus.SUSPECTED):
                 continue
             boundary_points.setdefault(step.channel, set()).add(step.value)
-            if step.capability is Capability.DIMMER and isinstance(result.value, Mapping) and "delta" in result.value:
-                brightness.append((step.value, float(result.value["delta"])))
+            # A single observation is stored directly; a composite result
+            # carries each value under its observation kind.
+            def measurement(kind: ObservationKind) -> Mapping | None:
+                if isinstance(result.value, Mapping):
+                    return result.value
+                if isinstance(result.value, (tuple, list)):
+                    return next((entry["value"] for entry in result.value
+                                 if isinstance(entry, Mapping) and entry.get("kind") == kind.value
+                                 and isinstance(entry.get("value"), Mapping)), None)
+                return None
+
+            if step.capability is Capability.DIMMER:
+                measured = measurement(ObservationKind.BRIGHTNESS)
+                if measured is not None and "delta" in measured:
+                    brightness.append((step.value, float(measured["delta"])))
             if step.capability in (Capability.PAN, Capability.TILT, Capability.MOVEMENT_SPEED):
-                direction = result.value.get("direction") if isinstance(result.value, Mapping) else None
+                measured = measurement(ObservationKind.MOVEMENT)
+                direction = measured.get("direction") if measured is not None else None
                 if direction:
                     movement[str(direction)] = movement.get(str(direction), 0) + 1
         if brightness:
@@ -513,7 +529,7 @@ def evaluate_research(identity: FixtureIdentity, provenance: ResearchProvenance,
     # disagrees, mark every side as conflicting instead of choosing the latest.
     groups: dict[str, list[int]] = {}
     for index, result in enumerate(results):
-        if result.status in (ResultStatus.CANDIDATE, ResultStatus.SUSPECTED, ResultStatus.CONFLICTING):
+        if result.status in (ResultStatus.CANDIDATE, ResultStatus.SUSPECTED, ResultStatus.CONFLICTING, ResultStatus.NO_RESPONSE):
             groups.setdefault(result.step_id, []).append(index)
     for indices in groups.values():
         values = {_canonical(_json_copy(results[index].value)) for index in indices}

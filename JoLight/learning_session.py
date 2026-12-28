@@ -370,7 +370,8 @@ class LearningSession:
             raise SessionStoreError("ready session cannot contain results")
         if (
             plan.probes
-            and state is not SessionState.FINISHED
+            and state not in {SessionState.FINISHED, SessionState.BLACKOUT,
+                              SessionState.ABORTED, SessionState.ERROR}
             and len(results) == len(plan.probes)
         ):
             raise SessionStoreError("session state conflicts with progress")
@@ -475,6 +476,8 @@ class LearningSession:
             session_camera = _camera_identity_id(self.camera_identity)
             validated_research = (
                 (session_camera is None or report_context["camera_id"] == session_camera)
+                and (self.plan.knowledge_profile_fingerprint is None
+                     or report_context["profile_fingerprint"] == self.plan.knowledge_profile_fingerprint)
                 and (
                     self._research_context is None
                     or report_context == self._research_context
@@ -675,6 +678,9 @@ class LearningSession:
                     raise SessionStoreError(
                         "accepted result lacks sealed research provenance"
                     )
+                if (plan.knowledge_profile_fingerprint is not None
+                        and context["profile_fingerprint"] != plan.knowledge_profile_fingerprint):
+                    raise SessionStoreError("accepted provenance does not match plan profile fingerprint")
                 if camera_id is not None and context["camera_id"] != camera_id:
                     raise SessionStoreError(
                         "accepted provenance does not match session camera"

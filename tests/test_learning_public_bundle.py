@@ -5,13 +5,13 @@ from dataclasses import replace
 from pathlib import Path
 
 from JoLight.autonomous_learning_planner import PlannerPolicy, plan_learning
-from JoLight.fixture_knowledge import Capability
+from JoLight.fixture_knowledge import Capability, FixtureKnowledge
 from JoLight.fixture_research_integration import (
     Acceptance, ResearchError, ResearchProvenance, ResearchSample, ResearchStep,
     ResearchReport, ResultStatus, candidate_to_knowledge_evidence, evaluate_research, semantic_steps,
 )
 from JoLight.learning_metadata import learning_fixture_identity, learning_profile_fingerprint
-from JoLight.learning_session import LearningSession, SessionState
+from JoLight.learning_session import LearningSession, SessionState, SessionStoreError
 from JoLight.outputs import NullOutput
 from JoLight.vision_observations import Observation, ObservationKind, ObservationStatus
 
@@ -72,6 +72,58 @@ class LearningPublicBundleTests(unittest.TestCase):
     def test_duplicate_input_step_ids_are_rejected(self):
         with self.assertRaises(ValueError):
             plan_learning(self.identity, None, (self.step, replace(self.step, value=65)))
+
+    def test_washq_identity_matches_registered_profile(self):
+        identity = learning_fixture_identity("washq_14")
+        self.assertEqual((identity.manufacturer, identity.model),
+                         ("Purelight", "MUVY WashQ"))
+
+    def test_full_progress_can_persist_late_terminal_blackout_abort_or_fail(self):
+        plan = plan_learning(self.identity, None, (self.step,))
+        for action, expected in (("blackout", SessionState.BLACKOUT),
+                                 ("abort", SessionState.ABORTED), ("fail", SessionState.ERROR)):
+            with self.subTest(action=action), tempfile.TemporaryDirectory() as folder:
+                session = LearningSession(plan, NullOutput())
+                session.start()
+                session.record_result(self.step.step_id, outcome="unclear")
+                self.assertIs(session.state, SessionState.FINISHED)
+                if action == "fail":
+                    session.fail("late failure")
+                else:
+                    getattr(session, action)()
+                checkpoint = Path(folder) / "session.json"
+                session.save(checkpoint)
+                restored = LearningSession.load(checkpoint, plan, NullOutput())
+                self.assertIs(restored.state, expected)
+                self.assertEqual(restored.progress, (1, 1))
+                self.assertFalse(restored.has_authority)
+
+    def test_current_knowledge_plan_rejects_stale_profile_report_in_session_and_restore(self):
+        now = "2026-01-01T10:00:00Z"
+        knowledge = FixtureKnowledge(self.identity, "current-profile", "knowledge", {}, now, now)
+        current_plan = plan_learning(self.identity, knowledge, (self.step,))
+        old_plan = plan_learning(self.identity, None, (self.step,))
+        report = evaluate_research(
+            self.identity, replace(self.provenance, profile_fingerprint="old-profile"),
+            (self.step,),
+            (ResearchSample("synthetic-sample", self.step.step_id, 1, Acceptance.ACCEPTED, (observation(),)),),
+        )
+        result = report.results[0]
+        kwargs = dict(outcome="accepted", observation_refs=result.source_ids,
+                      research_result=result, research_report=report,
+                      candidate=result.to_dict()["value"])
+        current = LearningSession(current_plan, NullOutput(), starting_knowledge=knowledge)
+        current.start()
+        with self.assertRaises(ValueError):
+            current.record_result(self.step.step_id, **kwargs)
+        original = LearningSession(old_plan, NullOutput())
+        original.start()
+        original.record_result(self.step.step_id, **kwargs)
+        with self.assertRaises(SessionStoreError):
+            LearningSession._validate_results(
+                original.results, current_plan, research_reports=(report,),
+                research_context=original._research_context,
+            )
 
     def test_identity_fingerprint_and_complete_offline_candidate_checkpoint(self):
         self.assertRegex(self.provenance.profile_fingerprint, r"^sha256:[0-9a-f]{64}$")

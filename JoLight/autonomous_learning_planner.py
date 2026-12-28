@@ -241,17 +241,27 @@ def plan_learning(identity: FixtureIdentity, knowledge: FixtureKnowledge | None,
         # Location-bearing facts are independent targets.  This prevents a
         # confirmed channel from masking (or consuming the budget for) another
         # unresolved channel with the same capability.
-        targets: list[tuple[Any | None, tuple[KnowledgeFact, ...]]] = []
+        targets: list[tuple[Any | None, tuple[KnowledgeFact, ...], tuple[ResearchStep, ...] | None]] = []
         locations = sorted({fact.location for fact in facts if fact.location}, key=lambda location: (
             location.channel, location.minimum, location.maximum,
             location.fine_channel if location.fine_channel is not None else -1))
         targets.extend((location, tuple(fact for fact in facts
-                                         if fact.location == location))
+                                         if fact.location == location), None)
                        for location in locations)
         unlocated = tuple(fact for fact in facts if fact.location is None)
         if unlocated or not facts:
-            targets.append((None, unlocated))
-        for target_location, target_facts in targets:
+            targets.append((None, unlocated, None))
+        elif locations:
+            # A known location is not evidence about another channel or
+            # uncovered values on that channel. Group those unknown points
+            # by channel so the sparse budget does not hide another emitter.
+            uncovered: dict[int, list[ResearchStep]] = {}
+            for step in safe.get(capability, ()):
+                if not any(loc.channel == step.channel and loc.minimum <= step.value <= loc.maximum
+                           for loc in locations):
+                    uncovered.setdefault(step.channel, []).append(step)
+            targets.extend((None, (), tuple(group)) for _, group in sorted(uncovered.items()))
+        for target_location, target_facts, explicit_steps in targets:
             need = _need(target_facts, policy)
             keys = tuple(fact.semantic_key for fact in target_facts)
             if need is None:
@@ -259,10 +269,11 @@ def plan_learning(identity: FixtureIdentity, knowledge: FixtureKnowledge | None,
                                           capability.value, semantic_keys=keys))
                 continue
             tier, reason = need
-            available = tuple(step for step in safe.get(capability, ())
-                              if target_location is None
-                              or (step.channel == target_location.channel
-                                  and target_location.minimum <= step.value <= target_location.maximum))
+            available = explicit_steps if explicit_steps is not None else tuple(
+                step for step in safe.get(capability, ())
+                if target_location is None
+                or (step.channel == target_location.channel
+                    and target_location.minimum <= step.value <= target_location.maximum))
             if not available:
                 gaps.append(PlanRecord("capability", "no_safe_research_step", capability.value,
                                        semantic_keys=keys))

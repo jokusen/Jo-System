@@ -13,7 +13,7 @@ PROFILE_SEMANTICS_SCHEMA = "jolight.learning-profile-semantics/v1"
 
 _PROFILE_IDENTITIES = {
     "spotone_11": ("Purelight", "MUVY SpotOne", "11ch"),
-    "washq_14": ("Eurolite", "LED TMH-X4 Moving-Head Wash", "14ch"),
+    "washq_14": ("Purelight", "MUVY WashQ", "14ch"),
 }
 
 

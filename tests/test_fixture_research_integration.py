@@ -121,6 +121,33 @@ class FixtureResearchIntegrationTests(unittest.TestCase):
         self.assertEqual(result.status, ResultStatus.REFERENCE_REQUIRED)
         self.assertIn("vision_algorithm_mismatch", result.reason_codes)
 
+    def test_explicit_restriction_is_honored_even_when_executable_flag_is_true(self):
+        step = replace(self.step, restriction="operator_blocked")
+        report = self.report((ResearchSample("blocked", step.step_id, 1, Acceptance.ACCEPTED,
+                              (obs(ObservationKind.BRIGHTNESS, value={"delta": .4}),)),), (step,))
+        self.assertEqual(report.results[0].status, ResultStatus.RESTRICTED)
+        self.assertFalse(report.steps[0].executable)
+        self.assertEqual(report.steps[0].restriction, "operator_blocked")
+
+    def test_response_conflicts_with_current_reference_backed_no_response(self):
+        positive = obs(ObservationKind.BRIGHTNESS, value={"delta": .4}, source="positive")
+        dark = obs(ObservationKind.BRIGHTNESS, ObservationStatus.NO_RESPONSE, {"delta": 0}, source="dark")
+        report = self.report((
+            ResearchSample("positive", self.step.step_id, 1, Acceptance.ACCEPTED, (positive,)),
+            ResearchSample("dark", self.step.step_id, 2, Acceptance.ACCEPTED, (dark,)),
+        ))
+        self.assertEqual([x.status for x in report.results], [ResultStatus.CONFLICTING] * 2)
+        with self.assertRaises(ResearchError):
+            candidate_to_knowledge_evidence(report, report.results[0])
+
+    def test_composite_brightness_and_emitter_retains_dimmer_response(self):
+        report = self.report((ResearchSample("composite", self.step.step_id, 1, Acceptance.ACCEPTED, (
+            obs(ObservationKind.BRIGHTNESS, value={"delta": .4}),
+            obs(ObservationKind.EMITTER, value={"on": True}),
+        )),))
+        self.assertEqual(report.summary()["dimmer_response"],
+                         {"points": [[64, .4]], "monotonic_non_decreasing": True})
+
     def test_unclear_does_not_promote_and_reference_backed_dark_is_real(self):
         unclear = self.report((ResearchSample("u", self.step.step_id, 1, Acceptance.ACCEPTED,
                               (obs(ObservationKind.BRIGHTNESS, ObservationStatus.UNCLEAR, reasons=("tiny",)),)),))
