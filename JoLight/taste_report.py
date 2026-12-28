@@ -5,6 +5,7 @@ from collections import Counter
 from html import escape
 import json
 import math
+import os
 from pathlib import Path
 import stat
 from typing import Any
@@ -32,10 +33,17 @@ def _unique_pairs(pairs):
 
 def _read_json(path):
     path = Path(path)
-    if path.is_symlink() or not stat.S_ISREG(path.stat().st_mode):
+    def identity(info):
+        return (info.st_dev,info.st_ino,info.st_mode,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+    before=path.lstat()
+    if not stat.S_ISREG(before.st_mode):
         raise ValueError("input type")
     with path.open("rb") as stream:
+        if identity(os.fstat(stream.fileno()))!=identity(before):
+            raise ValueError("input changed before read")
         raw = stream.read(MAX_INPUT + 1)
+        if identity(os.fstat(stream.fileno()))!=identity(before) or identity(path.lstat())!=identity(before):
+            raise ValueError("input changed during read")
     if len(raw) > MAX_INPUT:
         raise ValueError("input size")
     return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs)
@@ -62,7 +70,8 @@ def _semantic_fields(row):
     return out
 
 
-def build_report(taste_path, recipe_path=REFERENCE, overlay_path=None) -> dict[str,Any]:
+def load_feedback(taste_path):
+    """Read one bounded, validated semantic snapshot; never return notes or raw event data."""
     raw = _read_json(taste_path)
     if not isinstance(raw, dict) or type(raw.get("version")) is not int or raw["version"] != 1:
         raise ValueError("feedback schema")
@@ -91,6 +100,11 @@ def build_report(taste_path, recipe_path=REFERENCE, overlay_path=None) -> dict[s
         scenes[event["scene"]] += 1
         checked.append({"kind": event["kind"], "recipes": filtered})
 
+    return checked,kinds,scenes,recipes
+
+
+def build_report(taste_path, recipe_path=REFERENCE, overlay_path=None) -> dict[str,Any]:
+    checked,kinds,scenes,recipes=load_feedback(taste_path)
     raw = _read_json(recipe_path)
     if not isinstance(raw, dict) or not isinstance(raw.get("recipes"), list) or len(raw["recipes"]) > 256:
         raise ValueError("recipe library")
