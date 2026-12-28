@@ -200,6 +200,56 @@ Protocol references:
 [EM](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/EM/),
 [EMData](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/EMData/).
 
+### Lokale Mehrquellen-Aufzeichnung (Shelly Gen2+)
+
+Der vorhandene JoPower-Recorder aus dem bisherigen Erfassungswerkzeug
+ist mit dem direkten lokalen Shelly-Leser verbunden. Für eine ausdrücklich
+gestartete Messreihe wird ein neuer privater Zielordner angelegt.
+
+```sh
+python3 -B -m JoPower.capture --config private-quellen.json --destination neue-messreihe --samples 3
+python3 -B -m JoPower.telemetry_summary neue-messreihe/source-0001.jsonl
+```
+
+Die private Versions-1-Konfiguration enthält `format_version: 1`,
+`interval_s` (Sekunden zwischen Messzyklen, Standard 5) und eine
+`sources`-Liste. Jede Quelle benötigt `source_id`, `domain`, `backend`,
+`device_id`, `channel_id` und `base_url` (expliziter lokaler
+HTTP-Ursprung wie beim Einzel-Leser). Als Backend sind
+`shelly_switch` mit `switch:N` beziehungsweise `shelly_em` mit
+`em:N` zulässig. Optional: `enabled`, `reason`, `timeout_s` und
+ein zum Kanal passender `switch_id` bzw. `em_id`. Keine Zugangsdaten,
+keine gespeicherten Ausgabeziele, kein automatisches Umstellen anderer
+Anbindungen. Die tatsächliche Messrolle bestimmt die Domäne.
+Mit `--samples` werden 1 bis 1.000 Zyklen explizit gewählt;
+ein Zyklus ist der Standard. Quellen werden sequenziell gelesen,
+nicht synchronisiert. Die Zeit zwischen Zyklen beginnt nach dem
+vorherigen Durchlauf. Vor dem ersten Netzaufruf werden alle
+Quellen geprüft, doppelte aktive Komponenten abgelehnt und das
+neue Zielverzeichnis exklusiv angelegt.
+
+Jede aktivierte Quelle erhält eine eigene JSONL-Datei mit den
+existierenden kanonischen Record-Hashes, Konfigurationsfingerprint und
+Fingerabdruck der verwendeten lokalen Softwaredateien. Das ist
+nachvollziehbare Metadatenprovenienz, keine kryptografische
+Geräte- oder Laufzeitattestation. Das Quellenmanifest enthält
+die Dateizuordnung; der Ergebnisbeleg wird erst nach abgeschlossener
+Aufzeichnung geschrieben. Ausfälle werden als `unavailable` ohne
+Messwerte gespeichert, gemeldete Fehler und fehlende Werte bleiben
+erkennbare Qualitätszustände. Eine tatsächliche 0 W bleibt ein
+Messwert. Exit 0: vollständig geschrieben und alle Leistungswerte
+numerisch vorhanden ohne gemeldeten Fehler; Exit 1: vollständig
+geschrieben, aber mindestens ein Leistungswert oder dessen Qualität
+nicht bestätigt; Exit 2: ungültige Konfiguration oder unvollständiger
+Lauf. Ein Schreibfehler wird nicht als Messfehler umgedeutet; es
+gibt keinen Wiederholungsversuch oder Überschreiben des bisherigen
+Messbestands. Ein unterbrochener Zielordner bleibt als Teilbeleg.
+Kein Dauerbetrieb, kein Daemon und keine Geräteänderung; bisherige
+Dienste bleiben unverändert. Nur lokale, bereits zugelassene
+Shelly-Endpunkte benutzen, niemals Geräteseitenschutz abschalten.
+Thermondo-Live-Integration bleibt separat. Alle Messdaten und
+Quellenmanifestdateien gehören in private Ablage.
+
 ### Thermondo smart: copied site-point response
 
 The existing `ThermondoSmartLocalSource` field mapping is also available
