@@ -18,7 +18,10 @@ class AudioAnalyzer:
     If unavailable, the GUI can still run in Demo mode.
     """
 
-    def __init__(self, samplerate: int = 48000, blocksize: int = 2048):
+    def __init__(self, samplerate: int = 48000, blocksize: int = 2048, *, loopback_only: bool = False):
+        if type(loopback_only) is not bool:
+            raise ValueError("loopback_only must be boolean")
+        self._loopback_only = loopback_only
         self.samplerate = int(samplerate)
         self.blocksize = int(blocksize)
         self._running = False
@@ -33,6 +36,16 @@ class AudioAnalyzer:
         self._device_id: Optional[str] = None
         self.last_error: str = ""
         self.active_backend: str = ""
+
+    @property
+    def loopback_only(self) -> bool:
+        return self._loopback_only
+
+    @property
+    def capture_active(self) -> bool:
+        """Whether the capture worker has actually exited, not just been stopped."""
+        with self._lifecycle_lock:
+            return self._thread is not None and self._thread.is_alive()
 
     @staticmethod
     def available_loopbacks() -> list[tuple[str, str]]:
@@ -145,6 +158,8 @@ class AudioAnalyzer:
         import pyaudiowpatch as pyaudio
         with pyaudio.PyAudio() as pa:
             dev = pa.get_device_info_by_index(int(device_index))
+            if self._loopback_only and dev.get("isLoopbackDevice") is not True:
+                raise RuntimeError("Selected WASAPI endpoint is not a loopback")
             channels = max(1, int(dev.get("maxInputChannels") or 2))
             # Use the endpoint's native shared-mode rate. This is important when
             # Spotify/Windows Player has already opened the device at 44.1/48 kHz.
@@ -188,6 +203,8 @@ class AudioAnalyzer:
             mic = next((m for m in mics if str(m.name) == device_ref or str(getattr(m, "id", "")) == device_ref), None)
         if mic is None:
             raise RuntimeError(f"Audioquelle nicht gefunden: {device_ref}")
+        if self._loopback_only and getattr(mic, "isloopback", None) is not True:
+            raise RuntimeError("Selected SoundCard endpoint is not a loopback")
         with mic.recorder(samplerate=self.samplerate, channels=2,
                           blocksize=self.blocksize) as rec:
             self.active_backend = "WASAPI Loopback (SoundCard)" if bool(getattr(mic, "isloopback", False)) else "SoundCard Mikrofon"
