@@ -2,7 +2,7 @@
 
 Uses the same public Brain, recipes, fixture renderer and scoring as the
 simulator. Only bundled fictional geometry is used; no audio playback,
-download, device, physical output, learned configuration or user data export.
+download, device, physical output, implicit learned configuration or user data export.
 """
 from __future__ import annotations
 
@@ -98,17 +98,17 @@ def analyze_track(path, reference, blocksize=2048):
     return _analyze_track(path,reference,blocksize,"WAV")
 
 
-def analyze_local_audio(path, reference, blocksize=2048):
+def analyze_local_audio(path, reference, blocksize=2048, *, library=None):
     """Analyze one supported local file with the same virtual rendering path."""
     audio_format=AUDIO_FORMATS.get(Path(path).suffix.lower())
     if audio_format is None:
         raise ValueError("unsupported audio format")
-    result=_analyze_track(path,reference,blocksize,audio_format)
+    result=_analyze_track(path,reference,blocksize,audio_format,library=library)
     return dict(result,schema="jolight.music-lab-audio/v1",audio_format=audio_format,
                 decode_integrity_verified=False)
 
 
-def _analyze_track(path, reference, blocksize, audio_format):
+def _analyze_track(path, reference, blocksize, audio_format, *, library=None):
     """Per-block semantic requests, not measured physical duty cycles."""
     mode, _, _ = _reference(reference)
     if type(blocksize) is not int or not 512 <= blocksize <= 4096:
@@ -131,7 +131,8 @@ def _analyze_track(path, reference, blocksize, audio_format):
             lights = {n for n,caps in cap_by_name.items() if not ({"haze","fan"} & set(caps))}
             strobe_names = {n for n,caps in cap_by_name.items()
                             if any(c.startswith("strobe") for c in caps)}
-            library = RecipeLibrary.from_root(str(REFERENCE_ROOT),include_overlay=False)
+            if library is None:
+                library = RecipeLibrary.from_root(str(REFERENCE_ROOT),include_overlay=False)
             engine = OfflineFrameRenderer(patch,room,RecipeEngine(library))
             bpms, bpm_conf, energies, movements, intensities = [], [], [], [], []
             sections, recipes = Counter(), Counter()

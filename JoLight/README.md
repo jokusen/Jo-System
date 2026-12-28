@@ -378,8 +378,9 @@ Der Trainer verändert ausschließlich semantische Rezeptparameter (Intensität,
 Bewegung, Geschwindigkeit, Akzent und Strobe-Skalierung) in einem temporären
 Kandidaten im Arbeitsspeicher sowie zugelassene Farb-/Positionspresets.
 Originale Rezeptidentitäten, Rollen, Szenen, Prioritäten und Haze-Skalierung
-bleiben unverändert. Kein Zugriff auf Geräte, Audioaufnahmen, persönliche
-Geschmacksdaten, Konfigurations-Overlays oder DMX-Ausgaben.
+bleiben unverändert. Standardmäßig kein Zugriff auf Audioaufnahmen; kein
+Zugriff auf Geräte, persönliche Geschmacksdaten, Konfigurations-Overlays
+oder DMX-Ausgaben.
 
 Verglichen werden die vier Standard-Szenarien und die vier vorhandenen
 abweichenden synthetischen Songformen bei identischem 30-fps-Zeitraster.
@@ -387,6 +388,28 @@ Die ursprüngliche synthetische Fitnessformel bleibt erhalten. Nur Kandidaten
 mit bestandenen **Simulationsprüfungen** und besserer Fitness werden als
 Vorschlag ausgewählt. Identische Kandidaten verwenden vorhandene
 Auswertungsergebnisse, statt nochmals alle Szenarien zu simulieren.
+Optional kann der Trainer einen ausdrücklich angegebenen lokalen Music-Lab-Korpus
+einbeziehen:
+
+```sh
+python3 -B -m JoLight.recipe_learning --training-root /pfad/zum/lokalen/korpus --generations 1 --candidates 2
+```
+
+Der Korpus verwendet das bereits dokumentierte Manifest unter
+`training_music/manifest.json`. Nur Titel mit `use_for_training: true`
+werden mit den jeweiligen Kandidatenrezepten tatsächlich analysiert.
+Die Originalformel gewichtet Standard/Simulation-Vergleich/gewichtete
+Audio-Scores/schlechtesten Einzelwert mit 42/28/24/6 Prozent.
+Die virtuellen Prüfungen müssen bestanden sein und jeder Trainings-Score
+mindestens 82 erreichen; fehlende oder unbewertete Titel brechen den Lauf ab.
+Dasselbe Manifest und dieselben Dateimetadaten werden vor und nach jeder
+Audioanalyse abgeglichen (kein kryptografischer Inhalts- oder Rechtebeleg).
+Vergleichsaufnahmen werden nicht dekodiert. Der Bericht enthält nur
+aggregierte Audio-Scores und Rezeptvorschläge, keine Titel oder Pfade;
+kein automatisches Übernehmen in die aktive Konfiguration.
+Auch ein vollständig bestandener Lauf ist kein realer Lampentest oder
+unabhängiger Musikvergleich.
+
 Die Vergleichsszenarien werden zur Auswahl verwendet und sind daher
 keine unabhängige Validierung. Die Ausgabe sind nachvollziehbare
 `suggested_overrides`, Einzelscores und Auswahlentscheidungen, keine

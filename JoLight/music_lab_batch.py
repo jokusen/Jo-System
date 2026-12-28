@@ -19,7 +19,7 @@ from .music_corpus import load_manifest, _inspect_tracks
 from .music_lab_wav import AUDIO_FORMATS, analyze_local_audio
 
 
-def run_music_lab(root, *, training_only):
+def run_music_lab(root, *, training_only, library=None):
     if type(training_only) is not bool:
         raise ValueError("explicit split required")
     tracks=load_manifest(root)
@@ -29,7 +29,8 @@ def run_music_lab(root, *, training_only):
     for track,item in zip(tracks,inventory["tracks"]):
         if track.use_for_training is not training_only:
             continue
-        row=dict(id=track.id,status=item["status"],score=None,analysis=None)
+        row=dict(id=track.id,status=item["status"],score=None,analysis=None,
+                 training_weight=track.training_weight)
         rows.append(row)
         if item["status"]!="present_unverified":
             continue
@@ -40,7 +41,7 @@ def run_music_lab(root, *, training_only):
             path=track.local_path(root)
             if not stat.S_ISDIR(path.parent.lstat().st_mode):
                 raise ValueError("audio directory changed")
-            result=analyze_local_audio(path,track.reference())
+            result=analyze_local_audio(path,track.reference(),library=library)
         except (OSError,ValueError,TypeError,wave.Error,EOFError,RuntimeError,OverflowError):
             # Private paths and decoder messages are intentionally not emitted.
             row["status"]="analysis_error"
