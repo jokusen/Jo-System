@@ -203,6 +203,17 @@ class RoomEditorModel:
             for zone in raw["zones"]:
                 if zone["name"] == "room":
                     zone.update(width=values[0], depth=values[1])
+        if scan.format in ("obj", "ply"):
+            # Voxel centers are at cell midpoints, not measured extrema.
+            # Fit only generated columns at the edge, never existing objects.
+            for obj in raw["objects"][len(before["objects"]):]:
+                for axis, size, extent in (("x","width",scan.width),("y","depth",scan.depth)):
+                    room_limit = raw["room"][size]
+                    if extent <= room_limit:
+                        limit = max(.02, extent)
+                        obj[size] = min(obj[size],limit)
+                        half = obj[size]/2
+                        obj[axis] = max(half,min(limit-half,obj[axis]))
         # Do not silently clamp or move existing fixtures/zones on import.
         valid = parse_room(raw)
         return ScanPreview(scan.format,(scan.width,scan.depth,scan.height),len(scan.objects),

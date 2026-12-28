@@ -60,6 +60,21 @@ class ScanEditorTests(unittest.TestCase):
         self.assertEqual(room.zones["room"].width,12)
         self.assertEqual(before["fixtures"],self.model.snapshot()["fixtures"])
 
+    def test_boundary_voxel_columns_fit_adopted_room(self):
+        self.path.write_text("v 0 0 0\nv 8 6 3\nv 8 2 1\nv 2 6 1\n")
+        original = self.model.room
+        self.model.import_scan(self.model.preview_scan(self.path, up_axis="Z", adopt_room_size=True))
+        current = self.model.room
+        self.assertEqual((current.width,current.depth),(8,6))
+        self.assertEqual(current.objects["box"],original.objects["box"])
+        for o in current.objects.values():
+            if o.id == "box":
+                continue
+            self.assertLessEqual(o.x+o.width/2,current.width+1e-8)
+            self.assertLessEqual(o.y+o.depth/2,current.depth+1e-8)
+            self.assertGreaterEqual(o.x-o.width/2,-1e-8)
+            self.assertGreaterEqual(o.y-o.depth/2,-1e-8)
+
     def test_too_small_adoption_refused(self):
         self.path.write_text("v 0 0 0\nv 1 1 2\nv .5 .5 1\n")
         before = self.model.snapshot()
