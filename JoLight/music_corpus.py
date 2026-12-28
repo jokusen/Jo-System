@@ -134,8 +134,12 @@ def load_manifest(root):
 
 def corpus_status(root):
     """Report only metadata for named files, with no audio reads or recursive scan."""
+    return _inspect_tracks(root,load_manifest(root))
+
+
+def _inspect_tracks(root,tracks):
+    """Inspect one already-validated manifest snapshot, including both splits."""
     base=_corpus_directory(root)
-    tracks=load_manifest(root)
     audio=base/"audio"
     try:
         info=audio.lstat()

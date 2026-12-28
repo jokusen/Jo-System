@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,9 @@ import statistics
 from tempfile import TemporaryDirectory
 import wave
 
+import numpy as np
+
+from .audio import AudioAnalyzer
 from .audio_file import analyze_pcm
 from .brain import LightingBrain
 from .fixtures import PROFILES
@@ -35,27 +39,88 @@ def _identity(info):
             info.st_mtime_ns, info.st_ctime_ns)
 
 
-def analyze_track(path, reference, blocksize=2048):
-    """Analyze the explicitly chosen, trusted local WAV; return metrics only.
+AUDIO_FORMATS = {".wav":"WAV", ".flac":"FLAC", ".ogg":"OGG",
+                 ".mp3":"MP3", ".aif":"AIFF", ".aiff":"AIFF"}
 
-    The original Music Lab counted per-block semantic requests, not measured
-    physical duty cycles. The final partial block retains that convention.
-    """
+
+def _validate_bounds(rate, frames, blocksize):
+    if (not 8000 <= rate <= 192000 or not 0 <= frames <= rate * MAX_SECONDS
+            or (frames + blocksize - 1) // blocksize > MAX_BLOCKS):
+        raise ValueError("audio exceeds analysis limits")
+
+
+def _soundfile_features(source, blocksize):
+    # The original Music Lab used soundfile and downmixed all audio to mono.
+    # Decode incrementally instead of allocating or caching the whole recording.
+    analyzer=AudioAnalyzer(samplerate=source.samplerate,blocksize=blocksize)
+    total=source.frames
+    offset=0
+    while offset<total:
+        count=min(blocksize,total-offset)
+        data=source.read(count,dtype="float32",always_2d=True)
+        if data.shape!=(count,source.channels) or not np.isfinite(data).all():
+            raise ValueError("incomplete or invalid decoded samples")
+        # Lossy decoders can legitimately overshoot full scale. Preserve that
+        # signal, but reject extreme float inputs before averaging or squaring.
+        if np.max(np.abs(data))>np.finfo(np.float32).max**0.25:
+            raise ValueError("decoded samples exceed numeric analysis range")
+        mono=data.mean(axis=1)
+        if not np.isfinite(mono).all():
+            raise ValueError("invalid mono samples")
+        yield analyzer.process_block(mono,timestamp=offset/source.samplerate)
+        offset+=count
+    if len(source.read(1)):
+        raise ValueError("unexpected additional decoded samples")
+
+
+@contextmanager
+def _audio_source(stream, blocksize, audio_format):
+    if audio_format=="WAV":
+        with wave.open(stream,"rb") as source:
+            rate,frames=source.getframerate(),source.getnframes()
+            _validate_bounds(rate,frames,blocksize)
+            yield rate,frames,analyze_pcm(source,blocksize)
+    else:
+        try:
+            import soundfile as sf
+        except ImportError as exc:
+            raise RuntimeError("soundfile unavailable") from exc
+        with sf.SoundFile(stream,mode="r") as source:
+            if source.format!=audio_format or source.channels not in (1,2):
+                raise ValueError("unexpected audio format or channel count")
+            rate,frames=source.samplerate,source.frames
+            _validate_bounds(rate,frames,blocksize)
+            yield rate,frames,_soundfile_features(source,blocksize)
+
+
+def analyze_track(path, reference, blocksize=2048):
+    """Analyze the explicitly chosen, trusted local PCM WAV."""
+    return _analyze_track(path,reference,blocksize,"WAV")
+
+
+def analyze_local_audio(path, reference, blocksize=2048):
+    """Analyze one supported local file with the same virtual rendering path."""
+    audio_format=AUDIO_FORMATS.get(Path(path).suffix.lower())
+    if audio_format is None:
+        raise ValueError("unsupported audio format")
+    result=_analyze_track(path,reference,blocksize,audio_format)
+    return dict(result,schema="jolight.music-lab-audio/v1",audio_format=audio_format,
+                decode_integrity_verified=False)
+
+
+def _analyze_track(path, reference, blocksize, audio_format):
+    """Per-block semantic requests, not measured physical duty cycles."""
     mode, _, _ = _reference(reference)
     if type(blocksize) is not int or not 512 <= blocksize <= 4096:
         raise ValueError("invalid block size")
     path = Path(path)
     before = path.lstat()
     if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= MAX_BYTES:
-        raise ValueError("regular bounded WAV required")
+        raise ValueError("regular bounded audio required")
     with path.open("rb") as stream, TemporaryDirectory() as work:
         if _identity(os.fstat(stream.fileno())) != _identity(before):
-            raise ValueError("WAV changed before analysis")
-        with wave.open(stream, "rb") as source:
-            rate, frames = source.getframerate(), source.getnframes()
-            if (not 8000 <= rate <= 192000 or frames > rate * MAX_SECONDS
-                    or (frames + blocksize - 1) // blocksize > MAX_BLOCKS):
-                raise ValueError("WAV exceeds analysis limits")
+            raise ValueError("audio changed before analysis")
+        with _audio_source(stream,blocksize,audio_format) as (rate,frames,features):
             duration = frames / rate
             brain = LightingBrain(str(Path(work)/"unused-learning.json"))
             brain.set_mode(mode)
@@ -73,7 +138,7 @@ def analyze_track(path, reference, blocksize=2048):
             beat_count = unsafe_hits = accent_count = strobe_count = changes = 0
             previous = None
             peak = 0.0
-            for feat in analyze_pcm(source,blocksize):
+            for feat in features:
                 t = feat.timestamp
                 intent = brain.update(feat,now=t)
                 frame = engine.render_frame(intent,t)
@@ -102,7 +167,7 @@ def analyze_track(path, reference, blocksize=2048):
                     unsafe_hits += int(bool(state.get("reset",0) or state.get("auto",0)
                                             or state.get("sound",0)))
         if _identity(os.fstat(stream.fileno())) != _identity(before):
-            raise ValueError("WAV changed during analysis")
+            raise ValueError("audio changed during analysis")
     blocks=len(energies)
     metrics=dict(duration=duration,analysis_blocks=blocks,
                  detected_bpm=statistics.median(bpms) if bpms else 0.0,
