@@ -2295,3 +2295,10 @@ Geräteinformationen posten.
 
 Die konkrete Integration in das produktive VisionLab sowie die lokale
 Handy-Erreichbarkeit sind davon getrennt und nicht praktisch abgenommen.
+
+## Zusammenhängende Softwareübergabe prüfen
+
+Das [Delivery-Bundle- und Capsule-Paket](delivery/README.md) stellt die
+ursprüngliche V1-Validierung, verlustfreie lokale Kapselkodierung und
+den exakten lesenden Git-Index-Vergleich bereit. Es ist kein neuer
+Orchestrator und verändert keine Entwicklungs- oder Betriebsdienste.

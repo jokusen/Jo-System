@@ -170,3 +170,8 @@ der Antworten; es findet keine Ausführungs-, Modellidentitäts- oder
 Leistungsmessung statt. Keine Modelle heruntergeladen oder gestartet,
 keine Verbindung zu Anbietern, kein Zugriff auf produktive Aufträge.
 Keine Freigabe und keine automatische Übernahme von Modellvorschlägen.
+
+Für die unabhängige Prüfung erhaltener Entwicklungsdateien steht außerdem
+das [originale JoLight/JoStage-V1-Delivery-Paket](../JoLight/delivery/README.md)
+zur Verfügung. Es prüft Schema, Hashes, optional den Elternbaum und den
+vorbereiteten Index, ohne Aufträge zu starten oder GitHub-Änderungen auszulösen.
