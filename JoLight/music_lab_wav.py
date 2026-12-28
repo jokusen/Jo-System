@@ -1,0 +1,145 @@
+"""Existing Music Lab audio-to-virtual-light analysis on a local PCM WAV.
+
+Uses the same public Brain, recipes, fixture renderer and scoring as the
+simulator. Only bundled fictional geometry is used; no audio playback,
+download, device, physical output, learned configuration or user data export.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import stat
+import statistics
+from tempfile import TemporaryDirectory
+import wave
+
+from .audio_file import analyze_pcm
+from .brain import LightingBrain
+from .fixtures import PROFILES
+from .music_lab import _reference, evaluate_track
+from .offline_frames import OfflineFrameRenderer, decode_fixture_state
+from .recipe_learning import REFERENCE_ROOT
+from .recipes import RecipeEngine, RecipeLibrary
+from .simulator import example_setup
+
+MAX_SECONDS = 1200
+MAX_BYTES = 192 * 1024 * 1024
+MAX_BLOCKS = 100000
+
+
+def _identity(info):
+    return (info.st_dev, info.st_ino, info.st_size,
+            info.st_mtime_ns, info.st_ctime_ns)
+
+
+def analyze_track(path, reference, blocksize=2048):
+    """Analyze the explicitly chosen, trusted local WAV; return metrics only.
+
+    The original Music Lab counted per-block semantic requests, not measured
+    physical duty cycles. The final partial block retains that convention.
+    """
+    mode, _, _ = _reference(reference)
+    if type(blocksize) is not int or not 512 <= blocksize <= 4096:
+        raise ValueError("invalid block size")
+    path = Path(path)
+    before = path.lstat()
+    if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= MAX_BYTES:
+        raise ValueError("regular bounded WAV required")
+    with path.open("rb") as stream, TemporaryDirectory() as work:
+        if _identity(os.fstat(stream.fileno())) != _identity(before):
+            raise ValueError("WAV changed before analysis")
+        with wave.open(stream, "rb") as source:
+            rate, frames = source.getframerate(), source.getnframes()
+            if (not 8000 <= rate <= 192000 or frames > rate * MAX_SECONDS
+                    or (frames + blocksize - 1) // blocksize > MAX_BLOCKS):
+                raise ValueError("WAV exceeds analysis limits")
+            duration = frames / rate
+            brain = LightingBrain(str(Path(work)/"unused-learning.json"))
+            brain.set_mode(mode)
+            patch, room = example_setup()
+            cap_by_name = {p.name:PROFILES[p.profile].capabilities for p in patch}
+            moving = {n for n,caps in cap_by_name.items()
+                      if "position.pan" in caps or "position.tilt" in caps}
+            lights = {n for n,caps in cap_by_name.items() if not ({"haze","fan"} & set(caps))}
+            strobe_names = {n for n,caps in cap_by_name.items()
+                            if any(c.startswith("strobe") for c in caps)}
+            library = RecipeLibrary.from_root(str(REFERENCE_ROOT),include_overlay=False)
+            engine = OfflineFrameRenderer(patch,room,RecipeEngine(library))
+            bpms, bpm_conf, energies, movements, intensities = [], [], [], [], []
+            sections, recipes = Counter(), Counter()
+            beat_count = unsafe_hits = accent_count = strobe_count = changes = 0
+            previous = None
+            peak = 0.0
+            for feat in analyze_pcm(source,blocksize):
+                t = feat.timestamp
+                intent = brain.update(feat,now=t)
+                frame = engine.render_frame(intent,t)
+                beat_count += int(feat.beat)
+                peak = max(peak,feat.peak)
+                if feat.bpm > 0 and feat.beat_confidence > .15:
+                    bpms.append(float(feat.bpm))
+                    bpm_conf.append(float(feat.beat_confidence))
+                energies.append(float(feat.energy))
+                fi = engine.last_fixture_intents
+                mv = [v.movement for n,v in fi.items() if n in moving]
+                li = [v for n,v in fi.items() if n in lights]
+                st = [v.strobe for n,v in fi.items() if n in strobe_names]
+                movements.append(statistics.fmean(mv) if mv else intent.movement)
+                intensities.append(statistics.fmean(v.intensity for v in li) if li else intent.intensity)
+                accent_count += int(max((v.accent for v in li),default=intent.accent)>.5)
+                strobe_count += int(max(st,default=0.0)>.04)
+                look = tuple((n,v.recipe,v.primary,v.secondary,v.position)
+                             for n,v in fi.items() if n in lights)
+                changes += int(previous is not None and previous != look)
+                previous = look
+                recipes.update(v.recipe for v in fi.values() if v.recipe)
+                sections[str(intent.section or "steady")] += 1
+                for p in patch:
+                    state=decode_fixture_state(p,frame)
+                    unsafe_hits += int(bool(state.get("reset",0) or state.get("auto",0)
+                                            or state.get("sound",0)))
+        if _identity(os.fstat(stream.fileno())) != _identity(before):
+            raise ValueError("WAV changed during analysis")
+    blocks=len(energies)
+    metrics=dict(duration=duration,analysis_blocks=blocks,
+                 detected_bpm=statistics.median(bpms) if bpms else 0.0,
+                 movement_mean=statistics.fmean(movements) if blocks else 0.0,
+                 intensity_mean=statistics.fmean(intensities) if blocks else 0.0,
+                 accent_duty_pct=100.0*accent_count/max(1,blocks),
+                 strobe_request_duty_pct=100.0*strobe_count/max(1,blocks),
+                 look_changes_per_min=changes*60.0/max(1.0,duration),
+                 sections=dict(sections),unsafe_hits=unsafe_hits)
+    # Exact zero mono signal is not evidence that music was analyzed.
+    result=evaluate_track(metrics,reference) if peak>0 else None
+    status=("no_signal" if result is None else
+            "insufficient_analysis" if result["score"] is None else "analyzed")
+    return dict(schema="jolight.music-lab-wav/v1",status=status,
+                reference=reference,metrics=metrics,evaluation=result,
+                samplerate=rate,signal_peak=peak,beats=beat_count,
+                energy_mean=statistics.fmean(energies) if blocks else 0.0,
+                bpm_confidence=statistics.fmean(bpm_conf) if bpm_conf else 0.0,
+                recipes=dict(recipes.most_common(12)),virtual_reference_setup=True,
+                hardware_verified=False,output_enabled=False,independent_validation=False)
+
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("wav",type=Path,help="Local lawfully held PCM WAV")
+    parser.add_argument("--mode",choices=("Auto","Dinner","Rock","Party","Arbeitslicht"),default="Auto")
+    parser.add_argument("--bpm",type=float)
+    parser.add_argument("--section",action="append",default=[])
+    args=parser.parse_args(argv)
+    try:
+        result=analyze_track(args.wav,dict(expected_mode=args.mode,expected_bpm=args.bpm,
+                             expected_sections=args.section,use_for_training=False))
+        print(json.dumps(result,ensure_ascii=False,allow_nan=False,indent=2))
+    except (OSError,ValueError,TypeError,wave.Error,EOFError,RuntimeError,OverflowError):
+        parser.exit(2,"Local WAV analysis rejected or incomplete\n")
+    return 0
+
+
+if __name__=="__main__":
+    raise SystemExit(main())
