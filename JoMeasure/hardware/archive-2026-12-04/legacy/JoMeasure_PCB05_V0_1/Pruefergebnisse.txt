@@ -1,0 +1,19 @@
+Anschlussvergleich: 8/8 bestanden (Netznamen, keine physischen Pins).
+Relais-Kontaktmatrix: 5/5 funktionale Zuordnungen bestanden.
+Abstrakte Zustands-/Fehlerkombinationen: 6144 geprüft.
+Sequenz, Timeout, manuelle Wiederfreigabe, Stromausfall: bestanden (abstrakt).
+BUS24       : Signal  21.60 ..  26.40 V -> Komparator 4.2364 .. 4.6727 V (ideal)
+VP18        : Signal  17.10 ..  18.90 V -> Komparator 3.8273 .. 3.9909 V (ideal)
+VN18        : Signal -18.90 .. -17.10 V -> Komparator 0.5545 .. 0.7182 V (ideal)
+VP15        : Signal  14.55 ..  15.45 V -> Komparator 3.5955 .. 3.6773 V (ideal)
+VN15        : Signal -15.45 .. -14.55 V -> Komparator 0.8682 .. 0.9500 V (ideal)
+P48_RAW     : Signal  44.00 ..  52.00 V -> Komparator 4.3043 .. 4.6522 V (ideal)
+AMP_FAST    : Signal -12.00 ..  12.00 V -> Komparator 1.1818 .. 3.3636 V (ideal)
+AMP_DC      : Signal  -0.80 ..   0.80 V -> Komparator 2.2000 .. 2.3455 V (ideal)
+DC-Filter: 10 Hz, 12Vpeak -> 0.324 V eingangsbezogen, ideal
+DC-Filter: 20 Hz, 12Vpeak -> 0.083 V eingangsbezogen, ideal
+DC-Filter: 50 Hz, 12Vpeak -> 0.013 V eingangsbezogen, ideal
+DC-Sprung 1 V: 0.8V Schwelle nach 299.7 ms, OHNE Relais/Logik
+DC-Sprung 5 V: 0.8V Schwelle nach 68.7 ms, OHNE Relais/Logik
+DC-Sprung 18 V: 0.8V Schwelle nach 31.9 ms, OHNE Relais/Logik
+Keine KiCad/ERC-, SPICE-, Hardware- oder Sicherheitsabnahme.

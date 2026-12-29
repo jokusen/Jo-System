@@ -1,0 +1,436 @@
+{
+  "J1": {
+    "symbol": "J2",
+    "value": "24V_DC_IN",
+    "pins": {
+      "1": "VIN24",
+      "2": "PGND"
+    },
+    "note": "DC connector >=5A, locking, polarity keyed"
+  },
+  "F1": {
+    "symbol": "FUSE",
+    "value": "5A TBD",
+    "pins": {
+      "1": "VIN24",
+      "2": "VIN_FUSED"
+    },
+    "note": "DC fuse / inrush coordination TBD"
+  },
+  "J2": {
+    "symbol": "J4",
+    "value": "INPUT_PROTECTION_MODULE",
+    "pins": {
+      "1": "VIN_FUSED",
+      "2": "PGND",
+      "3": "BUS24",
+      "4": "PGND"
+    },
+    "note": "Reverse polarity, surge, inrush and coordinated OCP; external module TBD, no bypass"
+  },
+  "C1": {
+    "symbol": "CP",
+    "value": "470u 35V TBD",
+    "pins": {
+      "1": "BUS24",
+      "2": "PGND"
+    },
+    "note": "Check converter capacitance / inrush limits"
+  },
+  "J3": {
+    "symbol": "J4",
+    "value": "ISOLATED_24V_60W",
+    "pins": {
+      "1": "BUS24",
+      "2": "PGND",
+      "3": "ISO_P",
+      "4": "VN18"
+    },
+    "note": "Candidate DDR-60G-24 at 24V, port mapping only; floating output, no case/primary tie"
+  },
+  "J4": {
+    "symbol": "J2",
+    "value": "STAR_LINK",
+    "pins": {
+      "1": "PGND",
+      "2": "AGND"
+    },
+    "note": "One low-Z link at star; chassis bond evaluated separately"
+  },
+  "U1": {
+    "symbol": "LM350",
+    "value": "LM350AT/NOPB",
+    "pins": {
+      "1": "ADJ_P",
+      "2": "VP18",
+      "3": "BUS24"
+    },
+    "note": "Floating positive regulator; tab=OUT; isolate heat sink"
+  },
+  "R1": {
+    "symbol": "R",
+    "value": "120R 0.1% 0.5W",
+    "pins": {
+      "1": "VP18",
+      "2": "ADJ_P"
+    },
+    "note": "Feedback upper resistor"
+  },
+  "R2": {
+    "symbol": "R",
+    "value": "1k60 0.1% 0.5W",
+    "pins": {
+      "1": "ADJ_P",
+      "2": "AGND"
+    },
+    "note": "Feedback lower; actual voltage verify"
+  },
+  "C2": {
+    "symbol": "C",
+    "value": "100n 50V",
+    "pins": {
+      "1": "BUS24",
+      "2": "AGND"
+    },
+    "note": "Local input bypass"
+  },
+  "C3": {
+    "symbol": "CP",
+    "value": "10u 35V",
+    "pins": {
+      "1": "ADJ_P",
+      "2": "AGND"
+    },
+    "note": "ADJ bypass"
+  },
+  "C4": {
+    "symbol": "CP",
+    "value": "1000u 35V TBD",
+    "pins": {
+      "1": "VP18",
+      "2": "AGND"
+    },
+    "note": "Capacitive load/inrush/rail collapse must qualify"
+  },
+  "C5": {
+    "symbol": "C",
+    "value": "100n 50V",
+    "pins": {
+      "1": "VP18",
+      "2": "AGND"
+    },
+    "note": "Local output bypass"
+  },
+  "D1": {
+    "symbol": "D",
+    "value": "1N540x TBD",
+    "pins": {
+      "1": "BUS24",
+      "2": "VP18"
+    },
+    "note": "Reverse discharge diode A=OUT K=IN; surge qualification"
+  },
+  "D2": {
+    "symbol": "D",
+    "value": "1N400x TBD",
+    "pins": {
+      "1": "VP18",
+      "2": "ADJ_P"
+    },
+    "note": "ADJ discharge diode"
+  },
+  "U2": {
+    "symbol": "LM350",
+    "value": "LM350AT/NOPB",
+    "pins": {
+      "1": "ADJ_N",
+      "2": "AGND",
+      "3": "ISO_P"
+    },
+    "note": "Floating positive regulator; tab=OUT; isolate heat sink"
+  },
+  "R3": {
+    "symbol": "R",
+    "value": "120R 0.1% 0.5W",
+    "pins": {
+      "1": "AGND",
+      "2": "ADJ_N"
+    },
+    "note": "Feedback upper resistor"
+  },
+  "R4": {
+    "symbol": "R",
+    "value": "1k60 0.1% 0.5W",
+    "pins": {
+      "1": "ADJ_N",
+      "2": "VN18"
+    },
+    "note": "Feedback lower; actual voltage verify"
+  },
+  "C6": {
+    "symbol": "C",
+    "value": "100n 50V",
+    "pins": {
+      "1": "ISO_P",
+      "2": "VN18"
+    },
+    "note": "Local input bypass"
+  },
+  "C7": {
+    "symbol": "CP",
+    "value": "10u 35V",
+    "pins": {
+      "1": "ADJ_N",
+      "2": "VN18"
+    },
+    "note": "ADJ bypass"
+  },
+  "C8": {
+    "symbol": "CP",
+    "value": "1000u 35V TBD",
+    "pins": {
+      "1": "AGND",
+      "2": "VN18"
+    },
+    "note": "Capacitive load/inrush/rail collapse must qualify"
+  },
+  "C9": {
+    "symbol": "C",
+    "value": "100n 50V",
+    "pins": {
+      "1": "AGND",
+      "2": "VN18"
+    },
+    "note": "Local output bypass"
+  },
+  "D3": {
+    "symbol": "D",
+    "value": "1N540x TBD",
+    "pins": {
+      "1": "ISO_P",
+      "2": "AGND"
+    },
+    "note": "Reverse discharge diode A=OUT K=IN; surge qualification"
+  },
+  "D4": {
+    "symbol": "D",
+    "value": "1N400x TBD",
+    "pins": {
+      "1": "AGND",
+      "2": "ADJ_N"
+    },
+    "note": "ADJ discharge diode"
+  },
+  "R5": {
+    "symbol": "R",
+    "value": "2R2 0.5W",
+    "pins": {
+      "1": "VP18",
+      "2": "VP18_F"
+    },
+    "note": "Positive branch isolation"
+  },
+  "R6": {
+    "symbol": "R",
+    "value": "2R2 0.5W",
+    "pins": {
+      "1": "VN18",
+      "2": "VN18_F"
+    },
+    "note": "Negative branch isolation"
+  },
+  "C10": {
+    "symbol": "CP",
+    "value": "100u 35V",
+    "pins": {
+      "1": "VP18_F",
+      "2": "AGND"
+    },
+    "note": ""
+  },
+  "C11": {
+    "symbol": "CP",
+    "value": "100u 35V",
+    "pins": {
+      "1": "AGND",
+      "2": "VN18_F"
+    },
+    "note": ""
+  },
+  "U3": {
+    "symbol": "LM2940",
+    "value": "LM2940T-15",
+    "pins": {
+      "1": "VP18_F",
+      "2": "AGND",
+      "3": "VP15"
+    },
+    "note": "Verify actual package and ESR stability"
+  },
+  "U4": {
+    "symbol": "LM2990",
+    "value": "LM2990T-15",
+    "pins": {
+      "1": "AGND",
+      "2": "VN18_F",
+      "3": "VN15"
+    },
+    "note": "Verify actual package and ESR stability"
+  },
+  "C12": {
+    "symbol": "C",
+    "value": "470n 50V",
+    "pins": {
+      "1": "VP18_F",
+      "2": "AGND"
+    },
+    "note": ""
+  },
+  "C13": {
+    "symbol": "C",
+    "value": "1u 50V",
+    "pins": {
+      "1": "AGND",
+      "2": "VN18_F"
+    },
+    "note": ""
+  },
+  "C14": {
+    "symbol": "CP",
+    "value": "47u 25V ESR TBD",
+    "pins": {
+      "1": "VP15",
+      "2": "AGND"
+    },
+    "note": ""
+  },
+  "C15": {
+    "symbol": "CP",
+    "value": "47u 25V ESR TBD",
+    "pins": {
+      "1": "AGND",
+      "2": "VN15"
+    },
+    "note": ""
+  },
+  "D5": {
+    "symbol": "D",
+    "value": "Reverse path TBD",
+    "pins": {
+      "1": "VP18_F",
+      "2": "VP15"
+    },
+    "note": "Candidate reverse diode, backfeed path must be controlled"
+  },
+  "D6": {
+    "symbol": "D",
+    "value": "Reverse path TBD",
+    "pins": {
+      "1": "VN15",
+      "2": "VN18_F"
+    },
+    "note": "Candidate reverse diode, backfeed path must be controlled"
+  },
+  "J5": {
+    "symbol": "J4",
+    "value": "P48_BOOST_MODULE",
+    "pins": {
+      "1": "BUS24",
+      "2": "PGND",
+      "3": "P48_SRC",
+      "4": "AGND"
+    },
+    "note": "24->48V regulated module TBD incl OVP/output current limiting; do not assume port isolation"
+  },
+  "J6": {
+    "symbol": "J3",
+    "value": "P48_INTERLOCK_SPDT",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "P48_DIS",
+      "3": "P48_SRC"
+    },
+    "note": "External PCB05 relay common/NC/NO, BBM and DC-rated. Default off/discharge"
+  },
+  "R7": {
+    "symbol": "R",
+    "value": "4k7 2W",
+    "pins": {
+      "1": "P48_DIS",
+      "2": "AGND"
+    },
+    "note": "Discharge selected by NC; fault test"
+  },
+  "C16": {
+    "symbol": "CP",
+    "value": "22u 63V",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "AGND"
+    },
+    "note": "After relay; PCB02 has 47u"
+  },
+  "J7": {
+    "symbol": "J3",
+    "value": "12V_MODULE",
+    "pins": {
+      "1": "BUS24",
+      "2": "PGND",
+      "3": "V12_CTRL"
+    },
+    "note": "TSR 1-24120 candidate; function ports only"
+  },
+  "J8": {
+    "symbol": "J3",
+    "value": "TO_PCB03_J6",
+    "pins": {
+      "1": "VP18",
+      "2": "AGND",
+      "3": "VN18"
+    },
+    "note": "Power connector >=3A/contact"
+  },
+  "J9": {
+    "symbol": "J4",
+    "value": "TO_PCB02_J1",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "VP15",
+      "3": "VN15",
+      "4": "AGND"
+    },
+    "note": "Keyed connector 60V DC or higher"
+  },
+  "J10": {
+    "symbol": "J7",
+    "value": "TO_PCB05_MONITOR",
+    "pins": {
+      "1": "BUS24",
+      "2": "VP18",
+      "3": "VN18",
+      "4": "VP15",
+      "5": "VN15",
+      "6": "P48_RAW",
+      "7": "AGND"
+    },
+    "note": "High impedance sense lines; fault protection and rail sink TBD"
+  },
+  "J11": {
+    "symbol": "J2",
+    "value": "TO_PCB05_CONTROL",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "PGND"
+    },
+    "note": "500mA target"
+  },
+  "J12": {
+    "symbol": "J2",
+    "value": "CHASSIS_BOND_TBD",
+    "pins": {
+      "1": "AGND",
+      "2": "CHASSIS"
+    },
+    "note": "No PE interruption; P48 return and USB ground study before wiring"
+  }
+}

@@ -1,0 +1,47 @@
+Ref;Wert;Symbol;Hinweis
+J1;24V_DC_IN;J2;DC connector >=5A, locking, polarity keyed
+F1;5A TBD;FUSE;DC fuse / inrush coordination TBD
+J2;INPUT_PROTECTION_MODULE;J4;"Reverse polarity, surge, inrush and coordinated OCP; external module TBD, no bypass"
+C1;470u 35V TBD;CP;Check converter capacitance / inrush limits
+J3;ISOLATED_24V_60W;J4;"Candidate DDR-60G-24 at 24V, port mapping only; floating output, no case/primary tie"
+J4;STAR_LINK;J2;"One low-Z link at star; chassis bond evaluated separately"
+U1;LM350AT/NOPB;LM350;"Floating positive regulator; tab=OUT; isolate heat sink"
+R1;120R 0.1% 0.5W;R;Feedback upper resistor
+R2;1k60 0.1% 0.5W;R;"Feedback lower; actual voltage verify"
+C2;100n 50V;C;Local input bypass
+C3;10u 35V;CP;ADJ bypass
+C4;1000u 35V TBD;CP;Capacitive load/inrush/rail collapse must qualify
+C5;100n 50V;C;Local output bypass
+D1;1N540x TBD;D;"Reverse discharge diode A=OUT K=IN; surge qualification"
+D2;1N400x TBD;D;ADJ discharge diode
+U2;LM350AT/NOPB;LM350;"Floating positive regulator; tab=OUT; isolate heat sink"
+R3;120R 0.1% 0.5W;R;Feedback upper resistor
+R4;1k60 0.1% 0.5W;R;"Feedback lower; actual voltage verify"
+C6;100n 50V;C;Local input bypass
+C7;10u 35V;CP;ADJ bypass
+C8;1000u 35V TBD;CP;Capacitive load/inrush/rail collapse must qualify
+C9;100n 50V;C;Local output bypass
+D3;1N540x TBD;D;"Reverse discharge diode A=OUT K=IN; surge qualification"
+D4;1N400x TBD;D;ADJ discharge diode
+R5;2R2 0.5W;R;Positive branch isolation
+R6;2R2 0.5W;R;Negative branch isolation
+C10;100u 35V;CP;
+C11;100u 35V;CP;
+U3;LM2940T-15;LM2940;Verify actual package and ESR stability
+U4;LM2990T-15;LM2990;Verify actual package and ESR stability
+C12;470n 50V;C;
+C13;1u 50V;C;
+C14;47u 25V ESR TBD;CP;
+C15;47u 25V ESR TBD;CP;
+D5;Reverse path TBD;D;Candidate reverse diode, backfeed path must be controlled
+D6;Reverse path TBD;D;Candidate reverse diode, backfeed path must be controlled
+J5;P48_BOOST_MODULE;J4;"24->48V regulated module TBD incl OVP/output current limiting; do not assume port isolation"
+J6;P48_INTERLOCK_SPDT;J3;External PCB05 relay common/NC/NO, BBM and DC-rated. Default off/discharge
+R7;4k7 2W;R;"Discharge selected by NC; fault test"
+C16;22u 63V;CP;"After relay; PCB02 has 47u"
+J7;12V_MODULE;J3;"TSR 1-24120 candidate; function ports only"
+J8;TO_PCB03_J6;J3;Power connector >=3A/contact
+J9;TO_PCB02_J1;J4;Keyed connector 60V DC or higher
+J10;TO_PCB05_MONITOR;J7;"High impedance sense lines; fault protection and rail sink TBD"
+J11;TO_PCB05_CONTROL;J2;500mA target
+J12;CHASSIS_BOND_TBD;J2;"No PE interruption; P48 return and USB ground study before wiring"

@@ -1,0 +1,436 @@
+{
+  "J1": {
+    "symbol": "PORT2",
+    "value": "PCB04 J11",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "PGND"
+    },
+    "note": "Steuerstrom; kein zweiter AGND/PGND-Bond"
+  },
+  "J2": {
+    "symbol": "PORT7",
+    "value": "PCB04 J10",
+    "pins": {
+      "1": "BUS24",
+      "2": "VP18",
+      "3": "VN18",
+      "4": "VP15",
+      "5": "VN15",
+      "6": "P48_RAW",
+      "7": "AGND"
+    },
+    "note": "Sense, nur hochohmig"
+  },
+  "J3": {
+    "symbol": "PORT3",
+    "value": "PCB03 J3",
+    "pins": {
+      "1": "MUTE_OUT",
+      "2": "AGND",
+      "3": "LEVEL_WIPER"
+    },
+    "note": ""
+  },
+  "J4": {
+    "symbol": "PORT4",
+    "value": "PCB03 J4",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "AMP_A",
+      "3": "AGND",
+      "4": "AGND"
+    },
+    "note": "Leistungsrueckstrom nicht durch PCB05; 3/4 nur definierte Sense-/Kabelzuordnung, kein weiterer Sternpunkt"
+  },
+  "J5": {
+    "symbol": "PORT3",
+    "value": "PCB02 J6",
+    "pins": {
+      "1": "MIC_LINE",
+      "2": "AGND",
+      "3": "LEVEL"
+    },
+    "note": ""
+  },
+  "J6": {
+    "symbol": "PORT3",
+    "value": "PCB04 J6",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "P48_DIS",
+      "3": "P48_SRC"
+    },
+    "note": ""
+  },
+  "J7": {
+    "symbol": "PORT2",
+    "value": "PCB03 J7",
+    "pins": {
+      "1": "TEMP_A",
+      "2": "TEMP_B"
+    },
+    "note": "NC Thermoschalter am Kuehlkoerper als Kandidat, kein NTC ohne Interface"
+  },
+  "J8": {
+    "symbol": "PORT3",
+    "value": "PCB01 J4",
+    "pins": {
+      "1": "ADC_R",
+      "2": "ADC_L",
+      "3": "AGND"
+    },
+    "note": ""
+  },
+  "J9": {
+    "symbol": "PORT3",
+    "value": "ESI LINE INPUT",
+    "pins": {
+      "1": "ESI_R",
+      "2": "ESI_L",
+      "3": "AGND"
+    },
+    "note": ""
+  },
+  "J10": {
+    "symbol": "PORT6",
+    "value": "FRONT PANEL",
+    "pins": {
+      "1": "ARM_REQ",
+      "2": "STOP_OK",
+      "3": "SELECT_LOCK_OK",
+      "4": "P48_REQ",
+      "5": "RESET_REQ",
+      "6": "PGND"
+    },
+    "note": "Schalter Hilfskontakte / Verriegelung noch zu entwickeln; ARM als Taster"
+  },
+  "J11": {
+    "symbol": "PORT2",
+    "value": "POWER CUT INTERFACE TBD",
+    "pins": {
+      "1": "CUT_ALLOW",
+      "2": "PGND"
+    },
+    "note": "PCB04 Revision noetig: unabh. Energieabschaltung bei Fehler, rail sink nicht ersetzt"
+  },
+  "K1": {
+    "symbol": "PORT5",
+    "value": "POWER NO 12V",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "COIL_K1",
+      "3": "AMP_I",
+      "4": null,
+      "5": "AMP_A"
+    },
+    "note": "G2RL family candidate, DC breaking inductive test; pins functional not physical"
+  },
+  "K2": {
+    "symbol": "PORT5",
+    "value": "AMP MUTE SPDT 12V",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "COIL_K2",
+      "3": "MUTE_OUT",
+      "4": "AGND",
+      "5": "LEVEL_WIPER"
+    },
+    "note": "TQ2 nonlatching candidate, one pole used"
+  },
+  "K3": {
+    "symbol": "PORT5",
+    "value": "MIC MUTE SPDT 12V",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "COIL_K3",
+      "3": "MIC_LINE",
+      "4": "AGND",
+      "5": "LEVEL"
+    },
+    "note": "TQ2 nonlatching candidate"
+  },
+  "K4": {
+    "symbol": "PORT5",
+    "value": "P48 SPDT 12V",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "COIL_K4",
+      "3": "P48_RAW",
+      "4": "P48_DIS",
+      "5": "P48_SRC"
+    },
+    "note": "DC >=60V contact and cap inrush qualification mandatory; TQ2 NOT specified for this duty"
+  },
+  "K5": {
+    "symbol": "PORT8",
+    "value": "ADC DPDT 12V",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "COIL_K5",
+      "3": "ESI_R",
+      "4": "ADC_SAFE_R",
+      "5": "ADC_R",
+      "6": "ESI_L",
+      "7": "ADC_SAFE_L",
+      "8": "ADC_L"
+    },
+    "note": "TQ2 nonlatching candidate; clamp before relay; not absolute protection"
+  },
+  "R1": {
+    "symbol": "R",
+    "value": "1k",
+    "pins": {
+      "1": "ADC_SAFE_R",
+      "2": "AGND"
+    },
+    "note": ""
+  },
+  "R2": {
+    "symbol": "R",
+    "value": "1k",
+    "pins": {
+      "1": "ADC_SAFE_L",
+      "2": "AGND"
+    },
+    "note": ""
+  },
+  "U1": {
+    "symbol": "PORT6",
+    "value": "HALL +/-5A TBD",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "AMP_I",
+      "3": "V5_CTRL",
+      "4": "PGND",
+      "5": "I_SENSE",
+      "6": "I_SENSOR_OK"
+    },
+    "note": "ACS724 05AB candidate; I_SENSOR_OK requires additional diagnostic; functional port only"
+  },
+  "U2": {
+    "symbol": "PORT29",
+    "value": "SUPERVISOR TBD",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "PGND",
+      "3": "V5_CTRL",
+      "4": "VREF_2V5",
+      "5": "BUS24_S",
+      "6": "VP18_S",
+      "7": "VN18_S",
+      "8": "VP15_S",
+      "9": "VN15_S",
+      "10": "P48_RAW_S",
+      "11": "AMP_FAST_S",
+      "12": "AMP_DC_S",
+      "13": "I_SENSE",
+      "14": "I_SENSOR_OK",
+      "15": "TEMP_A",
+      "16": "TEMP_B",
+      "17": "ARM_REQ",
+      "18": "STOP_OK",
+      "19": "SELECT_LOCK_OK",
+      "20": "P48_REQ",
+      "21": "RESET_REQ",
+      "22": "COIL_K1",
+      "23": "COIL_K2",
+      "24": "COIL_K3",
+      "25": "COIL_K4",
+      "26": "COIL_K5",
+      "27": "CUT_ALLOW",
+      "28": "CONTACT_FB_OK",
+      "29": "ADC_SAFE_OK"
+    },
+    "note": "Functional port only: comparators, ref, clamps, drivers, flyback, lockout, brownout, timer not implemented"
+  },
+  "J12": {
+    "symbol": "PORT2",
+    "value": "CONTACT FEEDBACK TBD",
+    "pins": {
+      "1": "CONTACT_FB_OK",
+      "2": "PGND"
+    },
+    "note": "Independent contact diagnostics and selector lock; do not bridge"
+  },
+  "J13": {
+    "symbol": "PORT2",
+    "value": "ADC LIMIT PROOF TBD",
+    "pins": {
+      "1": "ADC_SAFE_OK",
+      "2": "PGND"
+    },
+    "note": "Requires validated hardware input protection / peak limits; do not bridge"
+  },
+  "R3": {
+    "symbol": "R",
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "BUS24",
+      "2": "BUS24_S"
+    },
+    "note": "Input fault clamps and open wire diagnostics TBD"
+  },
+  "R4": {
+    "symbol": "R",
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "BUS24_S",
+      "2": "VREF_2V5"
+    },
+    "note": ""
+  },
+  "R5": {
+    "symbol": "R",
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "VP18",
+      "2": "VP18_S"
+    },
+    "note": "Input fault clamps and open wire diagnostics TBD"
+  },
+  "R6": {
+    "symbol": "R",
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "VP18_S",
+      "2": "VREF_2V5"
+    },
+    "note": ""
+  },
+  "R7": {
+    "symbol": "R",
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "VN18",
+      "2": "VN18_S"
+    },
+    "note": "Input fault clamps and open wire diagnostics TBD"
+  },
+  "R8": {
+    "symbol": "R",
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "VN18_S",
+      "2": "VREF_2V5"
+    },
+    "note": ""
+  },
+  "R9": {
+    "symbol": "R",
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "VP15",
+      "2": "VP15_S"
+    },
+    "note": "Input fault clamps and open wire diagnostics TBD"
+  },
+  "R10": {
+    "symbol": "R",
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "VP15_S",
+      "2": "VREF_2V5"
+    },
+    "note": ""
+  },
+  "R11": {
+    "symbol": "R",
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "VN15",
+      "2": "VN15_S"
+    },
+    "note": "Input fault clamps and open wire diagnostics TBD"
+  },
+  "R12": {
+    "symbol": "R",
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "VN15_S",
+      "2": "VREF_2V5"
+    },
+    "note": ""
+  },
+  "R13": {
+    "symbol": "R",
+    "value": "220k 0.1%",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "P48_RAW_S"
+    },
+    "note": "Input fault clamps and open wire diagnostics TBD"
+  },
+  "R14": {
+    "symbol": "R",
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "P48_RAW_S",
+      "2": "VREF_2V5"
+    },
+    "note": ""
+  },
+  "R15": {
+    "symbol": "R",
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "AMP_FAST_S"
+    },
+    "note": "Input fault clamps and open wire diagnostics TBD"
+  },
+  "R16": {
+    "symbol": "R",
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "AMP_FAST_S",
+      "2": "VREF_2V5"
+    },
+    "note": ""
+  },
+  "R17": {
+    "symbol": "R",
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "DC_F1"
+    },
+    "note": ""
+  },
+  "R18": {
+    "symbol": "R",
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "DC_F1",
+      "2": "VREF_2V5"
+    },
+    "note": ""
+  },
+  "C1": {
+    "symbol": "C",
+    "value": "10u bipolar",
+    "pins": {
+      "1": "DC_F1",
+      "2": "AGND"
+    },
+    "note": ""
+  },
+  "R19": {
+    "symbol": "R",
+    "value": "100k",
+    "pins": {
+      "1": "DC_F1",
+      "2": "AMP_DC_S"
+    },
+    "note": ""
+  },
+  "C2": {
+    "symbol": "C",
+    "value": "1u film",
+    "pins": {
+      "1": "AMP_DC_S",
+      "2": "AGND"
+    },
+    "note": ""
+  }
+}

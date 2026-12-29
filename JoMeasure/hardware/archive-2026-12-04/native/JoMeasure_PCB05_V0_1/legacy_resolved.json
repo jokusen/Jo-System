@@ -1,0 +1,354 @@
+{
+  "J1": {
+    "value": "PCB04 J11",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "PGND"
+    }
+  },
+  "J2": {
+    "value": "PCB04 J10",
+    "pins": {
+      "1": "BUS24",
+      "2": "VP18",
+      "3": "VN18",
+      "4": "VP15",
+      "5": "VN15",
+      "6": "P48_RAW",
+      "7": "AGND"
+    }
+  },
+  "J3": {
+    "value": "PCB03 J3",
+    "pins": {
+      "1": "MUTE_OUT",
+      "2": "AGND",
+      "3": "LEVEL_WIPER"
+    }
+  },
+  "J4": {
+    "value": "PCB03 J4",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "AMP_A",
+      "3": "AGND",
+      "4": "AGND"
+    }
+  },
+  "J5": {
+    "value": "PCB02 J6",
+    "pins": {
+      "1": "MIC_LINE",
+      "2": "AGND",
+      "3": "LEVEL"
+    }
+  },
+  "J6": {
+    "value": "PCB04 J6",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "P48_DIS",
+      "3": "P48_SRC"
+    }
+  },
+  "J7": {
+    "value": "PCB03 J7",
+    "pins": {
+      "1": "TEMP_A",
+      "2": "TEMP_B"
+    }
+  },
+  "J8": {
+    "value": "PCB01 J4",
+    "pins": {
+      "1": "ADC_R",
+      "2": "ADC_L",
+      "3": "AGND"
+    }
+  },
+  "J9": {
+    "value": "ESI LINE INPUT",
+    "pins": {
+      "1": "ESI_R",
+      "2": "ESI_L",
+      "3": "AGND"
+    }
+  },
+  "J10": {
+    "value": "FRONT PANEL",
+    "pins": {
+      "1": "ARM_REQ",
+      "2": "STOP_OK",
+      "3": "SELECT_LOCK_OK",
+      "4": "P48_REQ",
+      "5": "RESET_REQ",
+      "6": "PGND"
+    }
+  },
+  "J11": {
+    "value": "POWER CUT INTERFACE TBD",
+    "pins": {
+      "1": "CUT_ALLOW",
+      "2": "PGND"
+    }
+  },
+  "K1": {
+    "value": "POWER NO 12V",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "COIL_K1",
+      "3": "AMP_I",
+      "4": null,
+      "5": "AMP_A"
+    }
+  },
+  "K2": {
+    "value": "AMP MUTE SPDT 12V",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "COIL_K2",
+      "3": "MUTE_OUT",
+      "4": "AGND",
+      "5": "LEVEL_WIPER"
+    }
+  },
+  "K3": {
+    "value": "MIC MUTE SPDT 12V",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "COIL_K3",
+      "3": "MIC_LINE",
+      "4": "AGND",
+      "5": "LEVEL"
+    }
+  },
+  "K4": {
+    "value": "P48 SPDT 12V",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "COIL_K4",
+      "3": "P48_RAW",
+      "4": "P48_DIS",
+      "5": "P48_SRC"
+    }
+  },
+  "K5": {
+    "value": "ADC DPDT 12V",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "COIL_K5",
+      "3": "ESI_R",
+      "4": "ADC_SAFE_R",
+      "5": "ADC_R",
+      "6": "ESI_L",
+      "7": "ADC_SAFE_L",
+      "8": "ADC_L"
+    }
+  },
+  "R1": {
+    "value": "1k",
+    "pins": {
+      "1": "ADC_SAFE_R",
+      "2": "AGND"
+    }
+  },
+  "R2": {
+    "value": "1k",
+    "pins": {
+      "1": "ADC_SAFE_L",
+      "2": "AGND"
+    }
+  },
+  "U1": {
+    "value": "HALL +/-5A TBD",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "AMP_I",
+      "3": "V5_CTRL",
+      "4": "PGND",
+      "5": "I_SENSE",
+      "6": "I_SENSOR_OK"
+    }
+  },
+  "U2": {
+    "value": "SUPERVISOR TBD",
+    "pins": {
+      "1": "V12_CTRL",
+      "2": "PGND",
+      "3": "V5_CTRL",
+      "4": "VREF_2V5",
+      "5": "BUS24_S",
+      "6": "VP18_S",
+      "7": "VN18_S",
+      "8": "VP15_S",
+      "9": "VN15_S",
+      "10": "P48_RAW_S",
+      "11": "AMP_FAST_S",
+      "12": "AMP_DC_S",
+      "13": "I_SENSE",
+      "14": "I_SENSOR_OK",
+      "15": "TEMP_A",
+      "16": "TEMP_B",
+      "17": "ARM_REQ",
+      "18": "STOP_OK",
+      "19": "SELECT_LOCK_OK",
+      "20": "P48_REQ",
+      "21": "RESET_REQ",
+      "22": "COIL_K1",
+      "23": "COIL_K2",
+      "24": "COIL_K3",
+      "25": "COIL_K4",
+      "26": "COIL_K5",
+      "27": "CUT_ALLOW",
+      "28": "CONTACT_FB_OK",
+      "29": "ADC_SAFE_OK"
+    }
+  },
+  "J12": {
+    "value": "CONTACT FEEDBACK TBD",
+    "pins": {
+      "1": "CONTACT_FB_OK",
+      "2": "PGND"
+    }
+  },
+  "J13": {
+    "value": "ADC LIMIT PROOF TBD",
+    "pins": {
+      "1": "ADC_SAFE_OK",
+      "2": "PGND"
+    }
+  },
+  "R3": {
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "BUS24",
+      "2": "BUS24_S"
+    }
+  },
+  "R4": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "BUS24_S",
+      "2": "VREF_2V5"
+    }
+  },
+  "R5": {
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "VP18",
+      "2": "VP18_S"
+    }
+  },
+  "R6": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "VP18_S",
+      "2": "VREF_2V5"
+    }
+  },
+  "R7": {
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "VN18",
+      "2": "VN18_S"
+    }
+  },
+  "R8": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "VN18_S",
+      "2": "VREF_2V5"
+    }
+  },
+  "R9": {
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "VP15",
+      "2": "VP15_S"
+    }
+  },
+  "R10": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "VP15_S",
+      "2": "VREF_2V5"
+    }
+  },
+  "R11": {
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "VN15",
+      "2": "VN15_S"
+    }
+  },
+  "R12": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "VN15_S",
+      "2": "VREF_2V5"
+    }
+  },
+  "R13": {
+    "value": "220k 0.1%",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "P48_RAW_S"
+    }
+  },
+  "R14": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "P48_RAW_S",
+      "2": "VREF_2V5"
+    }
+  },
+  "R15": {
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "AMP_FAST_S"
+    }
+  },
+  "R16": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "AMP_FAST_S",
+      "2": "VREF_2V5"
+    }
+  },
+  "R17": {
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "DC_F1"
+    }
+  },
+  "R18": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "DC_F1",
+      "2": "VREF_2V5"
+    }
+  },
+  "C1": {
+    "value": "10u bipolar",
+    "pins": {
+      "1": "DC_F1",
+      "2": "AGND"
+    }
+  },
+  "R19": {
+    "value": "100k",
+    "pins": {
+      "1": "DC_F1",
+      "2": "AMP_DC_S"
+    }
+  },
+  "C2": {
+    "value": "1u film",
+    "pins": {
+      "1": "AMP_DC_S",
+      "2": "AGND"
+    }
+  }
+}

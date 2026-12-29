@@ -1,0 +1,70 @@
+{
+  "kicad_version": "10.0.8",
+  "date": "2026-12-29",
+  "checks": [
+    {
+      "board": "JoMeasure_PCB01_V0_2",
+      "netlist_pins": 59,
+      "matched_pins": 59,
+      "components": 24,
+      "erc": [],
+      "analytical_model_output_matches_archive": true
+    },
+    {
+      "board": "JoMeasure_PCB02_V0_1",
+      "netlist_pins": 97,
+      "matched_pins": 97,
+      "components": 39,
+      "erc": [
+        {
+          "severity": "error",
+          "type": "power_pin_not_driven",
+          "count": 2
+        }
+      ],
+      "analytical_model_output_matches_archive": true
+    },
+    {
+      "board": "JoMeasure_PCB03_V0_1",
+      "netlist_pins": 48,
+      "matched_pins": 48,
+      "components": 20,
+      "erc": [
+        {
+          "severity": "error",
+          "type": "power_pin_not_driven",
+          "count": 2
+        },
+        {
+          "severity": "warning",
+          "type": "isolated_pin_label",
+          "count": 2
+        }
+      ],
+      "analytical_model_output_matches_archive": true
+    },
+    {
+      "board": "JoMeasure_PCB04_V0_1",
+      "netlist_pins": 112,
+      "matched_pins": 112,
+      "components": 46,
+      "erc": [
+        {
+          "severity": "warning",
+          "type": "isolated_pin_label",
+          "count": 1
+        }
+      ],
+      "analytical_model_output_matches_archive": true
+    },
+    {
+      "board": "JoMeasure_PCB05_V0_1",
+      "netlist_pins": 147,
+      "matched_pins": 147,
+      "components": 41,
+      "erc": [],
+      "analytical_model_output_matches_archive": true
+    }
+  ],
+  "limitations": "Historical draft only. ERC violations are retained; netlist equality is not electrical design validation, physical compatibility, protection, or safety. No hardware connected."
+}

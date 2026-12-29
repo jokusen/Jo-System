@@ -1,0 +1,294 @@
+{
+  "J1": {
+    "value": "SUPPLY",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "VP15",
+      "3": "VN15",
+      "4": "AGND"
+    }
+  },
+  "R1": {
+    "value": "47R 0.5W",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "P48_F"
+    }
+  },
+  "C1": {
+    "value": "47u 63V",
+    "pins": {
+      "1": "P48_F",
+      "2": "AGND"
+    }
+  },
+  "J2": {
+    "value": "P48_SWITCH",
+    "pins": {
+      "1": "P48_BUS",
+      "2": "P48_F",
+      "3": "P48_OFF"
+    }
+  },
+  "R2": {
+    "value": "10k 0.5W",
+    "pins": {
+      "1": "P48_OFF",
+      "2": "AGND"
+    }
+  },
+  "J3": {
+    "value": "XLR",
+    "pins": {
+      "1": "CHASSIS",
+      "2": "MIC_P",
+      "3": "MIC_N",
+      "4": "CHASSIS"
+    }
+  },
+  "R3": {
+    "value": "6k81 0.1% 0.6W",
+    "pins": {
+      "1": "P48_BUS",
+      "2": "MIC_P"
+    }
+  },
+  "R4": {
+    "value": "6k81 0.1% 0.6W",
+    "pins": {
+      "1": "P48_BUS",
+      "2": "MIC_N"
+    }
+  },
+  "C2": {
+    "value": "47u 63V bipolar",
+    "pins": {
+      "1": "MIC_P",
+      "2": "AC_P"
+    }
+  },
+  "R5": {
+    "value": "47R pulse TBD",
+    "pins": {
+      "1": "AC_P",
+      "2": "IN_P"
+    }
+  },
+  "R7": {
+    "value": "2k2 0.1%",
+    "pins": {
+      "1": "IN_P",
+      "2": "AGND"
+    }
+  },
+  "D1": {
+    "value": "Schottky TBD",
+    "pins": {
+      "1": "VP15",
+      "2": "IN_P"
+    }
+  },
+  "D2": {
+    "value": "Schottky TBD",
+    "pins": {
+      "1": "IN_P",
+      "2": "VN15"
+    }
+  },
+  "C3": {
+    "value": "47u 63V bipolar",
+    "pins": {
+      "1": "MIC_N",
+      "2": "AC_N"
+    }
+  },
+  "R6": {
+    "value": "47R pulse TBD",
+    "pins": {
+      "1": "AC_N",
+      "2": "IN_N"
+    }
+  },
+  "R8": {
+    "value": "2k2 0.1%",
+    "pins": {
+      "1": "IN_N",
+      "2": "AGND"
+    }
+  },
+  "D3": {
+    "value": "Schottky TBD",
+    "pins": {
+      "1": "VP15",
+      "2": "IN_N"
+    }
+  },
+  "D4": {
+    "value": "Schottky TBD",
+    "pins": {
+      "1": "IN_N",
+      "2": "VN15"
+    }
+  },
+  "U1": {
+    "value": "INA217AIP",
+    "pins": {
+      "1": "RG1",
+      "2": "IN_N",
+      "3": "IN_P",
+      "4": "VN15",
+      "5": "AGND",
+      "6": "PRE_OUT",
+      "7": "VP15",
+      "8": "RG2"
+    }
+  },
+  "J4": {
+    "value": "GAIN_SW",
+    "pins": {
+      "1": "RG1",
+      "2": null,
+      "3": "G10",
+      "4": "G20",
+      "5": "G30",
+      "6": "G40",
+      "7": "G50",
+      "8": "G60"
+    }
+  },
+  "R9": {
+    "value": "4k64 0.1%",
+    "pins": {
+      "1": "G10",
+      "2": "RG2"
+    }
+  },
+  "R10": {
+    "value": "1k11 0.1%",
+    "pins": {
+      "1": "G20",
+      "2": "RG2"
+    }
+  },
+  "R11": {
+    "value": "327R 0.1%",
+    "pins": {
+      "1": "G30",
+      "2": "RG2"
+    }
+  },
+  "R12": {
+    "value": "101R 0.1%",
+    "pins": {
+      "1": "G40",
+      "2": "RG2"
+    }
+  },
+  "R13": {
+    "value": "31R6 0.1%",
+    "pins": {
+      "1": "G50",
+      "2": "RG2"
+    }
+  },
+  "R14": {
+    "value": "10R 0.1%",
+    "pins": {
+      "1": "G60",
+      "2": "RG2"
+    }
+  },
+  "C4": {
+    "value": "100n",
+    "pins": {
+      "1": "VP15",
+      "2": "AGND"
+    }
+  },
+  "C5": {
+    "value": "100n",
+    "pins": {
+      "1": "VN15",
+      "2": "AGND"
+    }
+  },
+  "C6": {
+    "value": "4700u 25V TBD",
+    "pins": {
+      "1": "VP15",
+      "2": "AGND"
+    }
+  },
+  "C7": {
+    "value": "4700u 25V TBD",
+    "pins": {
+      "1": "AGND",
+      "2": "VN15"
+    }
+  },
+  "C8": {
+    "value": "47u 50V bipolar",
+    "pins": {
+      "1": "PRE_OUT",
+      "2": "AC_OUT"
+    }
+  },
+  "R15": {
+    "value": "100k",
+    "pins": {
+      "1": "AC_OUT",
+      "2": "AGND"
+    }
+  },
+  "R16": {
+    "value": "100R",
+    "pins": {
+      "1": "AC_OUT",
+      "2": "DIRECT"
+    }
+  },
+  "R17": {
+    "value": "9k1 0.1%",
+    "pins": {
+      "1": "AC_OUT",
+      "2": "PAD"
+    }
+  },
+  "R18": {
+    "value": "1k 0.1%",
+    "pins": {
+      "1": "PAD",
+      "2": "AGND"
+    }
+  },
+  "J5": {
+    "value": "PAD_SW",
+    "pins": {
+      "1": "LEVEL",
+      "2": "PAD",
+      "3": "DIRECT"
+    }
+  },
+  "J6": {
+    "value": "MUTE_CONTACT",
+    "pins": {
+      "1": "MIC_LINE",
+      "2": "AGND",
+      "3": "LEVEL"
+    }
+  },
+  "J7": {
+    "value": "TO_PCB01_J3",
+    "pins": {
+      "1": "MIC_LINE",
+      "2": "AGND"
+    }
+  },
+  "R19": {
+    "value": "100k",
+    "pins": {
+      "1": "MIC_LINE",
+      "2": "AGND"
+    }
+  }
+}

@@ -24,3 +24,5 @@
 - Originaler synthetischer Testmusikgenerator und Manifest unter `training_music/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen. Die drei vom Generator erzeugten eigenen Testkompositionen sind gemäß ursprünglichem Manifest [CC0 1.0](LICENSES/CC0-1.0.txt); keine fremden Aufnahmen enthalten.
 
 - Originale historische JoLamp-CAD-Quellen V0.3d, V0.4, V1.2, V1.4a, V1.5 und V1.19 sowie die V0.4-Referenz-STL unter `JoLamp/cad/history/`: [CC0 1.0](LICENSES/CC0-1.0.txt). Separate Schraubdom-CAD-Quelle in `fit-coupons/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
+
+- Eigene historische JoMeasure-KiCad-Entwurfsquellen, Symbolbibliotheken, Pin-Netz-Daten und Prüfmodelle unter `JoMeasure/hardware/archive-2026-12-04/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen. Eigene Begleitdokumentation: [CC BY 4.0](LICENSES/CC-BY-4.0.txt), Namensnennung Jo-System / jokusen. Fremde Datenblätter werden nicht mitgeliefert.

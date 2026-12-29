@@ -1,0 +1,181 @@
+{
+  "J1": {
+    "value": "AMP_IN",
+    "pins": {
+      "1": "AMP_A",
+      "2": "AGND"
+    }
+  },
+  "J2": {
+    "value": "DUT_OUT",
+    "pins": {
+      "1": "DUT_P",
+      "2": "AGND"
+    }
+  },
+  "J3": {
+    "value": "MIC_LINE",
+    "pins": {
+      "1": "MIC_IN",
+      "2": "AGND"
+    }
+  },
+  "J4": {
+    "value": "ADC_OUT",
+    "pins": {
+      "1": "ADC_R",
+      "2": "ADC_L",
+      "3": "AGND"
+    }
+  },
+  "J5": {
+    "value": "MODE_FR_Z",
+    "pins": {
+      "1": "AMP_A",
+      "2": "SENSE_B",
+      "3": "Z_FEED",
+      "4": "ADC_L",
+      "5": "MIC_S",
+      "6": "SENSE_L"
+    }
+  },
+  "J6": {
+    "value": "MEAS_CAL",
+    "pins": {
+      "1": "SENSE_B",
+      "2": "DUT_P"
+    }
+  },
+  "J7": {
+    "value": "RANGE",
+    "pins": {
+      "1": "AMP_A",
+      "2": "R_10",
+      "3": "R_21",
+      "4": "R_44",
+      "5": "SENSE_B",
+      "6": "L_10",
+      "7": "L_21",
+      "8": "L_44"
+    }
+  },
+  "R1": {
+    "value": "27R 1% 10W",
+    "pins": {
+      "1": "Z_FEED",
+      "2": "SENSE_B"
+    }
+  },
+  "R2": {
+    "value": "8.2k 0.1%",
+    "pins": {
+      "1": "R_10",
+      "2": "ADC_R"
+    }
+  },
+  "R3": {
+    "value": "18k 0.1%",
+    "pins": {
+      "1": "R_21",
+      "2": "ADC_R"
+    }
+  },
+  "R4": {
+    "value": "39k 0.1%",
+    "pins": {
+      "1": "R_44",
+      "2": "ADC_R"
+    }
+  },
+  "R5": {
+    "value": "910R 0.1%",
+    "pins": {
+      "1": "ADC_R",
+      "2": "AGND"
+    }
+  },
+  "R6": {
+    "value": "8.2k 0.1%",
+    "pins": {
+      "1": "L_10",
+      "2": "SENSE_L"
+    }
+  },
+  "R7": {
+    "value": "18k 0.1%",
+    "pins": {
+      "1": "L_21",
+      "2": "SENSE_L"
+    }
+  },
+  "R8": {
+    "value": "39k 0.1%",
+    "pins": {
+      "1": "L_44",
+      "2": "SENSE_L"
+    }
+  },
+  "R9": {
+    "value": "910R 0.1%",
+    "pins": {
+      "1": "SENSE_L",
+      "2": "AGND"
+    }
+  },
+  "R10": {
+    "value": "820R 1% TBD",
+    "pins": {
+      "1": "MIC_IN",
+      "2": "MIC_S"
+    }
+  },
+  "D1": {
+    "value": "TBD / DNP",
+    "pins": {
+      "1": "CLAMP_R_K",
+      "2": "ADC_R"
+    }
+  },
+  "D2": {
+    "value": "TBD / DNP",
+    "pins": {
+      "1": "CLAMP_R_K",
+      "2": "AGND"
+    }
+  },
+  "D3": {
+    "value": "TBD / DNP",
+    "pins": {
+      "1": "CLAMP_L_K",
+      "2": "ADC_L"
+    }
+  },
+  "D4": {
+    "value": "TBD / DNP",
+    "pins": {
+      "1": "CLAMP_L_K",
+      "2": "AGND"
+    }
+  },
+  "J8": {
+    "value": "TP_A_GND",
+    "pins": {
+      "1": "AMP_A",
+      "2": "AGND"
+    }
+  },
+  "J9": {
+    "value": "TP_B_GND",
+    "pins": {
+      "1": "SENSE_B",
+      "2": "AGND"
+    }
+  },
+  "J10": {
+    "value": "TP_ADC",
+    "pins": {
+      "1": "ADC_R",
+      "2": "ADC_L"
+    }
+  }
+}
