@@ -124,3 +124,10 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [host diagnostics documentation](JoTasks/HOST_DIAGNOSTICS.md):
   [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt). Existing unchanged dependencies
   retain their historical license assignments.
+
+- New own JoEnergy PV capture core (`pv_slot.py`, `pv_tick.py`,
+  `pv_runner.py`, `pv_transport.py`) and corresponding new tests:
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). New
+  [PV capture documentation](JoEnergy/PV_CAPTURE.md):
+  [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt). Existing reporting modules
+  retain historical license assignments.
