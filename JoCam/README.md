@@ -99,3 +99,56 @@ even if the numerical quality gate passes. No live hardware test was made.
 License: original CAD sources retain their stated licenses and Seeed
 attribution; checker code MIT; own accompanying documentation and target
 page CC BY 4.0 (Jo-System / jokusen). See [repository licensing](../LICENSE.md).
+
+## Produce the local Stock evaluation for the checker
+
+The original JoCam stock evaluation's alternating left/right capture and report
+writer are available as `JoLight.jocam_evaluation`, adapted to the existing public
+finite SSCMA transport. The local operator, not the software, selects both known
+serial ports and stable IDs. Do not select devices already owned by another
+process. Run only on a bench, with the intended scene and explicit permission
+to capture and store images. No automatic discovery, camera settings or reset,
+light output, uploads, or background recording. The example is an operator
+command, not a required step of the public offline tests.
+
+```sh
+python3 -m pip install -r JoLight/requirements-camera-serial.txt
+python3 -m JoLight.jocam_evaluation --capture \
+  --left-port /dev/ttyACM0 --right-port /dev/ttyACM1 \
+  --left-id YOUR_LEFT_ID --right-id YOUR_RIGHT_ID \
+  --pairs 20 --output /path/to/private/new-evaluation
+```
+
+Replace the example ports with the actual stable local serial paths (Windows:
+`COMn`). Keep the output directory inside a trusted private parent, outside
+the repository. The command creates a new directory and will not overwrite
+existing images or reports. It verifies both identities before capture; the
+existing adapter brackets each image read with identity checks and bounds each
+transaction. The successive INVOKEs are intentionally serialized, alternating
+L/R and R/L to match the original evaluation logic. The public finite adapter
+retires a failed transaction; the writer does **not** retry a retired session
+or reopen a camera automatically. If a pair cannot be completed, already saved
+images and complete pairs are listed in a separately named
+`jocam-partial.json` (distinct `jocam-stock-incomplete-v1` schema, exit 2).
+This is not a successful evaluation or a calibration input. A storage failure
+or external interruption can leave private images without a report; absence
+of a complete report must never be treated as success.
+
+A complete run produces `jocam-report.json` in the original stock evaluation
+schema. It includes local JPEGs, their SHA-256, frame IDs/roles, timings, boxes,
+performance metadata and the actual successful INVOKE count for the complete
+run. The older compatibility field `hardware_action: NONE` refers to no
+fixture/lighting actuation, **not** to the absence of camera capture.
+Use the existing diagnostic reader to validate the completed host records:
+
+```sh
+python3 -m JoLight.jocam_pairing evaluation /path/to/private/new-evaluation/jocam-report.json
+```
+
+The same JSON and images can then be passed to the offline calibration checker
+above. Camera-reported IDs and host timestamps are not authenticated physical
+identities or sensor synchronization. The original source also included
+automatic discovery, a recovery loop and extra independent snapshot requests;
+these are not duplicated by this explicit, bounded public capture workflow.
+Tests exercise the actual stock adapter with simulated serial responses and
+the real JPEG checker with synthetic images; no actual cameras were operated.
