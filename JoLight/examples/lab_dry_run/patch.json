@@ -1,0 +1,5 @@
+{"fixtures":[
+  {"name":"Synthetic spot","profile":"spotone_11","address":1,"device_instance_id":"synthetic-spot"},
+  {"name":"Synthetic wash","profile":"washq_14","address":20,"device_instance_id":"synthetic-wash"},
+  {"name":"Manual-only synthetic haze","profile":"hz200_2","address":50,"device_instance_id":"synthetic-haze"}
+]}

@@ -1,0 +1,11 @@
+{
+  "schema": "jolight.test-profile/v1",
+  "profile_id": "synthetic-rig",
+  "version": 1,
+  "fixtures": {"include": "all", "exclude_profiles": ["hz200_2"]},
+  "cameras": {"required_roles": ["calcam","kicam_left","kicam_right"],"allow_degraded": true},
+  "output": {"backend":"configured","universe":1,"require_central_output":true},
+  "safety": {"safe_dimmer_percent":10,"initial_pan_tilt_offset_deg":0},
+  "power":{"backend":"none"},
+  "tests":{"identity":true,"dimmer":true,"colors":true,"movement":true,"effects":true,"groups":true,"autonomous_learning":true}
+}
