@@ -307,3 +307,11 @@ Rahmen, 6000 Zeitsegmente und die letzten 300 Ereignisse.
 Exit 0 bedeutet einen auswertbaren Bericht, Exit 2 einen Eingabefehler.
 Keine Modbus-Anfrage, Geräteänderung, neue Erfassung oder Übertragung
 von Messdaten. Eigene Mitschnitte und Berichte bleiben privat.
+
+## Strukturierte HiFlow-Messungen normalisieren
+
+`hiflow_normalizer.ac_record_from_real_data(data, observed_at)` ist die übernommene reine Auswertungsfunktion aus der früheren HiFlow-Stufe (keine BLE-Abhängigkeit, kein Scan, keine Verbindung, kein Schreiben). Sie nimmt ein bereits dekodiertes Objekt mit genau einem AC-Sample an, rechnet Leistung in Zehntelwatt um und erzeugt das vorhandene PV-AC-Schema. Unplausible oder fehlende Werte ergeben `online: false`, `ac_power_w: null`. Explizite Null mit plausibler Netzspannung/-frequenz bleibt Null. Falls ein Protobuf-Objekt eine implizite Null ohne nachweisbare Feldpräsenz liefert, bleibt die Leistung dagegen unbekannt. Die Funktion beweist weder Authentifizierung noch physische Herkunft; kein Ersatz für den produktiven PV-Datenleser. DC-Portwerte sind separat und werden niemals zur AC-Erzeugung addiert. Tests verwenden synthetische strukturierte Daten; die frühere HiFlow-BLE-Abhängigkeit ist hier nicht installiert.
+
+## EOS: historischer synthetischer Wärmepumpen-Wintertest
+
+Der [Original-Wintertest](eos_wintertest/README.md) für Akkudoktor-EOS v0.4.0rc4 wurde erneut gegen den exakten Upstream-Commit ausgeführt. Er demonstriert, dass ein formal akzeptierter Plan bei einer künstlichen Wärmeunterbrechung trotzdem die modellierte Komfortgrenze unterschreiten kann. Keine realen Messdaten, keine Anlagensteuerung, kein Nachweis der Eignung für wasserbasierte Heizkörper.

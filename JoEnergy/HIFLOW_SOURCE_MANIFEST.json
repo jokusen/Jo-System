@@ -1,0 +1,14 @@
+{
+  "archive": "JoEnergy_Hoymiles_V3_Einmaltest_Vorbereitung.zip",
+  "archive_sha256": "dcbec6982780ce104fabc9abc09e904b46bcba63f4f7521b97479082415db0af",
+  "original_member": "hiflow_normalizer.py",
+  "original_sha256": "fa514b5a3441e4b62624346cf107fe9de91adeda8e52a15bbaa0522a92a82332",
+  "published_sha256": "d2c30a0d7283288527947ec718e13f3ad432d81b725586e7947590ac4b45aae1",
+  "adaptations": [
+    "Require defined UTC offset",
+    "Reject unrepresentable numeric input without raising",
+    "Reject implicit-presence protobuf zero if not listed as an explicit field",
+    "Handle missing DC port collection"
+  ],
+  "tests": "Structured synthetic objects only; original hardware dependency not installed."
+}
