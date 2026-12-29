@@ -5,10 +5,10 @@ die vorhandenen JoLight-Support-ZIPs verfügbar. Er prüft die
 Dateiidentität, liest die Berichtszusammenfassung und stellt ein
 kompaktes Analysepaket im Speicher zusammen.
 
-Der veröffentlichte Teil überträgt keine Berichte, startet keinen
+Die reine lokale Paket-API überträgt keine Berichte, startet keinen
 Hintergrunddienst, authentifiziert sich bei GitHub nicht und
-erstellt keine Issues oder Commits. Die ursprüngliche GH-CLI-
-Übertragung ist nicht Bestandteil dieses Pakets.
+erstellt keine Issues oder Commits. Der optionale ursprüngliche
+GH-CLI-Transport ist getrennt und standardmäßig deaktiviert.
 
 ## Beispiel
 
@@ -48,8 +48,77 @@ aber keine vollständige Anonymisierung. Auch das kompakte Paket
 bleibt ein **privater Bericht**, bis der Inhalt und die gewünschte
 Empfängergruppe separat geprüft wurden. Insbesondere optionale
 Bilder und Logs können persönliche oder betriebsspezifische Daten
-enthalten. Dieses Modul hat keinerlei Übertragungsfunktion.
+enthalten. Die lokale Paket-API hat keinerlei Übertragungsfunktion.
 
 ```bash
 python3 -B -m unittest discover -s tests -p test_current_report_package.py -v
+```
+
+
+## Optionaler privater Berichtstransport
+
+Die ursprüngliche ReportSyncEngine, der GH-CLI-Transport und der
+optional gestartete Hintergrunddienst sind verfügbar. Standardmäßig
+ist die Übertragung aus. Es werden keine Repositorys erstellt,
+keine Sichtbarkeitseinstellungen verändert und keine Zugangsdaten
+im Programm erfasst oder gespeichert.
+
+Eine reale Übertragung erfordert eine ausdrücklich konfigurierte
+private Ziel-Repository-Identität, den Schalter
+`allow_private_reports=True`, `enabled=True` und ein bewusst
+ausgewähltes lokales Berichtsverzeichnis. Die öffentlichen
+Jo-System-Entwicklungsrepositorys dürfen **nicht** das Ziel für
+private Testberichte sein. Der Betreiber muss zusätzlich die
+berechtigten Mitwirkenden und den Inhalt des vollständigen ZIPs
+prüfen. Die GitHub-Sichtbarkeit schützt nicht vor einer späteren
+Änderung durch einen Repository-Eigentümer.
+
+Das Programm prüft vor jeder GitHub-Schreiboperation, ob das
+konfigurierte Repository tatsächlich privat ist und noch dieselbe
+Repository-ID hat. Der bestehende Systemzugang des offiziellen
+`gh`-Clients wird verwendet. Es wird keine automatische Anmeldung
+ausgelöst. Die Übertragung verwendet eine vorübergehende,
+prüfsummengleiche Kopie des ausgewählten Berichts, keine dauerhafte
+weitere Arbeitskopie. Der Originalbericht bleibt unverändert.
+
+Der Release-Tag ist an den Berichtshash gebunden. Ein bereits
+vorhandenes Asset wird nur mit verifiziertem SHA-256 und Dateigröße
+als vorhanden akzeptiert. Ein eindeutig zugehöriges leeres Release
+kann bei einer Unterbrechung fortgesetzt werden; kein Upload
+überschreibt ein vorhandenes Asset. GitHub dokumentiert die
+[Asset-Digest-Angabe](https://docs.github.com/en/rest/releases/assets)
+und den [Blob-SHA bei Repository-Dateien](https://docs.github.com/en/rest/repos/contents).
+Kompakte Analyseartefakte werden anhand ihres Blob-Hashes
+wiedererkannt; widersprüchliche bestehende Inhalte bleiben erhalten.
+Der Latest-Pointer kann nur als eigener bekannter Zeiger
+mit der bisherigen SHA aktualisiert werden.
+
+Der bisherige Scan-/Retry-Ablauf bleibt erhalten. Der Zustand ist
+nach Zielrepository und Quellhash getrennt; ein fehlgeschlagenes
+Analysepaket kann ohne erneuten Release-Upload fortgesetzt werden.
+Issues bleiben standardmäßig deaktiviert. Eine automatisch erzeugte
+Inbox-Beschreibung ist kein Ausführungsauftrag für eine KI.
+
+Beispiel für die **deaktivierte** lokale Konfiguration:
+
+```python
+from JoLight.report_sync import ReportSyncConfig, save_config, sync_status
+
+save_config(ReportSyncConfig())
+print(sync_status())
+```
+
+Der Dienst muss ausdrücklich gestartet werden. Ein Stop oder eine
+geänderte Konfiguration verhindert neue GH-Operationen; ein schon
+laufender GH-Aufruf kann noch zu Ende kommen. Der Stop-Rückgabewert
+zeigt, ob der Thread beendet ist. Die Standard-Konfiguration und der
+Zustand sind von älteren privaten JoLightAI-Konfigurationen getrennt.
+
+Die Veröffentlichung prüft ausschließlich künstliche Berichts-ZIPs
+und eine simulierte GH-Schnittstelle. Es findet keine echte lokale
+Kameraaufnahme, Anmeldung, private Berichtsübertragung, Release-
+Erstellung, Issue-Erstellung oder Installation statt.
+
+```bash
+python3 -B -m unittest discover -s tests -p 'test_current_report*.py' -v
 ```
