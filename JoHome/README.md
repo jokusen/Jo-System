@@ -352,3 +352,49 @@ illustrativ) ist **keine Freigabe, Empfehlung oder Einstellung**. Die
 tatsächliche Herstellerkurve, deren Grenzen und Betriebsarten können
 abweichen. Keine Gerätekommunikation, keine Thermondo-Anbindung,
 keine Heizungsänderung. Eigene Referenzdaten und Ergebnisse privat halten.
+
+### Lokale Netzwerkbestandsaufnahme
+
+Der ursprüngliche eigenständige Linux-Netzwerkcheck aus den JoHome-Unterlagen
+steht als `network_inventory.py` zur Verfügung (MIT). Erfasst werden die
+vorhandenen Interface-, Routing- und Nachbartabellen. Standardmäßig gibt es
+**keine aktiven Netzwerkabfragen**. Benötigt werden Python 3.10+ und `ip`
+(iproute2), kein Root.
+
+```sh
+python3 -B -m JoHome.network_inventory --out neuer-privater-netzwerkbericht.json
+```
+
+Optionale Zusatzbeobachtungen nur im eigenen oder ausdrücklich autorisierten
+Netz: `--scan-subnet` nimmt höchstens zwei einzeln angegebene kanonische
+private IPv4-/24-Netze an. Es gibt keine vorkonfigurierten Netze. Für jedes
+muss genau eine aktive, passend adressierte lokale Schnittstelle vorhanden
+sein; andernfalls wird keine Ping-Runde gestartet. Maximal ein ICMP-Versuch
+pro Host, an die jeweilige Schnittstelle gebunden, 16 gleichzeitig, keine
+Wiederholungen. `--mdns` aktiviert separat eine kurze lokale Dienstsuche
+(Avahi). Sie kann Discovery-Anfragen senden. Beide Optionen sind standardmäßig
+aus; kein automatischer Dauerbetrieb, kein Portscan, keine HTTP-/Modbus-
+Abfragen und keine Gerätekonfiguration. Die optionalen Programme `ping`
+und `avahi-browse` müssen vorhanden sein.
+
+Exit 0 bedeutet, dass die angeforderten Beobachtungsschritte ohne erkannte
+Ausführungsfehler abgeschlossen wurden, **nicht**, dass alle Geräte
+gefunden oder online sind. Exit 1 kennzeichnet einen gespeicherten
+Teilbericht; Exit 2 einen ungültigen Aufruf oder nicht speicherbaren Bericht.
+Fehlende ICMP- oder mDNS-Antworten beweisen keinen Geräteausfall. Die
+Schnittstellenzuordnung ist eine lokale Momentaufnahme, keine
+Netzwerkidentitäts- oder Vollständigkeitsprüfung.
+
+Die neue JSON-Datei wird exklusiv mit Modus 0600 in einem vorhandenen
+Verzeichnis angelegt. Sie enthält private Netzadressen, Hostnamen,
+Nachbar- und Diensteinformationen. Immer lokal behalten; keine echten
+Berichte ins öffentliche Repository übernehmen. Die bisherigen
+standortspezifischen Standardnetze wurden aus dem Quellcode entfernt.
+Die Tests prüfen künstliche Tabellen und simulierte ICMP-/mDNS-Aufrufe;
+keine tatsächliche Netzwerksuche auf einem JoSystem-Host.
+
+Bei lokalen Zugriffsrestriktionen (etwa fehlendem Netlink-Zugriff in
+einer Sandbox) wird ein Teilbericht mit den jeweiligen Fehlern erzeugt.
+Ein solcher lokaler Test ist kein Nachweis erfolgreicher Netzinventur
+auf dem Zielrechner. Der eigenständige CLI-Ablauf inklusive exklusiver
+Ausgabe wird außerdem gegen ein künstliches `ip`-Programm getestet.
