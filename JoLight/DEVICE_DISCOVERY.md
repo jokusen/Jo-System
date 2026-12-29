@@ -16,7 +16,9 @@ getrennten Kamera- und Paket-Implementierungen verbunden.
   `calcam_http`-/`calcam_stream`-Modulen.
 - **ONVIF:** WS-Discovery pro Adapter mit der bereits vorhandenen
   begrenzten XML-Auswertung. Antworten müssen zur Anfrage und
-  Adresse des Senders passen. ONVIF-Metadaten und RTSP-Aufnahme
+  Adresse des Senders passen. Der Probe-Header verwendet den
+  WS-Discovery-Adressierungsnamespace aus der [ONVIF Core Specification](https://www.onvif.org/specs/core/ONVIF-Core-Specification.pdf#page=21).
+  ONVIF-Metadaten und RTSP-Aufnahme
   bleiben in den vorhandenen `onvif_client`-, `onvif_metadata`-
   und `rtsp_capture`-Modulen.
 - **Art-Net:** ursprünglicher UDP-Sender auf Grundlage des

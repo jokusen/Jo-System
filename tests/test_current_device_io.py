@@ -112,6 +112,14 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual({d.interface_ip for d in devices},{LOCAL,"192.168.51.20"})
         self.assertEqual(len(devices),2)
 
+    def test_onvif_probe_uses_ws_discovery_addressing(self):
+        import xml.etree.ElementTree as ET
+        tree=ET.fromstring(onvif._probe_message("uuid:synthetic"))
+        header=tree.find("{"+onvif.NS["s"]+"}Header")
+        for field in ("MessageID","To","Action"):
+            self.assertIsNotNone(header.find("{"+onvif.NS["wsadis"]+"}"+field))
+            self.assertIsNone(header.find("{"+onvif.NS["a"]+"}"+field))
+
     def test_onvif_discovery_ignores_foreign_address_and_wrong_relation(self):
         endpoint=f"http://{PEER}/onvif/device_service"
         result=onvif._parse_probe_response(onvif_reply(endpoint,"uuid:same"),LOCAL,peer=PEER,expected_message_id="uuid:same")

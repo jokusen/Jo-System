@@ -30,7 +30,7 @@ class OnvifDevice(_ParsedDevice):
 def _probe_message(msg_id: str | None=None) -> bytes:
     msg_id = msg_id or f"uuid:{uuid.uuid4()}"
     xml = f'''<?xml version="1.0" encoding="UTF-8"?>
-<s:Envelope xmlns:s="{NS['s']}" xmlns:a="{NS['a']}" xmlns:d="{NS['d']}" xmlns:dn="http://www.onvif.org/ver10/network/wsdl">
+<s:Envelope xmlns:s="{NS['s']}" xmlns:a="{NS['wsadis']}" xmlns:d="{NS['d']}" xmlns:dn="http://www.onvif.org/ver10/network/wsdl">
   <s:Header>
     <a:MessageID>{msg_id}</a:MessageID>
     <a:To s:mustUnderstand="true">urn:schemas-xmlsoap-org:ws:2005:04:discovery</a:To>
