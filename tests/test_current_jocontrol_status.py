@@ -3,8 +3,10 @@ import hashlib
 import json
 from pathlib import Path
 import sqlite3
+import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 try:
     from JoTasks import jocontrol_tasks as tasks, jocontrol_trends as trends
@@ -54,6 +56,11 @@ class TrendTests(unittest.TestCase):
                     run(2,status="queued"),run(2,id=1),run(2,kind="other")):
             with self.subTest(row=row):
                 self.assertEqual(trends.summarize([row,run(1)])["state"],"incomparable")
+
+    def test_all_skipped_is_not_recovery(self):
+        previous=run(1,"failed",31,1)
+        latest=run(2,"done",0,0,skipped=32)
+        self.assertEqual(trends.summarize([latest,previous])["state"],"incomparable")
 
     def test_crashed_new_run_is_failure_not_zero_tests(self):
         crashed=run(2,"failed",None,None,errors=None,skipped=None,duration=None)
@@ -132,6 +139,31 @@ class StatusTests(unittest.TestCase):
         self.assertEqual({r["id"] for r in legacy["attention"]},{2,5,6})
         self.assertNotIn("github:12",json.dumps(result))
         self.assertNotIn("do not include private result",json.dumps(result))
+
+    def test_null_origin_never_gets_github_delivery_label(self):
+        self.add(1,origin=None,ref=None)
+        result=tasks.tasks_snapshot(self.db)
+        self.assertEqual(sum(result["legacy_github_sync"]["counts"].values()),0)
+        self.assertNotIn("legacy_sync_state",result["jobs"][0])
+
+    def test_wal_main_file_without_sidecars_is_not_a_complete_copy(self):
+        conn=sqlite3.connect(self.db)
+        try:
+            self.assertEqual(conn.execute("PRAGMA journal_mode=WAL").fetchone()[0],"wal")
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            conn.execute("INSERT INTO jobs(id,title,kind,status,priority,attempts,repeat_seconds) "
+                         "VALUES (1,'one','system','done',50,1,0)")
+            conn.commit()
+            copied=self.root/"detached-main.sqlite"
+            shutil.copyfile(self.db,copied)
+            self.assertEqual(copied.read_bytes()[18:20],b"\x02\x02")
+            with self.assertRaises(RuntimeError):
+                tasks.tasks_snapshot(copied)
+            from JoTasks import planner_preview
+            with patch.object(planner_preview,"read_linux_snapshot",side_effect=AssertionError("host read")):
+                self.assertEqual(planner_preview.main([str(copied)]),2)
+        finally:
+            conn.close()
 
     def test_missing_sync_columns_are_not_zero_backlog(self):
         with sqlite3.connect(self.db) as c:

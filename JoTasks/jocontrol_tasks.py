@@ -14,6 +14,7 @@ import stat
 import time
 
 from .jocontrol_trends import summarize
+from .sqlite_snapshot import check_standalone_snapshot
 
 MAX_JOBS=30
 MAX_JOB_PAGE=999_999_999
@@ -24,7 +25,7 @@ STATES=("running","queued","paused","done","failed","cancelled")
 LEGACY_SYNC_SCOPE = "j.origin='github' AND j.status IN ('done','failed')"
 LEGACY_SYNC_STATES = ("unsent", "uncertain", "label_pending", "complete",
                       "invalid_ref", "unknown")
-LEGACY_SYNC_STATE_SQL = """CASE WHEN NOT (""" + LEGACY_SYNC_SCOPE + """)
+LEGACY_SYNC_STATE_SQL = """CASE WHEN COALESCE((""" + LEGACY_SYNC_SCOPE + """),0)=0
     THEN NULL
     WHEN j.source_ref IS NULL OR typeof(j.source_ref)!='text'
       OR length(j.source_ref) NOT BETWEEN 8 AND 23
@@ -56,18 +57,10 @@ def _identity(path):
     return (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
 
 
-def _no_sidecars(path):
-    for suffix in ("-wal","-shm","-journal"):
-        sidecar=path.with_name(path.name+suffix)
-        if sidecar.exists() or sidecar.is_symlink():
-            raise ValueError("Expected closed standalone SQLite snapshot")
-
-
 def open_read_only(db_path):
     path=Path(db_path)
     _identity(path)
-    path=path.resolve(strict=True)
-    _no_sidecars(path)
+    path=check_standalone_snapshot(path)
     conn=sqlite3.connect(path.as_uri()+"?mode=ro&immutable=1",uri=True,timeout=.5)
     try:
         conn.row_factory=sqlite3.Row
@@ -195,7 +188,7 @@ def tasks_snapshot(db_path: Path,*,job_filter="all",page=1):
             jobs=[_job(row) for row in rows]
         finally:
             conn.close()
-        _no_sidecars(path)
+        check_standalone_snapshot(path)
         if _identity(path)!=identity:
             raise ValueError("Snapshot changed")
     except (sqlite3.Error,OSError,ValueError,TypeError,KeyError) as exc:

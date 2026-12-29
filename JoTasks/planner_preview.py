@@ -13,6 +13,7 @@ import sys
 from JoTasks.resource_policy import JobSpec, read_linux_snapshot
 from JoTasks.planning_batch import plan_batch
 from JoTasks.telemetry import event
+from JoTasks.sqlite_snapshot import check_standalone_snapshot
 
 
 # Conservative estimates for already-authorized JoTasks kinds; not benchmarks.
@@ -103,16 +104,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     path = args.snapshot
     try:
-        # A detached WAL file is not a complete snapshot. Refuse all SQLite
-        # sidecars and WAL-mode headers rather than silently dropping changes.
-        if path.is_symlink() or not path.is_file() or any(
-                Path(str(path) + suffix).exists() or Path(str(path) + suffix).is_symlink()
-                for suffix in ("-wal", "-shm", "-journal")):
-            raise ValueError("not a standalone backup")
-        with path.open("rb") as stream:
-            header = stream.read(100)
-        if len(header) != 100 or header[:16] != b"SQLite format 3\x00" or header[18:20] != b"\x01\x01":
-            raise ValueError("not a rollback-journal backup")
+        path = check_standalone_snapshot(path)
         host = read_linux_snapshot()
         connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1",
                                      uri=True, timeout=2)
