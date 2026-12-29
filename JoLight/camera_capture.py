@@ -5,6 +5,8 @@ adapters reuse the same BGR/frame-freshness contract without device guessing.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 import os
 import threading
@@ -21,6 +23,18 @@ from .calcam_stream import JpegStreamParser, MAX_CHUNK, MAX_JPEG_BYTES, SOF
 MAX_PIXELS = 3840 * 2160
 MAX_DIMENSION = 4096
 MAX_CAMERA_INDEX = 31
+
+
+def local_camera_identity(kind, route):
+    """Stable local endpoint key; not cryptographic physical-device identity.
+
+    Only normalized route fields without userinfo enter the key. It is not
+    the display summary, and raw network addresses are not recorded.
+    """
+    if kind not in {"calcam","sony","rtsp"} or not isinstance(route,tuple) or not route:
+        raise ValueError("invalid camera identity route")
+    encoded=json.dumps(route,ensure_ascii=True,separators=(",",":")).encode("ascii")
+    return kind+":"+hashlib.sha256(encoded).hexdigest()
 
 
 def _bgr(frame):

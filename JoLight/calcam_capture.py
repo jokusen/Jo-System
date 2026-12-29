@@ -6,13 +6,14 @@ automatic provisioning, restart, camera discovery or lighting command.
 from __future__ import annotations
 
 from http.client import HTTPConnection, HTTPException
+from ipaddress import IPv4Address
 import json
 import threading
 from urllib.parse import urlsplit, urlencode, parse_qsl
 
 from .calcam_http import CalCamReader, CalCamError, MAX_STATUS
 from .jocam_protocol import _unique_pairs, _invalid_constant, _finite_float
-from .camera_capture import LatestFrame, decode_jpeg, camera_available
+from .camera_capture import local_camera_identity, LatestFrame, decode_jpeg, camera_available
 
 _NUMERIC = {"quality": (0,63), "aec": (0,1), "agc": (0,1), "awb": (0,1),
             "awb_gain": (0,1), "aec_value": (0,1200), "exposure": (0,1200),
@@ -121,11 +122,11 @@ class CalCamController(CalCamReader):
         return self._set_automatic(True)
 
 
-def make_controller(value,timeout=2.0):
+def _calcam_route(value):
     if type(value) is not str or not value or value != value.strip():
         raise ValueError("explicit local CalCam IPv4 required")
     if "://" not in value:
-        return CalCamController(value,timeout=timeout)
+        return str(IPv4Address(value)),80
     if any(ord(c)<=32 or ord(c)>=127 for c in value) or "\\" in value:
         raise ValueError("invalid CalCam address")
     u=urlsplit(value)
@@ -133,7 +134,12 @@ def make_controller(value,timeout=2.0):
             or u.query or u.fragment or u.path not in ("","/","/api/v1/status")
             or u.netloc.endswith(":")):
         raise ValueError("explicit local HTTP CalCam status address required")
-    return CalCamController(u.hostname,status_port=u.port if u.port is not None else 80,timeout=timeout)
+    return str(IPv4Address(u.hostname)),u.port if u.port is not None else 80
+
+
+def make_controller(value,timeout=2.0):
+    host,port=_calcam_route(value)
+    return CalCamController(host,status_port=port,timeout=timeout)
 
 
 class CalCamStream:
@@ -143,6 +149,7 @@ class CalCamStream:
     A failed or uncertain write clears and blocks preview until an explicit
     verified measurement recovery, never a silently successful stale frame.
     """
+    startup_timeout_s=8.5
     failure_limit=30
 
     def __init__(self,host,label=None):
@@ -153,6 +160,7 @@ class CalCamStream:
         self.label=label or "JoLight CalCam"
         self.status=self._reader.read_status()
         self.network_summary="CalCam • explicit local preview"
+        self.camera_identity=local_camera_identity("calcam",_calcam_route(host))
         self.last_error=None
         self._frames=LatestFrame(max_age=2.0)
         self._gate=threading.Lock()
@@ -282,6 +290,7 @@ class CalCamStream:
             self._thread.join(timeout=4.5)
             if self._thread.is_alive():
                 self.last_error="CalCam pending request is closing"
+        return not self._thread.is_alive()
 
 
 def open_calcam_camera(host,label=None):

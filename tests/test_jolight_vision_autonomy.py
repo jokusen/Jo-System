@@ -16,6 +16,14 @@ class VisionAutonomyTests(unittest.TestCase):
             MODE_RIG, ("A", "B"), duration, fixture_cooldown_s=20,
             inter_fixture_pause_s=2, cycle_pause_s=4), now=10)
 
+    def test_simulated_failure_has_explicit_reason_and_no_physical_action(self):
+        from JoLight.vision_autonomy import simulate
+        result=simulate({"settings":{"mode":MODE_SINGLE,"fixtures":["A"],"duration_s":100},
+                         "started_at":10,"events":[{"at":11,"action":"select"},{"at":12,"action":"fail"}]})
+        self.assertEqual(result["observations"][-1]["status"],"failed")
+        self.assertEqual(result["snapshot"]["status"],"failed")
+        self.assertFalse(result["physical_execution"])
+
     def test_strict_settings(self):
         for kwargs in ({"duration_s": float("nan")}, {"duration_s": True},
                        {"fixture_cooldown_s": float("inf")}, {"max_quality_attempts": 2.5},

@@ -346,7 +346,7 @@ def simulate(raw: Any) -> dict[str, Any]:
             plan.defer_current("Simulated interruption",event["delay_s"],at)
         elif action in ("stop","fail") and set(event) == {"at","action"}:
             plan._time(at, advance=True)
-            plan.stop() if action == "stop" else plan.fail()
+            plan.stop() if action == "stop" else plan.fail("Simulierter Fehler")
         else:
             raise ValueError("Unknown event or unexpected fields")
         observations.append({"at":at,"action":action,"selected":selected,

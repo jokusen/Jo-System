@@ -65,6 +65,8 @@ def _metrics(value):
         _finite(value.centroid_y,minimum=0,maximum=1)
     if type(value.reference_used) is not bool:
         raise ValueError("invalid reference marker")
+    if value.frame_clipping_fraction is not None:
+        _finite(value.frame_clipping_fraction,minimum=0,maximum=1)
     return value
 
 
@@ -83,6 +85,8 @@ class VisionFrameMetrics:
     signal_to_noise: float = 0.0
     reference_used: bool = False
     local_contrast: float = 0.0
+    # Separate fraction over all pixels in the analyzed crop, not local bright support.
+    frame_clipping_fraction: float | None = None
 
 
 @dataclass(slots=True)
@@ -572,7 +576,8 @@ class FrameAnalyzer:
             except Exception:
                 pass
         return VisionFrameMetrics(ts, brightness, saturation, rgb, bright_fraction, over, cx, cy,
-                                  motion, sharpness, local_contrast=local_contrast)
+                                  motion, sharpness, local_contrast=local_contrast,
+                                  frame_clipping_fraction=float(np.mean(channel_clipped)))
 
 
 class ReferenceFrameAnalyzer:

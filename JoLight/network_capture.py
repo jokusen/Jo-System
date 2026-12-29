@@ -21,7 +21,7 @@ from xml.sax.saxutils import escape
 
 from .onvif_metadata import (NetworkCameraError, NS, MAX_BYTES, parse_media_endpoint,
                              parse_media_profiles, parse_stream_uri)
-from .camera_capture import LatestFrame, cv2
+from .camera_capture import local_camera_identity, LatestFrame, cv2
 
 _LOCAL = tuple(IPv4Network(x) for x in ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16","127.0.0.0/8"))
 _WSSE = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"
@@ -208,6 +208,7 @@ def resolve_onvif_profiles(device,username="",password="",timeout=4.0):
 
 class NetworkCameraCapture:
     """Original RTSP latest-frame worker; one explicit bounded backend open."""
+    startup_timeout_s=8.5
     failure_limit=90
 
     def __init__(self,rtsp_url,label="Netzwerkkamera",transport="tcp"):
@@ -217,7 +218,10 @@ class NetworkCameraCapture:
         if cv2 is None:
             raise NetworkCameraError("OpenCV is required for RTSP preview")
         self.network_summary="RTSP • "+sanitize_rtsp_url(self._uri)
+        route=_route(self._uri,{"rtsp"},userinfo=True)
+        self.camera_identity=local_camera_identity("rtsp",(route.hostname,route.port or 554,route.path,route.query))
         self.last_error=None
+        self._cleanup_confirmed=True
         self._frames=LatestFrame(max_age=2.0)
         self._stop=threading.Event()
         self._thread=threading.Thread(target=self._worker,name="JoLight-RTSP",daemon=True)
@@ -232,6 +236,7 @@ class NetworkCameraCapture:
             # retry with an unbounded backend or alter global FFmpeg settings.
             params=[cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,5000,cv2.CAP_PROP_READ_TIMEOUT_MSEC,3000]
             cap=cv2.VideoCapture(self._uri,cv2.CAP_FFMPEG,params)
+            self._cleanup_confirmed=cap is None
             if cap is None or not cap.isOpened():
                 raise NetworkCameraError("RTSP open failed")
             try:cap.set(cv2.CAP_PROP_BUFFERSIZE,1)
@@ -249,6 +254,7 @@ class NetworkCameraCapture:
             if cap is not None:
                 try:cap.release()
                 except Exception:self.last_error="RTSP cleanup unconfirmed"
+                else:self._cleanup_confirmed=True
             self._frames.close()
             self._stop.set()
 
@@ -275,6 +281,7 @@ class NetworkCameraCapture:
             self._thread.join(timeout=5.5)
             if self._thread.is_alive():
                 self.last_error="RTSP pending request is closing"
+        return not self._thread.is_alive() and self._cleanup_confirmed
 
 
 def open_rtsp_camera(rtsp_url,label="Netzwerkkamera",transport="tcp",timeout=7.0):
