@@ -155,3 +155,25 @@ class VisionEvidenceValidation(unittest.TestCase):
                 self.assertFalse(result.accepted_for_learning)
                 self.assertFalse(result.quality_checks["pan_motion_visible"])
                 self.assertFalse(result.pan_probe_candidates[0]["visible"])
+
+    def test_localized_background_flicker_is_not_stable(self):
+        dark=np.zeros((100,100,3),np.uint8)
+        altered=dark.copy()
+        altered[40:60,40:60]=200
+        frames=[dark,altered,dark,altered,dark]
+        reference=ReferenceFrameAnalyzer.median_reference(frames)
+        self.assertLess(ReferenceFrameAnalyzer.background_stability(frames,reference),.60)
+
+    def test_global_shift_and_one_hot_pixel_do_not_fake_large_movement(self):
+        dark=np.full((100,100,3),20,np.uint8)
+        shifted=np.full_like(dark,32)
+        hot=shifted.copy()
+        hot[50,50]=255
+        self.assertGreater(ReferenceFrameAnalyzer.background_stability([shifted,hot],dark),.90)
+
+    def test_string_camera_lock_is_not_a_valid_boolean(self):
+        with self.assertRaises(ValueError):
+            FixtureLearner("Synthetic","generic",0,(0,0,1,1),camera_locked="false")
+        l=learner()
+        with self.assertRaises(ValueError):
+            l.set_camera_locked("false")

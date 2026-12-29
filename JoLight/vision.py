@@ -613,11 +613,17 @@ class ReferenceFrameAnalyzer:
             delta=cur-ref
             # Remove a harmless global camera offset; local movement/flicker remains.
             shift=np.median(delta.reshape(-1,3),axis=0)
-            deviations.append(float(np.median(np.abs(delta-shift.reshape(1,1,3)))/255.0))
+            residual=np.max(np.abs(delta-shift.reshape(1,1,3)),axis=2).reshape(-1)/255.0
+            # A spatial median hides small but important flickering regions.
+            # Average the strongest 5% of pixels instead; a lone hot pixel is
+            # still diluted, while a moving patch remains readily visible.
+            count=max(1,int(math.ceil(residual.size*.05)))
+            tail=np.partition(residual,residual.size-count)[-count:]
+            deviations.append(float(np.mean(tail)))
         if not deviations:
             return 0.0
-        # Median local change of 0.0 -> 1.0.  Around 5 % or more -> unsuitable.
-        return float(np.clip(1.0-np.median(deviations)/.05,0.0,1.0))
+        # Even an intermittent unstable reference frame is evidence of motion.
+        return float(np.clip(1.0-max(deviations)/.05,0.0,1.0))
 
     @staticmethod
     def background_noise(frames: list[np.ndarray], reference: np.ndarray,
@@ -1001,10 +1007,12 @@ class FixtureLearner:
         self.camera_index = camera_index
         self.roi = _roi(roi) or (0.,0.,1.,1.)
         self.learning_mode = learning_mode
-        self.camera_locked = bool(camera_locked)
-        self.expected_color = bool(expected_color)
-        self.expected_pan = bool(expected_pan)
-        self.expected_tilt = bool(expected_tilt)
+        if any(type(value) is not bool for value in (camera_locked,expected_color,expected_pan,expected_tilt)):
+            raise ValueError("camera lock and expected capabilities require explicit booleans")
+        self.camera_locked = camera_locked
+        self.expected_color = expected_color
+        self.expected_pan = expected_pan
+        self.expected_tilt = expected_tilt
         self.background_stability: float | None = None
         self.samples: dict[str, list[VisionFrameMetrics]] = {}
         self.response_times_ms: list[float] = []
@@ -1017,7 +1025,9 @@ class FixtureLearner:
             self.background_stability=_finite(background_stability,minimum=0,maximum=1)
 
     def set_camera_locked(self, locked: bool) -> None:
-        self.camera_locked=bool(locked)
+        if type(locked) is not bool:
+            raise ValueError("camera lock must be an explicit boolean")
+        self.camera_locked=locked
 
     def add_response_time(self, ms: float) -> None:
         if 20.0 <= float(ms) <= 5000.0:

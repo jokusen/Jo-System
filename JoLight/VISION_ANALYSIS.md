@@ -45,7 +45,8 @@ Erkennungsquote und keine Langzeit- oder Hardwareabnahme.
   alle drei Farbproben und ausreichend stabile, referenzierte
   Messwerte. Überbelichtung einer einzelnen Messstufe darf nicht durch
   die anderen Messstufen verdeckt werden. Sättigung eines einzelnen
-  Farbkanals zählt ebenfalls als Überbelichtung. Der SNR-Mindestwert
+  Farbkanals zählt ebenfalls als Überbelichtung. Örtliches Flackern der
+  Dunkelreferenz wird auch bei wenigen betroffenen Pixeln berücksichtigt. Der SNR-Mindestwert
   gilt pro notwendiger Farb-/Dimmstufe und jeweils an beiden Endpunkten
   einer ausgewählten Bewegungsprobe; die Dimmkurve wird als
   Log-Log-Steigung mit unabhängigem Skalenfaktor geschätzt.
