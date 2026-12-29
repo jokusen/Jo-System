@@ -38,3 +38,5 @@
 - JoCam original CAD sources under `JoCam/cad/`: V0.1 and V0.3 own geometry CC0 1.0; V0.2/V0.4–V0.6 own original geometry CC0 1.0, Seeed-derived shell CC BY-SA as specified in the original source; V0.7–V0.9 mixed SCAD files [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Seeed original shell is an external dependency, not included. Original offline checker adapted under MIT; own target page and accompanying documentation CC BY 4.0, Jo-System / jokusen.
 
 - Eigene historische CalBox-Pläne und ArUco-Druckvorlage in `JoCam/calbox/`: [CC BY 4.0](LICENSES/CC-BY-4.0.txt), Namensnennung Jo-System / jokusen; originale historische Halter-STL: [CC0 1.0](LICENSES/CC0-1.0.txt), keine Druckfreigabe.
+
+- Originale JoLamp-Modular-Entwürfe V1.0, V1.3, V1.4, V1.4b und Passprobe unter `JoLamp/cad/modular-history/`: [CC0 1.0](LICENSES/CC0-1.0.txt); eigene Begleitunterlagen [CC BY 4.0](LICENSES/CC-BY-4.0.txt), Namensnennung Jo-System / jokusen.

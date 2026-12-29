@@ -1,0 +1,724 @@
+{
+  "scope": "fresh offline mesh checks; no physical acceptance",
+  "openscad_version": "OpenSCAD version 2021.01",
+  "trimesh_version": "5.2.6",
+  "renders": [
+    {
+      "revision": "v1.0",
+      "part": "led_zylinder",
+      "source": "v1.0/JoLamp_Modular_V1.scad",
+      "fresh": {
+        "sha256": "d25e06c85ff7c7cd1ba8d25b1af9b862c47f47b1026e4e629d261a5d9a26e3ee",
+        "faces": 1872,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -33.5,
+            -33.5,
+            0.0
+          ],
+          [
+            33.5,
+            33.5,
+            102.0
+          ]
+        ],
+        "volume_mm3": 46035.07876845876
+      },
+      "archived": {
+        "name": "led_zylinder.stl",
+        "sha256": "eb81da0268d740beff4da40fd39d1128eeb3a84b456be16c036bf5016c4abce7",
+        "faces": 1872,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -33.5,
+            -33.5,
+            0.0
+          ],
+          [
+            33.5,
+            33.5,
+            102.0
+          ]
+        ],
+        "volume_mm3": 46035.12629541262,
+        "max_bound_delta_mm": 0.0,
+        "relative_volume_delta": 1.0324062880448627e-06,
+        "same_component_count": true,
+        "summary_matches": true
+      }
+    },
+    {
+      "revision": "v1.0",
+      "part": "deck_adapter",
+      "source": "v1.0/JoLamp_Modular_V1.scad",
+      "fresh": {
+        "sha256": "b139bb9931fb5fe54b20a98820e9d29678427d697b35fc67783bc022cbf36524",
+        "faces": 5264,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -61.0,
+            -61.0,
+            0.0
+          ],
+          [
+            61.0,
+            61.0,
+            13.0
+          ]
+        ],
+        "volume_mm3": 45682.5816202536
+      },
+      "archived": {
+        "name": "deck_adapter.stl",
+        "sha256": "e7a76ca1463ea882c6fa28e3c72d5e6e603b09445263786362631498fa10de20",
+        "faces": 5264,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -61.0,
+            -61.0,
+            0.0
+          ],
+          [
+            61.0,
+            61.0,
+            13.0
+          ]
+        ],
+        "volume_mm3": 45682.592819395184,
+        "max_bound_delta_mm": 0.0,
+        "relative_volume_delta": 2.4515118105539044e-07,
+        "same_component_count": true,
+        "summary_matches": true
+      }
+    },
+    {
+      "revision": "v1.0",
+      "part": "platinenhalter",
+      "source": "v1.0/JoLamp_Modular_V1.scad",
+      "fresh": {
+        "sha256": "73f8fdc984a990a0df970792677d58b4fa247ef66140be9a6c9ba2ae50d3f6c7",
+        "faces": 5052,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -46.0,
+            -34.0,
+            0.0
+          ],
+          [
+            46.0,
+            34.0,
+            7.199999809265137
+          ]
+        ],
+        "volume_mm3": 19792.18248016489
+      },
+      "archived": {
+        "name": "platinenhalter.stl",
+        "sha256": "cd98f8eb8c4e0faddd9489ed4b764604ffcd082fb47010ac5ca7ca7cfbc161c3",
+        "faces": 5052,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -46.0,
+            -34.0,
+            0.0
+          ],
+          [
+            46.0,
+            34.0,
+            7.2
+          ]
+        ],
+        "volume_mm3": 19792.18496491507,
+        "max_bound_delta_mm": 1.9073486345888568e-07,
+        "relative_volume_delta": 1.2554198464132167e-07,
+        "same_component_count": true,
+        "summary_matches": true
+      }
+    },
+    {
+      "revision": "v1.0",
+      "part": "akku_dummy",
+      "source": "v1.0/JoLamp_Modular_V1.scad",
+      "fresh": {
+        "sha256": "a37b3e53490ac7f51a41a5b12a6b34046238766a67f1b2911657ad6d62aa1dce",
+        "faces": 332,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -18.5,
+            -18.5,
+            -37.5
+          ],
+          [
+            18.5,
+            18.5,
+            40.5
+          ]
+        ],
+        "volume_mm3": 32621.537431271132
+      },
+      "archived": {
+        "name": "akku_dummy.stl",
+        "sha256": "c95c48ad6897b8bd3e9d1b35e90058e563ffbe18db05516c4d3b7ea7e1612f85",
+        "faces": 332,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -18.5,
+            -18.5,
+            -37.5
+          ],
+          [
+            18.5,
+            18.5,
+            40.5
+          ]
+        ],
+        "volume_mm3": 32621.536853725996,
+        "max_bound_delta_mm": 0.0,
+        "relative_volume_delta": 1.7704412212284734e-08,
+        "same_component_count": true,
+        "summary_matches": true
+      }
+    },
+    {
+      "revision": "v1.3",
+      "part": "led_zylinder",
+      "source": "v1.3/JoLamp_Modular_V1_3.scad",
+      "fresh": {
+        "sha256": "f894eb909baeb89e13e4559fc06b7958137b6058ed3cf15a98987846a386bb95",
+        "faces": 2224,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -40.0,
+            -40.0,
+            0.0
+          ],
+          [
+            40.0,
+            40.0,
+            104.0
+          ]
+        ],
+        "volume_mm3": 54108.374056777604
+      }
+    },
+    {
+      "revision": "v1.3",
+      "part": "deck_adapter",
+      "source": "v1.3/JoLamp_Modular_V1_3.scad",
+      "fresh": {
+        "sha256": "4695c5b9f8e55dbc425625c6d7dbee44fe178a25e616f6ce61de9eee897e7810",
+        "faces": 5840,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -61.0,
+            -61.0,
+            0.0
+          ],
+          [
+            61.0,
+            61.0,
+            14.0
+          ]
+        ],
+        "volume_mm3": 54234.80157624462
+      },
+      "archived": {
+        "name": "JoLamp_V1_3_Deckeladapter_mit_WECK_Nut.stl",
+        "sha256": "104ed677b1f526d5ef46c0dfc562c9bd32ceaac64e97a17e9101f8e2826917f9",
+        "faces": 5840,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -61.0,
+            -61.0,
+            0.0
+          ],
+          [
+            61.0,
+            61.0,
+            14.0
+          ]
+        ],
+        "volume_mm3": 54234.819464622,
+        "max_bound_delta_mm": 0.0,
+        "relative_volume_delta": 3.298319705593798e-07,
+        "same_component_count": true,
+        "summary_matches": true
+      }
+    },
+    {
+      "revision": "v1.3",
+      "part": "platinenhalter",
+      "source": "v1.3/JoLamp_Modular_V1_3.scad",
+      "fresh": {
+        "sha256": "4ed463b7c14f0abd8c43091211e350ed2b79885f945515c0d10e52db2bca625d",
+        "faces": 6220,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -46.0,
+            -34.0,
+            0.0
+          ],
+          [
+            46.0,
+            34.0,
+            7.199999809265137
+          ]
+        ],
+        "volume_mm3": 18978.91496222263
+      }
+    },
+    {
+      "revision": "v1.3",
+      "part": "akku_dummy",
+      "source": "v1.3/JoLamp_Modular_V1_3.scad",
+      "fresh": {
+        "sha256": "a37b3e53490ac7f51a41a5b12a6b34046238766a67f1b2911657ad6d62aa1dce",
+        "faces": 332,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -18.5,
+            -18.5,
+            -37.5
+          ],
+          [
+            18.5,
+            18.5,
+            40.5
+          ]
+        ],
+        "volume_mm3": 32621.537431271132
+      }
+    },
+    {
+      "revision": "v1.4",
+      "part": "led_zylinder",
+      "source": "v1.4/JoLamp_V1_4_Platinenhalter.scad",
+      "fresh": {
+        "sha256": "af30195d211eed9d8e423d0ce33860e174e8b43f3d10ad1fe17f67830ece7154",
+        "faces": 2224,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -40.0,
+            -40.0,
+            0.0
+          ],
+          [
+            40.0,
+            40.0,
+            104.0
+          ]
+        ],
+        "volume_mm3": 54108.374056777604
+      }
+    },
+    {
+      "revision": "v1.4",
+      "part": "deck_adapter",
+      "source": "v1.4/JoLamp_V1_4_Platinenhalter.scad",
+      "fresh": {
+        "sha256": "07791908076e97e08de5caaa17f9d2ca76213f551c40ce8ef59181b9b98da43c",
+        "faces": 5840,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -61.0,
+            -61.0,
+            0.0
+          ],
+          [
+            61.0,
+            61.0,
+            14.0
+          ]
+        ],
+        "volume_mm3": 54234.80157624462
+      }
+    },
+    {
+      "revision": "v1.4",
+      "part": "platinenhalter",
+      "source": "v1.4/JoLamp_V1_4_Platinenhalter.scad",
+      "fresh": {
+        "sha256": "8a71e6c16d1e56016a489f23b8ac3d73e935dcd26c46a562877cec33a924506e",
+        "faces": 3680,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -46.0,
+            -34.0,
+            0.0
+          ],
+          [
+            46.0,
+            34.0,
+            9.199999809265137
+          ]
+        ],
+        "volume_mm3": 19036.34381124375
+      },
+      "archived": {
+        "name": "JoLamp_V1_4_Platinenhalter_60x40.stl",
+        "sha256": "1f6c8edee848d259ccc7d2d2754d9465cd6d95a3608ab2c67974f6b332979c78",
+        "faces": 3680,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -46.0,
+            -34.0,
+            0.0
+          ],
+          [
+            46.0,
+            34.0,
+            9.2
+          ]
+        ],
+        "volume_mm3": 19036.341307648003,
+        "max_bound_delta_mm": 1.9073486257070726e-07,
+        "relative_volume_delta": 1.3151664531427512e-07,
+        "same_component_count": true,
+        "summary_matches": true
+      }
+    },
+    {
+      "revision": "v1.4",
+      "part": "akku_dummy",
+      "source": "v1.4/JoLamp_V1_4_Platinenhalter.scad",
+      "fresh": {
+        "sha256": "a37b3e53490ac7f51a41a5b12a6b34046238766a67f1b2911657ad6d62aa1dce",
+        "faces": 332,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -18.5,
+            -18.5,
+            -37.5
+          ],
+          [
+            18.5,
+            18.5,
+            40.5
+          ]
+        ],
+        "volume_mm3": 32621.537431271132
+      }
+    },
+    {
+      "revision": "v1.4",
+      "part": "schraubdom_test",
+      "source": "v1.4/JoLamp_V1_4_Platinenhalter.scad",
+      "fresh": {
+        "sha256": "9101df76ab69f8fd1657a027d74c46160760d0b90be15ed6cecbf4ea31327997",
+        "faces": 376,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 2,
+        "bounds_mm": [
+          [
+            -6.0,
+            -6.0,
+            0.0
+          ],
+          [
+            6.0,
+            6.0,
+            9.0
+          ]
+        ],
+        "volume_mm3": 1002.2590276797823
+      },
+      "archived": {
+        "name": "JoLamp_V1_4_Schraubdom_Passprobe.stl",
+        "sha256": "a7ef1f09a2f1583bc6581e25c1b14ca0247f8819440a34ac005a8672c75bbab7",
+        "faces": 376,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 2,
+        "bounds_mm": [
+          [
+            -6.0,
+            -6.0,
+            0.0
+          ],
+          [
+            6.0,
+            6.0,
+            9.0
+          ]
+        ],
+        "volume_mm3": 1002.259274063128,
+        "max_bound_delta_mm": 0.0,
+        "relative_volume_delta": 2.458279529931758e-07,
+        "same_component_count": true,
+        "summary_matches": true
+      }
+    },
+    {
+      "revision": "v1.4b",
+      "part": "led_zylinder",
+      "source": "v1.4b/JoLamp_V1_4b_Platinenhalter.scad",
+      "fresh": {
+        "sha256": "a81d530a5d7797ab3785a92a6df7ca98dc81e0fd82155aa8ed75a4fe00b39abe",
+        "faces": 2224,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -40.0,
+            -40.0,
+            0.0
+          ],
+          [
+            40.0,
+            40.0,
+            104.0
+          ]
+        ],
+        "volume_mm3": 54108.374056777604
+      }
+    },
+    {
+      "revision": "v1.4b",
+      "part": "deck_adapter",
+      "source": "v1.4b/JoLamp_V1_4b_Platinenhalter.scad",
+      "fresh": {
+        "sha256": "9e52d04762eaa06979bd1ae3a0e089231363096fba0824364db42c7ffb1cb4ac",
+        "faces": 5840,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -61.0,
+            -61.0,
+            0.0
+          ],
+          [
+            61.0,
+            61.0,
+            14.0
+          ]
+        ],
+        "volume_mm3": 54234.80157624462
+      }
+    },
+    {
+      "revision": "v1.4b",
+      "part": "platinenhalter",
+      "source": "v1.4b/JoLamp_V1_4b_Platinenhalter.scad",
+      "fresh": {
+        "sha256": "40929c6ddaf6f97db1de1f660507c9e50dd919ef7ab0be3421ea7ae7177ff8ed",
+        "faces": 3680,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -46.0,
+            -34.0,
+            0.0
+          ],
+          [
+            46.0,
+            34.0,
+            9.199999809265137
+          ]
+        ],
+        "volume_mm3": 19036.34384933872
+      },
+      "archived": {
+        "name": "JoLamp_V1_4b_Platinenhalter_60x40_53p5x33p5.stl",
+        "sha256": "7cbc74a35c1e8e9a8e368ef86bf27eae51dce7dd1d2d501afedfea049ab4f4ea",
+        "faces": 3680,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -46.0,
+            -34.0,
+            0.0
+          ],
+          [
+            46.0,
+            34.0,
+            9.2
+          ]
+        ],
+        "volume_mm3": 19036.341307648,
+        "max_bound_delta_mm": 1.9073486257070726e-07,
+        "relative_volume_delta": 1.335178161680398e-07,
+        "same_component_count": true,
+        "summary_matches": true
+      }
+    },
+    {
+      "revision": "v1.4b",
+      "part": "akku_dummy",
+      "source": "v1.4b/JoLamp_V1_4b_Platinenhalter.scad",
+      "fresh": {
+        "sha256": "a37b3e53490ac7f51a41a5b12a6b34046238766a67f1b2911657ad6d62aa1dce",
+        "faces": 332,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -18.5,
+            -18.5,
+            -37.5
+          ],
+          [
+            18.5,
+            18.5,
+            40.5
+          ]
+        ],
+        "volume_mm3": 32621.537431271132
+      }
+    },
+    {
+      "revision": "v1.4b",
+      "part": "schraubdom_test",
+      "source": "v1.4b/JoLamp_V1_4b_Platinenhalter.scad",
+      "fresh": {
+        "sha256": "9101df76ab69f8fd1657a027d74c46160760d0b90be15ed6cecbf4ea31327997",
+        "faces": 376,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 2,
+        "bounds_mm": [
+          [
+            -6.0,
+            -6.0,
+            0.0
+          ],
+          [
+            6.0,
+            6.0,
+            9.0
+          ]
+        ],
+        "volume_mm3": 1002.2590276797823
+      }
+    },
+    {
+      "revision": "v1.3",
+      "part": "passprobe",
+      "source": "v1.3/passprobe.scad",
+      "fresh": {
+        "sha256": "3cf63ae114f8174288af53f7c358ebd30483dbf385e2d5aa73585b85754beccc",
+        "faces": 1920,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -57.0,
+            -57.0,
+            0.0
+          ],
+          [
+            57.0,
+            57.0,
+            4.0
+          ]
+        ],
+        "volume_mm3": 11139.708276796568
+      },
+      "archived": {
+        "name": "WECK_Nut_Passprobe.stl",
+        "sha256": "a254328ac4ff654ddfcbfa7af0a82144e6fed9351566a482604bcf3c3a4538f2",
+        "faces": 1920,
+        "watertight": true,
+        "winding_consistent": true,
+        "components": 1,
+        "bounds_mm": [
+          [
+            -57.0,
+            -57.0,
+            0.0
+          ],
+          [
+            57.0,
+            57.0,
+            4.0
+          ]
+        ],
+        "volume_mm3": 11139.696018222394,
+        "max_bound_delta_mm": 0.0,
+        "relative_volume_delta": 1.1004406362349548e-06,
+        "same_component_count": true,
+        "summary_matches": true
+      }
+    }
+  ],
+  "findings": {
+    "schraubdom_test_v1_4_v1_4b": {
+      "outer_z_mm": [
+        0,
+        9
+      ],
+      "internal_void_z_mm": [
+        2,
+        8.2
+      ],
+      "roof_mm": 0.8,
+      "inner_void_signed_volume_mm3": -13.982489107579967,
+      "outer_shell_signed_volume_mm3": 1016.2415167873623,
+      "pilot_accessible_from_top": false,
+      "fit_test_valid": false
+    }
+  }
+}
