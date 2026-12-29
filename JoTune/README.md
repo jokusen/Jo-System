@@ -66,8 +66,9 @@ vermeintlich gültige Messungen umgewandelt.
 Die Regressionstests verwenden künstliche Frequenzgänge und einen echten
 lokalen HTTP-Testserver mit künstlichen REW-Antworten. Sie prüfen
 Dekodierung, FRD, Peakvorschläge, Laufzeitvergleich, Ablehnung von
-Weiterleitungen/fremden Endpunkten sowie exklusiven Export. Die GUI-
-Auswahlbehandlung wird ohne Display getestet. Eine tatsächliche
+Weiterleitungen/fremden Endpunkten sowie exklusiven Export. Die ursprüngliche GUI-Auswahlbehandlung liegt als unabhängige Callback-
+Funktion vor und wird ohne Display oder Tk-Installation geprüft; Tk ist
+nur für den Desktop-Start erforderlich. Eine tatsächliche
 REW-/PA2-Installation, grafischer Desktop und physische Messung wurden
 bei dieser Veröffentlichung nicht abgenommen.
 

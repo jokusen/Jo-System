@@ -12,6 +12,7 @@ from .rew_client import REWClient, REWError
 from .analyzer import analyze_response, compare_delay
 from .frd import load_frd
 from .exporter import export_result
+from .selection import fetch_selected
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,18 +133,7 @@ class JoTuneApp(tk.Tk):
             messagebox.showerror("REW-Verbindung", f"Keine Verbindung zur REW-API.\n\n{e}\n\nREW 5.40 starten und unter Preferences > API den API-Server aktivieren.")
 
     def fetch_selected(self):
-        sel = self.listbox.curselection()
-        if not sel:
-            return
-        m = self.measurements[sel[0]]
-        self._clear_measurement()
-        try:
-            fr = self.client.frequency_response(m.uuid)
-            self._plot(fr, m.title)
-            self.current_fr = fr
-            self.current_title = m.title
-        except Exception as e:
-            messagebox.showerror("Messung laden", str(e))
+        fetch_selected(self, messagebox.showerror)
 
     def load_file(self):
         path = filedialog.askopenfilename(filetypes=[("REW/FRD Text", "*.frd *.txt"), ("Alle Dateien", "*.*")])

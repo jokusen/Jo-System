@@ -92,15 +92,16 @@ class JoTuneTests(unittest.TestCase):
     def test_gui_invalidates_previous_measurement_on_failed_load(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from JoTune.jotune.app import JoTuneApp
+        from JoTune.jotune.selection import fetch_selected
         fake = SimpleNamespace(current_fr=response(), current_result=object(),
                                current_title="old", _clear_measurement=Mock(),
                                client=Mock(), listbox=Mock(), measurements=[MeasurementSummary("new","example")])
         fake.listbox.curselection.return_value=(0,)
         fake.client.frequency_response.side_effect=REWError("failure")
-        with patch("JoTune.jotune.app.messagebox.showerror"):
-            JoTuneApp.fetch_selected(fake)
+        show_error = Mock()
+        fetch_selected(fake, show_error)
         fake._clear_measurement.assert_called_once_with()
+        show_error.assert_called_once_with("Messung laden", "failure")
 
     def test_remote_endpoint_rejected(self):
         for url in ("http://example.invalid:4735","http://127.0.0.1:4735/path","http://user@127.0.0.1:4735"):
