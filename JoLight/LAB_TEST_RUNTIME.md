@@ -76,14 +76,18 @@ Nachweis eines realen Lernfortschritts. Berichte werden rein lokal
 mit der Konfiguration und einem Prüfsummenmanifest abgeschlossen.
 
 Der Orchestrator bindet Scope, ursprüngliche Patch-Konfiguration
-und Sitzung. Fehlerhafte Kamerazustände, fremde Ausgabeeigentümer,
+und Sitzung. Der gemeinsame Fixture-Runner behält keine alte
+Sitzungsfreigabe; ein zusätzlicher vom Aufrufer bereitgestellter
+Freigabe-Check bleibt erhalten. Fehlerhafte Kamerazustände, fremde Ausgabeeigentümer,
 geänderte Patches, widerrufene Freigaben, fehlende Runner,
 Berichtsfehler, unterbrochene Läufe und fehlgeschlagene Lernphasen
 werden getrennt behandelt. Keine nachträgliche Übernahme eines
 abgebrochenen Laufs; nur ausdrücklich ausgewählte unvollständige
 Sitzungen ohne vorhandenes Abschlussmanifest können mit
 `recover_unfinished_session` als wiederherstellungsbedürftig
-gekennzeichnet werden. Die Kameraübergabe und Ausgabesperre
+gekennzeichnet werden. Ein bereits terminaler Zustand kann auch
+bei fehlendem Manifest nicht unter derselben ID neu gestartet werden.
+Die Kameraübergabe und Ausgabesperre
 werden im simulierten Lauf abgeschlossen, bevor ein Ergebnis als
 fertig geführt wird.
 

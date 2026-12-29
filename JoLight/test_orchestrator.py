@@ -68,9 +68,6 @@ class TestOrchestrator:
         self._camera_attempted = False
         self._group_result: Any = None
         self._learning_result: Any = None
-        if (hasattr(self.fixture_runner, "authorization_check")
-                and self.fixture_runner.authorization_check is None):
-            self.fixture_runner.authorization_check = self._retry_authorized
 
     def _retry_authorized(self, scope: TestAuthorizationScope) -> bool:
         """Re-check live session/control state before an adaptive probe."""
@@ -168,6 +165,9 @@ class TestOrchestrator:
             folder=self.reports._session_dir(self.session_id)
             if (folder/"manifest.json").exists() or (folder/"manifest.json").is_symlink():
                 raise RuntimeError("finalized session cannot be reused")
+            previous=self.reports.read_session(self.session_id)
+            if previous.get("session_id")!=self.session_id or previous.get("state") not in {"pending","idle"}:
+                raise RuntimeError("only a fresh pending session may be started")
             config=decode_report_json(read_report_bytes(report_member(folder,"run-config.json")))
             if (not isinstance(config,Mapping) or config.get("schema")!=RUN_CONFIG_SCHEMA
                     or config.get("run_id")!=self.session_id
@@ -330,7 +330,11 @@ class TestOrchestrator:
                 return self._block(gate_error)
             if not self._watchdog_ok():
                 return self.snapshot()
-            result = self.fixture_runner.run_fixture(patch, self.profile, self._authorization)
+            if isinstance(self.fixture_runner,FixtureTestRunner):
+                result = self.fixture_runner.run_fixture(patch,self.profile,self._authorization,
+                                                         session_check=self._retry_authorized)
+            else:
+                result = self.fixture_runner.run_fixture(patch, self.profile, self._authorization)
             self._fixture_results.append(result)
             if not self._watchdog_ok():
                 return self.snapshot()

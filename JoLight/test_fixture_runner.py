@@ -237,14 +237,18 @@ class FixtureTestRunner:
         self.executor_factory = executor_factory
         self.authorization_check = authorization_check
 
-    def _authorized(self, authorization: TestAuthorizationScope) -> bool:
+    def _authorized(self, authorization: TestAuthorizationScope,
+                    session_check: Callable[[TestAuthorizationScope],bool] | None = None) -> bool:
+        if session_check is not None and not session_check(authorization):
+            return False
         if self.authorization_check is not None and not self.authorization_check(authorization):
             return False
         state = getattr(self.engine, "state", None)
         return not bool(getattr(state, "blackout", False))
 
     def run_fixture(self, patch, profile: TestProfile,
-                    authorization: TestAuthorizationScope) -> FixtureCheckResult:
+                    authorization: TestAuthorizationScope, *,
+                    session_check: Callable[[TestAuthorizationScope],bool] | None = None) -> FixtureCheckResult:
         fixture_id = patch.stable_instance_id
         if type(self.engine.sender) is not NullOutput:
             raise PermissionError("Public lab runtime requires NullOutput")
@@ -272,7 +276,7 @@ class FixtureTestRunner:
             return FixtureCheckResult(fixture_id, FixtureResultStatus.INCONCLUSIVE,
                                       "unsupported", 0.0, (), ("NO_SAFE_SANITY_STEP",))
         try:
-            if not self._authorized(authorization):
+            if not self._authorized(authorization,session_check):
                 raise PermissionError("fixture verification authorization is not active")
             if authorization.allow_real_output:
                 if fixture_id not in authorization.fixture_ids:
@@ -282,7 +286,7 @@ class FixtureTestRunner:
                     mechanical_clearance_confirmed=authorization.allow_pan_tilt,
                 )
             while step is not None and probe_count < 4:
-                if probe_count and not self._authorized(authorization):
+                if probe_count and not self._authorized(authorization,session_check):
                     raise PermissionError("active verification authorization was revoked")
                 # A retry must never use the preceding live probe as its
                 # reference.  safe_dark() includes the output adapter's normal
@@ -294,7 +298,7 @@ class FixtureTestRunner:
                     measurement_id=f"{step.step_id}:reference", session_id=authorization.session_id)),
                     authorization.session_id,f"{step.step_id}:reference",seen_frames,identities)
                 collected.extend(before)
-                if not self._authorized(authorization):
+                if not self._authorized(authorization,session_check):
                     raise PermissionError("verification authorization revoked before probe")
                 if adapter is not None:
                     probe = {step.channel: step.value}
@@ -307,7 +311,7 @@ class FixtureTestRunner:
                     measurement_id=f"{step.step_id}:sample", session_id=authorization.session_id)),
                     authorization.session_id,f"{step.step_id}:sample",seen_frames,identities)
                 collected.extend(after)
-                if not self._authorized(authorization):
+                if not self._authorized(authorization,session_check):
                     raise PermissionError("verification authorization revoked before result")
                 probe_count += 1
                 used.add(step.step_id)

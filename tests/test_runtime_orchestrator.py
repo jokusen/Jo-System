@@ -424,6 +424,33 @@ class TestOrchestratorTests(unittest.TestCase):
         self.assertFalse(orchestrator.snapshot().authorized)
         self.assertFalse(self.engine.state.output_enabled)
 
+    def test_terminal_existing_session_without_manifest_is_not_restarted(self):
+        from JoLight.lab_control import build_run_config
+        sid="synthetic-failed"
+        folder=self.store.create(sid,{"state":"failed_safe","errors":["synthetic failure"]})
+        self.store.write_json(sid,"run-config.json",build_run_config(
+            self.profile,self.patches,run_id=sid,repeat_group_id=None,repeat_index=1,repeat_count=1))
+        before=(folder/"session.json").read_bytes()
+        new=TestOrchestrator(self.profile,self.patches,self.services(),self.store,FakeFixtureRunner(),
+            session_id=sid,existing_session=True,group_runner=lambda _:{"status":"pass"},
+            learning_runner=lambda _:{"status":"pass"})
+        with self.assertRaises(RuntimeError):
+            new.preflight()
+        self.assertEqual((folder/"session.json").read_bytes(),before)
+
+    def test_valid_existing_pending_session_keeps_repeat_configuration(self):
+        from JoLight.lab_control import build_run_config,report_session
+        sid="synthetic-pending"
+        self.store.create(sid,{"state":"pending"})
+        self.store.write_json(sid,"run-config.json",build_run_config(
+            self.profile,self.patches,run_id=sid,repeat_group_id="synthetic-repeat",repeat_index=2,repeat_count=3))
+        orches=TestOrchestrator(self.profile,self.patches,self.services(),self.store,FakeFixtureRunner(),
+            session_id=sid,existing_session=True,group_runner=lambda _:{"status":"pass"},
+            learning_runner=lambda _:{"status":"pass"})
+        self.authorize_all(orches)
+        self.assertEqual(orches.run().state,TestState.COMPLETE)
+        self.assertEqual(report_session(self.store,sid)["run_config"]["repeat"]["index"],2)
+
     def test_abort_revokes_authorization_before_report_failure(self):
         orchestrator = self.make_orchestrator()
         self.authorize_all(orchestrator, real=True)

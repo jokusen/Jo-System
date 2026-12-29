@@ -83,6 +83,49 @@ class DryRuntimeTests(unittest.TestCase):
             self.assertEqual(executor.calls,0)
             self.assertEqual(executor.state,"aborted")
 
+    def test_reused_fixture_runner_is_bound_to_each_new_session(self):
+        profile=load_test_profile(ROOT/"test_profile.json")
+        patches=load_patch(str(ROOT/"patch.json"))
+        engine=LightingEngine(patches,NullOutput())
+        cameras=DryRunCameraService()
+        runner=FixtureTestRunner(engine,cameras)
+        services=TestRuntimeServices(engine,cameras,None,None,"null",BuildIdentity("synthetic-test","a"*40))
+        with tempfile.TemporaryDirectory() as td:
+            store=TestReportStore(td)
+            for _ in range(2):
+                engine.enable_output_safely()
+                orches=TestOrchestrator(profile,patches,services,store,runner,
+                    group_runner=_dry_run_group_runner,learning_runner=_dry_run_learning_runner)
+                orches.preflight()
+                orches.authorize(TestAuthorizationScope(orches.session_id,
+                    tuple(p.stable_instance_id for p in resolve_profile_fixtures(profile,patches))))
+                result=orches.run()
+                self.assertEqual(result.result,TestResultLevel.PASS)
+            self.assertIsNone(runner.authorization_check)
+
+    def test_caller_authorization_check_is_preserved_and_consulted(self):
+        profile=load_test_profile(ROOT/"test_profile.json")
+        patches=load_patch(str(ROOT/"patch.json"))
+        engine=LightingEngine(patches,NullOutput());engine.enable_output_safely()
+        cameras=DryRunCameraService()
+        consulted=[]
+        def check(scope):
+            consulted.append(scope.session_id)
+            return True
+        runner=FixtureTestRunner(engine,cameras,authorization_check=check)
+        services=TestRuntimeServices(engine,cameras,None,None,"null",BuildIdentity("synthetic-test","a"*40))
+        with tempfile.TemporaryDirectory() as td:
+            store=TestReportStore(td)
+            orches=TestOrchestrator(profile,patches,services,store,runner,
+                group_runner=_dry_run_group_runner,learning_runner=_dry_run_learning_runner)
+            orches.preflight()
+            orches.authorize(TestAuthorizationScope(orches.session_id,
+                tuple(p.stable_instance_id for p in resolve_profile_fixtures(profile,patches))))
+            self.assertEqual(orches.run().result,TestResultLevel.PASS)
+            self.assertTrue(consulted)
+            self.assertEqual(set(consulted),{orches.session_id})
+            self.assertIs(runner.authorization_check,check)
+
     def test_two_full_synthetic_runs_have_manifested_comparable_learning_artifacts(self):
         profile=load_test_profile(ROOT/"test_profile.json")
         patches=load_patch(str(ROOT/"patch.json"))
