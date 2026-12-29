@@ -1,0 +1,300 @@
+{
+  "kicad_version": "10.0.8",
+  "date": "2026-12-29",
+  "status": "NO_GO_ELECTRICAL_NETLIST_MISMATCH",
+  "expected_pins": 37,
+  "matched_pins": 3,
+  "mismatches": [
+    {
+      "pin": "U1.1",
+      "expected": "5V_ESP",
+      "observed": "unconnected-(U1-5V-Pad1)"
+    },
+    {
+      "pin": "F1.2",
+      "expected": "5V_ESP_PRE",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "JP1.1",
+      "expected": "5V_ESP_PRE",
+      "observed": "unconnected-(JP1-Pad1)"
+    },
+    {
+      "pin": "SW1.2",
+      "expected": "5V_LED",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "U2.4",
+      "expected": "5V_LED",
+      "observed": "unconnected-(U2-2~OE-Pad4)"
+    },
+    {
+      "pin": "U2.10",
+      "expected": "5V_LED",
+      "observed": "unconnected-(U2-3~OE-Pad10)"
+    },
+    {
+      "pin": "U2.13",
+      "expected": "5V_LED",
+      "observed": "unconnected-(U2-4~OE-Pad13)"
+    },
+    {
+      "pin": "U2.14",
+      "expected": "5V_LED",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "C1.1",
+      "expected": "5V_LED",
+      "observed": "unconnected-(C1-Pad1)"
+    },
+    {
+      "pin": "C2.1",
+      "expected": "5V_LED",
+      "observed": "unconnected-(C2-+-Pad1)"
+    },
+    {
+      "pin": "J2.1",
+      "expected": "5V_LED",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "F2.2",
+      "expected": "5V_LED_PRE",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "SW1.1",
+      "expected": "5V_LED_PRE",
+      "observed": "unconnected-(SW1-Pad1)"
+    },
+    {
+      "pin": "J1.1",
+      "expected": "5V_REG",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "F1.1",
+      "expected": "5V_REG",
+      "observed": "unconnected-(F1-Pad1)"
+    },
+    {
+      "pin": "F2.1",
+      "expected": "5V_REG",
+      "observed": "unconnected-(F2-Pad1)"
+    },
+    {
+      "pin": "R1.1",
+      "expected": "BUF_5V",
+      "observed": "unconnected-(R1-Pad1)"
+    },
+    {
+      "pin": "U1.4",
+      "expected": "DATA_GPIO4",
+      "observed": "unconnected-(U1-GPIO4-Pad4)"
+    },
+    {
+      "pin": "JP2.1",
+      "expected": "DATA_GPIO4",
+      "observed": "unconnected-(JP2-Pad1)"
+    },
+    {
+      "pin": "JP2.2",
+      "expected": "DATA_TO_AHCT",
+      "observed": "BUF_5V"
+    },
+    {
+      "pin": "U2.2",
+      "expected": "DATA_TO_AHCT",
+      "observed": "unconnected-(U2-1A-Pad2)"
+    },
+    {
+      "pin": "J1.2",
+      "expected": "GND",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "U1.2",
+      "expected": "GND",
+      "observed": "unconnected-(U1-GND-Pad2)"
+    },
+    {
+      "pin": "U2.1",
+      "expected": "GND",
+      "observed": "unconnected-(U2-1~OE-Pad1)"
+    },
+    {
+      "pin": "U2.5",
+      "expected": "GND",
+      "observed": "unconnected-(U2-2A-Pad5)"
+    },
+    {
+      "pin": "U2.7",
+      "expected": "GND",
+      "observed": "unconnected-(U2-GND-Pad7)"
+    },
+    {
+      "pin": "U2.9",
+      "expected": "GND",
+      "observed": "unconnected-(U2-3A-Pad9)"
+    },
+    {
+      "pin": "U2.12",
+      "expected": "GND",
+      "observed": "unconnected-(U2-4A-Pad12)"
+    },
+    {
+      "pin": "C1.2",
+      "expected": "GND",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "C2.2",
+      "expected": "GND",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "J2.2",
+      "expected": "GND",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "J3.2",
+      "expected": "GND",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "R1.2",
+      "expected": "LED_DIN",
+      "observed": "BUF_5V"
+    },
+    {
+      "pin": "J2.3",
+      "expected": "LED_DIN",
+      "observed": "BUF_5V"
+    }
+  ],
+  "additional_exported_pins": [
+    {
+      "pin": "U1.10",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "U1.9",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "U2.11",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "U2.6",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "U2.8",
+      "observed": "5V_ESP"
+    },
+    {
+      "pin": "U1.12",
+      "observed": "BUF_5V"
+    },
+    {
+      "pin": "U1.3",
+      "observed": "unconnected-(U1-3V3-Pad3)"
+    },
+    {
+      "pin": "U1.8",
+      "observed": "unconnected-(U1-GPIO0-Pad8)"
+    },
+    {
+      "pin": "U1.7",
+      "observed": "unconnected-(U1-GPIO1-Pad7)"
+    },
+    {
+      "pin": "U1.6",
+      "observed": "unconnected-(U1-GPIO2-Pad6)"
+    },
+    {
+      "pin": "U1.5",
+      "observed": "unconnected-(U1-GPIO3-Pad5)"
+    },
+    {
+      "pin": "U1.11",
+      "observed": "unconnected-(U1-GPIO7-Pad11)"
+    },
+    {
+      "pin": "U1.13",
+      "observed": "unconnected-(U1-GPIO9-Pad13)"
+    },
+    {
+      "pin": "U1.14",
+      "observed": "unconnected-(U1-GPIO10-Pad14)"
+    },
+    {
+      "pin": "U1.15",
+      "observed": "unconnected-(U1-GPIO20-Pad15)"
+    },
+    {
+      "pin": "U1.16",
+      "observed": "unconnected-(U1-GPIO21-Pad16)"
+    }
+  ],
+  "erc": [
+    {
+      "severity": "error",
+      "type": "label_dangling",
+      "count": 1
+    },
+    {
+      "severity": "error",
+      "type": "pin_not_connected",
+      "count": 25
+    },
+    {
+      "severity": "error",
+      "type": "power_pin_not_driven",
+      "count": 2
+    },
+    {
+      "severity": "warning",
+      "type": "endpoint_off_grid",
+      "count": 13
+    },
+    {
+      "severity": "warning",
+      "type": "footprint_link_issues",
+      "count": 12
+    },
+    {
+      "severity": "warning",
+      "type": "lib_symbol_issues",
+      "count": 13
+    },
+    {
+      "severity": "warning",
+      "type": "multiple_net_names",
+      "count": 3
+    }
+  ],
+  "drc": [
+    {
+      "severity": "warning",
+      "type": "lib_footprint_issues",
+      "count": 9
+    },
+    {
+      "severity": "warning",
+      "type": "silk_over_copper",
+      "count": 6
+    },
+    {
+      "severity": "warning",
+      "type": "silk_overlap",
+      "count": 1
+    }
+  ],
+  "limitations": "Older PCB is unrouted and not synchronized to E0. No schematic/board parity, actual hardware or safety verification. No wiring or fabrication."
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "path": "v0.1/JoLamp_Zylinder_parametrisch.scad",
+    "sha256": "f5151ad30c9e0da740b81186c357a4d80e789ccc33c5b1ac267adf488dfe4640",
+    "archive": "JoStage_JoLamp_V0_1.zip",
+    "archive_sha256": "6108aad15bd93d3718ab0edee020b90010c33a6d8be93adb8ea528e31196c3fe",
+    "archive_entry": "CAD/JoLamp_Zylinder_parametrisch.scad"
+  },
+  {
+    "path": "v0.3/JoLamp_V03_RR100.scad",
+    "sha256": "8adfdcb84a0f552a06663bfb4b73d04ac07459a8253dea7d372a88d3da7bf9c1",
+    "archive": "JoLamp_V0_3_WECK_RR100.zip",
+    "archive_sha256": "5d1c625a9e672a2ce30e877b317e105c41b4f1c7161d0ce8dc74b78b9df49cad",
+    "archive_entry": "JoLamp_V0_3_WECK_RR100/CAD/JoLamp_V03_RR100.scad"
+  },
+  {
+    "path": "v0.3b/JoLamp_Passprobe_parametrisch.scad",
+    "sha256": "f8fadb37e6bf112c107a15688b132de5b6f49f96d27685fb9d2a6a7022c360f5",
+    "archive": "JoLamp_V03b_Passprobe.zip",
+    "archive_sha256": "b5489c7fd6c3fe4e7d7a4f3f7055e384fe4fb966d036d88abc8432f8be998fdc",
+    "archive_entry": "JoLamp_V03b_Passprobe/JoLamp_Passprobe_parametrisch.scad"
+  },
+  {
+    "path": "v0.3c/JoLamp_RR100_Aussenpassring_108_5.scad",
+    "sha256": "9d92180a2fd4700c75bb31621d720c4c206fe61aa6efd466a52dc4932ca3b13d",
+    "archive": "JoLamp_V03c_Aussenring.zip",
+    "archive_sha256": "c594139e49064d2894f7732eb9377dd4c0701d9a1903aab21134f7033c2bb8ab",
+    "archive_entry": "JoLamp_V03c_Aussenring/JoLamp_RR100_Aussenpassring_108_5.scad"
+  },
+  {
+    "path": "v1.1/JoLamp_Modular_V1_1.scad",
+    "sha256": "917341dbf55512ecea808817b1a03b3444dcf712083dd8425c1b36d2e8fcafb4",
+    "archive": "JoLamp_Modular_V1_1_Druckpaket.zip",
+    "archive_sha256": "83dd75f72133ab1cb4a574eba20cacac1b953964c55279ac72dcc7ea87a88c61",
+    "archive_entry": "JoLamp_Modular_V1_1.scad"
+  }
+]

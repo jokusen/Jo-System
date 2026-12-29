@@ -1,0 +1,133 @@
+from pathlib import Path
+import uuid, csv, json, zipfile, math
+D=Path('/mnt/data/JoLamp_Control_V0_5')
+H=D/'hardware'; DOC=D/'docs'
+def uid():return str(uuid.uuid4())
+def t(s,x,y,layer='F.SilkS',size=1.0,rot=0):
+ return f'(fp_text user "{s}" (at {x} {y} {rot}) (layer "{layer}") (effects (font (size {size} {size}) (thickness 0.15))))'
+def footprint(name,ref,x,y,pads,value='',graphics='',attr='through_hole'):
+    a=[f'(footprint "JoLamp:{name}" (layer "F.Cu") (tstamp {uid()}) (at {x} {y})',
+    f'(property "Reference" "{ref}" (at 0 -5) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))',
+    f'(property "Value" "{value or name}" (at 0 5) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))', f'(attr {attr})',graphics]
+    a.extend(pads);a.append(')');return '\n'.join(a)
+def thpad(n,x,y,diam=1.8,drill=0.9,shape='circle'):
+ return f'(pad "{n}" thru_hole {shape} (at {x:.3f} {y:.3f}) (size {diam:.2f} {diam:.2f}) (drill {drill:.2f}) (layers "*.Cu" "*.Mask") (tstamp {uid()}))'
+def silkrect(x1,y1,x2,y2):
+ return f'(fp_rect (start {x1} {y1}) (end {x2} {y2}) (stroke (width 0.12) (type default)) (fill none) (layer "F.SilkS"))'
+def terminal(ref,x,y,labels):
+ n=len(labels); ps=[thpad(i+1,0,(i-(n-1)/2)*5.08,2.4,1.2) for i in range(n)]
+ gr=silkrect(-4,-(n-1)*2.54-3.5,4,(n-1)*2.54+3.5)+f'\n{t(" / ".join(labels),0,-(n-1)*2.54-5,size=.85)}'
+ return footprint('Terminal_5p08',ref,x,y,ps,'Terminal 5.08mm PLACEHOLDER',gr)
+def dip14(ref,x,y):
+ ps=[]
+ for i in range(7):
+  ps.append(thpad(i+1,-3.81, (i-3)*2.54,1.7,.8,'rect' if i==0 else 'circle'))
+  ps.append(thpad(14-i,3.81,(i-3)*2.54,1.7,.8))
+ g=silkrect(-5.5,-10,5.5,10)+f'\n{t("74AHCT125N",0,0,size=.9)}'
+ return footprint('DIP14_7p62',ref,x,y,ps,'74AHCT125N',g)
+def resistor(ref,x,y):
+ return footprint('R_Axial_7p62',ref,x,y,[thpad(1,-3.81,0),thpad(2,3.81,0)],'470R AXIAL',silkrect(-2.9,-1.15,2.9,1.15))
+def cap(ref,x,y):
+ return footprint('C_THT_2p5',ref,x,y,[thpad(1,-1.25,0,1.75,.85),thpad(2,1.25,0,1.75,.85)],'100nF',silkrect(-3,-2,3,2))
+def mount(ref,x,y):
+ return footprint('Mount_M3',ref,x,y,['(pad "" np_thru_hole circle (at 0 0) (size 3.2 3.2) (drill 3.2) (layers "*.Cu" "*.Mask"))'],'M3', '(fp_circle (center 0 0) (end 3 0) (stroke (width .12) (type default)) (fill none) (layer "F.SilkS"))','exclude_from_pos_files exclude_from_bom')
+# NOTE: Mechanical PCB placement only, electrically deliberately unconnected. No ESP connector footprint until measured.
+footprints=[mount('H1',77,77),mount('H2',123,77),mount('H3',77,123),mount('H4',123,123),
+  dip14('U1',96,106),resistor('R1',111,96),cap('C1',111,107),
+  terminal('J1',78,105,['5V_IN','GND']),terminal('J2',121,107,['LED_5V','LED_GND','LED_DIN'])]
+# Keep physical placement concept as printed courtyard only, not fake pins.
+outline='''(gr_circle (center 100 100) (end 142 100) (stroke (width 0.12) (type default)) (fill none) (layer "Edge.Cuts") (tstamp %s))'''%uid()
+draw=[
+ '(gr_rect (start 82 82) (end 104 98) (stroke (width .12) (type dash)) (fill none) (layer "Dwgs.User"))',
+ '(gr_text "ESP32-C3 MODULE: SOCKET FOOTPRINT NOT YET VERIFIED" (at 99 89) (layer "Dwgs.User") (effects (font (size .9 .9) (thickness .12))))',
+ '(gr_text "UNROUTED - NOT FOR MANUFACTURE" (at 100 135) (layer "F.SilkS") (effects (font (size 1 1) (thickness .15))))',
+ '(gr_text "JoLamp Control V0.5 PCB SKELETON" (at 100 68) (layer "F.SilkS") (effects (font (size .9 .9) (thickness .15))))'
+]
+board=f'''(kicad_pcb (version 20240108) (generator "pcbnew")
+ (general (thickness 1.6))
+ (paper "A4")
+ (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (36 "B.SilkS" user) (37 "F.SilkS" user) (44 "Edge.Cuts" user) (47 "F.CrtYd" user) (48 "B.Fab" user) (49 "F.Fab" user) (40 "Dwgs.User" user))
+ (setup (pad_to_mask_clearance 0))
+ (net 0 "")
+ {outline}
+ {chr(10).join(draw)}
+ {chr(10).join(footprints)}
+)'''
+(H/'JoLamp_Control_V0_5.kicad_pcb').write_text(board)
+# project file optional KiCad can open board directly
+(H/'JoLamp_Control_V0_5.kicad_pro').write_text('{}\n')
+(DOC/'NETZLISTE_ENTWURF.csv').write_text('Netz;Quelle;Ziel;Status\n5V_REG;Waveshare 5V Out (Schraubklemme);J1-1;Modul-Anschluss erst nach Pinprüfung\nGND;Waveshare GND;J1-2;Pinprüfung\n5V_ESP;separat geschützter 5V-Zweig;ESP 5V;konzeptionell\n5V_LED;separat abgesicherter 5V-Zweig;J2-1;konzeptionell\nGND_LED;GND;J2-2;konzeptionell\nDATA_3V3;ESP GPIO4;U1 Pin2;konzeptionell\nDATA_5V;U1 Pin3;R1-1;konzeptionell\nDATA_LED;R1-2;J2-3;konzeptionell\nAHCT_OE;U1 Pin1;GND;konzeptionell\nAHCT_VCC;U1 Pin14;5V_REG;konzeptionell\nAHCT_GND;U1 Pin7;GND;konzeptionell\nAHCT_UNUSED_OE;U1 Pins4,10,13;5V_REG;konzeptionell\nAHCT_UNUSED_IN;U1 Pins5,9,12;GND;konzeptionell\nDECOUPLE;C1 100nF;5V_REG/GND;konzeptionell\n',encoding='utf-8')
+(DOC/'BOM_ENTWURF.csv').write_text('Ref;Bezeichnung;Bauform;Freigabe\nU1;74AHCT125N;DIP14 THT;Teiltyp verifiziert Footprint vor Fertigung prüfen\nR1;470 Ohm;THT axial 7.62mm;Entwurf\nC1;100nF Keramik;THT Raster 2.5mm;Entwurf\nJ1;5V und GND Eingang;THT Klemme 2P 5.08mm;konkreten Hersteller festlegen\nJ2;LED RGBW Ausgang;THT Klemme 3P 5.08mm;konkreten Hersteller festlegen\nH1-H4;Montagebohrung 3.2mm;M3 46mm Raster quadratisch;Entwurf\nX1;ESP32-C3 SuperMini V1601;steckbar;Lochabstand PHYSISCH AUSMESSEN\nPWR1;Waveshare Solar Power Manager D;45x40mm Schraubmodul;als separates Modul auf Deckel befestigen\nBAT1;1S geschützter LiPo 2100mAh;Steckverbinder plus Halter;Stromgrenzen prüfen\n',encoding='utf-8')
+(DOC/'PRUEFPLAN.md').write_text('''# Abnahme-/Prüfplan JoLamp Control V0.5
+
+**Stand: Mechanischer KiCad-Platinenrohling, nicht für Bestellung/Fertigung.**
+
+- [ ] ESP32-C3 SuperMini V1601: tatsächlichen Pinabstand entlang der Reihe sowie zwischen den Reihen mit Messschieber aufnehmen (unterschiedliche Drittanbieter-Versionen möglich).
+- [ ] Waveshare Solar Power Manager D: EXAKTE Variante und Klemmenbelegung anhand Herstelleraufdruck prüfen; 45×40 mm Befestigungslochmaße abnehmen.
+- [ ] Akku: Dauerentladestrom, Ladestrom und Temperaturabsicherung mit Datenblatt belegen; Anschluss-Steckerpolarität prüfen.
+- [ ] ESP32 USB-C: Schutz gegen Rückspeisung bei Akku-/USB-Doppelversorgung prüfen; nicht einfach 5V an USB-VBUS zurückleiten.
+- [ ] Sicherungen, Load-Switch (LED) und Schalter auslegen; Schutz des LED-Zweigs ist noch nicht auf der Rohplatine bestückt.
+- [ ] Vorläufiges Pin-Mapping an echte Schaltplansymbole koppeln und KiCad-Schaltplan erstellen.
+- [ ] PCB aus validiertem Schaltplan neu importieren, routen, Ground Plane und ausreichende Leiterbahnbreiten für bis zu 3A auslegen.
+- [ ] KiCad ERC/DRC mit installiertem `kicad-cli` ausführen; das war in dieser Umgebung noch nicht möglich.
+- [ ] Erst danach Fertigungs-Gerbber erzeugen. Keine Akkus bei ersten Durchgang ohne strombegrenzte Labornetzteilprüfung anschließen.
+- [ ] LED-Last, Wärmeeintrag, Spannungsabfall, Boot, Standby und Power-Path bei Laden prüfen.
+- [ ] Glasmechanik: V0.3d erfolgreiche Passnut (1.3mm) geometrisch unverändert übernehmen und mit Technikgewicht kippsicher testen.
+''')
+(DOC/'ARCHITEKTUR.md').write_text('''# JoLamp Control V0.5 — Entwicklungsbasis
+
+## Entscheidung
+
+Selbst zu lötende Hauptplatine **nur THT** (Durchsteckbauteile). Die bereits bestückten ESP32-C3 SuperMini und Waveshare Solar Power Manager D bleiben steck- bzw. schraubbare Fremdmodule, deren interne SMD-Bauteile nicht neu entwickelt werden.
+
+## Mechanischer Ansatz
+
+- WECK RR100, 850ml, Höhe 147mm, Glasrand außen max 107.5mm.
+- V0.3d-Passring mit Rundnut 1.3mm wurde am realen Glas als perfekt passend bestätigt; nicht modifizieren.
+- Platz in Technikkammer oben: erste PCB-Rohform Ø84mm mit vier 3.2-mm-Bohrungen bei (±23,±23)mm. **Nur Platzhalter**, tatsächliche mechanische Zusammenstellung prüfen.
+- Solar-/Ladeboard bleibt separat im Deckel, nicht übereinander gestapelt ohne Wärme- und Antennenabstand.
+- Akku vorerst flacher geschützter 1S-LiPo im Innenzylinder, Kapazität / Last offen.
+
+## Strom- und Datenarchitektur (SOLL, nicht implementiert)
+
+Waveshare 5V/3A Gesamt -> abgesicherter LED-5V-Zweig + entkoppelter ESP-5V-Zweig mit gemeinsamer Masse; der LED-Zweig soll separat schaltbar werden. WS2812/SK6812 RGBW DIN erhält 5V-Logik über 74AHCT125N (DIP14) mit Vorwiderstand 470 Ohm.
+
+## Status der KiCad-Datei
+
+`hardware/JoLamp_Control_V0_5.kicad_pcb` ist eine **native PCB-Rohdatei** mit 84-mm-Umriss, THT-Pads für 74AHCT125, 470R, 100nF, Eingangs- und LED-Klemmen sowie M3-Montagebohrungen. Leiterbahnen/Nets sind absichtlich **nicht** geroutet, da noch kein sicher verifizierter KiCad-Schaltplan besteht. Der ESP-Montagebereich ist nur als Zeichnung markiert, **keine** freigegebene Steck-Footprint. Nicht fertigen lassen!
+
+## Kritische Anschluss-Fragen
+
+Waveshare-D hat einen 5V/3A Ausgang *insgesamt*. Zwei getrennte Verbraucheranschlüsse machen daraus nicht 2×3A. Der Lithium-Lader und ein separater Akku benötigen die korrekte Batterie-Spannungs- und Stromspezifikation; Solaranschlüsse dürfen nicht als USB-5V-Pins interpretiert werden. Die mechanische Oberfläche und die SMD-Zellen des Waveshare werden als fertige Baugruppe verwendet.
+
+## Hersteller-Dokumentation
+
+- https://www.waveshare.com/wiki/Solar_Power_Manager_(D)
+- https://nuttx.incubator.apache.org/docs/latest/platforms/risc-v/esp32c3/boards/esp32c3-supermini/index.html
+- https://docs.kicad.org/9.0/en/kicad/kicad.html
+''')
+# simple top-view SVG purely informative
+parts=['''<svg xmlns="http://www.w3.org/2000/svg" width="950" height="650" viewBox="0 0 950 650"><rect width="950" height="650" fill="#f4f7f5"/><text x="40" y="45" font-size="27" font-family="sans-serif" font-weight="bold" fill="#1b3830">JoLamp Control V0.5 · PCB-Platzierung (Entwurf)</text><text x="40" y="75" font-family="sans-serif" font-size="17" fill="#805b26">Unverdrahtet · ESP-Footprint offen · NICHT FERTIGUNGSREIF</text><circle cx="335" cy="348" r="245" fill="#156348" stroke="#c7aa62" stroke-width="4"/>''']
+for x,y in [(335-134,348-134),(335+134,348-134),(335-134,348+134),(335+134,348+134)]:
+ parts.append(f'<circle cx="{x}" cy="{y}" r="16" fill="#bbcbc3"/><circle cx="{x}" cy="{y}" r="9" fill="#f4f7f5"/>')
+def box(x,y,w,h,name,sub,fill='#25463c'):
+ parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{fill}" stroke="#c0dccf" stroke-width="2"/><text x="{x+w/2}" y="{y+25}" fill="white" font-family="sans-serif" font-size="18" font-weight="bold" text-anchor="middle">{name}</text><text x="{x+w/2}" y="{y+47}" fill="#d5e9db" font-family="sans-serif" font-size="14" text-anchor="middle">{sub}</text>')
+box(218,210,160,80,'ESP32-C3','Sockel noch offen','#7b6236')
+box(291,339,111,95,'74AHCT125','DIP14')
+box(165,355,92,84,'J1','5V IN')
+box(427,350,105,92,'J2','LED RGBW')
+box(403,246,100,62,'R1','470 Ohm')
+box(405,454,100,62,'C1','100 nF')
+parts.extend(['''<text x="640" y="155" fill="#18352c" font-family="sans-serif" font-size="22" font-weight="bold">Modularer Aufbau</text>''',
+ '''<rect x="634" y="185" width="264" height="120" rx="14" fill="#e6ede9" stroke="#276951" stroke-width="2"/><text x="650" y="215" font-size="19" font-family="sans-serif">Waveshare (D)</text><text x="650" y="242" font-size="15" font-family="sans-serif">45 × 40 mm (separat)</text><text x="650" y="267" font-size="15" font-family="sans-serif">USB-C / 1S / Solar / 5 V</text>''',
+ '''<rect x="634" y="325" width="264" height="95" rx="14" fill="#e6ede9" stroke="#276951" stroke-width="2"/><text x="650" y="355" font-size="19" font-family="sans-serif">LiPo im LED-Zylinder</text><text x="650" y="381" font-size="15" font-family="sans-serif">geschützt, steckbar</text>''',
+ '''<text x="638" y="472" font-size="16" font-family="sans-serif" fill="#375048">Platine Ø 84 mm</text><text x="638" y="501" font-size="16" font-family="sans-serif" fill="#375048">Montage M3, 4×</text><text x="638" y="530" font-size="16" font-family="sans-serif" fill="#375048">THT-Löttechnik</text></svg>'''])
+(DOC/'Platinenkonzept.svg').write_text('\n'.join(parts),encoding='utf-8')
+files=list(D.rglob('*'))
+arc=Path('/mnt/data/JoLamp_Control_V0_5_Startpaket.zip')
+with zipfile.ZipFile(arc,'w',compression=zipfile.ZIP_DEFLATED) as z:
+ for p in files:
+  if p.is_file(): z.write(p,arcname=str(p.relative_to(D.parent)))
+print('created',arc,arc.stat().st_size)
+for p in files:
+ if p.is_file():print(p.relative_to(D),p.stat().st_size)
