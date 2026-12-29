@@ -14,3 +14,5 @@
 - Generische Geräteprofil-Beispieldatei unter `JoLight/examples/fixture_reference/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
 
 - Eigene JavaScript-Dateien unter `JoMCP/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen. Abhängigkeiten behalten ihre jeweiligen Lizenzen.
+
+- Quellformat-Schema `JoLight/delivery/delivery-bundle.schema.json`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/jokusen/Jo-System/main/JoLight/delivery/delivery-bundle.schema.json",
+  "title": "JoLight Delivery Bundle v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "repository",
+    "parent_sha",
+    "target_branch",
+    "scope",
+    "commit_message",
+    "files",
+    "tests",
+    "hardware_action"
+  ],
+  "properties": {
+    "schema": {"const": "jolight-delivery-v1"},
+    "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+    "parent_sha": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "target_branch": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$",
+      "not": {"pattern": "(?:\\.\\.|//|[./]$|(?:^|/)\\.|\\.lock(?:/|$))"}
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$"
+    },
+    "commit_message": {"type": "string", "minLength": 1, "maxLength": 200},
+    "hardware_action": {"const": "NONE"},
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "action", "mode", "sha256", "content_utf8"],
+            "properties": {
+              "path": {"type": "string", "minLength": 1},
+              "action": {"enum": ["add", "update"]},
+              "mode": {"enum": ["100644", "100755"]},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "content_utf8": {"type": "string"}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "action", "sha256"],
+            "properties": {
+              "path": {"type": "string", "minLength": 1},
+              "action": {"const": "delete"},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
+        ]
+      }
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "status"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "status": {"enum": ["PASS", "FAIL", "SKIP", "WARN"]},
+          "command": {"type": "string"},
+          "details": {"type": "string"}
+        }
+      }
+    },
+    "unified_patch": {"type": "string", "minLength": 1},
+    "notes": {"type": "string"}
+  }
+}
