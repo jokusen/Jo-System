@@ -149,6 +149,7 @@ class CalCamStream:
     A failed or uncertain write clears and blocks preview until an explicit
     verified measurement recovery, never a silently successful stale frame.
     """
+    startup_timeout_s=8.5
     failure_limit=30
 
     def __init__(self,host,label=None):

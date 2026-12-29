@@ -208,6 +208,7 @@ def resolve_onvif_profiles(device,username="",password="",timeout=4.0):
 
 class NetworkCameraCapture:
     """Original RTSP latest-frame worker; one explicit bounded backend open."""
+    startup_timeout_s=8.5
     failure_limit=90
 
     def __init__(self,rtsp_url,label="Netzwerkkamera",transport="tcp"):

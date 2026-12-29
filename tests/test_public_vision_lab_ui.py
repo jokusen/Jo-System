@@ -141,6 +141,54 @@ class VisionLabImport(unittest.TestCase):
             self.assertFalse(cam._thread.is_alive())
             self.assertFalse(cam.release())
 
+    def test_locked_calcam_retry_schedules_adjustment_before_new_dark_reference(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from JoLight.simulator import example_setup
+        fixtures,_=example_setup()
+        cap=SimpleNamespace(enable_auto=Mock(),lock_measurement=Mock(),set_control=Mock(),
+                            device_status=Mock(return_value={"agc_gain":3,"aec_value":412}))
+        fake=SimpleNamespace(cap=cap,engine=SimpleNamespace(patches=fixtures),
+            fixture_var=SimpleNamespace(get=lambda:fixtures[0].name),
+            learning_mode_var=SimpleNamespace(get=lambda:"open"),_measurement_lock=True,
+            _autolearn_active=True,_autolearn_manual_controls={"agc_gain":3,"aec_value":412},
+            _autolearn_attempt=2,_roi=(0.,0.,1.,1.),motion_safe=SimpleNamespace(get=lambda:False),
+            _camera_source_record=lambda:"camera",_active_test_guard=Mock(return_value=True),
+            _moving_test_policy=Mock(return_value=(True,True)),_next_cal_step=Mock(),
+            cal_status=Mock(),cam_status=Mock(),log=Mock(),_record_long_error=Mock())
+        # Avoid a synthetic moving-head permission question: the fixture is
+        # deliberately already known. No output is actually generated.
+        fake.engine.has_position_reference=True
+        with patch("JoLight.vision_ui.messagebox.askyesno",return_value=False):
+            VisionLabWindow._start_calibration(fake,internal=True)
+        self.assertEqual([x[0] for x in fake._cal_steps[:2]],["prepare_auto","blackout"])
+        cap.enable_auto.assert_not_called()
+        fake._apply_autolearn_camera_controls=lambda:VisionLabWindow._apply_autolearn_camera_controls(fake)
+        self.assertTrue(VisionLabWindow._lock_camera_after_prepare(fake))
+        self.assertTrue(fake._cal_camera_locked)
+        self.assertTrue(fake._measurement_lock)
+        self.assertEqual(cap.set_control.call_args_list,[unittest.mock.call("agc_gain",3),unittest.mock.call("aec_value",412)])
+
+    def test_passive_camera_startup_budget_is_distinct_from_test_freshness(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        fake=SimpleNamespace(_closed=False,_tick_id=None,_loc_active=False,_cal=None,
+            _rig_active=False,_autolearn_active=False,_long_plan=None,_research=None,
+            _test_owned=False,cap=SimpleNamespace(startup_timeout_s=8.5),_camera_releasing=False,
+            _read_next_frame=lambda:(False,None),_last_frame_arrival=None,_camera_open_time=10.,
+            _stop_camera=Mock(),cam_status=Mock(),_record_long_error=Mock(),after=Mock(),_tick=Mock())
+        with patch("JoLight.vision_ui.time.monotonic",return_value=14.):
+            VisionLabWindow._tick(fake)
+        fake._stop_camera.assert_not_called()
+        with patch("JoLight.vision_ui.time.monotonic",return_value=19.):
+            VisionLabWindow._tick(fake)
+        fake._stop_camera.assert_called_once()
+        fake._stop_camera.reset_mock()
+        fake._last_frame_arrival=17.
+        with patch("JoLight.vision_ui.time.monotonic",return_value=19.01):
+            VisionLabWindow._tick(fake)
+        fake._stop_camera.assert_called_once()
+
     def test_isolated_raw_research_excludes_haze_and_multi_fixture(self):
         from JoLight.vision_ui import raw_research_fixture
         from JoLight.fixtures import FixturePatch

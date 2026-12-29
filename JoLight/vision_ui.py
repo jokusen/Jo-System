@@ -1235,7 +1235,7 @@ class VisionLabWindow(tk.Toplevel):
             if self._test_owned:raise RuntimeError("Aktiven Test zuerst beenden")
             self.cap.lock_measurement()
             self._measurement_lock=True
-            self.last_frame=None; self._last_frame_arrival=None
+            self.last_frame=None; self._last_frame_arrival=None; self._camera_open_time=time.monotonic()
             self.cam_status.config(text="CalCam Messmodus FIX • Exposure/Gain/WB gesperrt")
         except Exception as exc:messagebox.showerror("CalCam",str(exc),parent=self)
 
@@ -1245,7 +1245,7 @@ class VisionLabWindow(tk.Toplevel):
         try:
             if self._test_owned:raise RuntimeError("Aktiven Test zuerst beenden")
             self._measurement_lock=False
-            self.last_frame=None; self._last_frame_arrival=None
+            self.last_frame=None; self._last_frame_arrival=None; self._camera_open_time=time.monotonic()
             self.cap.enable_auto(); self.cam_status.config(text="CalCam Automatik aktiv – vor Messung wieder fixieren")
         except Exception as exc:messagebox.showerror("CalCam",str(exc),parent=self)
 
@@ -2270,10 +2270,17 @@ class VisionLabWindow(tk.Toplevel):
                         scene=getattr(self.engine.latest_intent,"scene","")
                         self._observer.add(self.last_metric,beat=bool(getattr(feat,"beat",False)),scene=scene)
                 else:
-                    reference=self._last_frame_arrival or self._camera_open_time
-                    if reference is not None and time.monotonic()-reference>2.0:
+                    first_frame=self._last_frame_arrival is None
+                    reference=self._camera_open_time if first_frame else self._last_frame_arrival
+                    budget=2.0
+                    if first_frame and not active and not self._test_owned:
+                        startup=getattr(self.cap,"startup_timeout_s",2.0)
+                        if type(startup) in (float,int) and 2.0<=startup<=10.0:
+                            budget=float(startup)
+                    if reference is not None and time.monotonic()-reference>budget:
                         self._stop_camera()
-                        self.cam_status.config(text="Keine frischen Kamerabilder – Test beendet")
+                        self.cam_status.config(text=("Keine erste Kameravorschau" if first_frame
+                                                   else "Keine frischen Kamerabilder – Test beendet"))
         except Exception as exc:
             self._record_long_error("camera_or_test",type(exc).__name__)
             self._stop_camera()
@@ -2571,8 +2578,11 @@ class VisionLabWindow(tk.Toplevel):
         # First let camera automation adapt to the actual room with this fixture
         # OFF.  Locking on the previous bright show made later measurements dark
         # and irreproducible.
-        if not self._measurement_lock:
-            steps.append(("prepare_auto","Kamera bei ausgeschalteter Lampe einregeln",blackout_intent,1.10,0.0))
+        if (not self._measurement_lock
+                or (self._autolearn_active and self._autolearn_manual_controls)):
+            text=("CalCam bei ausgeschalteter Lampe nachregeln" if self._measurement_lock
+                  else "Kamera bei ausgeschalteter Lampe einregeln")
+            steps.append(("prepare_auto",text,blackout_intent,1.10,0.0))
         steps.append(("blackout","Dunkelreferenz",blackout_intent,.35,.55))
         photometric_capable=("dimmer" in caps or any(x.startswith("color") for x in caps))
         if allow_motion and photometric_capable:
@@ -2684,10 +2694,11 @@ class VisionLabWindow(tk.Toplevel):
         if not hasattr(self.cap,"lock_measurement"):
             self._cal_camera_locked=False; self._cal.set_camera_locked(False)
             return True
+        already_locked=bool(self._measurement_lock and self._cal_camera_locked)
         try:
             self.cap.lock_measurement()
             self._measurement_lock=True
-            self._cal_camera_locked=bool(self._cal_auto_ready)
+            self._cal_camera_locked=bool(self._cal_auto_ready or already_locked)
             self._cal.set_camera_locked(self._cal_camera_locked)
             self._apply_autolearn_camera_controls()
             suffix="" if self._cal_camera_locked else " • nur Diagnose (AUTO-Vorbereitung fehlte)"
@@ -2695,6 +2706,7 @@ class VisionLabWindow(tk.Toplevel):
                 self.cam_status.config(text=f"CalCam Messmodus FIX • Exposure/Gain/WB gesperrt{suffix}")
             return True
         except Exception as exc:
+            self._measurement_lock=False
             self._cal_camera_locked=False; self._cal.set_camera_locked(False)
             self.log(f"CalCam konnte nach der Dunkelphase nicht fixiert werden: {exc}")
             self._record_long_error("camera_lock",str(exc))

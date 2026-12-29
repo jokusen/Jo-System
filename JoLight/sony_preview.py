@@ -12,6 +12,7 @@ from .camera_capture import local_camera_identity, LatestFrame, decode_jpeg, cam
 
 
 class SonyWifiCapture:
+    startup_timeout_s=10.0
     failure_limit=100
 
     def __init__(self,endpoint,interface_ip=None,interface_name=None):
