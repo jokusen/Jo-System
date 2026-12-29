@@ -2302,3 +2302,11 @@ Das [Delivery-Bundle- und Capsule-Paket](delivery/README.md) stellt die
 ursprüngliche V1-Validierung, verlustfreie lokale Kapselkodierung und
 den exakten lesenden Git-Index-Vergleich bereit. Es ist kein neuer
 Orchestrator und verändert keine Entwicklungs- oder Betriebsdienste.
+
+## Zusammenhängende lokale Labor-Vorprüfung
+
+Die [Labor-Vorprüfung](LAB_PREFLIGHT.md) enthält die ursprünglichen
+Beobachtungsbausteine für Shelly-Aus-Zustand, CalCam/KiCam-Bildqualität
+und Linux-USB-DMX-/QLC+-Prozessinventar. Sie nutzt vorhandene öffentliche
+Adapter statt neuer Geräteimplementierungen und erteilt keine
+Hardwarefreigabe.
