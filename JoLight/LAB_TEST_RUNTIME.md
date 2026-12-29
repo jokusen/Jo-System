@@ -14,7 +14,7 @@ keinen Gerätezugriff. Auch das ursprüngliche Flag
 `allow_real_output` ist in diesem Paket nur für Tests der
 Ausgabe-Freigabelogik mit `NullOutput` verwendbar, keine echte
 Hardwarefreigabe. Ein Netzwerksender, Live-Kamera-Provider,
-Leistungs-/Schaltgeräte sowie der produktive CLI-Worker werden
+Leistungs-/Schaltgeräte sowie der produktive Hardware-Worker werden
 hier nicht eingerichtet. Das Haze-/Fan-Profil bleibt ausgeschlossen.
 
 ## Einen vollständigen simulierten Lauf ausführen
@@ -103,3 +103,38 @@ Speicherframes, explizite temporäre Berichte und künstliche
 Testidentitäten. Bestehende reine Replay-Prüfungen bleiben dabei
 unverändert verfügbar. Die separate reale Hardware- und
 Langzeitabnahme ist nicht Teil dieser Veröffentlichung.
+
+## Automatischer Aufruf der öffentlichen CLI
+
+Aus einem unveränderten Git-Checkout mit installierten Abhängigkeiten:
+Der Berichtsordner muss außerhalb des Checkouts liegen, damit die
+Quellidentität nachprüfbar bleibt. Ohne expliziten Ordner nutzt die CLI
+`~/Documents/Jo-System/JoLight-Simulation`, getrennt von privaten
+JoLightAI-Testberichten. Unter Linux/macOS zum Beispiel:
+
+```bash
+export JOLIGHT_TEST_REPORT_DIR="$(mktemp -d)"
+python3 -B -m JoLight.test_cli list --json
+python3 -B -m JoLight.test_cli preflight --profile synthetic-rig --json
+python3 -B -m JoLight.test_cli data-run --profile synthetic-rig --wait --repeat 2 --json
+```
+
+Der ursprüngliche CLI-Ablauf erzeugt pro Lauf eine eindeutige Sitzung,
+startet einen separaten Python-Worker, prüft dessen Abschlussmanifest
+und legt einen Vergleich der beiden Wiederholungen ab.
+`status`, `inspect`, `report` und `compare` nutzen dieselben Berichte.
+`--detach` ermöglicht einen einzelnen Hintergrundlauf; `abort` und
+`safe-dark` setzen ausschließlich lokale Kontrollmarker für einen
+aktiven synthetischen Worker. Stale Worker werden nicht neu gestartet;
+der Status kann einen eindeutig unbeaufsichtigten unvollständigen
+Lauf als wiederherstellungsbedürftig kennzeichnen. Ungültige oder
+terminale Berichte werden nicht überschrieben. Die CLI unterstützt
+keinerlei echte Hardwareausgabe. `--real` und lokale Geräteinspektion
+bleiben gesperrt. Der Quellnachweis stammt aus dem Git-Checkout;
+eine behauptete SHA in der Umgebung wird nicht akzeptiert.
+
+Exitcodes der Laufbefehle: 0 bestanden, 1 Warnung, 2 fachlich
+fehlgeschlagen, 3 blockiert, 4 abgebrochen/Wiederherstellung nötig,
+5 Prozess- oder Berichtsfehler. Für automatisierte Auswertung
+bitte zusätzlich die JSON-Antwort und das geprüfte Abschlussmanifest
+beachten. Berichte enthalten künstliche Testdaten und bleiben lokal.
