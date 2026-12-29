@@ -32,7 +32,7 @@ class OptionalSdTest(unittest.TestCase):
 #define F(x) x
 constexpr int PIN_CC_SCK=4,PIN_CC_MISO=5,PIN_CC_MOSI=6,PIN_CC_CS=7,PIN_SD_CS=20;
 JoRDKSSdBench sdBench;
-bool sdEnabled=false,ccOK=false,rfRunning=false,rfInitialized=false;
+bool sdEnabled=false,ccOK=false,rfRunning=false,rfInitialized=false,otaUpdating=false;
 uint8_t ccPart=255,ccVersion=255;
 struct {template<class... T> void printf(T...){} void println(const char*){}} Serial;
 struct {unsigned getFreeHeap(){return 80000;}} ESP;

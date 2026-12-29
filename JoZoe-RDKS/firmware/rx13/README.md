@@ -19,7 +19,7 @@ Fahrzeug-Sicherheitsanzeige.
   nie ein externes Archiv. CRC/Boot-/Generationsmerkmale unterstützen
   die Prüfung, belegen jedoch keine Authentizität.
 - Lokale AP-Einrichtung, WLAN-Status und lesender HTTP-Segmentexport,
-  geschützter OTA-Mechanismus der ursprünglichen Firmware.
+  geschützter OTA-Mechanismus der ursprünglichen Firmware. Der RF-Empfang wird bei einem fehlgeschlagenen OTA-Transfer wiederhergestellt, sofern er vorher aktiv war. Die Einstellungen werden vor allen Schreibzugriffen vollständig validiert; Speicherfehler melden keinen Erfolg.
 - RX13: optionales, **standardmäßig ausgeschaltetes** SD-Sensordatenspiegeln.
   Ohne aktivierte SD-Konfiguration bleiben die RX12-SPI-Probe und
   ihr Freigabepfad erhalten; keine GPIO20- oder SD-API-Zugriffe.

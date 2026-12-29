@@ -231,6 +231,7 @@ static QueueHandle_t rxQueue=nullptr;
 static rtl_433_ESP rf;
 static char decodeBuffer[1536];
 static bool rfRunning=false, rfInitialized=false;
+static bool otaUpdating=false, resumeRfAfterOta=false;
 static uint32_t decodedTotal=0, tpmsTotal=0, renaultTotal=0, rxQueueDropped=0;
 static uint32_t lastTpmsMillis=0;
 static String recentTpms[5];
@@ -388,7 +389,7 @@ static String rawPatternsJson(){
 }
 static void startRf(){
   if(!ccOK){Serial.println(F("RF skipped: CC1101 not found"));return;}
-  if(rfRunning) return;
+  if(rfRunning || otaUpdating) return;
   if(rfInitialized){
     rtl_433_ESP::enableReceiver();
   } else {
@@ -405,6 +406,7 @@ static void startRf(){
   Serial.printf("RF_STARTED passive FSK 433.92; heap=%lu\\n", (unsigned long)ESP.getFreeHeap());
 }
 static void stopRf(){
+  resumeRfAfterOta=false;
   if(rfInitialized) rtl_433_ESP::disableReceiver();
   rfRunning=false;
   Serial.printf("RF_STOPPED; heap=%lu\\n", (unsigned long)ESP.getFreeHeap());
@@ -538,9 +540,22 @@ void beginOTA(){
   if(otaRunning || otaPassword.length()<16 || WiFi.status()!=WL_CONNECTED) return;
   ArduinoOTA.setHostname("jozoe-rdks");
   ArduinoOTA.setPassword(otaPassword.c_str());
-  ArduinoOTA.onStart([](){ if(rfRunning) rtl_433_ESP::disableReceiver(); Serial.println(F("OTA update started; receiver paused")); });
-  ArduinoOTA.onEnd([](){ Serial.println(F("OTA update done")); });
-  ArduinoOTA.onError([](ota_error_t code){Serial.printf("OTA error %u\n", (unsigned)code);});
+  ArduinoOTA.onStart([](){
+    otaUpdating=true;
+    resumeRfAfterOta=rfRunning;
+    if(rfRunning){rtl_433_ESP::disableReceiver();rfRunning=false;}
+    Serial.println(F("OTA update started; receiver paused"));
+  });
+  ArduinoOTA.onEnd([](){resumeRfAfterOta=false;Serial.println(F("OTA update done"));});
+  ArduinoOTA.onError([](ota_error_t code){
+    Serial.printf("OTA error %u\n", (unsigned)code);
+    if(otaUpdating){
+      otaUpdating=false;
+      const bool resume=resumeRfAfterOta;
+      resumeRfAfterOta=false;
+      if(resume) startRf();
+    }
+  });
   ArduinoOTA.begin();
   otaRunning=true;
   Serial.println(F("Protected OTA armed on connected WiFi"));
@@ -597,29 +612,32 @@ void saveSettings(){
   if(web.arg("token")!=formToken){sendNoStore(403,"text/plain","Token ungueltig");return;}
   String ssid=web.arg("ssid"),pass=web.arg("wifipass"),ota=web.arg("otapass");
   ssid.trim();
-  bool updated=false;
-  if(ssid.length()){
+  const bool changeWifi=ssid.length()>0, changeOta=ota.length()>0;
+  if(changeWifi){
     if(ssid.length()>32 || pass.length()<8 || pass.length()>63){
       sendNoStore(400,"text/plain","Haus-WLAN: SSID max. 32 Zeichen; Passwort 8 bis 63 Zeichen.");
       return;
     }
-    prefs.putString("wifi_ssid",ssid);
-    prefs.putString("wifi_pass",pass);
-    updated=true;
   } else if(pass.length()){
     sendNoStore(400,"text/plain","Bitte WLAN-Name mit angeben.");
     return;
   }
-  if(ota.length()){
+  if(changeOta){
     if(ota.length()<16 || ota.length()>80){
       sendNoStore(400,"text/plain","OTA-Passwort muss 16 bis 80 Zeichen haben.");
       return;
     }
-    prefs.putString("ota_pass",ota);
-    updated=true;
   }
-  if(!updated){
+  if(!changeWifi && !changeOta){
     sendNoStore(400,"text/plain","Keine neuen Einstellungen eingegeben.");
+    return;
+  }
+  // Validate the entire request before any write. Preferences writes are
+  // separate commits; a storage failure must not report success or reboot.
+  if((changeWifi && (prefs.putString("wifi_ssid",ssid)!=ssid.length() ||
+                      prefs.putString("wifi_pass",pass)!=pass.length())) ||
+     (changeOta && prefs.putString("ota_pass",ota)!=ota.length())){
+    sendNoStore(500,"text/plain","Einstellungen nicht vollstaendig gespeichert; bitte erneut speichern.");
     return;
   }
   sendNoStore(200,"text/html; charset=utf-8",
