@@ -50,3 +50,24 @@ jobs:
         run: |
           set -o pipefail
           python3 -m JoLight.demo | python3 -c 'import json,sys; items=json.load(sys.stdin); assert [x["second"] for x in items] == list(range(1,21)); assert all(0<=x["cue"]["intensity"]<=1 and 0<=x["structure_confidence"]<=1 for x in items); print("20 JoLight-Beispielschritte geprüft")'
+
+  desktop-ui:
+    name: JoLight Desktop (virtuelles Display)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Quellcode auschecken
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e40af803 # v6
+        with:
+          persist-credentials: false
+      - name: Lokale Tk-Testumgebung installieren
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-tk xvfb xauth
+          python3 -m venv "$RUNNER_TEMP/jo-desktop"
+          "$RUNNER_TEMP/jo-desktop/bin/python" -m pip install -r JoLight/requirements-audio.txt
+      - name: Echte Desktop-Fenster ohne Hardware testen
+        run: |
+          xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' "$RUNNER_TEMP/jo-desktop/bin/python" -m unittest discover -s tests -p test_jolight_desktop_ui.py -v

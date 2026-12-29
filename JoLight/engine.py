@@ -1,4 +1,5 @@
 from __future__ import annotations
+import math
 import threading
 import time
 from dataclasses import replace
@@ -17,7 +18,12 @@ from .output_ownership import OutputOwner, owner_priority
 
 class LightingEngine:
     def __init__(self, patches: list[FixturePatch], sender: OutputBackend, room: RoomModel | None = None,
-                 *, recipe_root: str | Path | None = None):
+                 *, recipe_root: str | Path | None = None, live_audio_timeout_s: float | None = None):
+        if (live_audio_timeout_s is not None and
+                (type(live_audio_timeout_s) not in (int,float) or
+                 not math.isfinite(live_audio_timeout_s) or live_audio_timeout_s <= 0)):
+            raise ValueError("invalid live audio timeout")
+        self._live_audio_timeout_s = live_audio_timeout_s
         self.patches = patches
         self.sender = sender
         self.scene_engine = SceneEngine()
@@ -194,6 +200,18 @@ class LightingEngine:
                 stop_transition = self._show_stop_transition
                 output_generation = self._output_generation
                 override_generation = self._test_override_generation
+                feature_timestamp = self.latest_features.timestamp
+
+            # For explicitly configured live desktop audio output, the engine
+            # itself fails dark even if the GUI or an audio callback stalls.
+            # Static work light and separately owned fixture tests are not
+            # audio-driven. No other existing engine caller is changed.
+            if (self._live_audio_timeout_s is not None and show_active and
+                    output_enabled and not blackout and intent.mode != "Arbeitslicht" and
+                    (type(feature_timestamp) not in (int,float) or not math.isfinite(feature_timestamp) or
+                     not 0 <= now-feature_timestamp <= self._live_audio_timeout_s)):
+                self.disable_output_safely()
+                continue
 
             # BLACKOUT is the highest-priority gate. It must win even over an
             # active Vision/calibration override. Releasing blackout must not

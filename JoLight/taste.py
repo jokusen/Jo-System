@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import asdict, fields as dataclass_fields
 import json
 import os
+import tempfile
 import time
 from typing import Any, Iterable
 
@@ -31,10 +32,16 @@ def _read(path: str, default: Any) -> Any:
 
 def _write(path: str, value: Any) -> None:
     os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(value, f, indent=2, ensure_ascii=False)
-    os.replace(tmp, path)
+    fd,tmp=tempfile.mkstemp(prefix=".taste-",suffix=".tmp",dir=os.path.dirname(path) or ".")
+    try:
+        with os.fdopen(fd,"w",encoding="utf-8") as f:
+            json.dump(value,f,indent=2,ensure_ascii=False,allow_nan=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp,path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
 
 
 def _recipe_semantics(recipe: Recipe) -> dict[str, Any]:

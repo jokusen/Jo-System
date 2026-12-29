@@ -1,5 +1,7 @@
 # JoLight / JoStage: Offline-Demo
 
+**Desktop:** Die ursprüngliche Hauptoberfläche mit lokalen Audio-, Show-, Patch-, Raum- und Laborfunktionen ist in [DESKTOP.md](DESKTOP.md) beschrieben. Standalone-Start mit explizitem privaten Arbeitsordner, optionaler fester Art-Net-Route und ohne automatische Hardwareaktivierung.
+
 Die Demo zeigt, wie künstliche Musikmerkmale in eine Einschätzung der Musikstruktur und in abstrakte Lichtvorgaben übersetzt werden. Sie spielt keine Musik ab, steuert keine Lampen und sendet weder DMX noch Netzwerkanfragen.
 
 Aus dem Hauptordner starten, mit Python 3.10 oder neuer. Es sind keine zusätzlichen Python-Pakete nötig.

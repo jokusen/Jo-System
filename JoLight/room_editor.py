@@ -153,11 +153,11 @@ def render_editor(renderer, controller):
     return room
 
 
-def open_editor(model):
+def open_editor(model, parent=None):
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox, simpledialog
 
-    root=tk.Tk()
+    root=tk.Tk() if parent is None else tk.Toplevel(parent)
     root.title("JoLight – Virtueller Raumeditor")
     root.geometry("1000x720")
     toolbar=ttk.Frame(root,padding=6)
@@ -509,7 +509,9 @@ def open_editor(model):
     root.bind("<Escape>",lambda e:operation(controller.cancel))
     root.protocol("WM_DELETE_WINDOW",close)
     draw()
-    root.mainloop()
+    if parent is None:
+        root.mainloop()
+    return root
 
 
 def main(argv=None):
