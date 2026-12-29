@@ -214,6 +214,9 @@ class JoLightApp(tk.Tk):
             self.patches=self.engine.patches
             self.room=self.engine.room
             self._refresh_patch_tree()
+            vision=getattr(self,"_vision_window",None)
+            if vision is not None and vision.winfo_exists():
+                vision.refresh_patch_selectors()
             self.log(f"Setup in Sitzung übernommen: {len(self.patches)} Fixtures")
             return True
         except Exception as exc:
@@ -400,6 +403,7 @@ class JoLightApp(tk.Tk):
     def open_vision_lab(self):
         try:
             if self._vision_window is not None and self._vision_window.winfo_exists():
+                self._vision_window.refresh_patch_selectors()
                 self._vision_window.lift()
                 return self._vision_window
             from .vision_ui import VisionLabWindow

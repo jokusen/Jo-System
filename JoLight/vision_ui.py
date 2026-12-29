@@ -386,6 +386,24 @@ class VisionLabWindow(tk.Toplevel):
         ttk.Button(actions,text="Keine",command=lambda:self._set_fixture_selection(box,False)).pack(side="left",padx=4)
         return box
 
+    def refresh_patch_selectors(self) -> None:
+        """Synchronize names with the applied patch without expanding selection."""
+        names=tuple(p.name for p in self.engine.patches if p.enabled)
+        self.fixture_combo.configure(values=names)
+        if self.fixture_var.get() not in names:
+            self.fixture_var.set(names[0] if names else "")
+        eligible=tuple(self._eligible_learning_fixtures())
+        for box in (self.rig_fixture_list,self.dataset_fixture_list):
+            previous=tuple(box.get(0,"end"))
+            if previous==eligible:
+                continue
+            selected={previous[i] for i in box.curselection() if 0<=i<len(previous)}
+            box.delete(0,"end")
+            for name in eligible:box.insert("end",name)
+            for i,name in enumerate(eligible):
+                if name in selected:box.selection_set(i)
+            box.configure(height=min(7,max(3,len(eligible))))
+
     @staticmethod
     def _set_fixture_selection(box, selected: bool) -> None:
         if selected and box.size():box.selection_set(0,"end")
@@ -501,11 +519,15 @@ class VisionLabWindow(tk.Toplevel):
 
     @staticmethod
     def _research_metric_record(metric) -> dict:
+        # Research validators use clipping over all crop pixels. The
+        # normal analyzer's overexposed_fraction is instead local support.
+        if metric.frame_clipping_fraction is None:
+            raise ValueError("Frame-relative clipping measurement is missing")
         return {
             "timestamp":float(metric.timestamp),"brightness":float(metric.brightness),
             "saturation":float(metric.saturation),"dominant_rgb":list(metric.dominant_rgb),
             "bright_fraction":float(metric.bright_fraction),
-            "overexposed_fraction":float(metric.overexposed_fraction),
+            "overexposed_fraction":float(metric.frame_clipping_fraction),
             "local_contrast":float(metric.local_contrast),
             "centroid_x":metric.centroid_x,"centroid_y":metric.centroid_y,
             "motion":float(metric.motion),"sharpness":float(metric.sharpness),
@@ -3060,8 +3082,7 @@ class VisionLabWindow(tk.Toplevel):
             self._cal_reference_frames=[]; self._cal_reference=None; self._cal_noise_floor=None; self._cal_full_noise_floor=None
             self._finish_long_learning("stopped","Langzeitsitzung vom Benutzer sicher beendet. Alle Lampen bleiben dunkel.")
             return
-        self._loc_active=False; self._locator=None; self._loc_phases=[]; self._loc_index=-1
-        self._abort_calibration()
+        self._cancel_active_fixture_tests("Lernlauf vom Benutzer sicher beendet; Testausgabe gesperrt.")
 
 
     def _start_rig_mapping(self):

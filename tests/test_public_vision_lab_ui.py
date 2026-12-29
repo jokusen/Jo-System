@@ -318,6 +318,68 @@ class VisionLabImport(unittest.TestCase):
         self.assertEqual(events,["finalize","release"])
         self.assertFalse(fake._observer_active)
 
+    def test_general_learning_abort_routes_to_actual_active_owner(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        fake=SimpleNamespace(_long_plan=None,_rig_active=True,_research=None,
+            _abort_calibration=Mock(),_cancel_active_fixture_tests=Mock())
+        VisionLabWindow._abort_all_learning(fake)
+        fake._cancel_active_fixture_tests.assert_called_once()
+        fake._abort_calibration.assert_not_called()
+
+    def test_main_setup_reload_and_existing_window_refresh_selectors(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from JoLight.app_ui import JoLightApp
+        window=SimpleNamespace(winfo_exists=lambda:1,refresh_patch_selectors=Mock(),lift=Mock())
+        fake=SimpleNamespace(session=SimpleNamespace(apply_document=Mock()),
+            engine=SimpleNamespace(patches=[],room=object()),_refresh_patch_tree=Mock(),
+            _vision_window=window,log=Mock())
+        self.assertTrue(JoLightApp.reload_setup(fake,object()))
+        window.refresh_patch_selectors.assert_called_once()
+        self.assertIs(JoLightApp.open_vision_lab(fake),window)
+        self.assertEqual(window.refresh_patch_selectors.call_count,2)
+
+    def test_patch_refresh_preserves_only_still_selected_names(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        class Box:
+            def __init__(self):self.names=["old","keep"];self.selected=[0,1]
+            def get(self,_a,_b):return tuple(self.names)
+            def curselection(self):return tuple(self.selected)
+            def delete(self,*a):self.names=[];self.selected=[]
+            def insert(self,_a,name):self.names.append(name)
+            def selection_set(self,index):self.selected.append(index)
+            def configure(self,**kw):pass
+        value=["old"]
+        fake=SimpleNamespace(engine=SimpleNamespace(patches=[
+              SimpleNamespace(name="new",enabled=True),SimpleNamespace(name="keep",enabled=True)]),
+            fixture_var=SimpleNamespace(get=lambda:value[0],set=lambda x:value.__setitem__(0,x)),
+            fixture_combo=Mock(),_eligible_learning_fixtures=lambda:["new","keep"],
+            rig_fixture_list=Box(),dataset_fixture_list=Box())
+        VisionLabWindow.refresh_patch_selectors(fake)
+        self.assertEqual(value,["new"])
+        fake.fixture_combo.configure.assert_called_once_with(values=("new","keep"))
+        for box in (fake.rig_fixture_list,fake.dataset_fixture_list):
+            self.assertEqual(box.names,["new","keep"])
+            self.assertEqual(box.selected,[1])
+
+    def test_research_clipping_is_frame_relative_even_for_saturated_blue(self):
+        import numpy as np
+        from JoLight.vision import FrameAnalyzer
+        from JoLight.fixture_research import beam_roi_from_metrics
+        frame=np.zeros((100,100,3),dtype=np.uint8)
+        frame[40:60,45:55]=[180,180,180]  # 2% bright support
+        frame[40,45:49]=[255,255,255]    # 4 clipped pixels
+        metric=FrameAnalyzer().analyze(frame)
+        record=VisionLabWindow._research_metric_record(metric)
+        self.assertAlmostEqual(metric.overexposed_fraction,.02)
+        self.assertAlmostEqual(record["overexposed_fraction"],.0004)
+        self.assertIsNotNone(beam_roi_from_metrics(record,min_signal=.001)[0])
+        frame[20,20]=[255,0,0]   # clipping outside the luma bright mask
+        metric=FrameAnalyzer().analyze(frame)
+        self.assertAlmostEqual(VisionLabWindow._research_metric_record(metric)["overexposed_fraction"],.0005)
+
     def test_isolated_raw_research_excludes_haze_and_multi_fixture(self):
         from JoLight.vision_ui import raw_research_fixture
         from JoLight.fixtures import FixturePatch
