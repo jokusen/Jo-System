@@ -1,0 +1,28 @@
+{
+  "archive": "JoEnergy_EOS_Wintertest.zip",
+  "archive_sha256": "ffafd440291a24ecf35af1017b060a3914ca9cc517ab2e04e2b7751c67f50de6",
+  "upstream_commit": "81a34c3bb412625f64dadb24d32a9016d3422b3a",
+  "published": [
+    {
+      "path": "README.md",
+      "original_sha256": "38b4a0cbd5528b86b50889c8ee5a07df4cd5b0036abebbf78b556e24fc2faee0",
+      "published_sha256": "6f9672533b5b2abb34034dedd2bb4d73c7192a12ff6504f29424b1d2e89b161b"
+    },
+    {
+      "path": "isolated_pytest.py",
+      "original_sha256": "7e1886c45dd585f2e1f1749de77794f06790cbdbdf2b5a4885f40175a4f1b8aa",
+      "published_sha256": "7e1886c45dd585f2e1f1749de77794f06790cbdbdf2b5a4885f40175a4f1b8aa"
+    },
+    {
+      "path": "test_josystem_winter.py",
+      "original_sha256": "9363d31b7effc5c8e3673c7a766db35f072dfad5682c135a48222217f7189278",
+      "published_sha256": "9363d31b7effc5c8e3673c7a766db35f072dfad5682c135a48222217f7189278"
+    },
+    {
+      "path": "verification.txt",
+      "original_sha256": "bd72a60b1f2e209e4a3880041eb0136b14d91aeb07abd7918b5f8ef42b8da61a",
+      "published_sha256": "bd72a60b1f2e209e4a3880041eb0136b14d91aeb07abd7918b5f8ef42b8da61a"
+    }
+  ],
+  "adaptations": "README scope and fresh result added; original test and launcher preserved."
+}
