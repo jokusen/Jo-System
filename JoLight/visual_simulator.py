@@ -155,11 +155,11 @@ def draw_2d(c, room, snaps, trails):
     c.create_text(12, 12, anchor="nw", text="Draufsicht • Modellziele + 1,5-s-Trail", fill="#ddd")
 
 
-def main():
+def open_window(parent=None):
     import tkinter as tk
     from tkinter import ttk
 
-    root = tk.Tk()
+    root = tk.Tk() if parent is None else tk.Toplevel(parent)
     root.title("JoLight – Virtuelle Lichtshow (Offline)")
     root.geometry("1180x760")
     root.minsize(720, 480)
@@ -247,13 +247,15 @@ def main():
         playback.restart()
         last = time.monotonic()
 
+    timer = None
+
     def tick():
-        nonlocal last
+        nonlocal last,timer
         now = time.monotonic()
         playback.advance(max(0.0, now - last))
         last = now
         draw()
-        root.after(33, tick)
+        timer=root.after(33, tick)
 
     play.configure(command=toggle)
     restart.configure(command=reset)
@@ -261,8 +263,22 @@ def main():
     scenario.bind("<<ComboboxSelected>>", rebuild)
     pattern.bind("<<ComboboxSelected>>", rebuild)
     speed.bind("<<ComboboxSelected>>", lambda _: setattr(playback, "speed", float(speed_var.get().rstrip("×"))))
-    root.after_idle(tick)
-    root.mainloop()
+    def cancel_timer(event):
+        nonlocal timer
+        if event.widget is root and timer is not None:
+            try: root.after_cancel(timer)
+            except tk.TclError: pass
+            timer=None
+
+    root.bind("<Destroy>",cancel_timer,add="+")
+    timer=root.after_idle(tick)
+    if parent is None:
+        root.mainloop()
+    return root
+
+
+def main():
+    open_window()
 
 
 if __name__ == "__main__":

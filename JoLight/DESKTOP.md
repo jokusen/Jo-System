@@ -1,0 +1,89 @@
+# JoLight Desktop – Hauptoberfläche
+
+Die ursprüngliche JoLight-Hauptoberfläche verwendet die veröffentlichten
+Audio-, Lichtgehirn-, Engine-, Fixture-, Raumeditor- und Berichtsmodule. Sie
+startet ohne Audioaufnahme, Netzwerk-Socket, DMX-Ausgabe, Show, Spotify-Abfrage
+oder automatische Berichtübertragung.
+
+## Start in der virtuellen Vorschau
+
+Python 3.10+ mit Tkinter und den Abhängigkeiten aus `requirements-audio.txt`.
+Optional kann eine lokale, ausdrücklich ausgewählte Audioquelle mit der
+plattformabhängigen Audioaufnahme genutzt werden. Für die virtuelle Vorschau
+ist keine Audiohardware notwendig. Die Demo erzeugt ausschließlich künstliche
+**Merkmale**, keine Musik oder Audiodatei.
+
+Aus dem Repository-Hauptordner:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r JoLight/requirements-audio.txt
+mkdir -p -m 700 "$HOME/.jolight-local"
+python -m JoLight.app_ui --private-root "$HOME/.jolight-local"
+```
+
+Unter Windows die entsprechende venv-Aktivierung und einen eigenen privaten
+Arbeitsordner verwenden. Tkinter muss in der Python-Installation verfügbar
+sein. Der Zustandsordner darf nicht in Git gelangen.
+
+Die Oberfläche enthält die vorhandenen Betriebsarten, Audioanzeige,
+Master/Blackout, echtes Patch-/Raummodell und semantisches lokales Feedback.
+Die virtuelle 3D-Ansicht verwendet die dokumentierten **synthetischen**
+Szenarien, nicht die tatsächliche Anlage. Das Patch-Fenster bearbeitet eine
+getrennte Kopie: „In diese Sitzung übernehmen“ ist nur bei vollständig
+beendeter Show und Ausgabe möglich. „Setup-Kopie exportieren“ erzeugt eine
+neue JSON-Datei ohne Überschreiben des Originals; diese ist für den nächsten
+Start über `--setup` verwendbar. Raumeditor und Labore schreiben nur nach
+ausdrücklicher Auswahl neue lokale Ausgaben. Das Music Lab liest vorhandene
+Auswertungs-JSONs, Taste/Recipe Lab nutzen die veröffentlichten Berichts-
+bzw. Vergleichsfunktionen. Keine aktive Rezeptpromotion durch diese Labore.
+
+## Optionale Art-Net-Ausgabe
+
+Eine vorhandene, korrekt geprüfte, getrennt gespeicherte Setup-JSON mit den
+Schlüsseln `patch` (Fixture-Liste) und `room` (Raum, Zonen, Fixture-Positionen,
+Objekte) ist Pflicht. Ein logisches Fixture-Universum 1 wird auf den expliziten
+0-basierten Art-Net-Port des gewählten Ziels abgebildet. Der virtuelle
+Beispielaufbau darf nicht als physische Konfiguration verwendet werden.
+
+```sh
+python -m JoLight.app_ui --private-root "$HOME/.jolight-local" \
+  --setup /path/to/private-setup.json --artnet-target 127.0.0.1 --universe 0
+```
+
+Loopback ist nur für eine tatsächlich eingerichtete lokale Art-Net-Brücke
+geeignet. Vor Ort muss der Bediener die Zielroute, die reale Patchbelegung,
+alle Bewegungsbereiche und einen unabhängigen Blackout/Not-Aus prüfen sowie
+sicherstellen, dass keine zweite Steuerung an die gleichen Geräte sendet.
+Diese Software bestätigt keine physische Gerätewirkung.
+
+1. Via „Neu laden“ eine echte Audioquelle auswählen und „Audio Start“.
+2. Die Route im Fenster ausdrücklich vorbereiten (noch kein Show-Start).
+3. Erst danach bewusst den Modus wählen. Audioabhängige Modi brauchen
+   aktuelle echte Merkmale; Arbeitslicht ist die statische Ausnahme.
+4. Ein Quellenwechsel oder Audioausfall deaktiviert die Ausgabe. Die Engine
+   überwacht die Aktualität der Audio-Merkmale auch unabhängig vom Tk-Timer.
+   BLACKOUT beendet Show/Tests; Freigabe startet nichts automatisch erneut.
+5. Die Ausgabe vor Änderungen am Setup und beim Beenden deaktivieren. Bei
+   einer Art-Net-Fehlermeldung ist die physische Abdunklung nicht bestätigt.
+
+Synthetische Merkmale und eine physische Route schließen sich in diesem
+Fenster aus. Hazer bleiben unter getrennter manueller Bedienung. Die
+persönliche Spotify-Spielersteuerung ist absichtlich **nicht** mit
+Lichtplanung oder synchronisierten Visuals verbunden. Die vollständige
+ursprüngliche VisionLab-Oberfläche ist noch nicht integriert; die
+veröffentlichten Kamera- und Messdatenmodule stehen separat bereit.
+
+## Prüfung
+
+```sh
+python -m unittest discover -s tests -p test_jolight_desktop_session.py -v
+xvfb-run -a python -m unittest discover -s tests -p test_jolight_desktop_ui.py -v
+```
+
+Die Tests greifen nicht auf reale Audio- oder Lichtgeräte zu. Die
+Desktop-Tests verwenden echte Tk-Fenster, tatsächliches Lichtgehirn und
+Engine mit virtueller Ausgabe. Der optionale Art-Net-Pfad wird an der
+Transportgrenze mit einem Aufzeichnungsbackend getestet. Eine praktische
+Abnahme am realen Rig ist davon getrennt.
