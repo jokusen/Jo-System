@@ -120,3 +120,17 @@ class LocalReportTests(unittest.TestCase):
                     archive.writestr("diagnose/zusammenfassung.json",summary)
                 with self.assertRaises(ValueError):
                     inspect_support_bundle(self.path)
+
+    def test_jsonl_unicode_separators_are_preserved_inside_records(self):
+        with zipfile.ZipFile(self.path,"w") as archive:
+            archive.writestr("diagnose/zusammenfassung.json",json.dumps({"session_id":"unicode"}))
+            archive.writestr("sitzung/samples.jsonl",json.dumps({"note":"first\u2028second\u0085third"},ensure_ascii=False)+"\n")
+        meta,digest=self.inputs()
+        _,files=build_analysis_package(self.path,meta,digest)
+        self.assertIn("sitzung/samples.jsonl",files)
+        self.assertEqual(json.loads(files["sitzung/samples.jsonl"])["note"],"first\u2028second\u0085third")
+
+    def test_generated_manifest_respects_per_file_limit(self):
+        meta,digest=self.inputs()
+        with self.assertRaises(ValueError):
+            build_analysis_package(self.path,meta,digest,max_file_bytes=100)

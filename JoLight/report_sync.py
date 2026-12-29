@@ -197,7 +197,7 @@ def _sanitize_analysis_text(data: bytes, suffix: str) -> bytes:
     if suffix==".jsonl":
         rows=[json.dumps(_sanitize_structured_value(_decode_json(line.encode("utf-8"))),
                          ensure_ascii=False,separators=(",",":"),allow_nan=False)
-              for line in text.splitlines() if line.strip()]
+              for line in text.split("\n") if line.strip()]
         return (("\n".join(rows)+"\n") if rows else "").encode("utf-8")
     return _sanitize_secret_text(str(sanitize_for_support(text))).encode("utf-8")
 
@@ -253,10 +253,11 @@ def build_analysis_package(path: Path, metadata: dict[str,Any], digest: str, *,
         }),ensure_ascii=False,indent=2,allow_nan=False).encode("utf-8")+b"\n"
     index=package_index()
     # Reserve space for the package index; remove largest optional members if necessary.
-    while files and used+len(index)>limit:
+    while files and (used+len(index)>limit or len(index)>file_limit):
         name=max(files,key=lambda item:len(files[item])); removed=files.pop(name); used-=len(removed)
         skipped.append({"path":name,"reason":"package_size_limit","bytes":len(removed)})
         index=package_index()
-    if len(index)>limit-used:raise ValueError("Analysepaket-Limit ist zu klein für den Index")
+    if len(index)>limit-used or len(index)>file_limit:
+        raise ValueError("Analysepaket- oder Dateilimit ist zu klein für den Index")
     files["analysis-package.json"]=index
     return report_id,files
