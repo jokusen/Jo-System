@@ -46,7 +46,8 @@ Erkennungsquote und keine Langzeit- oder Hardwareabnahme.
   Messwerte. Überbelichtung einer einzelnen Messstufe darf nicht durch
   die anderen Messstufen verdeckt werden. Sättigung eines einzelnen
   Farbkanals zählt ebenfalls als Überbelichtung. Der SNR-Mindestwert
-  gilt pro notwendiger Farb-/Dimmstufe; die Dimmkurve wird als
+  gilt pro notwendiger Farb-/Dimmstufe und jeweils an beiden Endpunkten
+  einer ausgewählten Bewegungsprobe; die Dimmkurve wird als
   Log-Log-Steigung mit unabhängigem Skalenfaktor geschätzt.
 - Nicht endliche Werte, ungültige Zentroiden und zeitlich
   wiederholte oder rückläufige Show-Beobachtungen werden abgelehnt.

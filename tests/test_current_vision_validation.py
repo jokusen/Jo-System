@@ -142,3 +142,16 @@ class VisionEvidenceValidation(unittest.TestCase):
         retry=plan_autolearn_retry(result,1,3)
         self.assertTrue(retry.retry)
         self.assertGreater(retry.exposure_scale,1.)
+
+    def test_selected_movement_needs_reliable_signal_at_both_endpoints(self):
+        for weak in ("pan_left","pan_right"):
+            with self.subTest(weak=weak):
+                l=learner()
+                l.expected_pan=True
+                for label,x in (("pan_left",.2),("pan_right",.7)):
+                    for n in range(4):
+                        l.add(label,metric(t=n+1.,x=x,snr=0. if label==weak else 8.))
+                result=l.result()
+                self.assertFalse(result.accepted_for_learning)
+                self.assertFalse(result.quality_checks["pan_motion_visible"])
+                self.assertFalse(result.pan_probe_candidates[0]["visible"])

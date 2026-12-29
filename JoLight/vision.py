@@ -1068,13 +1068,20 @@ class FixtureLearner:
             dx=float(hx-lx) if complete else 0.0
             dy=float(hy-ly) if complete else 0.0
             span=float(math.hypot(dx,dy))
-            metrics=self.samples.get(probe.low_label,[])+self.samples.get(probe.high_label,[])
-            snr_values=[float(m.signal_to_noise) for m in metrics if float(m.signal_to_noise)>0]
-            mean_snr=float(np.median(snr_values)) if snr_values else 0.0
-            over=float(np.mean([m.overexposed_fraction for m in metrics])) if metrics else 1.0
-            # Span is the primary evidence. SNR and clipping only rank otherwise
-            # similar poses; the global quality gates remain authoritative.
-            signal_weight=max(.25,min(1.0,mean_snr/6.0)) if metrics else .0
+            endpoints=(self.samples.get(probe.low_label,[]),self.samples.get(probe.high_label,[]))
+            metrics=endpoints[0]+endpoints[1]
+            endpoint_snr=[]
+            endpoint_over=[]
+            for samples in endpoints:
+                values=[float(m.signal_to_noise) for m in samples if m.reference_used]
+                endpoint_snr.append(float(np.median(values)) if values else 0.0)
+                endpoint_over.append(float(np.mean([m.overexposed_fraction for m in samples])) if samples else 1.0)
+            mean_snr=float(np.median([float(m.signal_to_noise) for m in metrics])) if metrics else 0.0
+            min_endpoint_snr=min(endpoint_snr)
+            over=max(endpoint_over)
+            # A large apparent displacement cannot repair missing signal on
+            # one endpoint. The conservative endpoint value ranks candidates.
+            signal_weight=max(.25,min(1.0,min_endpoint_snr/6.0)) if metrics else .0
             score=span*signal_weight*max(.05,1.0-min(1.0,over))
             candidates.append({
                 "strategy":probe.strategy,
@@ -1088,8 +1095,9 @@ class FixtureLearner:
                 "dx":round(dx,5),"dy":round(dy,5),
                 "span_px":round(span*1000.0,2),
                 "mean_snr":round(mean_snr,2),
+                "min_endpoint_snr":round(min_endpoint_snr,2),
                 "overexposed_fraction":round(over,4),
-                "visible":bool(complete and span>MIN_VISIBLE_AXIS_SPAN and mean_snr>=3.0 and over<=.20),
+                "visible":bool(complete and span>MIN_VISIBLE_AXIS_SPAN and min_endpoint_snr>=3.0 and over<=.20),
                 "score":round(score,6),
                 "selected":False,
             })
