@@ -1,0 +1,8 @@
+{
+  "client_id": "",
+  "redirect_uri": "http://127.0.0.1:43821/callback",
+  "scopes": [
+    "user-read-playback-state",
+    "user-modify-playback-state"
+  ]
+}
