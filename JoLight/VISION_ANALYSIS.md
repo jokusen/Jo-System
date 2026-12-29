@@ -44,7 +44,10 @@ Erkennungsquote und keine Langzeit- oder Hardwareabnahme.
   Kamera-Fixierung, vollständige Dimmstufen, bei erwarteter Farbe
   alle drei Farbproben und ausreichend stabile, referenzierte
   Messwerte. Überbelichtung einer einzelnen Messstufe darf nicht durch
-  die anderen Messstufen verdeckt werden.
+  die anderen Messstufen verdeckt werden. Sättigung eines einzelnen
+  Farbkanals zählt ebenfalls als Überbelichtung. Der SNR-Mindestwert
+  gilt pro notwendiger Farb-/Dimmstufe; die Dimmkurve wird als
+  Log-Log-Steigung mit unabhängigem Skalenfaktor geschätzt.
 - Nicht endliche Werte, ungültige Zentroiden und zeitlich
   wiederholte oder rückläufige Show-Beobachtungen werden abgelehnt.
 - Eine Lernfreigabe sagt ausschließlich etwas über die Qualität der

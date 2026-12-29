@@ -520,12 +520,14 @@ class FrameAnalyzer:
         # Perceived luma from BGR. Normalize to 0..1.
         luma = (0.0722*bgr[...,0] + 0.7152*bgr[...,1] + 0.2126*bgr[...,2]) / 255.0
         brightness = float(np.mean(luma))
-        over = float(np.mean(luma >= 0.97))
+        channel_clipped = np.max(bgr,axis=2) >= 250.0
         # Robust bright mask: absolute floor + relative percentile threshold.
         p88 = float(np.percentile(luma, 88.0))
         thr = max(0.14, min(0.92, p88 * 0.72))
         mask = luma >= thr
         bright_fraction = float(np.mean(mask))
+        clip_support = mask | channel_clipped
+        over = float(np.mean(channel_clipped[clip_support])) if np.any(clip_support) else 0.0
         bright_mean=float(np.mean(luma[mask])) if np.any(mask) else 0.0
         ambient_mean=float(np.mean(luma[~mask])) if np.any(~mask) else bright_mean
         local_contrast=max(0.0,bright_mean-ambient_mean)
@@ -724,8 +726,8 @@ class ReferenceFrameAnalyzer:
         sat=np.divide(mx-mn,np.maximum(mx,1.0))
         saturation=float(np.mean(sat[selected])) if np.any(selected) else 0.0
         cur_luma=(0.0722*cur[...,0]+0.7152*cur[...,1]+0.2126*cur[...,2])/255.0
-        # A tiny clipped spot must not disappear in an ROI-wide percentage.
-        over=float(np.mean(cur_luma[raw_selected]>=.97)) if np.any(raw_selected) else 0.0
+        # Any saturated sensor channel can invalidate color evidence, even when luma is low.
+        over=float(np.mean(np.max(cur,axis=2)[raw_selected]>=250.0)) if np.any(raw_selected) else 0.0
         sharpness=0.0
         if cv2 is not None:
             try:
@@ -1112,15 +1114,14 @@ class FixtureLearner:
         for x,y in ((.2,b20),(.5,b50),(.8,b80)):
             if y is not None and y>1e-4: pts.append((x,y))
         if len(pts)>=2:
-            # Camera response + fixture response combined; this is an empirical visual gamma,
-            # useful for prediction, not a claim about electrical dimmer gamma.
-            ymax=max(y for _,y in pts)
-            logs=[]
-            for x,y in pts:
-                yn=max(1e-4,min(1.0,y/ymax))
-                if x>0 and yn>0: logs.append(math.log(yn)/math.log(x))
-            if logs:
-                gamma=float(np.clip(np.median(logs),0.25,5.0))
+            # Fit log(response) = intercept + gamma * log(dimmer).
+            # The intercept removes arbitrary camera/fixture scale; the largest
+            # measured dimmer setting need not be the 100% reference.
+            lx=np.log([x for x,_ in pts]); ly=np.log([y for _,y in pts])
+            centered=lx-np.mean(lx)
+            slope=float(np.dot(centered,ly-np.mean(ly))/np.dot(centered,centered))
+            if math.isfinite(slope) and slope>0:
+                gamma=float(np.clip(slope,0.25,5.0))
         colors={}
         for label in ("red","green","blue","white50"):
             rgb=self._rgb(label)
@@ -1156,10 +1157,16 @@ class FixtureLearner:
         over=max(float(np.mean([m.overexposed_fraction for m in seq])) for seq in self.samples.values() if seq) if allm else 1.0
         evidence += 0.16*max(0.0,1.0-min(1.0,over*4.0))
         response_metrics=[m for label,seq in self.samples.items() if label!="blackout" for m in seq]
-        referenced=[m for m in response_metrics if m.reference_used]
         reference_used=bool(response_metrics and all(sum(m.reference_used for m in seq)>=math.ceil(len(seq)*.8) for label,seq in self.samples.items() if label!="blackout" and seq))
-        snr_vals=[m.signal_to_noise for m in referenced]
-        snr=float(np.median(snr_vals)) if snr_vals else None
+        required_labels=("white20","white50","white80")+(("red","green","blue") if self.expected_color else ())
+        stage_snr=[]
+        for label in required_labels:
+            values=[m.signal_to_noise for m in self.samples.get(label,()) if m.reference_used]
+            if values:
+                stage_snr.append(float(np.median(values)))
+        # A strong stage cannot compensate for a weak or missing required
+        # measurement. Optional failed movement candidates remain separate.
+        snr=min(stage_snr) if len(stage_snr)==len(required_labels) else None
         if reference_used:
             evidence += .08
         if snr is not None:

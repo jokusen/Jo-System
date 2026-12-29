@@ -113,3 +113,32 @@ class VisionEvidenceValidation(unittest.TestCase):
         self.assertAlmostEqual(result["centroid"][0],.5,delta=.03)
         self.assertAlmostEqual(result["centroid"][1],.5,delta=.03)
         self.assertEqual(result["show_frames"],28)
+
+    def test_saturated_single_color_channel_counts_as_clipping(self):
+        dark=np.zeros((80,80,3),np.uint8)
+        for channel in range(3):
+            frame=dark.copy()
+            frame[20:60,20:60,channel]=255
+            result=ReferenceFrameAnalyzer().analyze(frame,dark,compensate_global_shift=False)
+            self.assertGreater(result.overexposed_fraction,.95)
+            self.assertGreater(FrameAnalyzer().analyze(frame).overexposed_fraction,.95)
+
+    def test_gamma_matches_linear_and_quadratic_response(self):
+        for exponent in (1.,2.):
+            l=FixtureLearner("Synthetic","generic",0,(0,0,1,1))
+            l.add("blackout",metric(0.))
+            for stage,x in (("white20",.2),("white50",.5),("white80",.8)):
+                l.add(stage,metric(.7*x**exponent))
+            self.assertAlmostEqual(l.result().brightness_gamma,exponent,places=3)
+
+    def test_weak_required_stage_not_hidden_by_other_stages(self):
+        l=learner()
+        for row in l.samples["white20"]:
+            row.signal_to_noise=.5
+        result=l.result()
+        self.assertFalse(result.accepted_for_learning)
+        self.assertAlmostEqual(result.signal_to_noise,.5)
+        from JoLight.vision import plan_autolearn_retry
+        retry=plan_autolearn_retry(result,1,3)
+        self.assertTrue(retry.retry)
+        self.assertGreater(retry.exposure_scale,1.)
