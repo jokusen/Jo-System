@@ -175,3 +175,59 @@ Für die unabhängige Prüfung erhaltener Entwicklungsdateien steht außerdem
 das [originale JoLight/JoStage-V1-Delivery-Paket](../JoLight/delivery/README.md)
 zur Verfügung. Es prüft Schema, Hashes, optional den Elternbaum und den
 vorbereiteten Index, ohne Aufträge zu starten oder GitHub-Änderungen auszulösen.
+
+
+## Ressourcenplanung, Warteschlangenvorschau und tägliche Prüfplanung
+
+Die zusammengehörenden Originalmodule `resource_policy`, `planning_batch`,
+`planner_preview` und `project_schedule` stammen aus dem integrierten
+JoTasks-Stand, der auch im aktuellen Entwicklungskandidaten unverändert ist.
+Sie sind als Python-Standardbibliothekspaket ohne zusätzlichen Runner
+verfügbar. Die bestehende Metrikauswertung `telemetry` wird wiederverwendet.
+
+Unter Linux kann eine **vollständige, geschlossene, ausdrücklich ausgewählte
+SQLite-Sicherung** der JoTasks-Warteschlange betrachtet werden:
+
+```sh
+python3 -B -m JoTasks.planner_preview eigene-jotasks-sicherung.sqlite3
+```
+
+Die Sicherung muss mit der SQLite-Backup-Funktion konsistent erstellt
+worden sein, im Rollback-Journal-Modus vorliegen und darf nicht gleichzeitig
+verändert werden. Das Programm lehnt WAL-Header, Sidecars und fehlende
+Dateien ab. Keine produktive Datenbank oder laufende Kopie verwenden.
+Die Tabellen `jobs` und `job_runs` müssen das JoTasks-Schema besitzen.
+Die Ausgabe liest begrenzt bis zu 20 Aufträge und 20 CPU-Testlaufzeilen,
+ohne Titel, Resultatexzerpte oder unbekannte Aufgabentypen preiszugeben.
+Linux-Ressourcenwerte sind eine Momentaufnahme des ausführenden Rechners;
+die CLI attestiert niemals Hoststabilität oder Rettungsabschluss und
+empfiehlt daher keinen Start. Keine Dateien oder Datenbanken werden geändert.
+
+Die ursprünglichen, reinen Planungsfunktionen können mit separat verifizierten
+Hostmesswerten und fiktiven bzw. abgegrenzten Auftragsmetadaten genutzt werden:
+
+```python
+from JoTasks.resource_policy import HostSnapshot, JobSpec
+from JoTasks.planning_batch import plan_batch, recovery_advice
+host = HostSnapshot(8, 8192, 0.4, True, "inactive")  # fiktives Beispiel!
+print(plan_batch([(1, "system", 70, "queued", 0)], host,
+                 {"system": JobSpec("diagnostic")}, now_seconds=100))
+print(recovery_advice("failed", "FUNCTIONAL_TEST_REJECTED"))
+```
+
+Die lokale Planung reserviert höchstens einen Vorschlag; laufende Aufgaben,
+Pausen, Fälligkeit, Ressourcen und unbestätigte Rettungszustände bleiben
+sichtbar. Alte Kostenfelder sind nur Bestandteil der ursprünglichen
+Modell-Schnittstelle: keine Anbieteraufrufe, keine Ausgaben, keine
+zusätzlichen Kontingente für bestehende Abonnements. Diese Regeln sind
+nicht der aktuelle produktive Owner. `project_schedule.preview` und
+`preview_scoped` berechnen aus einer überprüften Planung und aktuellen
+Beobachtungen ein deterministisches Slot-/Auftragsmerkmal, weisen verbrauchte
+oder veraltete Evidenz zurück und erteilen niemals Ausführungsberechtigungen.
+Der vorhandene Owner bleibt allein für Planungsvollzug, Freigaben,
+Wiederanlauf und Ausführung verantwortlich.
+
+Die öffentlichen Anpassungen betreffen Paketimporte, explizite Lesekopie,
+Wiederverwendung der Metrikfunktion und zusätzliche Typ-/Ausgabegrenzen;
+einzelne Originalmodule sind unverändert. Kein Live-Host, keine Anbieter
+und keine produktive Warteschlange wurden mit den Tests berührt.
