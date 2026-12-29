@@ -274,7 +274,9 @@ def _parse_index_entries(raw: bytes) -> dict[str, list[tuple[int, bytes, str]]]:
         try:
             metadata, raw_path = record.split(b"\t", 1)
             mode, raw_oid, raw_stage = metadata.split(b" ")
-            path = raw_path.decode("utf-8")
+            # Unchanged index entries may have arbitrary Unix filename bytes.
+            # The changed-path check below still requires strict UTF-8.
+            path = raw_path.decode("utf-8", "surrogateescape")
             oid = raw_oid.decode("ascii")
             stage = int(raw_stage)
         except (UnicodeDecodeError, ValueError) as exc:

@@ -186,6 +186,29 @@ class CapsuleTests(unittest.TestCase):
             with self.assertRaises(CapsuleError):
                 verify_index(bundle, root)
 
+    @unittest.skipUnless(__import__("os").name == "posix", "requires byte filenames")
+    def test_unchanged_non_utf8_filename_does_not_invalidate_index(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            init_repo(root)
+            foreign_path = os.fsencode(tmp) + b"/old-\xff.txt"
+            with open(foreign_path, "wb") as handle:
+                handle.write(b"unchanged")
+            subprocess.run(["git", "-C", tmp, "add", "-A"], check=True)
+            subprocess.run(["git", "-C", tmp, "commit", "-qm", "seed"], check=True)
+            bundle = sample_bundle()
+            bundle["parent_sha"] = subprocess.check_output(
+                ["git", "-C", tmp, "rev-parse", "HEAD"], text=True).strip()
+            (root / "demo.txt").write_text("hello\n", encoding="utf-8")
+            subprocess.run(["git", "-C", tmp, "add", "demo.txt"], check=True)
+            verify_index(bundle, root)
+            with open(foreign_path, "wb") as handle:
+                handle.write(b"changed")
+            subprocess.run(["git", "-C", tmp, "add", "-A"], check=True)
+            with self.assertRaises(CapsuleError):
+                verify_index(bundle, root)
+
     def test_public_codec_cannot_overwrite_output_or_apply(self):
         import contextlib
         import io
