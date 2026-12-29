@@ -78,7 +78,7 @@ class TasteStore:
         _write(self.path, self.data)
 
     def add_event(self, kind: str, scene: str, section: str, recipe_names: Iterable[str],
-                  note: str = "") -> dict[str, Any]:
+                  note: str = "", *, recipe_library: RecipeLibrary | None = None) -> dict[str, Any]:
         valid = {
             "like_overall", "dislike_overall", "too_much",
             "movement_like", "movement_too_much",
@@ -89,15 +89,20 @@ class TasteStore:
         if kind not in valid:
             raise ValueError(f"Unknown taste event: {kind}")
         snapshots: dict[str, dict[str, Any]] = {}
-        if self.root:
+        lib = recipe_library
+        if lib is not None and not isinstance(lib,RecipeLibrary):
+            raise TypeError("explicit RecipeLibrary required")
+        if lib is None and self.root:
             try:
-                lib = RecipeLibrary.from_root(self.root)
-                rec_map = {r.name: r for r in lib.recipes}
-                for name in sorted(set(str(x) for x in recipe_names if x)):
-                    rec = rec_map.get(name)
-                    if rec: snapshots[name] = _recipe_semantics(rec)
+                lib=RecipeLibrary.from_root(self.root)
             except Exception:
                 pass
+        if lib is not None:
+            rec_map = {r.name: r for r in lib.recipes}
+            for name in sorted(set(str(x) for x in recipe_names if x)):
+                rec=rec_map.get(name)
+                if rec:
+                    snapshots[name]=_recipe_semantics(rec)
         event = {
             "timestamp": time.time(), "kind": kind,
             "scene": str(scene or "Auto"), "section": str(section or "unknown"),

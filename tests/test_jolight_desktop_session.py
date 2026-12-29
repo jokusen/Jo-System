@@ -204,6 +204,18 @@ class DesktopSessionTests(unittest.TestCase):
             s.record_taste("too_much")
         self.assertEqual(p.read_bytes(),before)
 
+    def test_feedback_records_actual_engine_recipes_despite_environment_overlay(self):
+        overlay=self.root/"overlay.json"
+        overlay.write_text(json.dumps({"overrides":{"Dinner Ambient":{"movement_scale":1.9}}}))
+        with patch.dict(os.environ,{"JOLIGHT_RECIPE_OVERLAY":str(overlay)}):
+            s=self.make()
+            s.select_mode("Dinner")
+            s.engine.render_frame(s.engine.latest_intent,time.monotonic())
+            result=s.record_taste("keep_look")
+            recipe=next(r for r in s.engine.recipe_engine.library.recipes if r.name=="Dinner Ambient")
+            self.assertEqual(result["recipes"]["Dinner Ambient"]["movement_scale"],recipe.movement_scale)
+            self.assertEqual(recipe.movement_scale,.72)
+
     def test_setup_snapshot_binds_room_and_patch(self):
         from dataclasses import asdict
         patch=[asdict(p)|{"roles":list(p.roles)} for p in self.patches]

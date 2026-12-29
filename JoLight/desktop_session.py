@@ -411,7 +411,8 @@ class DesktopSession:
         previous=deepcopy(self.taste.data)
         try:
             return self.taste.add_event(kind,self.engine.latest_intent.scene,
-                                        self.latest_features.section,recipes,note=note)
+                                        self.latest_features.section,recipes,note=note,
+                                        recipe_library=self.engine.recipe_engine.library)
         except Exception:
             self.taste.data=previous
             raise
