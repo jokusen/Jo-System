@@ -1,0 +1,15 @@
+Netz;Quelle;Ziel;Status
+5V_REG;Waveshare 5V Out (Schraubklemme);J1-1;Modul-Anschluss erst nach Pinprüfung
+GND;Waveshare GND;J1-2;Pinprüfung
+5V_ESP;separat geschützter 5V-Zweig;ESP 5V;konzeptionell
+5V_LED;separat abgesicherter 5V-Zweig;J2-1;konzeptionell
+GND_LED;GND;J2-2;konzeptionell
+DATA_3V3;ESP GPIO4;U1 Pin2;konzeptionell
+DATA_5V;U1 Pin3;R1-1;konzeptionell
+DATA_LED;R1-2;J2-3;konzeptionell
+AHCT_OE;U1 Pin1;GND;konzeptionell
+AHCT_VCC;U1 Pin14;5V_REG;konzeptionell
+AHCT_GND;U1 Pin7;GND;konzeptionell
+AHCT_UNUSED_OE;U1 Pins4,10,13;5V_REG;konzeptionell
+AHCT_UNUSED_IN;U1 Pins5,9,12;GND;konzeptionell
+DECOUPLE;C1 100nF;5V_REG/GND;konzeptionell

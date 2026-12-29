@@ -1,0 +1,115 @@
+{
+  "archive": "JoLamp_Control_V0_5_Schaltplan_E0.zip",
+  "archive_sha256": "021d715704a000101f804af60693e4386de0068fa3634f24e9a622359f862007",
+  "files": [
+    {
+      "path": "scripts/generate.py.txt",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/scripts/generate.py",
+      "original_sha256": "dc18e842637f7b8213e50cf64ddd682891bbf94eced79ede99cf7748c0c132bf",
+      "published_sha256": "dc18e842637f7b8213e50cf64ddd682891bbf94eced79ede99cf7748c0c132bf"
+    },
+    {
+      "path": "hardware/JoLamp_Control_V0_5.kicad_sch",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/hardware/JoLamp_Control_V0_5.kicad_sch",
+      "original_sha256": "7e6610f0dd5f2d8f366a12242d563e0e637bc9fa3ceded57d7f3bd3fbcedaf9d",
+      "published_sha256": "7e6610f0dd5f2d8f366a12242d563e0e637bc9fa3ceded57d7f3bd3fbcedaf9d"
+    },
+    {
+      "path": "hardware/JoLamp_Control_V0_5.kicad_pro",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/hardware/JoLamp_Control_V0_5.kicad_pro",
+      "original_sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "published_sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "hardware/fp-lib-table",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/hardware/fp-lib-table",
+      "original_sha256": "454a612c3c4132a8ec41423d1647a80195d9dd4b007d3608dc305f93350c5f4f",
+      "published_sha256": "454a612c3c4132a8ec41423d1647a80195d9dd4b007d3608dc305f93350c5f4f"
+    },
+    {
+      "path": "hardware/JoLamp_Control_V0_5.kicad_pcb",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/hardware/JoLamp_Control_V0_5.kicad_pcb",
+      "original_sha256": "85223ce0f072e7018baf79ace554a610fa9e374f6bc2de470b9a323f429398f9",
+      "published_sha256": "85223ce0f072e7018baf79ace554a610fa9e374f6bc2de470b9a323f429398f9"
+    },
+    {
+      "path": "docs/PRUEFPLAN.md",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/docs/PRUEFPLAN.md",
+      "original_sha256": "b31f12b55e8d622bc561ac534d05538d9aa4ca15fa9ed1ee0edf691be7a6f01a",
+      "published_sha256": "a1c5f6b8fe89bc0a821b6ad8bb0d6283510025047a4bf18ab5d25dc911b3621f"
+    },
+    {
+      "path": "docs/NETZLISTE_ENTWURF.csv",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/docs/NETZLISTE_ENTWURF.csv",
+      "original_sha256": "680199c2f32e0742f9a6eda55d97eb6be09e04218a95cdd89f8374251df9e9dd",
+      "published_sha256": "680199c2f32e0742f9a6eda55d97eb6be09e04218a95cdd89f8374251df9e9dd"
+    },
+    {
+      "path": "docs/BOM_E0.csv",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/docs/BOM_E0.csv",
+      "original_sha256": "a7ad44f141e26649f3621517a8883488783178a070fef51963e897a4cac2d55e",
+      "published_sha256": "a7ad44f141e26649f3621517a8883488783178a070fef51963e897a4cac2d55e"
+    },
+    {
+      "path": "docs/Platinenkonzept.svg",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/docs/Platinenkonzept.svg",
+      "original_sha256": "2ba3d260ba68716967b82d0a001e9e464ebf0a0dd08b611edf492d6c45ef5d9e",
+      "published_sha256": "2ba3d260ba68716967b82d0a001e9e464ebf0a0dd08b611edf492d6c45ef5d9e"
+    },
+    {
+      "path": "docs/SCHALTPLAN_E0.md",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/docs/SCHALTPLAN_E0.md",
+      "original_sha256": "5c0e86d1eb4229c8d2ed51277893e8702bbbb68d74cb776e55b40c12fbf4c1a9",
+      "published_sha256": "9e326d154ff2e7e8100c2922924495d4102221fc91d69d909bbe979b3d929b73"
+    },
+    {
+      "path": "docs/ENTWICKLUNGSSTATUS_E0.md",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/docs/ENTWICKLUNGSSTATUS_E0.md",
+      "original_sha256": "f9c050150bcb7a10928f59b2c4830f0654d919b880c804353760a8aeaf62c94f",
+      "published_sha256": "d877aa5f757797577d40c93238eae44cfcaaa75d21495ac20986b23e12606ef2"
+    },
+    {
+      "path": "docs/MECHANIK_VERIFIKATION.md",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/docs/MECHANIK_VERIFIKATION.md",
+      "original_sha256": "74cb755f17ba1cbb87767affde5bc893f6b1e280c565cc7b2526b1f73ad273b8",
+      "published_sha256": "9aa0e4663f2ad77b9b53214ee0b59e24e83937c380eb071cdf13f4faeab6a5d0"
+    },
+    {
+      "path": "docs/ARCHITEKTUR.md",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/docs/ARCHITEKTUR.md",
+      "original_sha256": "c31d522fc52aef7b1e5106dd334e0f76b99b393b2bf0afb7f96d992a1061c693",
+      "published_sha256": "ec0f4cc2ffb2eae2a84d7044efd70629160adabe93d2bd5b928d613c20ba5364"
+    },
+    {
+      "path": "docs/ENTSCHEIDUNGEN_2026-11-24.md",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/docs/ENTSCHEIDUNGEN_2026-11-24.md",
+      "original_sha256": "b467267f64a7ec272ecc2f12ea0c7d252cec401a9eeeb544e6bdf7e04c2d0330",
+      "published_sha256": "014fd26176d9f3561fd68a4fc0d90881fbac8380f3e5956db58f9fa22820785d"
+    },
+    {
+      "path": "docs/BOM_ENTWURF.csv",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/docs/BOM_ENTWURF.csv",
+      "original_sha256": "3eed51a799e76daa11fe661ab504fcccd211c89b119ab88e8b77a71bf2b668ec",
+      "published_sha256": "3eed51a799e76daa11fe661ab504fcccd211c89b119ab88e8b77a71bf2b668ec"
+    },
+    {
+      "path": "docs/NETZLISTE_E0.csv",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/docs/NETZLISTE_E0.csv",
+      "original_sha256": "76a63ac715113916f93c265294b658a865409095d406988416fde0077f421792",
+      "published_sha256": "76a63ac715113916f93c265294b658a865409095d406988416fde0077f421792"
+    },
+    {
+      "path": "hardware/JoLamp.pretty/Waveshare_Solar_Power_Manager_D_Mounting_45x40.kicad_mod",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/hardware/JoLamp.pretty/Waveshare_Solar_Power_Manager_D_Mounting_45x40.kicad_mod",
+      "original_sha256": "035da6cca1ac8b3dda7d22816d021ec1c984b4129dff432249e59751b6840271",
+      "published_sha256": "035da6cca1ac8b3dda7d22816d021ec1c984b4129dff432249e59751b6840271"
+    },
+    {
+      "path": "hardware/JoLamp.pretty/ESP32_C3_SuperMini_STEP_V19_PRELIM.kicad_mod",
+      "original_archive_entry": "JoLamp_Control_V0_5_Schaltplan_V1/hardware/JoLamp.pretty/ESP32_C3_SuperMini_STEP_V19_PRELIM.kicad_mod",
+      "original_sha256": "946a60eaa4469757c9f3ed768b9c73d4640efef1b2a3b178dceb792fbeb46597",
+      "published_sha256": "946a60eaa4469757c9f3ed768b9c73d4640efef1b2a3b178dceb792fbeb46597"
+    }
+  ],
+  "adaptations": "Original generator stored as text archive only; original Markdown prefixed by critical warning. Native KiCad sources unmodified."
+}

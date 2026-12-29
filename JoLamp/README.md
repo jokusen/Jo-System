@@ -5,6 +5,7 @@ JoLamp ist der Prototyp einer drahtlos steuerbaren Einmachglas-Tischlampe. Hier 
 | Stand | Dateien | Was geprüft ist |
 | --- | --- | --- |
 | [V1.18](cad/v1.18/README.md) | LED-Zylinder (STL, OpenSCAD und Generator) | Gedruckt und mechanisch im Prototyp passend bestätigt. |
+| [Frühe CAD-Entwicklung V0.1–V1.1](cad/early-history/README.md) | Fünf Original-OpenSCAD-Dateien | 18 erneut exportierte Einzelgeometrien; keine neue Passprüfung. |
 | [Historische CAD-Entwicklung V0.3d–V1.19](cad/history/README.md) | Original-OpenSCAD, Referenzring, Prüfnachweise | 28 Geometrien erneut exportiert; V1.19 ist ein verworfener Vorentwurf. |
 | V1.6 | OpenSCAD-Quelle, Bodenring Ø64 mm, kurze Steckprobe Ø50 mm | Beide Teile wurden gedruckt. Die Steckverbindung war etwas zu locker. |
 | V1.7 | OpenSCAD-Quelle, Bajonett-Bodenring (male), kurze Zylinderprobe (female) | Historischer Prototyp. Der Druckversuch endete vor der Passprüfung; Verriegelung und Belastbarkeit sind nicht bestätigt. |
@@ -22,3 +23,7 @@ Bei V1.7 die Teile zunächst außerhalb des Glases prüfen. Die Konstruktion hat
 
 ## Teile für diese Passprobe
 Je Version ein gedruckter Bodenring und eine kurze Zylinderprobe. Das verwendete Projektglas ist ein WECK RR100 mit 850 ml. Deckeladapter, Elektronik, Stromversorgung, Firmware und der lange Zylinder gehören nicht zu diesem Paket.
+
+## Elektronikentwicklung
+
+Der [historische V0.5/E0-Entwurf](hardware/v0.5-e0-archive/README.md) enthält eigene native KiCad-Quellen und die dokumentierten Fehler der erneuten Netzlistenprüfung. Er ist nachweislich fehlerhaft und weder fertigungs- noch anschlussbereit.

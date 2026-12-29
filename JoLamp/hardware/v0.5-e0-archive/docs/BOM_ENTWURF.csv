@@ -1,0 +1,10 @@
+Ref;Bezeichnung;Bauform;Freigabe
+U1;74AHCT125N;DIP14 THT;Teiltyp verifiziert Footprint vor Fertigung prüfen
+R1;470 Ohm;THT axial 7.62mm;Entwurf
+C1;100nF Keramik;THT Raster 2.5mm;Entwurf
+J1;5V und GND Eingang;THT Klemme 2P 5.08mm;konkreten Hersteller festlegen
+J2;LED RGBW Ausgang;THT Klemme 3P 5.08mm;konkreten Hersteller festlegen
+H1-H4;Montagebohrung 3.2mm;M3 46mm Raster quadratisch;Entwurf
+X1;ESP32-C3 SuperMini V1601;steckbar;Lochabstand PHYSISCH AUSMESSEN
+PWR1;Waveshare Solar Power Manager D;45x40mm Schraubmodul;als separates Modul auf Deckel befestigen
+BAT1;1S geschützter LiPo 2100mAh;Steckverbinder plus Halter;Stromgrenzen prüfen

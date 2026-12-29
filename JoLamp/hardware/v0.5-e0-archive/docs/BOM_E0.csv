@@ -1,0 +1,14 @@
+Referenz;Wert / Zweck;Footprint Kandidat;Status
+J1;WAVESHARE_D_5V_OUT;TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+F1;PTC_ESP_TBD;Fuse:Fuse_Bourns_MF-RG300;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+JP1;ISOLATE_ESP_5V_FOR_USB;Jumper:Jumper_2_Open;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+U1;ESP32_C3_SUPERMINI;JoLamp:ESP32_C3_SuperMini_STEP_V19_PRELIM;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+JP2;ISOLATE_DATA_WHEN_LED_OFF;Jumper:Jumper_2_Open;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+F2;PTC_LED_TBD;Fuse:Fuse_Bourns_MF-RG300;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+SW1;LED_POWER_MANUAL_3A;Switch:SW_SPST_CK_JS202011CQN;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+U2;SN74AHCT125N;Package_DIP:DIP-14_W7.62mm;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+R1;470R;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+C1;100nF_THT;Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+C2;470uF_10V_MIN;Capacitor_THT:CP_Radial_D8.0mm_P3.50mm;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+J2;LED_OUT_5V_GND_DIN;TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3_1x03_P5.00mm_Horizontal;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen
+J3;DEBUG_5VESP_GND;Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical;NICHT FREIGEGEBEN - Maße/Nennwerte prüfen

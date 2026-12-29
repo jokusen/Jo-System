@@ -1,0 +1,260 @@
+{
+  "tool": "OpenSCAD 2021.01",
+  "trimesh": "5.2.6",
+  "date": "2026-12-29",
+  "checks": [
+    {
+      "version": "v0.1",
+      "part": "core",
+      "parameters": [
+        "part=\"core\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 39751.82315,
+      "extent_difference_mm": 2.1e-05,
+      "volume_difference_percent": 0.000477,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.1",
+      "part": "diffuser",
+      "parameters": [
+        "part=\"diffuser\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 25248.273371,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 0.0017,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.1",
+      "part": "base",
+      "parameters": [
+        "part=\"base\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 28253.572778,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 6.3e-05,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.3",
+      "part": "passring",
+      "parameters": [
+        "part=\"passring\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 13997.252958,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 1e-05,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.3",
+      "part": "lid_base",
+      "parameters": [
+        "part=\"lid_base\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 65971.731235,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 0.000255,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.3",
+      "part": "centering_ring",
+      "parameters": [
+        "part=\"centering_ring\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 9585.74298,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 0.000252,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.3",
+      "part": "tech_cover",
+      "parameters": [
+        "part=\"tech_cover\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 33026.657847,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 1.2e-05,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.3",
+      "part": "led_core",
+      "parameters": [
+        "part=\"led_core\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 41150.296562,
+      "extent_difference_mm": 2.7e-05,
+      "volume_difference_percent": 0.000441,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.3",
+      "part": "diffuser",
+      "parameters": [
+        "part=\"diffuser\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 28688.070423,
+      "extent_difference_mm": 2e-06,
+      "volume_difference_percent": 0.000244,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.3b",
+      "part": "90.2",
+      "parameters": [
+        "center_d=90.2"
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 14592.991047,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 0.00017,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.3b",
+      "part": "90.5",
+      "parameters": [
+        "center_d=90.5"
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 14803.770742,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 0.000108,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.3b",
+      "part": "90.8",
+      "parameters": [
+        "center_d=90.8"
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 15015.284996,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 8.8e-05,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v0.3c",
+      "part": "108_5",
+      "parameters": [],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 7887.171244,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 0.000285,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v1.1",
+      "part": "led_zylinder_12mm",
+      "parameters": [
+        "part=\"led_zylinder\"",
+        "led_channel_width=12.6"
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 40880.415854,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 3.3e-05,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v1.1",
+      "part": "led_zylinder_10mm",
+      "parameters": [
+        "part=\"led_zylinder\"",
+        "led_channel_width=10.6"
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 41574.616243,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 0.000109,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v1.1",
+      "part": "deck_adapter",
+      "parameters": [
+        "part=\"deck_adapter\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 45682.58162,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 2.5e-05,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v1.1",
+      "part": "platinenhalter",
+      "parameters": [
+        "part=\"platinenhalter\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 19792.18248,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 1.3e-05,
+      "comparison_within_tolerances": true
+    },
+    {
+      "version": "v1.1",
+      "part": "akku_dummy",
+      "parameters": [
+        "part=\"akku_dummy\""
+      ],
+      "watertight": true,
+      "winding_consistent": true,
+      "bodies": 1,
+      "volume_mm3": 32621.537431,
+      "extent_difference_mm": 0.0,
+      "volume_difference_percent": 2e-06,
+      "comparison_within_tolerances": true
+    }
+  ],
+  "limitations": "Historical geometry only; comparison uses extents and total volume, not exact surface or physical fit. Mismatch remains visible. No real hardware or fabrication."
+}
