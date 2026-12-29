@@ -189,6 +189,56 @@ class VisionLabImport(unittest.TestCase):
             VisionLabWindow._tick(fake)
         fake._stop_camera.assert_called_once()
 
+    def test_old_locator_transition_cannot_run_after_autopilot_restarts(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from JoLight.simulator import example_setup
+        fixtures,_=example_setup()
+        callback=[]
+        def after(delay,action):
+            callback.append(action);return str(len(callback))
+        candidate=SimpleNamespace(result=SimpleNamespace(confidence=.95),
+            suggested_roi=(.1,.1,.4,.4),screen_centroid=(.25,.25),
+            screen_bbox=(.1,.1,.4,.4),source_roi=(0.,0.,1.,1.),strategy="full_frame")
+        fake=SimpleNamespace(_locator=SimpleNamespace(evaluate=lambda:[candidate],
+                dataset_images=lambda *_:None),_loc_active=True,
+            _cancel_owned_override=Mock(),fixture_var=SimpleNamespace(get=lambda:fixtures[0].name),
+            engine=SimpleNamespace(patches=fixtures),
+            _autolearn_locator_attempt=1,_expanded_roi=lambda roi,_a,_b:roi,
+            loc_status=Mock(),cal_status=Mock(),_long_plan=None,_autolearn_active=True,
+            _autolearn_begin_attempt=Mock(),_autolearn_generation=object(),
+            _autolearn_after_id=None,_autolearn_after_token=None,_long_after_id=None,_long_after_token=None,
+            _closed=False,after=after,after_cancel=Mock())
+        fake._schedule_autolearn_step=lambda delay,action:VisionLabWindow._schedule_autolearn_step(fake,delay,action)
+        fake._invalidate_autolearn_callbacks=lambda:VisionLabWindow._invalidate_autolearn_callbacks(fake)
+        with patch("JoLight.vision_ui.FixtureLocatorBank.best",return_value=candidate), \
+             patch("JoLight.vision_ui.plan_fixture_locator_action",return_value="accept"):
+            VisionLabWindow._finish_fixture_locator(fake)
+        self.assertEqual(len(callback),1)
+        VisionLabWindow._end_autolearn(fake,"old run stopped")
+        fake._autolearn_active=True
+        # Simulate a callback already dispatched before Tk cancellation.
+        callback[0]()
+        fake._autolearn_begin_attempt.assert_not_called()
+
+    def test_stale_long_pump_cannot_affect_replacement_plan(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        callback=[]
+        def after(delay,action):
+            callback.append(action);return str(len(callback))
+        fake=SimpleNamespace(_long_plan=object(),_long_after_id=None,_long_after_token=None,
+            _autolearn_generation=object(),_autolearn_active=True,_closed=False,
+            _autolearn_after_id=None,_autolearn_after_token=None,after=after,after_cancel=Mock(),
+            _long_learning_pump=Mock())
+        VisionLabWindow._long_schedule(fake,.2)
+        fake._long_plan=object()
+        VisionLabWindow._long_schedule(fake,.2)
+        callback[0]()
+        fake._long_learning_pump.assert_not_called()
+        callback[1]()
+        fake._long_learning_pump.assert_called_once()
+
     def test_isolated_raw_research_excludes_haze_and_multi_fixture(self):
         from JoLight.vision_ui import raw_research_fixture
         from JoLight.fixtures import FixturePatch

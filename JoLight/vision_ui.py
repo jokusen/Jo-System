@@ -134,8 +134,9 @@ class VisionLabWindow(tk.Toplevel):
         self._cal_test_target=None; self._cal_photometric_roi=None; self._cal_gobo_frames={}
         self._cal_camera_locked=False; self._cal_auto_ready=False
         self._autolearn_active=False; self._autolearn_attempt=0; self._autolearn_max_attempts=3
+        self._autolearn_generation=object(); self._autolearn_after_id=None; self._autolearn_after_token=None
         self._autolearn_locator_attempt=0; self._autolearn_manual_controls={}; self._autolearn_retry_reason=""
-        self._long_plan=None; self._long_after_id=None; self._long_camera_controls={}
+        self._long_plan=None; self._long_after_id=None; self._long_after_token=None; self._long_camera_controls={}
         self._long_reconnect_attempts=0; self._long_camera_host=None; self._long_last_dataset_path=""
         self._long_errors=[]; self._last_support_bundle=""
         self._hue_store=HueConfigStore(root/"hue_config.json"); self._hue_config=self._hue_store.load()
@@ -1430,6 +1431,7 @@ class VisionLabWindow(tk.Toplevel):
         self.vision_dmx_status.config(text="Gewählt – konkrete Testfreigabe erfolgt beim Start")
 
     def _cancel_active_fixture_tests(self, reason: str = "Lampentest beendet."):
+        self._invalidate_autolearn_callbacks()
         if self._research is not None and not self._research.get("paused"):
             self._pause_fixture_research(reason,is_error=False)
         if self._long_plan is not None:
@@ -1688,11 +1690,48 @@ class VisionLabWindow(tk.Toplevel):
             }
         self._mobile_state.update(**values)
 
+    def _invalidate_autolearn_callbacks(self):
+        # Invalidate first; even if Tk has already dispatched a callback,
+        # its captured generation/token cannot affect a replacement run.
+        self._autolearn_generation=object()
+        for id_name,token_name in (("_autolearn_after_id","_autolearn_after_token"),
+                                   ("_long_after_id","_long_after_token")):
+            timer=getattr(self,id_name)
+            setattr(self,id_name,None);setattr(self,token_name,None)
+            if timer is not None:
+                try:self.after_cancel(timer)
+                except tk.TclError:pass
+
+    def _schedule_autolearn_step(self, delay_ms, action):
+        generation=self._autolearn_generation
+        token=object(); self._autolearn_after_token=token
+        if self._autolearn_after_id is not None:
+            try:self.after_cancel(self._autolearn_after_id)
+            except tk.TclError:pass
+        def invoke():
+            if (self._closed or not self._autolearn_active
+                    or self._autolearn_generation is not generation
+                    or self._autolearn_after_token is not token):
+                return
+            self._autolearn_after_id=None; self._autolearn_after_token=None
+            action()
+        self._autolearn_after_id=self.after(delay_ms,invoke)
+
     def _long_schedule(self, delay_s: float=.2) -> None:
+        generation=self._autolearn_generation
+        plan=self._long_plan
+        token=object(); self._long_after_token=token
         if self._long_after_id is not None:
             try:self.after_cancel(self._long_after_id)
-            except Exception:pass
-        self._long_after_id=self.after(max(50,int(max(0.0,float(delay_s))*1000)),self._long_learning_pump)
+            except tk.TclError:pass
+        def invoke():
+            if (self._closed or not self._autolearn_active or plan is None
+                    or self._long_plan is not plan or self._autolearn_generation is not generation
+                    or self._long_after_token is not token):
+                return
+            self._long_after_id=None; self._long_after_token=None
+            self._long_learning_pump()
+        self._long_after_id=self.after(max(50,int(max(0.0,float(delay_s))*1000)),invoke)
 
     def _long_status(self, message: str) -> None:
         plan=self._long_plan
@@ -1938,6 +1977,7 @@ class VisionLabWindow(tk.Toplevel):
             max_quality_attempts=3,
             save_detection_images=bool(mode==MODE_DATASET and self.dataset_images_var.get()),
         )
+        self._invalidate_autolearn_callbacks()
         self._long_plan=LongLearningPlan.create(settings,self._plan_now())
         self._long_camera_controls={}; self._long_reconnect_attempts=0
         self._long_errors=[]; self._last_support_bundle=""
@@ -1948,6 +1988,8 @@ class VisionLabWindow(tk.Toplevel):
         try:
             self._long_last_dataset_path=str(self.sessions.start_autonomy_session(self._long_plan,self._camera_source_record(),self._plan_now()))
         except Exception as exc:
+            self._invalidate_autolearn_callbacks()
+            self._release_owned_test()
             plan=self._long_plan; self._long_plan=None; self._autolearn_active=False; self._set_long_buttons(False)
             messagebox.showerror("Langzeitlernen",f"Sitzungsdatensatz konnte nicht angelegt werden: {exc}",parent=self)
             return
@@ -2011,6 +2053,7 @@ class VisionLabWindow(tk.Toplevel):
     def _long_complete_item(self, accepted: bool, locator_found: bool, reason: str) -> None:
         plan=self._long_plan
         if plan is None:return
+        self._invalidate_autolearn_callbacks()
         fixture=plan.active_fixture or self.fixture_var.get().strip()
         if fixture and self._autolearn_manual_controls:
             self._long_camera_controls[fixture]=dict(self._autolearn_manual_controls)
@@ -2032,11 +2075,8 @@ class VisionLabWindow(tk.Toplevel):
     def _finish_long_learning(self, status: str, reason: str) -> None:
         plan=self._long_plan
         if plan is None:return
+        self._invalidate_autolearn_callbacks()
         self._release_owned_test()
-        if self._long_after_id is not None:
-            try:self.after_cancel(self._long_after_id)
-            except Exception:pass
-            self._long_after_id=None
         if self.cap is not None and hasattr(self.cap,"diagnostics"):
             try:self._ambient_sample("camera_diagnostics",dict(self.cap.diagnostics()))
             except Exception as exc:self._record_long_error("camera_diagnostics",str(exc))
@@ -2104,6 +2144,7 @@ class VisionLabWindow(tk.Toplevel):
         if not self._prepare_autolearn_safety(profile):
             self.cal_status.config(text="Autolernen nicht gestartet – Sicherheitsfreigabe fehlt.")
             return
+        self._invalidate_autolearn_callbacks()
         self._autolearn_active=True; self._autolearn_attempt=0; self._autolearn_locator_attempt=1
         self._autolearn_manual_controls={}; self._autolearn_retry_reason=""
         self._roi=(0.0,0.0,1.0,1.0)
@@ -2114,6 +2155,7 @@ class VisionLabWindow(tk.Toplevel):
             self._end_autolearn("Autolernen konnte die Lampensuche nicht starten.")
 
     def _end_autolearn(self, message: str):
+        self._invalidate_autolearn_callbacks()
         if self._long_plan is not None:
             self._finish_long_learning("failed",message or "Langzeitlernen unerwartet beendet.")
             return
@@ -2461,17 +2503,17 @@ class VisionLabWindow(tk.Toplevel):
         if self._autolearn_active:
             if found:
                 self.cal_status.config(text="Autopilot: Lichtreaktion gefunden. Qualitätsmessung startet automatisch …")
-                self.after(500,self._autolearn_begin_attempt)
+                self._schedule_autolearn_step(500,self._autolearn_begin_attempt)
             elif locator_action=="retry_full":
                 self._autolearn_locator_attempt+=1; self._roi=(0.0,0.0,1.0,1.0)
                 self.cal_status.config(text="Autopilot: erste Lampensuche unsicher – zweiter OFF/ON-Versuch mit ganzem Bild …")
-                self.after(700,lambda:self._start_fixture_locator(internal=True))
+                self._schedule_autolearn_step(700,lambda:self._start_fixture_locator(internal=True))
             elif locator_action=="retry_target" and raw_suggested is not None:
                 self._autolearn_locator_attempt+=1
                 self._roi=self._expanded_roi(raw_suggested,.46 if moving else .28,.46 if moving else .28)
                 self.cal_status.config(text=(f"Autopilot: Lichtänderung knapp unter der Sicherheitsgrenze "
                                              f"({result.confidence*100:.0f} %) – gezielter Kontrollversuch …"))
-                self.after(700,lambda:self._start_fixture_locator(internal=True))
+                self._schedule_autolearn_step(700,lambda:self._start_fixture_locator(internal=True))
             else:
                 if self._long_plan is not None:
                     self._long_complete_item(False,False,"Keine sichere Lampenreaktion gefunden; Diagnose gespeichert.")
@@ -2951,7 +2993,7 @@ class VisionLabWindow(tk.Toplevel):
                           if self._autolearn_manual_controls else "")
                 self.cal_status.config(text=(f"Autopilot: Versuch {self._autolearn_attempt} war noch nicht gut genug. "
                                              f"{auto_plan.reason}.{controls} Nächster Versuch startet automatisch …"))
-                self.after(900,self._autolearn_begin_attempt)
+                self._schedule_autolearn_step(900,self._autolearn_begin_attempt)
             else:
                 hint=(result.notes[0] if result.notes else auto_plan.reason)
                 if self._long_plan is not None:
@@ -3125,6 +3167,7 @@ class VisionLabWindow(tk.Toplevel):
 
     def _close(self):
         if self._closed:return True
+        self._invalidate_autolearn_callbacks()
         self._observer_active=False
         stopped=self._stop_camera()
         if self._research is not None:
