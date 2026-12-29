@@ -1,0 +1,227 @@
+[
+  {
+    "path": "dual/v1/calcam_dual_case.scad",
+    "archive": "JoLight_CalCam_DualCam_3D_Print_v1.zip",
+    "member": "calcam_dual_case.scad",
+    "original_sha256": "26622bb9269c7095c3dcbb01421f1f80449985c72226156b516569965bcd7bf5",
+    "sha256": "26622bb9269c7095c3dcbb01421f1f80449985c72226156b516569965bcd7bf5",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "dual/v1/README_DE.md",
+    "archive": "JoLight_CalCam_DualCam_3D_Print_v1.zip",
+    "member": "README_DE.md",
+    "original_sha256": "f264ba57b07e89e2e6ee884869f6e526e2f3cb77ee5acbc891c09812b6db9195",
+    "sha256": "2ca5fc20c6f4c19042eb0456ad4b7fd5b1262d415dae3173c664fefa6fb819fe",
+    "license": "CC-BY-4.0",
+    "original_bytes": false
+  },
+  {
+    "path": "dual/v3/calcam_dual_case_v3.scad",
+    "archive": "JoLight_CalCam_DualCam_3D_Print_v3.zip",
+    "member": "calcam_dual_case_v3.scad",
+    "original_sha256": "14680962af1432081869dc41b23246bb0eb7b9c484ae665b9e7a139fab5219d0",
+    "sha256": "14680962af1432081869dc41b23246bb0eb7b9c484ae665b9e7a139fab5219d0",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "dual/v3/README_DE_v3.md",
+    "archive": "JoLight_CalCam_DualCam_3D_Print_v3.zip",
+    "member": "README_DE_v3.md",
+    "original_sha256": "88f555faab57abdafc32d05b3ace5453e1c58703c73210cd808beeed6dfaec94",
+    "sha256": "657e36eae6117214892f79aa83ac713250d4338687ec1816f3c6026f8bdc2a62",
+    "license": "CC-BY-4.0",
+    "original_bytes": false
+  },
+  {
+    "path": "dual/v4/calcam_dual_case_v4.scad",
+    "archive": "JoLight_CalCam_DualCam_3D_Print_v4.zip",
+    "member": "calcam_dual_case_v4.scad",
+    "original_sha256": "83e3347a6036914b8364b5972d03a576a028867819826f34a625f331b5818003",
+    "sha256": "83e3347a6036914b8364b5972d03a576a028867819826f34a625f331b5818003",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "dual/v4/README_DE_v4.md",
+    "archive": "JoLight_CalCam_DualCam_3D_Print_v4.zip",
+    "member": "README_DE_v4.md",
+    "original_sha256": "015c5b816fe6a23094003918e5799525d870f8f86fcfc1aa31174ea2a36def9c",
+    "sha256": "3e2cee96a31a57569227822d44b7fd9cbc881f9acaec422ebfa03c2c9e76be42",
+    "license": "CC-BY-4.0",
+    "original_bytes": false
+  },
+  {
+    "path": "dual/v4/SOURCE_LINKS_v4.txt",
+    "archive": "JoLight_CalCam_DualCam_3D_Print_v4.zip",
+    "member": "SOURCE_LINKS_v4.txt",
+    "original_sha256": "971b4a0f46f79ac6ace1df9c297aae16e10daf2248d60da3b7f548f682261224",
+    "sha256": "971b4a0f46f79ac6ace1df9c297aae16e10daf2248d60da3b7f548f682261224",
+    "license": "CC-BY-4.0",
+    "original_bytes": true
+  },
+  {
+    "path": "modular/create_jolight_v05_modular.py",
+    "archive": "JoLight_Kamerahalter_v0.5_MODULAR_PROTOTYP.zip",
+    "member": "jolight_mount_v05_modular/create_jolight_v05_modular.py",
+    "original_sha256": "9687131815bbc1ac030cd55e50c5251f26b639f42ab7742359697fcef5a9cef9",
+    "sha256": "14d022e1e93a19b6b5e0bb0cd1bc92e8a9668be1ccd497193f26601cf4bede3d",
+    "license": "CC0-1.0",
+    "original_bytes": false
+  },
+  {
+    "path": "modular/README_JoLight_Kamerahalter_v0.5_PROTOTYP_DE.md",
+    "archive": "JoLight_Kamerahalter_v0.5_MODULAR_PROTOTYP.zip",
+    "member": "jolight_mount_v05_modular/README_JoLight_Kamerahalter_v0.5_PROTOTYP_DE.md",
+    "original_sha256": "3fc6a3ce480423f88b22bef87d3762dc60fca7c3d8acfe62ad6a9c1d3a296bb5",
+    "sha256": "cc7bffa31e425c82650e90997740ad472cd4e6553691cedd51f5c686d17e3cc6",
+    "license": "CC-BY-4.0",
+    "original_bytes": false
+  },
+  {
+    "path": "modular/create_jolight_v06_modular.py",
+    "archive": "JoLight_Kamerahalter_v0.6_MODULAR_GEPRUEFTER_PROTOTYP.zip",
+    "member": "jolight_mount_v06_modular/create_jolight_v06_modular.py",
+    "original_sha256": "108cf9a738b1abbdaf2fca9c366a1d1df900a44b976aaa2af74d45368e2c6453",
+    "sha256": "5ec4baabc5a6b97f3da7353b56365449296d7d38f71ca7a0a0191c1af298cce5",
+    "license": "CC0-1.0",
+    "original_bytes": false
+  },
+  {
+    "path": "modular/README_JoLight_v0.6_DE.md",
+    "archive": "JoLight_Kamerahalter_v0.6_MODULAR_GEPRUEFTER_PROTOTYP.zip",
+    "member": "jolight_mount_v06_modular/README_JoLight_v0.6_DE.md",
+    "original_sha256": "2bf02ec5460f0f391a09b22def946f1625a530692f0abb8955aac1f36d1f54cd",
+    "sha256": "67e39b123aae6841f2f1badeb8e319ea533fe0f54e3e931584d478d757df2fe6",
+    "license": "CC-BY-4.0",
+    "original_bytes": false
+  },
+  {
+    "path": "mount/v0.1/JoLight_XIAO_ESP32S3_Sense_Camera_Mount.scad",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.1.zip",
+    "member": "JoLight_XIAO_ESP32S3_Sense_Camera_Mount.scad",
+    "original_sha256": "f9584eb6fb7408eabb5a7a193cd767d19e454035c89c98e28e7586fd6d5c1028",
+    "sha256": "f9584eb6fb7408eabb5a7a193cd767d19e454035c89c98e28e7586fd6d5c1028",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "mount/v0.1/README_JoLight_Kamerahalter_DE.md",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.1.zip",
+    "member": "README_JoLight_Kamerahalter_DE.md",
+    "original_sha256": "f22f1af8ecb8f8451ccf3204f07e294704e7b990347bb308c999a5b148ecd7d3",
+    "sha256": "3613a8014fd6291e3b80fb31c83860a31db5da3c687ca31866e1b153ec8154fd",
+    "license": "CC-BY-4.0",
+    "original_bytes": false
+  },
+  {
+    "path": "mount/v0.2/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.2.scad",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.2_AUDITIERT.zip",
+    "member": "JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.2.scad",
+    "original_sha256": "0712559d06bff792d45f67714e6d19d4c0f81682eb2f6d452572e1e8c7c795a3",
+    "sha256": "0712559d06bff792d45f67714e6d19d4c0f81682eb2f6d452572e1e8c7c795a3",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "mount/v0.2/README_JoLight_Kamerahalter_v0.2_DE.md",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.2_AUDITIERT.zip",
+    "member": "README_JoLight_Kamerahalter_v0.2_DE.md",
+    "original_sha256": "a9725fb9aaad118ab7cc9dce1ddbb6ef93a9782399792ab77874970e1e828e82",
+    "sha256": "75ac1cd712570c74547e5b6b4524021a789bcde0106fb0355799ef543ea86543",
+    "license": "CC-BY-4.0",
+    "original_bytes": false
+  },
+  {
+    "path": "mount/v0.2/AUDIT_v0.1_zu_v0.2.txt",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.2_AUDITIERT.zip",
+    "member": "AUDIT_v0.1_zu_v0.2.txt",
+    "original_sha256": "ffab062421321a4246ba50d41941269ea089fe39a4c321643188c919ce8e8f3a",
+    "sha256": "ffab062421321a4246ba50d41941269ea089fe39a4c321643188c919ce8e8f3a",
+    "license": "CC-BY-4.0",
+    "original_bytes": true
+  },
+  {
+    "path": "mount/v0.3/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.3.scad",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.3_REALTEST.zip",
+    "member": "JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.3.scad",
+    "original_sha256": "0b7b6e02e0c24cb291212311ef0e8e00d450fb5392bc3e124858093e3d40a30b",
+    "sha256": "0b7b6e02e0c24cb291212311ef0e8e00d450fb5392bc3e124858093e3d40a30b",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "mount/v0.3/README_JoLight_Kamerahalter_v0.3_DE.md",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.3_REALTEST.zip",
+    "member": "README_JoLight_Kamerahalter_v0.3_DE.md",
+    "original_sha256": "0c438e2fd149aaa2ba8c395180d0a096c8a5b266c0e03a561dc78c15e18e4cb2",
+    "sha256": "4b649ae041be8ff98290cc786fe522e528672d4377291f70a590f6beca9d9048",
+    "license": "CC-BY-4.0",
+    "original_bytes": false
+  },
+  {
+    "path": "mount/v0.4/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.4.scad",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.4_GEPRUEFT.zip",
+    "member": "JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.4.scad",
+    "original_sha256": "7f3a5f68826c4bc96b436ef30687dc76d4ee38260e7c4cda5f7687bf335fc6fa",
+    "sha256": "7f3a5f68826c4bc96b436ef30687dc76d4ee38260e7c4cda5f7687bf335fc6fa",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "modular/jolight_mount_v04/JoLight_antenna_clip_v0.4.stl",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.4_GEPRUEFT.zip",
+    "member": "JoLight_antenna_clip_v0.4.stl",
+    "original_sha256": "d65f020f45660fe8b9a7981c964d013d95aea4beb42f816336fb0729efe2e62a",
+    "sha256": "d65f020f45660fe8b9a7981c964d013d95aea4beb42f816336fb0729efe2e62a",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "modular/jolight_mount_v04/JoLight_cradle_v0.4_FIRM_0.55.stl",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.4_GEPRUEFT.zip",
+    "member": "JoLight_cradle_v0.4_FIRM_0.55.stl",
+    "original_sha256": "26375f71b65262dcc56c31891f2a63f754728295ebb7224660a50c419bfb6716",
+    "sha256": "26375f71b65262dcc56c31891f2a63f754728295ebb7224660a50c419bfb6716",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "modular/jolight_mount_v04/JoLight_rail_v0.4.stl",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.4_GEPRUEFT.zip",
+    "member": "JoLight_rail_v0.4.stl",
+    "original_sha256": "797cf6bb5ecb029a75eea0706f2877ee3aa57f49b5eb492540fd9ff9fdd8080f",
+    "sha256": "797cf6bb5ecb029a75eea0706f2877ee3aa57f49b5eb492540fd9ff9fdd8080f",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "modular/jolight_mount_v04/JoLight_retention_test_v0.4_FIRM_0.55.stl",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.4_GEPRUEFT.zip",
+    "member": "JoLight_retention_test_v0.4_FIRM_0.55.stl",
+    "original_sha256": "9d8859538c6f598c6fc6a7ebb04599632a0206b45e6f460d2984b2bade650bfd",
+    "sha256": "9d8859538c6f598c6fc6a7ebb04599632a0206b45e6f460d2984b2bade650bfd",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "modular/jolight_mount_v04/JoLight_yoke_slider_v0.4.stl",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.4_GEPRUEFT.zip",
+    "member": "JoLight_yoke_slider_v0.4.stl",
+    "original_sha256": "6cae1eba2d0cf119c5690745c9e9d9c1a3572f6357e1ee192736a6afd21f52e9",
+    "sha256": "6cae1eba2d0cf119c5690745c9e9d9c1a3572f6357e1ee192736a6afd21f52e9",
+    "license": "CC0-1.0",
+    "original_bytes": true
+  },
+  {
+    "path": "mount/v0.4/README_JoLight_Kamerahalter_v0.4_DE.md",
+    "archive": "JoLight_XIAO_ESP32S3_Sense_Kamerahalter_v0.4_GEPRUEFT.zip",
+    "member": "README_JoLight_Kamerahalter_v0.4_DE.md",
+    "original_sha256": "203f897fa8ddbddfe1c3bd061cf781530356bbc1c3e9710297c0dca65bdd507b",
+    "sha256": "cb6a3f1cb665d2df71df3a75ba2834e4ce80d7be80e67501d50eb7d0c95c5046",
+    "license": "CC-BY-4.0",
+    "original_bytes": false
+  }
+]

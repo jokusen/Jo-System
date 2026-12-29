@@ -1,0 +1,19 @@
+JoLight Kamerahalter – Geometrieaudit
+
+v0.1 NICHT WEITERDRUCKEN.
+
+Gefundene Punkte:
+- alter Fit-Test: 2 voneinander getrennte Körper
+- alter Cradle: 3 Körper; zwei Halteelemente getrennt
+- Cradle/Yoke-Pivotachsen geometrisch inkonsistent
+- alte Assembly-Darstellung nur durch 90°-Drehung scheinbar passend
+
+v0.2 nach Export geprüft:
+- Fit-Test: 1 Körper, watertight
+- Cradle: 1 Körper, watertight
+- Yoke/Slider: 1 Körper, watertight
+- Rail: 1 Körper, watertight
+- Lens Clip: 1 Körper, watertight
+- Antenna Clip: 1 Körper, watertight
+
+Erst Fit-Test drucken und am realen XIAO-Sense-Stack prüfen.

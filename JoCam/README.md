@@ -152,3 +152,7 @@ automatic discovery, a recovery loop and extra independent snapshot requests;
 these are not duplicated by this explicit, bounded public capture workflow.
 Tests exercise the actual stock adapter with simulated serial responses and
 the real JPEG checker with synthetic images; no actual cameras were operated.
+
+### Historische CalCam-Aufnahmen und Dual-Kamera-Gehäuse
+
+Die [Originalquellen der CalCam-Mechanik](calcam-cad/README.md) umfassen sieben OpenSCAD-Revisionen, zwei modulare JCI-1-CadQuery-Generatoren und deren fünf ursprüngliche Eingabemeshe. 59 frische Geometrieexporte wurden mit den archivierten Entwürfen verglichen; keine Last- oder physische Montagefreigabe.

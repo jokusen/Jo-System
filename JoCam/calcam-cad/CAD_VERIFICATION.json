@@ -1,0 +1,1272 @@
+{
+  "status": "CAD_COMPARISON_ONLY_NO_PHYSICAL_RELEASE",
+  "tools": {
+    "openscad": "2021.01",
+    "cadquery": "2.8.0",
+    "trimesh": "5.2.6",
+    "manifold3d": "4.0.0",
+    "numpy": "2.5.5"
+  },
+  "physical_release": false,
+  "surface_equivalence_proven": false,
+  "hardware_changed": false,
+  "existing_output_refused_preserved": true,
+  "openscad": [
+    {
+      "name": "dual-v1-body",
+      "part": "body",
+      "snap_bump_mm": null,
+      "source": "dual/v1/calcam_dual_case.scad",
+      "archived_stl": "calcam_body.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        31.0,
+        49.0,
+        29.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 8.4e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "dual-v1-lid",
+      "part": "lid",
+      "snap_bump_mm": null,
+      "source": "dual/v1/calcam_dual_case.scad",
+      "archived_stl": "calcam_lid.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        31.0,
+        49.0,
+        3.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 2e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "dual-v1-dual_base",
+      "part": "dual_base",
+      "snap_bump_mm": null,
+      "source": "dual/v1/calcam_dual_case.scad",
+      "archived_stl": "calcam_dual_base.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        76.0,
+        57.0,
+        6.799999
+      ],
+      "extents_max_difference_mm": 1e-06,
+      "volume_difference_percent": 2e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "dual-v1-print_plate",
+      "part": "print_plate",
+      "snap_bump_mm": null,
+      "source": "dual/v1/calcam_dual_case.scad",
+      "archived_stl": "calcam_print_plate.stl",
+      "render_components": 3,
+      "archived_components": 3,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        115.0,
+        104.0,
+        29.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 4e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "dual-v3-body",
+      "part": "body",
+      "snap_bump_mm": null,
+      "source": "dual/v3/calcam_dual_case_v3.scad",
+      "archived_stl": "calcam_body_v3.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.0,
+        54.0,
+        31.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 6e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "dual-v3-lid",
+      "part": "lid",
+      "snap_bump_mm": null,
+      "source": "dual/v3/calcam_dual_case_v3.scad",
+      "archived_stl": "calcam_lid_v3.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.0,
+        54.0,
+        3.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 2e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "dual-v3-dual_base",
+      "part": "dual_base",
+      "snap_bump_mm": null,
+      "source": "dual/v3/calcam_dual_case_v3.scad",
+      "archived_stl": "calcam_dual_base_v3.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        92.0,
+        62.0,
+        3.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 1e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "dual-v3-print_plate",
+      "part": "print_plate",
+      "snap_bump_mm": null,
+      "source": "dual/v3/calcam_dual_case_v3.scad",
+      "archived_stl": "calcam_print_plate_v3.stl",
+      "render_components": 3,
+      "archived_components": 3,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        136.0,
+        114.0,
+        31.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.000141,
+      "summary_matches": true
+    },
+    {
+      "name": "dual-v4-body",
+      "part": "body",
+      "snap_bump_mm": null,
+      "source": "dual/v4/calcam_dual_case_v4.scad",
+      "archived_stl": "calcam_body_v4.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.0,
+        54.0,
+        31.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 6e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "dual-v4-lid",
+      "part": "lid",
+      "snap_bump_mm": null,
+      "source": "dual/v4/calcam_dual_case_v4.scad",
+      "archived_stl": "calcam_lid_v4.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.0,
+        54.0,
+        3.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 2e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "dual-v4-dual_base",
+      "part": "dual_base",
+      "snap_bump_mm": null,
+      "source": "dual/v4/calcam_dual_case_v4.scad",
+      "archived_stl": "calcam_dual_base_v4.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        96.0,
+        68.0,
+        4.5
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 2e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "dual-v4-print_plate",
+      "part": "print_plate",
+      "snap_bump_mm": null,
+      "source": "dual/v4/calcam_dual_case_v4.scad",
+      "archived_stl": "calcam_print_plate_v4.stl",
+      "render_components": 3,
+      "archived_components": 3,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        136.0,
+        114.0,
+        31.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.00013,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.1-JoLight_fit_test",
+      "part": "fit_test",
+      "snap_bump_mm": null,
+      "source": "mount/v0.1/JoLight_XIAO_ESP32S3_Sense_Camera_Mount.scad",
+      "archived_stl": "JoLight_fit_test.stl",
+      "render_components": 2,
+      "archived_components": 2,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        24.599998,
+        16.599998,
+        14.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 1.3e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.1-JoLight_cradle",
+      "part": "cradle",
+      "snap_bump_mm": null,
+      "source": "mount/v0.1/JoLight_XIAO_ESP32S3_Sense_Camera_Mount.scad",
+      "archived_stl": "JoLight_cradle.stl",
+      "render_components": 3,
+      "archived_components": 3,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        45.0,
+        21.599998,
+        48.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 3.4e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.1-JoLight_lens_clip",
+      "part": "lens_clip",
+      "snap_bump_mm": null,
+      "source": "mount/v0.1/JoLight_XIAO_ESP32S3_Sense_Camera_Mount.scad",
+      "archived_stl": "JoLight_lens_clip.stl",
+      "render_components": 2,
+      "archived_components": 2,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        20.0,
+        18.0,
+        7.599999
+      ],
+      "extents_max_difference_mm": 1e-06,
+      "volume_difference_percent": 1.4e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.1-JoLight_yoke_slider",
+      "part": "yoke_slider",
+      "snap_bump_mm": null,
+      "source": "mount/v0.1/JoLight_XIAO_ESP32S3_Sense_Camera_Mount.scad",
+      "archived_stl": "JoLight_yoke_slider.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        52.0,
+        49.0,
+        65.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 2e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.1-JoLight_rail",
+      "part": "rail",
+      "snap_bump_mm": null,
+      "source": "mount/v0.1/JoLight_XIAO_ESP32S3_Sense_Camera_Mount.scad",
+      "archived_stl": "JoLight_rail.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        200.0,
+        34.0,
+        10.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 2.7e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.1-JoLight_antenna_clip",
+      "part": "antenna_clip",
+      "snap_bump_mm": null,
+      "source": "mount/v0.1/JoLight_XIAO_ESP32S3_Sense_Camera_Mount.scad",
+      "archived_stl": "JoLight_antenna_clip.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        35.0,
+        14.0,
+        6.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 3e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.2-JoLight_fit_test_v0.2",
+      "part": "fit_test",
+      "snap_bump_mm": null,
+      "source": "mount/v0.2/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.2.scad",
+      "archived_stl": "JoLight_fit_test_v0.2.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        24.599998,
+        16.599998,
+        14.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 1.1e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.2-JoLight_cradle_v0.2",
+      "part": "cradle",
+      "snap_bump_mm": null,
+      "source": "mount/v0.2/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.2.scad",
+      "archived_stl": "JoLight_cradle_v0.2.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        42.0,
+        21.599998,
+        48.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 1.4e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.2-JoLight_yoke_slider_v0.2",
+      "part": "yoke_slider",
+      "snap_bump_mm": null,
+      "source": "mount/v0.2/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.2.scad",
+      "archived_stl": "JoLight_yoke_slider_v0.2.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        54.799999,
+        38.0,
+        65.0
+      ],
+      "extents_max_difference_mm": 1e-06,
+      "volume_difference_percent": 1.9e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.2-JoLight_rail_v0.2",
+      "part": "rail",
+      "snap_bump_mm": null,
+      "source": "mount/v0.2/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.2.scad",
+      "archived_stl": "JoLight_rail_v0.2.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        200.0,
+        34.0,
+        10.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 2.7e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.2-JoLight_lens_clip_v0.2",
+      "part": "lens_clip",
+      "snap_bump_mm": null,
+      "source": "mount/v0.2/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.2.scad",
+      "archived_stl": "JoLight_lens_clip_v0.2.stl",
+      "render_components": 2,
+      "archived_components": 2,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        20.0,
+        18.0,
+        7.599999
+      ],
+      "extents_max_difference_mm": 1e-06,
+      "volume_difference_percent": 1.4e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.2-JoLight_antenna_clip_v0.2",
+      "part": "antenna_clip",
+      "snap_bump_mm": null,
+      "source": "mount/v0.2/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.2.scad",
+      "archived_stl": "JoLight_antenna_clip_v0.2.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        35.0,
+        14.0,
+        6.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 3e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.3-JoLight_retention_test_v0.3_LIGHT_0.35",
+      "part": "retention_test",
+      "snap_bump_mm": 0.35,
+      "source": "mount/v0.3/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.3.scad",
+      "archived_stl": "JoLight_retention_test_v0.3_LIGHT_0.35.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        24.599998,
+        16.599998,
+        18.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 5e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.3-JoLight_retention_test_v0.3_STANDARD_0.45",
+      "part": "retention_test",
+      "snap_bump_mm": 0.45,
+      "source": "mount/v0.3/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.3.scad",
+      "archived_stl": "JoLight_retention_test_v0.3_STANDARD_0.45.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        24.599998,
+        16.599998,
+        18.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 5e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.3-JoLight_cradle_v0.3_LIGHT_0.35",
+      "part": "cradle",
+      "snap_bump_mm": 0.35,
+      "source": "mount/v0.3/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.3.scad",
+      "archived_stl": "JoLight_cradle_v0.3_LIGHT_0.35.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.599998,
+        19.099998,
+        20.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 0.000101,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.3-JoLight_cradle_v0.3_STANDARD_0.45",
+      "part": "cradle",
+      "snap_bump_mm": 0.45,
+      "source": "mount/v0.3/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.3.scad",
+      "archived_stl": "JoLight_cradle_v0.3_STANDARD_0.45.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.599998,
+        19.099998,
+        20.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 0.000101,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.3-JoLight_cradle_v0.3",
+      "part": "cradle",
+      "snap_bump_mm": null,
+      "source": "mount/v0.3/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.3.scad",
+      "archived_stl": "JoLight_cradle_v0.3.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.599998,
+        19.099998,
+        20.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 0.000101,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.3-JoLight_yoke_slider_v0.3",
+      "part": "yoke_slider",
+      "snap_bump_mm": null,
+      "source": "mount/v0.3/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.3.scad",
+      "archived_stl": "JoLight_yoke_slider_v0.3.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        52.0,
+        38.0,
+        63.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 2.8e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.3-JoLight_rail_v0.3",
+      "part": "rail",
+      "snap_bump_mm": null,
+      "source": "mount/v0.3/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.3.scad",
+      "archived_stl": "JoLight_rail_v0.3.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        200.0,
+        34.0,
+        10.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 2.8e-05,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.3-JoLight_antenna_clip_v0.3",
+      "part": "antenna_clip",
+      "snap_bump_mm": null,
+      "source": "mount/v0.3/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.3.scad",
+      "archived_stl": "JoLight_antenna_clip_v0.3.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        35.0,
+        14.0,
+        6.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 2e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.4-JoLight_antenna_clip_v0.4",
+      "part": "antenna_clip",
+      "snap_bump_mm": null,
+      "source": "mount/v0.4/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.4.scad",
+      "archived_stl": "JoLight_antenna_clip_v0.4.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        35.0,
+        14.0,
+        6.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 2e-06,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.4-JoLight_cradle_v0.4",
+      "part": "cradle",
+      "snap_bump_mm": null,
+      "source": "mount/v0.4/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.4.scad",
+      "archived_stl": "JoLight_cradle_v0.4.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.599998,
+        19.099998,
+        20.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 0.405165,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.4-JoLight_cradle_v0.4_EXTRA_0.65",
+      "part": "cradle",
+      "snap_bump_mm": 0.65,
+      "source": "mount/v0.4/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.4.scad",
+      "archived_stl": "JoLight_cradle_v0.4_EXTRA_0.65.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.599998,
+        19.099998,
+        20.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 0.405224,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.4-JoLight_cradle_v0.4_FIRM_0.55",
+      "part": "cradle",
+      "snap_bump_mm": 0.55,
+      "source": "mount/v0.4/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.4.scad",
+      "archived_stl": "JoLight_cradle_v0.4_FIRM_0.55.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.599998,
+        19.099998,
+        20.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 0.405165,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.4-JoLight_rail_v0.4",
+      "part": "rail",
+      "snap_bump_mm": null,
+      "source": "mount/v0.4/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.4.scad",
+      "archived_stl": "JoLight_rail_v0.4.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        200.0,
+        42.0,
+        10.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.349031,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.4-JoLight_retention_test_v0.4_EXTRA_0.65",
+      "part": "retention_test",
+      "snap_bump_mm": 0.65,
+      "source": "mount/v0.4/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.4.scad",
+      "archived_stl": "JoLight_retention_test_v0.4_EXTRA_0.65.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        25.4,
+        16.599998,
+        18.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 0.008872,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.4-JoLight_retention_test_v0.4_FIRM_0.55",
+      "part": "retention_test",
+      "snap_bump_mm": 0.55,
+      "source": "mount/v0.4/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.4.scad",
+      "archived_stl": "JoLight_retention_test_v0.4_FIRM_0.55.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        25.4,
+        16.599998,
+        18.0
+      ],
+      "extents_max_difference_mm": 2e-06,
+      "volume_difference_percent": 0.009308,
+      "summary_matches": true
+    },
+    {
+      "name": "mount-v0.4-JoLight_yoke_slider_v0.4",
+      "part": "yoke_slider",
+      "snap_bump_mm": null,
+      "source": "mount/v0.4/JoLight_XIAO_ESP32S3_Sense_Camera_Mount_v0.4.scad",
+      "archived_stl": "JoLight_yoke_slider_v0.4.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        52.0,
+        46.0,
+        63.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.266669,
+      "summary_matches": true
+    }
+  ],
+  "cadquery": [
+    {
+      "version": "0.5",
+      "name": "JoLight_JCI1_tilt_base_v0.5.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.599998,
+        31.0,
+        16.497805
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.5",
+      "name": "JoLight_JCI1_universal_camera_plate_v0.5.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.0,
+        31.0,
+        3.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.5",
+      "name": "JoLight_OV3660_module_guard_v0.5_CLOSE_0.0.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        29.0,
+        20.0,
+        11.2
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.5",
+      "name": "JoLight_OV3660_module_guard_v0.5_NOMINAL_0.5.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        29.0,
+        20.0,
+        10.7
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.5",
+      "name": "JoLight_OV3660_module_guard_v0.5_SAFE_1.0.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        29.0,
+        20.0,
+        10.2
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.5",
+      "name": "JoLight_XIAO_insert_v0.5_FIRM_0.55.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.200001,
+        25.0,
+        20.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": false
+    },
+    {
+      "version": "0.5",
+      "name": "JoLight_antenna_clip_v0.5_COMPATIBLE.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        35.0,
+        14.0,
+        6.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.5",
+      "name": "JoLight_rail_v0.5_COMPATIBLE.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        200.0,
+        42.0,
+        10.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.5",
+      "name": "JoLight_retention_test_v0.5_FIRM_0.55.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        25.4,
+        16.6,
+        18.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.5",
+      "name": "JoLight_yoke_slider_v0.5_COMPATIBLE.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        52.0,
+        46.0,
+        63.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.6",
+      "name": "JoLight_JCI1_tilt_base_v0.6.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        36.599998,
+        34.799999,
+        16.497805
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.6",
+      "name": "JoLight_JCI1_universal_camera_plate_v0.6.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        35.0,
+        34.799999,
+        3.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.6",
+      "name": "JoLight_OV3660_module_guard_v0.6_NOMINAL_0.5.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        29.200001,
+        17.0,
+        10.7
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.6",
+      "name": "JoLight_OV3660_module_guard_v0.6_SAFE_1.0.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        29.200001,
+        17.0,
+        10.2
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.6",
+      "name": "JoLight_XIAO_insert_v0.6_FIRM_0.55.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        26.0,
+        33.400001,
+        20.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": false
+    },
+    {
+      "version": "0.6",
+      "name": "JoLight_antenna_clip_v0.6_COMPATIBLE.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        35.0,
+        14.0,
+        6.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.6",
+      "name": "JoLight_rail_v0.6_COMPATIBLE.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        200.0,
+        42.0,
+        10.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.6",
+      "name": "JoLight_retention_test_v0.6_FIRM_0.55.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        25.4,
+        16.6,
+        18.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    },
+    {
+      "version": "0.6",
+      "name": "JoLight_yoke_slider_v0.6_COMPATIBLE.stl",
+      "render_components": 1,
+      "archived_components": 1,
+      "render_watertight": true,
+      "render_winding_consistent": true,
+      "render_positive_volume": true,
+      "archived_watertight": true,
+      "extents_mm": [
+        52.0,
+        46.0,
+        63.0
+      ],
+      "extents_max_difference_mm": 0.0,
+      "volume_difference_percent": 0.0,
+      "summary_matches": true,
+      "exact_archived_bytes": true
+    }
+  ],
+  "modular_interface_checks": {
+    "0.5": {
+      "base_insert_overlap_mm3": 0.0,
+      "tilt_checks": [
+        {
+          "angle_deg": 0.0,
+          "yoke_base_overlap_mm3": 0.0,
+          "yoke_insert_overlap_mm3": 0.0
+        },
+        {
+          "angle_deg": 22.1,
+          "yoke_base_overlap_mm3": 0.0,
+          "yoke_insert_overlap_mm3": 0.0
+        }
+      ]
+    },
+    "0.6": {
+      "base_insert_overlap_mm3": 0.0,
+      "yoke_side_clearance_each_mm": 1.25,
+      "usb_clear_corridor_mm": 14.0,
+      "tilt_checks": [
+        {
+          "angle_deg": -10.0,
+          "yoke_base_overlap_mm3": 0.0,
+          "yoke_insert_overlap_mm3": 0.0
+        },
+        {
+          "angle_deg": 0.0,
+          "yoke_base_overlap_mm3": 0.0,
+          "yoke_insert_overlap_mm3": 0.0
+        },
+        {
+          "angle_deg": 22.1,
+          "yoke_base_overlap_mm3": 0.0,
+          "yoke_insert_overlap_mm3": 0.0
+        }
+      ],
+      "guard_checks": [
+        {
+          "variant": "SAFE_1.0",
+          "insert_guard_overlap_mm3": 0.0,
+          "camera_pcb_envelope_overlap_mm3": 0.0,
+          "lens_envelope_overlap_mm3": 0.0
+        },
+        {
+          "variant": "NOMINAL_0.5",
+          "insert_guard_overlap_mm3": 0.0,
+          "camera_pcb_envelope_overlap_mm3": 0.0,
+          "lens_envelope_overlap_mm3": 0.0
+        }
+      ]
+    }
+  }
+}
