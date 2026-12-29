@@ -1,0 +1,150 @@
+{
+  "J1": {
+    "value": "LINE_IN",
+    "pins": {
+      "1": "LINE_IN",
+      "2": "AGND"
+    }
+  },
+  "J2": {
+    "value": "LEVEL_POT",
+    "pins": {
+      "1": "LINE_IN",
+      "2": "LEVEL_WIPER",
+      "3": "AGND"
+    }
+  },
+  "J3": {
+    "value": "MUTE_SPDT",
+    "pins": {
+      "1": "MUTE_OUT",
+      "2": "AGND",
+      "3": "LEVEL_WIPER"
+    }
+  },
+  "R1": {
+    "value": "1M",
+    "pins": {
+      "1": "MUTE_OUT",
+      "2": "AGND"
+    }
+  },
+  "C1": {
+    "value": "10u/50V NP",
+    "pins": {
+      "1": "MUTE_OUT",
+      "2": "IN_PLUS"
+    }
+  },
+  "R2": {
+    "value": "22k",
+    "pins": {
+      "1": "IN_PLUS",
+      "2": "AGND"
+    }
+  },
+  "U1": {
+    "value": "LM1875T/NOPB",
+    "pins": {
+      "1": "IN_PLUS",
+      "2": "IN_MINUS",
+      "3": "VN18",
+      "4": "AMP_RAW",
+      "5": "VP18"
+    }
+  },
+  "R3": {
+    "value": "20k",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "IN_MINUS"
+    }
+  },
+  "R4": {
+    "value": "1k",
+    "pins": {
+      "1": "IN_MINUS",
+      "2": "FB_CAP"
+    }
+  },
+  "C2": {
+    "value": "220u/25V NP",
+    "pins": {
+      "1": "FB_CAP",
+      "2": "AGND"
+    }
+  },
+  "R5": {
+    "value": "1R",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "ZOBEL"
+    }
+  },
+  "C3": {
+    "value": "220n/100V",
+    "pins": {
+      "1": "ZOBEL",
+      "2": "AGND"
+    }
+  },
+  "J4": {
+    "value": "PCB05_POWER",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "AMP_A",
+      "3": "AGND",
+      "4": "AGND"
+    }
+  },
+  "J5": {
+    "value": "TO_PCB01_J1",
+    "pins": {
+      "1": "AMP_A",
+      "2": "AGND"
+    }
+  },
+  "J6": {
+    "value": "SUPPLY",
+    "pins": {
+      "1": "VP18",
+      "2": "AGND",
+      "3": "VN18"
+    }
+  },
+  "C4": {
+    "value": "100n/50V",
+    "pins": {
+      "1": "VP18",
+      "2": "AGND"
+    }
+  },
+  "C5": {
+    "value": "100u/50V",
+    "pins": {
+      "1": "VP18",
+      "2": "AGND"
+    }
+  },
+  "C6": {
+    "value": "100n/50V",
+    "pins": {
+      "1": "AGND",
+      "2": "VN18"
+    }
+  },
+  "C7": {
+    "value": "100u/50V",
+    "pins": {
+      "1": "AGND",
+      "2": "VN18"
+    }
+  },
+  "J7": {
+    "value": "THERMAL_SENSOR",
+    "pins": {
+      "1": "TEMP_A",
+      "2": "TEMP_B"
+    }
+  }
+}

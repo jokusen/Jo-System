@@ -1,0 +1,24 @@
+Ref;Wert;Spezifikation
+J1;LINE_IN;"2-pol; abgeschirmter Adapter fuer Audiointerface"
+J2;LEVEL_POT;10k log extern: 1 oben 2 Schleifer 3 unten
+J3;MUTE_SPDT;"PCB05: 1 COM 2 NC 3 NO; stromlos stumm"
+R1;1M;"1% 0.25W; Entladepfad"
+C1;10u/50V NP;Bipolar oder Folie
+R2;22k;"1% 0.25W; Bias"
+U1;LM1875T/NOPB;"TO-220-5; Tab = VEE; isolierter Kuehlkoerper"
+R3;20k;0.1% 0.25W
+R4;1k;0.1% 0.25W
+C2;220u/25V NP;Bipolar, keine feste DC-Polaritaet
+R5;1R;2W impulsfest induktionsarm
+C3;220n/100V;"Folie; nah an U1"
+J4;PCB05_POWER;"1 raw -> Schutzkontakt, 2 return; 3 sense-GND 4 power return; getrennte Leitungen"
+J5;TO_PCB01_J1;"nur nach Schutzkontakt; J1.1 AMP_A J1.2 AGND"
+J6;SUPPLY;"geregelte symmetrische Versorgung; PCB04"
+C4;100n/50V;nah an U1 Pin5
+C5;100u/50V;Plus VP18
+C6;100n/50V;nah an U1 Pin3
+C7;100u/50V;"Plus AGND; Minus VN18"
+J7;THERMAL_SENSOR;"isolierter Kuehlkoerperfuehler; Typ mit PCB05 festlegen"
+RV1;10k log;Frontplatte extern
+HS1;<=0.7 K/W Ziel;"Kuehlkoerper extern, Isolierung <=1 K/W Ziel; nachmessen"
+K1/K2;PCB05;"nicht enthalten; keine Bruecken einsetzen"

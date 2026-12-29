@@ -1,0 +1,30 @@
+Schaltmatrix: 12/12 Kombinationen OK (ideale Kontakte; keine ERC)
+Bereich | Vout bei 8 Vrms unbelastet | bei 10k Eingang | bei 25V DC Fehler unbelastet
+ 8200 R | 0.7991 Vrms | 0.7386 Vrms | 2.4973 V DC
+18000 R | 0.3850 Vrms | 0.3543 Vrms | 1.2031 V DC
+39000 R | 0.1824 Vrms | 0.1675 Vrms | 0.5700 V DC
+
+Impedanzmodell: Z, berechnet nach offener Kalibrierung, analytisch lastkorrigiert
+ 8200 |     1.0 ohm |     1.0030 |     1.0000
+ 8200 |     4.0 ohm |     4.0119 |     4.0000
+ 8200 |     8.0 ohm |     8.0239 |     8.0000
+ 8200 |    16.0 ohm |    16.0478 |    16.0000
+ 8200 |    27.0 ohm |    27.0807 |    27.0000
+ 8200 |   100.0 ohm |   100.2987 |   100.0000
+ 8200 |  1000.0 ohm |  1002.9872 |  1000.0000
+18000 |     1.0 ohm |     1.0014 |     1.0000
+18000 |     4.0 ohm |     4.0057 |     4.0000
+18000 |     8.0 ohm |     8.0115 |     8.0000
+18000 |    16.0 ohm |    16.0229 |    16.0000
+18000 |    27.0 ohm |    27.0387 |    27.0000
+18000 |   100.0 ohm |   100.1434 |   100.0000
+18000 |  1000.0 ohm |  1001.4340 |  1000.0000
+39000 |     1.0 ohm |     1.0007 |     1.0000
+39000 |     4.0 ohm |     4.0027 |     4.0000
+39000 |     8.0 ohm |     8.0054 |     8.0000
+39000 |    16.0 ohm |    16.0109 |    16.0000
+39000 |    27.0 ohm |    27.0183 |    27.0000
+39000 |   100.0 ohm |   100.0678 |   100.0000
+39000 |  1000.0 ohm |  1000.6783 |  1000.0000
+21/21 analytische Plausibilitaetsfaelle OK; kein Nachweis fuer reale LIMP-Genauigkeit.
+Rref Kurzschluss bei 8 Vrms: 2.370 W; bei 25 V DC: 23.148 W (Fehlerfall nicht dauerfest).

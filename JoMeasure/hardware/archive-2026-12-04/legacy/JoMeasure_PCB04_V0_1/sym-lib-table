@@ -1,0 +1,3 @@
+(sym_lib_table
+ (lib (name JoMeasure04)(type Legacy)(uri ${KIPRJMOD}/JoMeasure04.lib)(options "")(descr "JoMeasure PCB04 Entwurf"))
+)

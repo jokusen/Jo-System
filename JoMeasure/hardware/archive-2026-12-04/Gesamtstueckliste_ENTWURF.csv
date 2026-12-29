@@ -1,0 +1,174 @@
+﻿Platine;Ref;Wert;Typ/Funktion;Pin-Netze;Bemerkung;Status
+PCB01;J1;AMP_IN;C2;AMP_A, AGND;"Endstufe, gemeinsame Masse; >=5 A";ENTWURF – keine Bestellung
+PCB01;J2;DUT_OUT;C2;DUT_P, AGND;"Lautsprecher; >=5 A";ENTWURF – keine Bestellung
+PCB01;J3;MIC_LINE;C2;MIC_IN, AGND;Nur Line vom Mikrofonvorverstärker, kein P48;ENTWURF – keine Bestellung
+PCB01;J4;ADC_OUT;C3;ADC_R, ADC_L, AGND;Unsymmetrische Line-Pegel, getrennte Schirmleitungen im Kabelbaum;ENTWURF – keine Bestellung
+PCB01;J5;MODE_FR_Z;C6;AMP_A, SENSE_B, Z_FEED, ADC_L, MIC_S, SENSE_L;"DPDT BBM: 1-2 & 4-5 FR; 1-3 & 4-6 Z; Leistungspol >=5 A";ENTWURF – keine Bestellung
+PCB01;J6;MEAS_CAL;C2;SENSE_B, DUT_P;"SPST: geschlossen MEAS; offen CAL; >=5 A";ENTWURF – keine Bestellung
+PCB01;J7;RANGE;C8;AMP_A, R_10, R_21, R_44, SENSE_B, L_10, L_21, L_44;DP3T BBM: 1-2 & 5-6 / 1-3 & 5-7 / 1-4 & 5-8;ENTWURF – keine Bestellung
+PCB01;R1;27R 1% 10W;R;Z_FEED, SENSE_B;"Induktionsarm; Istwert Kelvin messen; thermisch absetzen";ENTWURF – keine Bestellung
+PCB01;R2;8.2k 0.1%;R;R_10, ADC_R;Referenzkanal, 10:1;ENTWURF – keine Bestellung
+PCB01;R3;18k 0.1%;R;R_21, ADC_R;Referenzkanal, 20.8:1;ENTWURF – keine Bestellung
+PCB01;R4;39k 0.1%;R;R_44, ADC_R;Referenzkanal, 43.9:1;ENTWURF – keine Bestellung
+PCB01;R5;910R 0.1%;R;ADC_R, AGND;Querwiderstand, bleibt immer verbunden;ENTWURF – keine Bestellung
+PCB01;R6;8.2k 0.1%;R;L_10, SENSE_L;Messkanal, 10:1;ENTWURF – keine Bestellung
+PCB01;R7;18k 0.1%;R;L_21, SENSE_L;Messkanal, 20.8:1;ENTWURF – keine Bestellung
+PCB01;R8;39k 0.1%;R;L_44, SENSE_L;Messkanal, 43.9:1;ENTWURF – keine Bestellung
+PCB01;R9;910R 0.1%;R;SENSE_L, AGND;Querwiderstand, bleibt immer verbunden;ENTWURF – keine Bestellung
+PCB01;R10;820R 1% TBD;R;MIC_IN, MIC_S;Vorläufig, an Ausgangsimpedanz des Preamps anpassen;ENTWURF – keine Bestellung
+PCB01;D1;TBD / DNP;DZ;CLAMP_R_K, ADC_R;"Option: Zener antiseriell; Pin 1 K, Pin 2 A; nicht freigegeben";ENTWURF – keine Bestellung
+PCB01;D2;TBD / DNP;DZ;CLAMP_R_K, AGND;Option: Zener antiseriell;ENTWURF – keine Bestellung
+PCB01;D3;TBD / DNP;DZ;CLAMP_L_K, ADC_L;Option: Zener antiseriell;ENTWURF – keine Bestellung
+PCB01;D4;TBD / DNP;DZ;CLAMP_L_K, AGND;Option: Zener antiseriell;ENTWURF – keine Bestellung
+PCB01;J8;TP_A_GND;C2;AMP_A, AGND;Prüfpunkte, optional;ENTWURF – keine Bestellung
+PCB01;J9;TP_B_GND;C2;SENSE_B, AGND;Prüfpunkte, optional;ENTWURF – keine Bestellung
+PCB01;J10;TP_ADC;C2;ADC_R, ADC_L;Prüfpunkte, Masse an J8/J9;ENTWURF – keine Bestellung
+PCB02;J1;SUPPLY;;;"PCB04; regulated rails, fault sequencing TBD";ENTWURF – keine Bestellung
+PCB02;R1;47R 0.5W;;;"filter; supply tolerances to verify";ENTWURF – keine Bestellung
+PCB02;C1;47u 63V;;;positive on P48_F;ENTWURF – keine Bestellung
+PCB02;J2;P48_SWITCH;;;"SPDT BBM; 60 VDC or better; interlocked";ENTWURF – keine Bestellung
+PCB02;R2;10k 0.5W;;;discharge path;ENTWURF – keine Bestellung
+PCB02;J3;XLR;;;"XLR pins 1/2/3 and shell; chassis-AGND bond TBD";ENTWURF – keine Bestellung
+PCB02;R3;6k81 0.1% 0.6W;;;"matched pair; P48 feed";ENTWURF – keine Bestellung
+PCB02;R4;6k81 0.1% 0.6W;;;"matched pair; P48 feed";ENTWURF – keine Bestellung
+PCB02;C2;47u 63V bipolar;;;"nonpolar; match capacitance and leakage";ENTWURF – keine Bestellung
+PCB02;R5;47R pulse TBD;;;"matched; pulse capability and noise verify";ENTWURF – keine Bestellung
+PCB02;R7;2k2 0.1%;;;input bias return;ENTWURF – keine Bestellung
+PCB02;D1;Schottky TBD;;;external upper clamp, leakage/Vf/pulse to qualify;ENTWURF – keine Bestellung
+PCB02;D2;Schottky TBD;;;"external lower clamp; rail absorption to qualify";ENTWURF – keine Bestellung
+PCB02;C3;47u 63V bipolar;;;"nonpolar; match capacitance and leakage";ENTWURF – keine Bestellung
+PCB02;R6;47R pulse TBD;;;"matched; pulse capability and noise verify";ENTWURF – keine Bestellung
+PCB02;R8;2k2 0.1%;;;input bias return;ENTWURF – keine Bestellung
+PCB02;D3;Schottky TBD;;;external upper clamp, leakage/Vf/pulse to qualify;ENTWURF – keine Bestellung
+PCB02;D4;Schottky TBD;;;"external lower clamp; rail absorption to qualify";ENTWURF – keine Bestellung
+PCB02;U1;INA217AIP;;;"PDIP-8; TI pinout checked";ENTWURF – keine Bestellung
+PCB02;J4;GAIN_SW;;;"1 common, 2 open (0dB), 3-8 respective resistors; BBM";ENTWURF – keine Bestellung
+PCB02;R9;4k64 0.1%;;;"gain setting; contact resistance important at 60dB";ENTWURF – keine Bestellung
+PCB02;R10;1k11 0.1%;;;"gain setting; contact resistance important at 60dB";ENTWURF – keine Bestellung
+PCB02;R11;327R 0.1%;;;"gain setting; contact resistance important at 60dB";ENTWURF – keine Bestellung
+PCB02;R12;101R 0.1%;;;"gain setting; contact resistance important at 60dB";ENTWURF – keine Bestellung
+PCB02;R13;31R6 0.1%;;;"gain setting; contact resistance important at 60dB";ENTWURF – keine Bestellung
+PCB02;R14;10R 0.1%;;;"gain setting; contact resistance important at 60dB";ENTWURF – keine Bestellung
+PCB02;C4;100n;;;close to U1 pin7;ENTWURF – keine Bestellung
+PCB02;C5;100n;;;close to U1 pin4;ENTWURF – keine Bestellung
+PCB02;C6;4700u 25V TBD;;;"reservoir; provisional, validate fault pulse";ENTWURF – keine Bestellung
+PCB02;C7;4700u 25V TBD;;;"reservoir; provisional, validate fault pulse";ENTWURF – keine Bestellung
+PCB02;C8;47u 50V bipolar;;;"output DC block; transient protection still needed";ENTWURF – keine Bestellung
+PCB02;R15;100k;;;bleeder;ENTWURF – keine Bestellung
+PCB02;R16;100R;;;output isolation;ENTWURF – keine Bestellung
+PCB02;R17;9k1 0.1%;;;passive nominal -20dB;ENTWURF – keine Bestellung
+PCB02;R18;1k 0.1%;;;passive nominal -20dB;ENTWURF – keine Bestellung
+PCB02;J5;PAD_SW;;;"SPDT BBM; default PAD";ENTWURF – keine Bestellung
+PCB02;J6;MUTE_CONTACT;;;"external SPDT relay: deenergized 1-2, energized 1-3; no short of PRE_OUT";ENTWURF – keine Bestellung
+PCB02;J7;TO_PCB01_J3;;;"pin1 to PCB01 MIC_IN; pin2 AGND";ENTWURF – keine Bestellung
+PCB02;R19;100k;;;defined output if contact open;ENTWURF – keine Bestellung
+PCB03;J1;LINE_IN;;;"2-pol; abgeschirmter Adapter fuer Audiointerface";ENTWURF – keine Bestellung
+PCB03;J2;LEVEL_POT;;;10k log extern: 1 oben 2 Schleifer 3 unten;ENTWURF – keine Bestellung
+PCB03;J3;MUTE_SPDT;;;"PCB05: 1 COM 2 NC 3 NO; stromlos stumm";ENTWURF – keine Bestellung
+PCB03;R1;1M;;;"1% 0.25W; Entladepfad";ENTWURF – keine Bestellung
+PCB03;C1;10u/50V NP;;;Bipolar oder Folie;ENTWURF – keine Bestellung
+PCB03;R2;22k;;;"1% 0.25W; Bias";ENTWURF – keine Bestellung
+PCB03;U1;LM1875T/NOPB;;;"TO-220-5; Tab = VEE; isolierter Kuehlkoerper";ENTWURF – keine Bestellung
+PCB03;R3;20k;;;0.1% 0.25W;ENTWURF – keine Bestellung
+PCB03;R4;1k;;;0.1% 0.25W;ENTWURF – keine Bestellung
+PCB03;C2;220u/25V NP;;;Bipolar, keine feste DC-Polaritaet;ENTWURF – keine Bestellung
+PCB03;R5;1R;;;2W impulsfest induktionsarm;ENTWURF – keine Bestellung
+PCB03;C3;220n/100V;;;"Folie; nah an U1";ENTWURF – keine Bestellung
+PCB03;J4;PCB05_POWER;;;"1 raw -> Schutzkontakt, 2 return; 3 sense-GND 4 power return; getrennte Leitungen";ENTWURF – keine Bestellung
+PCB03;J5;TO_PCB01_J1;;;"nur nach Schutzkontakt; J1.1 AMP_A J1.2 AGND";ENTWURF – keine Bestellung
+PCB03;J6;SUPPLY;;;"geregelte symmetrische Versorgung; PCB04";ENTWURF – keine Bestellung
+PCB03;C4;100n/50V;;;nah an U1 Pin5;ENTWURF – keine Bestellung
+PCB03;C5;100u/50V;;;Plus VP18;ENTWURF – keine Bestellung
+PCB03;C6;100n/50V;;;nah an U1 Pin3;ENTWURF – keine Bestellung
+PCB03;C7;100u/50V;;;"Plus AGND; Minus VN18";ENTWURF – keine Bestellung
+PCB03;J7;THERMAL_SENSOR;;;"isolierter Kuehlkoerperfuehler; Typ mit PCB05 festlegen";ENTWURF – keine Bestellung
+PCB03;RV1;10k log;;;Frontplatte extern;ENTWURF – keine Bestellung
+PCB03;HS1;<=0.7 K/W Ziel;;;"Kuehlkoerper extern, Isolierung <=1 K/W Ziel; nachmessen";ENTWURF – keine Bestellung
+PCB03;K1/K2;PCB05;;;"nicht enthalten; keine Bruecken einsetzen";ENTWURF – keine Bestellung
+PCB04;J1;24V_DC_IN;J2;;DC connector >=5A, locking, polarity keyed;ENTWURF – keine Bestellung
+PCB04;F1;5A TBD;FUSE;;DC fuse / inrush coordination TBD;ENTWURF – keine Bestellung
+PCB04;J2;INPUT_PROTECTION_MODULE;J4;;"Reverse polarity, surge, inrush and coordinated OCP; external module TBD, no bypass";ENTWURF – keine Bestellung
+PCB04;C1;470u 35V TBD;CP;;Check converter capacitance / inrush limits;ENTWURF – keine Bestellung
+PCB04;J3;ISOLATED_24V_60W;J4;;"Candidate DDR-60G-24 at 24V, port mapping only; floating output, no case/primary tie";ENTWURF – keine Bestellung
+PCB04;J4;STAR_LINK;J2;;"One low-Z link at star; chassis bond evaluated separately";ENTWURF – keine Bestellung
+PCB04;U1;LM350AT/NOPB;LM350;;"Floating positive regulator; tab=OUT; isolate heat sink";ENTWURF – keine Bestellung
+PCB04;R1;120R 0.1% 0.5W;R;;Feedback upper resistor;ENTWURF – keine Bestellung
+PCB04;R2;1k60 0.1% 0.5W;R;;"Feedback lower; actual voltage verify";ENTWURF – keine Bestellung
+PCB04;C2;100n 50V;C;;Local input bypass;ENTWURF – keine Bestellung
+PCB04;C3;10u 35V;CP;;ADJ bypass;ENTWURF – keine Bestellung
+PCB04;C4;1000u 35V TBD;CP;;Capacitive load/inrush/rail collapse must qualify;ENTWURF – keine Bestellung
+PCB04;C5;100n 50V;C;;Local output bypass;ENTWURF – keine Bestellung
+PCB04;D1;1N540x TBD;D;;"Reverse discharge diode A=OUT K=IN; surge qualification";ENTWURF – keine Bestellung
+PCB04;D2;1N400x TBD;D;;ADJ discharge diode;ENTWURF – keine Bestellung
+PCB04;U2;LM350AT/NOPB;LM350;;"Floating positive regulator; tab=OUT; isolate heat sink";ENTWURF – keine Bestellung
+PCB04;R3;120R 0.1% 0.5W;R;;Feedback upper resistor;ENTWURF – keine Bestellung
+PCB04;R4;1k60 0.1% 0.5W;R;;"Feedback lower; actual voltage verify";ENTWURF – keine Bestellung
+PCB04;C6;100n 50V;C;;Local input bypass;ENTWURF – keine Bestellung
+PCB04;C7;10u 35V;CP;;ADJ bypass;ENTWURF – keine Bestellung
+PCB04;C8;1000u 35V TBD;CP;;Capacitive load/inrush/rail collapse must qualify;ENTWURF – keine Bestellung
+PCB04;C9;100n 50V;C;;Local output bypass;ENTWURF – keine Bestellung
+PCB04;D3;1N540x TBD;D;;"Reverse discharge diode A=OUT K=IN; surge qualification";ENTWURF – keine Bestellung
+PCB04;D4;1N400x TBD;D;;ADJ discharge diode;ENTWURF – keine Bestellung
+PCB04;R5;2R2 0.5W;R;;Positive branch isolation;ENTWURF – keine Bestellung
+PCB04;R6;2R2 0.5W;R;;Negative branch isolation;ENTWURF – keine Bestellung
+PCB04;C10;100u 35V;CP;;;ENTWURF – keine Bestellung
+PCB04;C11;100u 35V;CP;;;ENTWURF – keine Bestellung
+PCB04;U3;LM2940T-15;LM2940;;Verify actual package and ESR stability;ENTWURF – keine Bestellung
+PCB04;U4;LM2990T-15;LM2990;;Verify actual package and ESR stability;ENTWURF – keine Bestellung
+PCB04;C12;470n 50V;C;;;ENTWURF – keine Bestellung
+PCB04;C13;1u 50V;C;;;ENTWURF – keine Bestellung
+PCB04;C14;47u 25V ESR TBD;CP;;;ENTWURF – keine Bestellung
+PCB04;C15;47u 25V ESR TBD;CP;;;ENTWURF – keine Bestellung
+PCB04;D5;Reverse path TBD;D;;Candidate reverse diode, backfeed path must be controlled;ENTWURF – keine Bestellung
+PCB04;D6;Reverse path TBD;D;;Candidate reverse diode, backfeed path must be controlled;ENTWURF – keine Bestellung
+PCB04;J5;P48_BOOST_MODULE;J4;;"24->48V regulated module TBD incl OVP/output current limiting; do not assume port isolation";ENTWURF – keine Bestellung
+PCB04;J6;P48_INTERLOCK_SPDT;J3;;External PCB05 relay common/NC/NO, BBM and DC-rated. Default off/discharge;ENTWURF – keine Bestellung
+PCB04;R7;4k7 2W;R;;"Discharge selected by NC; fault test";ENTWURF – keine Bestellung
+PCB04;C16;22u 63V;CP;;"After relay; PCB02 has 47u";ENTWURF – keine Bestellung
+PCB04;J7;12V_MODULE;J3;;"TSR 1-24120 candidate; function ports only";ENTWURF – keine Bestellung
+PCB04;J8;TO_PCB03_J6;J3;;Power connector >=3A/contact;ENTWURF – keine Bestellung
+PCB04;J9;TO_PCB02_J1;J4;;Keyed connector 60V DC or higher;ENTWURF – keine Bestellung
+PCB04;J10;TO_PCB05_MONITOR;J7;;"High impedance sense lines; fault protection and rail sink TBD";ENTWURF – keine Bestellung
+PCB04;J11;TO_PCB05_CONTROL;J2;;500mA target;ENTWURF – keine Bestellung
+PCB04;J12;CHASSIS_BOND_TBD;J2;;"No PE interruption; P48 return and USB ground study before wiring";ENTWURF – keine Bestellung
+PCB05;J1;PCB04 J11;PORT2;;"Steuerstrom; kein zweiter AGND/PGND-Bond";ENTWURF – keine Bestellung
+PCB05;J2;PCB04 J10;PORT7;;Sense, nur hochohmig;ENTWURF – keine Bestellung
+PCB05;J3;PCB03 J3;PORT3;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;J4;PCB03 J4;PORT4;;"Leistungsrueckstrom nicht durch PCB05; 3/4 nur definierte Sense-/Kabelzuordnung, kein weiterer Sternpunkt";ENTWURF – keine Bestellung
+PCB05;J5;PCB02 J6;PORT3;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;J6;PCB04 J6;PORT3;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;J7;PCB03 J7;PORT2;;NC Thermoschalter am Kuehlkoerper als Kandidat, kein NTC ohne Interface;ENTWURF – keine Bestellung
+PCB05;J8;PCB01 J4;PORT3;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;J9;ESI LINE INPUT;PORT3;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;J10;FRONT PANEL;PORT6;;"Schalter Hilfskontakte / Verriegelung noch zu entwickeln; ARM als Taster";ENTWURF – keine Bestellung
+PCB05;J11;POWER CUT INTERFACE TBD;PORT2;;PCB04 Revision noetig: unabh. Energieabschaltung bei Fehler, rail sink nicht ersetzt;ENTWURF – keine Bestellung
+PCB05;K1;POWER NO 12V;PORT5;;"G2RL family candidate, DC breaking inductive test; pins functional not physical";ENTWURF – keine Bestellung
+PCB05;K2;AMP MUTE SPDT 12V;PORT5;;TQ2 nonlatching candidate, one pole used;ENTWURF – keine Bestellung
+PCB05;K3;MIC MUTE SPDT 12V;PORT5;;TQ2 nonlatching candidate;ENTWURF – keine Bestellung
+PCB05;K4;P48 SPDT 12V;PORT5;;"DC >=60V contact and cap inrush qualification mandatory; TQ2 NOT specified for this duty";ENTWURF – keine Bestellung
+PCB05;K5;ADC DPDT 12V;PORT8;;"TQ2 nonlatching candidate; clamp before relay; not absolute protection";ENTWURF – keine Bestellung
+PCB05;R1;1k;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;R2;1k;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;U1;HALL +/-5A TBD;PORT6;;"ACS724 05AB candidate; I_SENSOR_OK requires additional diagnostic; functional port only";ENTWURF – keine Bestellung
+PCB05;U2;SUPERVISOR TBD;PORT29;;Functional port only: comparators, ref, clamps, drivers, flyback, lockout, brownout, timer not implemented;ENTWURF – keine Bestellung
+PCB05;J12;CONTACT FEEDBACK TBD;PORT2;;"Independent contact diagnostics and selector lock; do not bridge";ENTWURF – keine Bestellung
+PCB05;J13;ADC LIMIT PROOF TBD;PORT2;;"Requires validated hardware input protection / peak limits; do not bridge";ENTWURF – keine Bestellung
+PCB05;R3;100k 0.1%;R;;Input fault clamps and open wire diagnostics TBD;ENTWURF – keine Bestellung
+PCB05;R4;10k 0.1%;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;R5;100k 0.1%;R;;Input fault clamps and open wire diagnostics TBD;ENTWURF – keine Bestellung
+PCB05;R6;10k 0.1%;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;R7;100k 0.1%;R;;Input fault clamps and open wire diagnostics TBD;ENTWURF – keine Bestellung
+PCB05;R8;10k 0.1%;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;R9;100k 0.1%;R;;Input fault clamps and open wire diagnostics TBD;ENTWURF – keine Bestellung
+PCB05;R10;10k 0.1%;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;R11;100k 0.1%;R;;Input fault clamps and open wire diagnostics TBD;ENTWURF – keine Bestellung
+PCB05;R12;10k 0.1%;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;R13;220k 0.1%;R;;Input fault clamps and open wire diagnostics TBD;ENTWURF – keine Bestellung
+PCB05;R14;10k 0.1%;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;R15;100k 0.1%;R;;Input fault clamps and open wire diagnostics TBD;ENTWURF – keine Bestellung
+PCB05;R16;10k 0.1%;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;R17;100k 0.1%;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;R18;10k 0.1%;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;C1;10u bipolar;C;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;R19;100k;R;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung
+PCB05;C2;1u film;C;;Entwurf, nicht freigegeben;ENTWURF – keine Bestellung

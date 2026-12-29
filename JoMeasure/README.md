@@ -12,4 +12,8 @@ Die Ausgabe enthält pro Kanal die Einheit, die Anzahl der Werte, Minimum, Maxim
 
 Optional kann man eine eigene lokale Datei als Argument übergeben. Die vier Spalten heißen `second,channel,value,unit`. Pro Kanal muss die Einheit gleich bleiben und die Zeit streng steigen. Ungültige Zeilen werden gemeldet statt stillschweigend ignoriert. Der Befehl liest nur die lokale Datei und steuert keine Hardware.
 
-Hardwareunterlagen, Anschlussanweisungen und reale Messdaten sind nicht Teil dieses Beispiels. Es ist kein Messgeräte-, Kalibrierungs- oder Sicherheitsnachweis.
+Reale Messdaten sind nicht Teil dieses Beispiels. Es ist kein Messgeräte-, Kalibrierungs- oder Sicherheitsnachweis.
+
+## Historischer Hardware-Entwurf
+
+Die zusammengehörige fünfteilige Entwurfsstufe vom 04.12.2026 ist unter [hardware/archive-2026-12-04](hardware/archive-2026-12-04/README.md) mit editierbaren Originalquellen, Prüfmodellen und aktualisierten Offline-Prüfnachweisen verfügbar. Sie ist ausdrücklich nicht zur Fertigung oder Inbetriebnahme freigegeben und nicht die spätere einfache passive Messbox.

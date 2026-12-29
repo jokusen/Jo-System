@@ -1,0 +1,42 @@
+Ref;Funktion;Wert;Status/Hinweis
+J1;PORT2;PCB04 J11;"Steuerstrom; kein zweiter AGND/PGND-Bond"
+J2;PORT7;PCB04 J10;Sense, nur hochohmig
+J3;PORT3;PCB03 J3;Entwurf, nicht freigegeben
+J4;PORT4;PCB03 J4;"Leistungsrueckstrom nicht durch PCB05; 3/4 nur definierte Sense-/Kabelzuordnung, kein weiterer Sternpunkt"
+J5;PORT3;PCB02 J6;Entwurf, nicht freigegeben
+J6;PORT3;PCB04 J6;Entwurf, nicht freigegeben
+J7;PORT2;PCB03 J7;NC Thermoschalter am Kuehlkoerper als Kandidat, kein NTC ohne Interface
+J8;PORT3;PCB01 J4;Entwurf, nicht freigegeben
+J9;PORT3;ESI LINE INPUT;Entwurf, nicht freigegeben
+J10;PORT6;FRONT PANEL;"Schalter Hilfskontakte / Verriegelung noch zu entwickeln; ARM als Taster"
+J11;PORT2;POWER CUT INTERFACE TBD;PCB04 Revision noetig: unabh. Energieabschaltung bei Fehler, rail sink nicht ersetzt
+K1;PORT5;POWER NO 12V;"G2RL family candidate, DC breaking inductive test; pins functional not physical"
+K2;PORT5;AMP MUTE SPDT 12V;TQ2 nonlatching candidate, one pole used
+K3;PORT5;MIC MUTE SPDT 12V;TQ2 nonlatching candidate
+K4;PORT5;P48 SPDT 12V;"DC >=60V contact and cap inrush qualification mandatory; TQ2 NOT specified for this duty"
+K5;PORT8;ADC DPDT 12V;"TQ2 nonlatching candidate; clamp before relay; not absolute protection"
+R1;R;1k;Entwurf, nicht freigegeben
+R2;R;1k;Entwurf, nicht freigegeben
+U1;PORT6;HALL +/-5A TBD;"ACS724 05AB candidate; I_SENSOR_OK requires additional diagnostic; functional port only"
+U2;PORT29;SUPERVISOR TBD;Functional port only: comparators, ref, clamps, drivers, flyback, lockout, brownout, timer not implemented
+J12;PORT2;CONTACT FEEDBACK TBD;"Independent contact diagnostics and selector lock; do not bridge"
+J13;PORT2;ADC LIMIT PROOF TBD;"Requires validated hardware input protection / peak limits; do not bridge"
+R3;R;100k 0.1%;Input fault clamps and open wire diagnostics TBD
+R4;R;10k 0.1%;Entwurf, nicht freigegeben
+R5;R;100k 0.1%;Input fault clamps and open wire diagnostics TBD
+R6;R;10k 0.1%;Entwurf, nicht freigegeben
+R7;R;100k 0.1%;Input fault clamps and open wire diagnostics TBD
+R8;R;10k 0.1%;Entwurf, nicht freigegeben
+R9;R;100k 0.1%;Input fault clamps and open wire diagnostics TBD
+R10;R;10k 0.1%;Entwurf, nicht freigegeben
+R11;R;100k 0.1%;Input fault clamps and open wire diagnostics TBD
+R12;R;10k 0.1%;Entwurf, nicht freigegeben
+R13;R;220k 0.1%;Input fault clamps and open wire diagnostics TBD
+R14;R;10k 0.1%;Entwurf, nicht freigegeben
+R15;R;100k 0.1%;Input fault clamps and open wire diagnostics TBD
+R16;R;10k 0.1%;Entwurf, nicht freigegeben
+R17;R;100k 0.1%;Entwurf, nicht freigegeben
+R18;R;10k 0.1%;Entwurf, nicht freigegeben
+C1;C;10u bipolar;Entwurf, nicht freigegeben
+R19;R;100k;Entwurf, nicht freigegeben
+C2;C;1u film;Entwurf, nicht freigegeben

@@ -1,0 +1,40 @@
+Ref;Wert;Hinweis
+J1;SUPPLY;"PCB04; regulated rails, fault sequencing TBD"
+R1;47R 0.5W;"filter; supply tolerances to verify"
+C1;47u 63V;positive on P48_F
+J2;P48_SWITCH;"SPDT BBM; 60 VDC or better; interlocked"
+R2;10k 0.5W;discharge path
+J3;XLR;"XLR pins 1/2/3 and shell; chassis-AGND bond TBD"
+R3;6k81 0.1% 0.6W;"matched pair; P48 feed"
+R4;6k81 0.1% 0.6W;"matched pair; P48 feed"
+C2;47u 63V bipolar;"nonpolar; match capacitance and leakage"
+R5;47R pulse TBD;"matched; pulse capability and noise verify"
+R7;2k2 0.1%;input bias return
+D1;Schottky TBD;external upper clamp, leakage/Vf/pulse to qualify
+D2;Schottky TBD;"external lower clamp; rail absorption to qualify"
+C3;47u 63V bipolar;"nonpolar; match capacitance and leakage"
+R6;47R pulse TBD;"matched; pulse capability and noise verify"
+R8;2k2 0.1%;input bias return
+D3;Schottky TBD;external upper clamp, leakage/Vf/pulse to qualify
+D4;Schottky TBD;"external lower clamp; rail absorption to qualify"
+U1;INA217AIP;"PDIP-8; TI pinout checked"
+J4;GAIN_SW;"1 common, 2 open (0dB), 3-8 respective resistors; BBM"
+R9;4k64 0.1%;"gain setting; contact resistance important at 60dB"
+R10;1k11 0.1%;"gain setting; contact resistance important at 60dB"
+R11;327R 0.1%;"gain setting; contact resistance important at 60dB"
+R12;101R 0.1%;"gain setting; contact resistance important at 60dB"
+R13;31R6 0.1%;"gain setting; contact resistance important at 60dB"
+R14;10R 0.1%;"gain setting; contact resistance important at 60dB"
+C4;100n;close to U1 pin7
+C5;100n;close to U1 pin4
+C6;4700u 25V TBD;"reservoir; provisional, validate fault pulse"
+C7;4700u 25V TBD;"reservoir; provisional, validate fault pulse"
+C8;47u 50V bipolar;"output DC block; transient protection still needed"
+R15;100k;bleeder
+R16;100R;output isolation
+R17;9k1 0.1%;passive nominal -20dB
+R18;1k 0.1%;passive nominal -20dB
+J5;PAD_SW;"SPDT BBM; default PAD"
+J6;MUTE_CONTACT;"external SPDT relay: deenergized 1-2, energized 1-3; no short of PRE_OUT"
+J7;TO_PCB01_J3;"pin1 to PCB01 MIC_IN; pin2 AGND"
+R19;100k;defined output if contact open

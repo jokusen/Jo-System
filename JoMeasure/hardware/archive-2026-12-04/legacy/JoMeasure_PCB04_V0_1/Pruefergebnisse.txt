@@ -1,0 +1,24 @@
+PASS LM350 pos
+PASS LM350 neg
+PASS isolated return
+PASS positive feedback
+PASS negative feedback
+PASS P48 default NC discharge
+PASS negative electrolytics
+PASS star link
+PASS Schnittstelle JoMeasure_PCB02_V0_1 J1 J9
+PASS Schnittstelle JoMeasure_PCB03_V0_1 J6 J8
+
+Ideal calculations only; no ERC, SPICE or hardware.
+LM350 nominal 17.9967V; at nominal 24V heat:
+I=0.1A P=0.60W, Tj model at 40C, 6.5K/W=43.9C
+I=0.5A P=3.00W, Tj model at 40C, 6.5K/W=59.5C
+I=1.0A P=6.00W, Tj model at 40C, 6.5K/W=79.0C
+I=1.5A P=9.01W, Tj model at 40C, 6.5K/W=98.5C
+I=1.6A P=9.61W, Tj model at 40C, 6.5K/W=102.4C
+Worst positive 25.2V / 1.6A nominal setpoint: 11.53 W
+Conservative nominal input budget 95.14W, 3.96A; not a peak/inrush guarantee
+Preamp filter at 100mA: drop=0.22V; RC corner=723.4Hz
+P48 both pins short (feed resistors only): 14.10mA, each resistor 0.338W
+P48 R7 peak 0.490W; ideal 69uF decay 48->1V: 1.255s
+PCB02 input caps and 4700u rail caps NOT modeled; no discharge/safety claim.

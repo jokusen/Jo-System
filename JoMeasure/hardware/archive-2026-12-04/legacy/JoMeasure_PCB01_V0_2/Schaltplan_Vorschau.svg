@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1550" height="1040" viewBox="0 0 1550 1040"><rect width="1550" height="1040" fill="#fff"/><style>text{font-family:DejaVu Sans,Arial,sans-serif;fill:#182b3b} .wire{stroke:#237344;stroke-width:1.6;fill:none} .sym{stroke:#9b3232;stroke-width:1.6;fill:#fff} .net{font-size:10px;fill:#245d40} .val{font-size:12px} .head{font-size:17px;font-weight:bold}</style>
+<text x="45" y="42" font-size="25" font-weight="bold">JoMeasure · PCB01 V0.2 — Schaltplanentwurf</text>
+<text x="45" y="65" font-size="13" fill="#9b3232">Nicht zur Fertigung / Schutzbeschaltung noch nicht freigegeben</text>
+<text x="100.0" y="115.0" class="head">Anschlüsse / Prüfpunkte</text>
+<text x="360.0" y="115.0" class="head">Externe Schalter</text>
+<text x="720.0" y="115.0" class="head">Referenz / ADC R</text>
+<text x="1050.0" y="115.0" class="head">Messkanal / ADC L</text>
+<text x="720.0" y="475.0" class="head">Mikrofon Line</text>
+<text x="720.0" y="565.0" class="head">Optionale Schutzdioden (DNP)</text>
+<text x="240.0" y="182.0" text-anchor="middle" class="val">J1 · AMP_IN</text>
+<rect class="sym" x="230.0" y="192.0" width="20" height="26"/>
+<path class="wire" d="M115.0 200.0 H230.0"/><text class="net" x="115.0" y="198.0">AMP_A</text><text x="240.0" y="203.0" font-size="8" text-anchor="middle">1</text>
+<path class="wire" d="M115.0 210.0 H230.0"/><text class="net" x="115.0" y="208.0">AGND</text><text x="240.0" y="213.0" font-size="8" text-anchor="middle">2</text>
+<text x="240.0" y="257.0" text-anchor="middle" class="val">J2 · DUT_OUT</text>
+<rect class="sym" x="230.0" y="267.0" width="20" height="26"/>
+<path class="wire" d="M115.0 275.0 H230.0"/><text class="net" x="115.0" y="273.0">DUT_P</text><text x="240.0" y="278.0" font-size="8" text-anchor="middle">1</text>
+<path class="wire" d="M115.0 285.0 H230.0"/><text class="net" x="115.0" y="283.0">AGND</text><text x="240.0" y="288.0" font-size="8" text-anchor="middle">2</text>
+<text x="240.0" y="332.0" text-anchor="middle" class="val">J3 · MIC_LINE</text>
+<rect class="sym" x="230.0" y="342.0" width="20" height="26"/>
+<path class="wire" d="M115.0 350.0 H230.0"/><text class="net" x="115.0" y="348.0">MIC_IN</text><text x="240.0" y="353.0" font-size="8" text-anchor="middle">1</text>
+<path class="wire" d="M115.0 360.0 H230.0"/><text class="net" x="115.0" y="358.0">AGND</text><text x="240.0" y="363.0" font-size="8" text-anchor="middle">2</text>
+<text x="240.0" y="412.0" text-anchor="middle" class="val">J4 · ADC_OUT</text>
+<rect class="sym" x="230.0" y="422.0" width="20" height="36"/>
+<path class="wire" d="M115.0 430.0 H230.0"/><text class="net" x="115.0" y="428.0">ADC_R</text><text x="240.0" y="433.0" font-size="8" text-anchor="middle">1</text>
+<path class="wire" d="M115.0 440.0 H230.0"/><text class="net" x="115.0" y="438.0">ADC_L</text><text x="240.0" y="443.0" font-size="8" text-anchor="middle">2</text>
+<path class="wire" d="M115.0 450.0 H230.0"/><text class="net" x="115.0" y="448.0">AGND</text><text x="240.0" y="453.0" font-size="8" text-anchor="middle">3</text>
+<text x="530.0" y="177.0" text-anchor="middle" class="val">J5 · MODE_FR_Z</text>
+<rect class="sym" x="520.0" y="187.0" width="20" height="66"/>
+<path class="wire" d="M405.0 195.0 H520.0"/><text class="net" x="405.0" y="193.0">AMP_A</text><text x="530.0" y="198.0" font-size="8" text-anchor="middle">1</text>
+<path class="wire" d="M405.0 205.0 H520.0"/><text class="net" x="405.0" y="203.0">SENSE_B</text><text x="530.0" y="208.0" font-size="8" text-anchor="middle">2</text>
+<path class="wire" d="M405.0 215.0 H520.0"/><text class="net" x="405.0" y="213.0">Z_FEED</text><text x="530.0" y="218.0" font-size="8" text-anchor="middle">3</text>
+<path class="wire" d="M405.0 225.0 H520.0"/><text class="net" x="405.0" y="223.0">ADC_L</text><text x="530.0" y="228.0" font-size="8" text-anchor="middle">4</text>
+<path class="wire" d="M405.0 235.0 H520.0"/><text class="net" x="405.0" y="233.0">MIC_S</text><text x="530.0" y="238.0" font-size="8" text-anchor="middle">5</text>
+<path class="wire" d="M405.0 245.0 H520.0"/><text class="net" x="405.0" y="243.0">SENSE_L</text><text x="530.0" y="248.0" font-size="8" text-anchor="middle">6</text>
+<text x="530.0" y="287.0" text-anchor="middle" class="val">J6 · MEAS_CAL</text>
+<rect class="sym" x="520.0" y="297.0" width="20" height="26"/>
+<path class="wire" d="M405.0 305.0 H520.0"/><text class="net" x="405.0" y="303.0">SENSE_B</text><text x="530.0" y="308.0" font-size="8" text-anchor="middle">1</text>
+<path class="wire" d="M405.0 315.0 H520.0"/><text class="net" x="405.0" y="313.0">DUT_P</text><text x="530.0" y="318.0" font-size="8" text-anchor="middle">2</text>
+<text x="530.0" y="382.0" text-anchor="middle" class="val">J7 · RANGE</text>
+<rect class="sym" x="520.0" y="392.0" width="20" height="86"/>
+<path class="wire" d="M405.0 400.0 H520.0"/><text class="net" x="405.0" y="398.0">AMP_A</text><text x="530.0" y="403.0" font-size="8" text-anchor="middle">1</text>
+<path class="wire" d="M405.0 410.0 H520.0"/><text class="net" x="405.0" y="408.0">R_10</text><text x="530.0" y="413.0" font-size="8" text-anchor="middle">2</text>
+<path class="wire" d="M405.0 420.0 H520.0"/><text class="net" x="405.0" y="418.0">R_21</text><text x="530.0" y="423.0" font-size="8" text-anchor="middle">3</text>
+<path class="wire" d="M405.0 430.0 H520.0"/><text class="net" x="405.0" y="428.0">R_44</text><text x="530.0" y="433.0" font-size="8" text-anchor="middle">4</text>
+<path class="wire" d="M405.0 440.0 H520.0"/><text class="net" x="405.0" y="438.0">SENSE_B</text><text x="530.0" y="443.0" font-size="8" text-anchor="middle">5</text>
+<path class="wire" d="M405.0 450.0 H520.0"/><text class="net" x="405.0" y="448.0">L_10</text><text x="530.0" y="453.0" font-size="8" text-anchor="middle">6</text>
+<path class="wire" d="M405.0 460.0 H520.0"/><text class="net" x="405.0" y="458.0">L_21</text><text x="530.0" y="463.0" font-size="8" text-anchor="middle">7</text>
+<path class="wire" d="M405.0 470.0 H520.0"/><text class="net" x="405.0" y="468.0">L_44</text><text x="530.0" y="473.0" font-size="8" text-anchor="middle">8</text>
+<text x="850.0" y="172.0" text-anchor="middle" class="val">R1 · 27R 1% 10W</text>
+<path class="wire" d="M735.0 190.0 H842.0 M858.0 190.0 H965.0"/><text class="net" x="735.0" y="187.0">Z_FEED</text><text class="net" x="965.0" y="187.0" text-anchor="end">SENSE_B</text>
+<rect class="sym" x="842.0" y="185.5" width="16" height="9"/>
+<text x="850.0" y="247.0" text-anchor="middle" class="val">R2 · 8.2k 0.1%</text>
+<path class="wire" d="M735.0 265.0 H842.0 M858.0 265.0 H965.0"/><text class="net" x="735.0" y="262.0">R_10</text><text class="net" x="965.0" y="262.0" text-anchor="end">ADC_R</text>
+<rect class="sym" x="842.0" y="260.5" width="16" height="9"/>
+<text x="850.0" y="297.0" text-anchor="middle" class="val">R3 · 18k 0.1%</text>
+<path class="wire" d="M735.0 315.0 H842.0 M858.0 315.0 H965.0"/><text class="net" x="735.0" y="312.0">R_21</text><text class="net" x="965.0" y="312.0" text-anchor="end">ADC_R</text>
+<rect class="sym" x="842.0" y="310.5" width="16" height="9"/>
+<text x="850.0" y="347.0" text-anchor="middle" class="val">R4 · 39k 0.1%</text>
+<path class="wire" d="M735.0 365.0 H842.0 M858.0 365.0 H965.0"/><text class="net" x="735.0" y="362.0">R_44</text><text class="net" x="965.0" y="362.0" text-anchor="end">ADC_R</text>
+<rect class="sym" x="842.0" y="360.5" width="16" height="9"/>
+<text x="850.0" y="397.0" text-anchor="middle" class="val">R5 · 910R 0.1%</text>
+<path class="wire" d="M735.0 415.0 H842.0 M858.0 415.0 H965.0"/><text class="net" x="735.0" y="412.0">ADC_R</text><text class="net" x="965.0" y="412.0" text-anchor="end">AGND</text>
+<rect class="sym" x="842.0" y="410.5" width="16" height="9"/>
+<text x="1180.0" y="247.0" text-anchor="middle" class="val">R6 · 8.2k 0.1%</text>
+<path class="wire" d="M1065.0 265.0 H1172.0 M1188.0 265.0 H1295.0"/><text class="net" x="1065.0" y="262.0">L_10</text><text class="net" x="1295.0" y="262.0" text-anchor="end">SENSE_L</text>
+<rect class="sym" x="1172.0" y="260.5" width="16" height="9"/>
+<text x="1180.0" y="297.0" text-anchor="middle" class="val">R7 · 18k 0.1%</text>
+<path class="wire" d="M1065.0 315.0 H1172.0 M1188.0 315.0 H1295.0"/><text class="net" x="1065.0" y="312.0">L_21</text><text class="net" x="1295.0" y="312.0" text-anchor="end">SENSE_L</text>
+<rect class="sym" x="1172.0" y="310.5" width="16" height="9"/>
+<text x="1180.0" y="347.0" text-anchor="middle" class="val">R8 · 39k 0.1%</text>
+<path class="wire" d="M1065.0 365.0 H1172.0 M1188.0 365.0 H1295.0"/><text class="net" x="1065.0" y="362.0">L_44</text><text class="net" x="1295.0" y="362.0" text-anchor="end">SENSE_L</text>
+<rect class="sym" x="1172.0" y="360.5" width="16" height="9"/>
+<text x="1180.0" y="397.0" text-anchor="middle" class="val">R9 · 910R 0.1%</text>
+<path class="wire" d="M1065.0 415.0 H1172.0 M1188.0 415.0 H1295.0"/><text class="net" x="1065.0" y="412.0">SENSE_L</text><text class="net" x="1295.0" y="412.0" text-anchor="end">AGND</text>
+<rect class="sym" x="1172.0" y="410.5" width="16" height="9"/>
+<text x="850.0" y="482.0" text-anchor="middle" class="val">R10 · 820R 1% TBD</text>
+<path class="wire" d="M735.0 500.0 H842.0 M858.0 500.0 H965.0"/><text class="net" x="735.0" y="497.0">MIC_IN</text><text class="net" x="965.0" y="497.0" text-anchor="end">MIC_S</text>
+<rect class="sym" x="842.0" y="495.5" width="16" height="9"/>
+<text x="850.0" y="582.0" text-anchor="middle" class="val">D1 · TBD / DNP</text>
+<path class="wire" d="M735.0 600.0 H842.0 M858.0 600.0 H965.0"/><text class="net" x="735.0" y="597.0">CLAMP_R_K</text><text class="net" x="965.0" y="597.0" text-anchor="end">ADC_R</text>
+<path class="sym" d="M846.0 600.0 L854.0 595.0 V605.0 Z M844.0 593.0 l2 2 v10 l2 2"/>
+<text x="850.0" y="632.0" text-anchor="middle" class="val">D2 · TBD / DNP</text>
+<path class="wire" d="M735.0 650.0 H842.0 M858.0 650.0 H965.0"/><text class="net" x="735.0" y="647.0">CLAMP_R_K</text><text class="net" x="965.0" y="647.0" text-anchor="end">AGND</text>
+<path class="sym" d="M846.0 650.0 L854.0 645.0 V655.0 Z M844.0 643.0 l2 2 v10 l2 2"/>
+<text x="1180.0" y="582.0" text-anchor="middle" class="val">D3 · TBD / DNP</text>
+<path class="wire" d="M1065.0 600.0 H1172.0 M1188.0 600.0 H1295.0"/><text class="net" x="1065.0" y="597.0">CLAMP_L_K</text><text class="net" x="1295.0" y="597.0" text-anchor="end">ADC_L</text>
+<path class="sym" d="M1176.0 600.0 L1184.0 595.0 V605.0 Z M1174.0 593.0 l2 2 v10 l2 2"/>
+<text x="1180.0" y="632.0" text-anchor="middle" class="val">D4 · TBD / DNP</text>
+<path class="wire" d="M1065.0 650.0 H1172.0 M1188.0 650.0 H1295.0"/><text class="net" x="1065.0" y="647.0">CLAMP_L_K</text><text class="net" x="1295.0" y="647.0" text-anchor="end">AGND</text>
+<path class="sym" d="M1176.0 650.0 L1184.0 645.0 V655.0 Z M1174.0 643.0 l2 2 v10 l2 2"/>
+<text x="240.0" y="507.0" text-anchor="middle" class="val">J8 · TP_A_GND</text>
+<rect class="sym" x="230.0" y="517.0" width="20" height="26"/>
+<path class="wire" d="M115.0 525.0 H230.0"/><text class="net" x="115.0" y="523.0">AMP_A</text><text x="240.0" y="528.0" font-size="8" text-anchor="middle">1</text>
+<path class="wire" d="M115.0 535.0 H230.0"/><text class="net" x="115.0" y="533.0">AGND</text><text x="240.0" y="538.0" font-size="8" text-anchor="middle">2</text>
+<text x="240.0" y="582.0" text-anchor="middle" class="val">J9 · TP_B_GND</text>
+<rect class="sym" x="230.0" y="592.0" width="20" height="26"/>
+<path class="wire" d="M115.0 600.0 H230.0"/><text class="net" x="115.0" y="598.0">SENSE_B</text><text x="240.0" y="603.0" font-size="8" text-anchor="middle">1</text>
+<path class="wire" d="M115.0 610.0 H230.0"/><text class="net" x="115.0" y="608.0">AGND</text><text x="240.0" y="613.0" font-size="8" text-anchor="middle">2</text>
+<text x="240.0" y="657.0" text-anchor="middle" class="val">J10 · TP_ADC</text>
+<rect class="sym" x="230.0" y="667.0" width="20" height="26"/>
+<path class="wire" d="M115.0 675.0 H230.0"/><text class="net" x="115.0" y="673.0">ADC_R</text><text x="240.0" y="678.0" font-size="8" text-anchor="middle">1</text>
+<path class="wire" d="M115.0 685.0 H230.0"/><text class="net" x="115.0" y="683.0">ADC_L</text><text x="240.0" y="688.0" font-size="8" text-anchor="middle">2</text>
+<rect x="80" y="750" width="1390" height="240" fill="#f2f6f7" stroke="#9babb0"/><text x="100" y="780" class="head">Schalterbelegung / Betrieb</text>
+<text x="100" y="810" font-size="14">J5 FR: 1–2 und 4–5 | Z: 1–3 und 4–6 (DPDT, break before make).</text>
+<text x="100" y="839" font-size="14">J6 MEAS: geschlossen | CAL: offen. Der Lautsprecher wird getrennt, SENSE_B bleibt erhalten.</text>
+<text x="100" y="868" font-size="14">J7 10:1: 1–2 und 5–6 | 21:1: 1–3 und 5–7 | 44:1: 1–4 und 5–8 (DP3T).</text>
+<text x="100" y="897" font-size="14">Z: ADC_R vor R1; ADC_L hinter R1. FR: ADC_R Endstufe; ADC_L Mikrofonvorverstärker.</text>
+<text x="100" y="926" font-size="14">Gleichnamige Netze sind elektrisch verbunden. AGND: Signalmasse, kein Schutzleiterersatz.</text>
+<text x="100" y="955" font-size="14">D1–D4 sind Platzhalter für die noch zu prüfende Schutzbeschaltung. Keine Soundkarte anschließen.</text>
+</svg>
