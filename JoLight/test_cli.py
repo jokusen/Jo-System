@@ -380,14 +380,22 @@ def _run_command(profile_id: str, store: TestReportStore, *, detach: bool,
 
     current = store.read_session(session_id)
     if detach:
-        if current.get("state") in TERMINAL_STATES:
+        if _terminal_committed(folder, current):
             payload = _payload_for_session(command, session_id, store)
             return _exit_code_from_payload(payload), payload
         if process.poll() is not None:
+            current = store.read_session(session_id)
+            if _terminal_committed(folder, current):
+                payload = _payload_for_session(command, session_id, store)
+                return _exit_code_from_payload(payload), payload
             return 5, _envelope(command, ok=False, session_id=session_id,
                                 errors=("WORKER_EXIT_WITHOUT_REPORT",))
+        # A terminal snapshot is written before the manifest and lock release.
+        # A detached acknowledgement must not misreport it as a committed result.
+        finalizing = current.get("state") in TERMINAL_STATES
         return 0, _envelope(command, ok=True, session_id=session_id,
-                            state=current.get("state"), result=current.get("result"),
+                            state="finalizing" if finalizing else current.get("state"),
+                            result=None,
                             report_path=str(folder), data={"worker_pid": process.pid})
 
     deadline = time.monotonic() + _wait_timeout()

@@ -124,6 +124,25 @@ class PublicWorkerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cli._terminal_committed(spec.parent, self.store.read_session(sid))
 
+    def test_detach_acknowledges_worker_finalizing(self):
+        class LiveWorker:
+            pid = 123
+            def poll(self):
+                return None
+        def spawn(spec):
+            sid = spec.parent.name
+            worker._claim_lock(spec.parent)
+            payload = self.store.read_session(sid)
+            payload.update(state="complete", result="pass")
+            self.store.write_json(sid, "session.json", payload)
+            return LiveWorker()
+        with patch.object(cli, "_spawn_worker", side_effect=spawn):
+            code, payload = cli._run_command("synthetic-rig", self.store, detach=True)
+        self.assertEqual(code, 0)
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["state"], "finalizing")
+        self.assertIsNone(payload["result"])
+
     def test_invalid_timeout_no_spawn(self):
         for timeout in ("NaN", "inf", "0", "-1"):
             with patch.dict(os.environ, {"JOLIGHT_TEST_WAIT_TIMEOUT": timeout}), patch.object(cli, "_spawn_worker", side_effect=AssertionError):
