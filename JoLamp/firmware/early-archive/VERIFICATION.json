@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-29",
+  "arduino_cli": "1.3.1",
+  "arduino_cli_archive_sha256": "376428d7d45be640c00812a71612e1742edc2f5f9ee3742a2d6da7870e079588",
+  "esp32_core": "3.3.0",
+  "adafruit_neopixel": "1.12.5",
+  "fqbn": "esp32:esp32:esp32c3",
+  "compile_flag": "-DJOLAMP_ARCHIVE_COMPILE_ONLY=1",
+  "unflagged_build_rejected": true,
+  "checks": [
+    {
+      "sketch": "JoLamp_V0_1",
+      "source_sha256": "63492c8cefeb6dddb30b3622dcafe7e2101bd49833eba18d8fbd76a310bbec48",
+      "compile_passed": true,
+      "program_bytes": 979816,
+      "program_maximum_bytes": 1310720,
+      "static_ram_bytes": 36048,
+      "ram_maximum_bytes": 327680
+    },
+    {
+      "sketch": "JoLamp_V0_1a_Direkttest",
+      "source_sha256": "1235764a81d0cf1b00838c49e0f71ea389274eee4a68be157eb983ee502af798",
+      "compile_passed": true,
+      "program_bytes": 979816,
+      "program_maximum_bytes": 1310720,
+      "static_ram_bytes": 36048,
+      "ram_maximum_bytes": 327680
+    },
+    {
+      "sketch": "JoLamp_01_V0_1b",
+      "source_sha256": "85ce17910245f771fd8c94f86c070f4a52e39671ea56c84b41a00d7c76edaee6",
+      "compile_passed": true,
+      "program_bytes": 1002012,
+      "program_maximum_bytes": 1310720,
+      "static_ram_bytes": 38520,
+      "ram_maximum_bytes": 327680
+    }
+  ],
+  "limitations": "Compile-only archival entrypoints inert, historical source functions type-checked. No binary distribution, no flash, no runtime or hardware validation, no current hybrid firmware acceptance."
+}

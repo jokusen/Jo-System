@@ -1,0 +1,103 @@
+{
+  "published": [
+    {
+      "path": "JoLamp_V0_1/JoLamp_V0_1.ino",
+      "archive": "JoStage_JoLamp_V0_1.zip",
+      "archive_sha256": "6108aad15bd93d3718ab0edee020b90010c33a6d8be93adb8ea528e31196c3fe",
+      "original_member": "JoLamp_V0_1/JoLamp_V0_1.ino",
+      "original_sha256": "2dbdf30faae1c568f10bf8daa408d1993e35c89d34f24675b1566767cc49200c",
+      "published_sha256": "63492c8cefeb6dddb30b3622dcafe7e2101bd49833eba18d8fbd76a310bbec48",
+      "adaptation": "Runtime entrypoints inert; historical logic retained; local credential/default removed or replaced with compile-only placeholders."
+    },
+    {
+      "path": "JoLamp_V0_1/HISTORICAL_README.md",
+      "archive": "JoStage_JoLamp_V0_1.zip",
+      "archive_sha256": "6108aad15bd93d3718ab0edee020b90010c33a6d8be93adb8ea528e31196c3fe",
+      "original_member": "README.md",
+      "original_sha256": "57698a92409ed924229446b811f753cc138d739c1e4c6b09e341ae13cb72a0fa",
+      "published_sha256": "359e40b718009af9a5f6bda67f8321424f4d7572359088232216f6bf338eff6c",
+      "adaptation": "Warned as historical; old AP credential removed. Default AP address replaced by a non-usable placeholder."
+    },
+    {
+      "path": "JoLamp_V0_1a_Direkttest/JoLamp_V0_1a_Direkttest.ino",
+      "archive": "JoStage_JoLamp_V0_1a_Direkttest.zip",
+      "archive_sha256": "5d8b9b207e26d3d1e41c1856ae712f80b15b8701a15bebb33269313a0677b66b",
+      "original_member": "JoLamp_V0_1a_Direkttest/JoLamp_V0_1a_Direkttest/JoLamp_V0_1a_Direkttest.ino",
+      "original_sha256": "7e2935f0cc262570a7e9f4b6019494caf7ee8c4a0e234934b86ec74912d94a37",
+      "published_sha256": "1235764a81d0cf1b00838c49e0f71ea389274eee4a68be157eb983ee502af798",
+      "adaptation": "Runtime entrypoints inert; historical logic retained; local credential/default removed or replaced with compile-only placeholders."
+    },
+    {
+      "path": "JoLamp_V0_1a_Direkttest/HISTORICAL_README.md",
+      "archive": "JoStage_JoLamp_V0_1a_Direkttest.zip",
+      "archive_sha256": "5d8b9b207e26d3d1e41c1856ae712f80b15b8701a15bebb33269313a0677b66b",
+      "original_member": "JoLamp_V0_1a_Direkttest/README.md",
+      "original_sha256": "e43bf85b57902ff98b0cfd9593d17621f41ad27035256f2e373c8f074ca23d30",
+      "published_sha256": "284aab62f81cddbb8c634ae8898a68ae15d857b52d162066c22542d101ab6874",
+      "adaptation": "Warned as historical; old AP credential removed. Default AP address replaced by a non-usable placeholder."
+    },
+    {
+      "path": "JoLamp_01_V0_1b/JoLamp_01_V0_1b.ino",
+      "archive": "JoLamp_WLAN_OTA_V01b.zip",
+      "archive_sha256": "817499e539ff504451ea38a03bd7bc56357cb357f831a2f9343e14d18c4a33ce",
+      "original_member": "JoLamp_01_V0_1b/JoLamp_01_V0_1b.ino",
+      "original_sha256": "261de20f258c66575ffa80b008adb64f18b33adadbb1ad568abe51b26cfabb7b",
+      "published_sha256": "85ce17910245f771fd8c94f86c070f4a52e39671ea56c84b41a00d7c76edaee6",
+      "adaptation": "Runtime entrypoints inert; historical logic retained; local credential/default removed or replaced with compile-only placeholders."
+    },
+    {
+      "path": "JoLamp_01_V0_1b/HISTORICAL_README.md",
+      "archive": "JoLamp_WLAN_OTA_V01b.zip",
+      "archive_sha256": "817499e539ff504451ea38a03bd7bc56357cb357f831a2f9343e14d18c4a33ce",
+      "original_member": "README.md",
+      "original_sha256": "51a5a64fae25ddc486340c0ab8e02a69ced39432f6d075360e317896158b61e0",
+      "published_sha256": "e83302a4b009668a1f98321fbb682ae69575efc277447d6724f573688e243940",
+      "adaptation": "Warned as historical; old AP credential removed."
+    },
+    {
+      "path": "JoLamp_01_V0_1b/.gitignore",
+      "archive": "JoLamp_WLAN_OTA_V01b.zip",
+      "archive_sha256": "817499e539ff504451ea38a03bd7bc56357cb357f831a2f9343e14d18c4a33ce",
+      "original_member": "JoLamp_01_V0_1b/.gitignore",
+      "original_sha256": "db885910f0dbda34344c598f3139a9dc6aae9db257701636c30033cd4c9ea063",
+      "published_sha256": "db885910f0dbda34344c598f3139a9dc6aae9db257701636c30033cd4c9ea063",
+      "adaptation": "Original historical template; not used by current archive build."
+    },
+    {
+      "path": "JoLamp_01_V0_1b/secrets.example.h",
+      "archive": "JoLamp_WLAN_OTA_V01b.zip",
+      "archive_sha256": "817499e539ff504451ea38a03bd7bc56357cb357f831a2f9343e14d18c4a33ce",
+      "original_member": "JoLamp_01_V0_1b/secrets.example.h",
+      "original_sha256": "88ceaecae6d461ed324bc64c95141b0afa5226586ee7c5332be5acfee427844c",
+      "published_sha256": "88ceaecae6d461ed324bc64c95141b0afa5226586ee7c5332be5acfee427844c",
+      "adaptation": "Original historical template; not used by current archive build."
+    },
+    {
+      "path": "wled-comparison/README.md",
+      "archive": "JoLamp_WLED_V01.zip",
+      "archive_sha256": "adfdbef259baf5ef46a179642d78fa411b02cb4b0fda31fdc6ea87ec6b0b667a",
+      "original_member": "README.md",
+      "original_sha256": "750077e0160b91c7d5114620720ef87a92debbd21cc616892f8016b607fe41e2",
+      "published_sha256": "5dacd0013fde784c020cb5cb80fc6accf6bbe32a902df8b5ad9e9efc0fe1828b",
+      "adaptation": "Historical warning added."
+    },
+    {
+      "path": "wled-comparison/api_beispiele.json",
+      "archive": "JoLamp_WLED_V01.zip",
+      "archive_sha256": "adfdbef259baf5ef46a179642d78fa411b02cb4b0fda31fdc6ea87ec6b0b667a",
+      "original_member": "api_beispiele.json",
+      "original_sha256": "eba3b8769cfb70d2f25bad7599a7febafca9fd751f033b16a2e60312559b358c",
+      "published_sha256": "eba3b8769cfb70d2f25bad7599a7febafca9fd751f033b16a2e60312559b358c",
+      "adaptation": "Unmodified original offline example or blank test form."
+    },
+    {
+      "path": "wled-comparison/messprotokoll.csv",
+      "archive": "JoLamp_WLED_V01.zip",
+      "archive_sha256": "adfdbef259baf5ef46a179642d78fa411b02cb4b0fda31fdc6ea87ec6b0b667a",
+      "original_member": "messprotokoll.csv",
+      "original_sha256": "6fe0fb80b5fe8295d2f681187d6fde589d73b6716a2d49c82bd1a80e303b7863",
+      "published_sha256": "6fe0fb80b5fe8295d2f681187d6fde589d73b6716a2d49c82bd1a80e303b7863",
+      "adaptation": "Unmodified original offline example or blank test form."
+    }
+  ]
+}

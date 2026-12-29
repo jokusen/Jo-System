@@ -32,3 +32,5 @@
 - Eigene historische PCB01 V1.3 Platzierungsdaten, SVG, Bauteillisten und Generator-Quellen unter `JoMeasure/hardware/pcb01-v1.3-placement-archive/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen; eigene Begleitdokumente [CC BY 4.0](LICENSES/CC-BY-4.0.txt). KiCad-Standard-Footprints werden nicht mitgeliefert und behalten ihre jeweiligen Lizenzen.
 
 - Eigene JoEnergy HiFlow-Normalisierung und ursprüngliche synthetische EOS-Wintertests bzw. Teststarter unter `JoEnergy/eos_wintertest/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen; eigene Begleitdokumente [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Akkudoktor-EOS und externe Abhängigkeiten werden nicht mitgeliefert und behalten ihre jeweiligen Lizenzen.
+
+- Eigene frühe JoLamp-Firmware-Quellen V0.1/V0.1a/V0.1b und WLED-Offline-Beispiele unter `JoLamp/firmware/early-archive/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen. Eigene Begleitdokumente [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Arduino-, ESP32-, Adafruit- und WLED-Abhängigkeiten werden nicht mitgeliefert und behalten ihre jeweiligen Lizenzen.

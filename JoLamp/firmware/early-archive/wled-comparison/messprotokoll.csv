@@ -1,0 +1,23 @@
+﻿Firmware/Version;Test;Aktive LED;Helligkeit 0-255;Spannung V;Gesamtstrom mA;Temperatur ESP C;Temperatur LEDs C;Dauer min;PASS/FAIL;Bemerkung
+JoLamp V0.1a;Aus;12;0;;;;;;;
+JoLamp V0.1a;Boot dunkel;12;0;;;;;;;
+JoLamp V0.1a;Rot;12;32;;;;;;;
+JoLamp V0.1a;Gruen;12;32;;;;;;;
+JoLamp V0.1a;Blau;12;32;;;;;;;
+JoLamp V0.1a;Weiss;12;32;;;;;;;
+JoLamp V0.1a;Fire 2012 / Flamme;12;32;;;;;;;
+JoLamp V0.1a;Bunte Flamme;12;32;;;;;;;
+JoLamp V0.1a;Dauerlauf;12;32;;;;;;;
+JoLamp V0.1a;WLAN Ausfall;12;32;;;;;;;
+JoLamp V0.1a;Neustart;12;32;;;;;;;
+WLED;Aus;12;0;;;;;;;
+WLED;Boot dunkel;12;0;;;;;;;
+WLED;Rot;12;32;;;;;;;
+WLED;Gruen;12;32;;;;;;;
+WLED;Blau;12;32;;;;;;;
+WLED;Weiss;12;32;;;;;;;
+WLED;Fire 2012 / Flamme;12;32;;;;;;;
+WLED;Bunte Flamme;12;32;;;;;;;
+WLED;Dauerlauf;12;32;;;;;;;
+WLED;WLAN Ausfall;12;32;;;;;;;
+WLED;Neustart;12;32;;;;;;;

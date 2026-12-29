@@ -1,0 +1,106 @@
+{
+  "hinweis": "Offline Beispiele, ausschließlich nach manueller Freigabe am isolierten JoLamp-Testgerät und korrekt eingerichteten Segmenten anwenden.",
+  "method": "POST /json/state",
+  "payloads": {
+    "aus": {
+      "on": false,
+      "v": true
+    },
+    "rot": {
+      "on": true,
+      "bri": 32,
+      "transition": 0,
+      "seg": [
+        {
+          "id": 0,
+          "start": 0,
+          "stop": 12,
+          "on": true,
+          "bri": 255,
+          "fx": 0,
+          "col": [
+            [
+              255,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "v": true
+    },
+    "gruen": {
+      "on": true,
+      "bri": 32,
+      "transition": 0,
+      "seg": [
+        {
+          "id": 0,
+          "start": 0,
+          "stop": 12,
+          "on": true,
+          "bri": 255,
+          "fx": 0,
+          "col": [
+            [
+              0,
+              255,
+              0,
+              0
+            ]
+          ]
+        }
+      ],
+      "v": true
+    },
+    "blau": {
+      "on": true,
+      "bri": 32,
+      "transition": 0,
+      "seg": [
+        {
+          "id": 0,
+          "start": 0,
+          "stop": 12,
+          "on": true,
+          "bri": 255,
+          "fx": 0,
+          "col": [
+            [
+              0,
+              0,
+              255,
+              0
+            ]
+          ]
+        }
+      ],
+      "v": true
+    },
+    "weiss": {
+      "on": true,
+      "bri": 32,
+      "transition": 0,
+      "seg": [
+        {
+          "id": 0,
+          "start": 0,
+          "stop": 12,
+          "on": true,
+          "bri": 255,
+          "fx": 0,
+          "col": [
+            [
+              0,
+              0,
+              0,
+              255
+            ]
+          ]
+        }
+      ],
+      "v": true
+    }
+  }
+}
