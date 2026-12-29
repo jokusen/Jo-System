@@ -231,3 +231,40 @@ Die öffentlichen Anpassungen betreffen Paketimporte, explizite Lesekopie,
 Wiederverwendung der Metrikfunktion und zusätzliche Typ-/Ausgabegrenzen;
 einzelne Originalmodule sind unverändert. Kein Live-Host, keine Anbieter
 und keine produktive Warteschlange wurden mit den Tests berührt.
+
+
+## Gemeinsames Ressourcenfenster für JoData/JoTasks (Linux)
+
+Die Originalbausteine `resource_tick_lock` und `resource_workload_guard`
+ergänzen die vorhandene Ressourcenplanung um eine echte kooperative
+Dateisperre und unabhängige Beobachtung weiterlaufender Aufgaben. Es wird
+eine bereits vorhandene, private, leere Lock-Datei verwendet, niemals eine
+zweite Sperre angelegt. Der Aufrufer muss Lock- und JoData-Queue-Pfad explizit
+angeben und einen vertrauenswürdigen Restlast-Beobachter übergeben;
+ohne diesen gibt es kein freies Fenster. Fällige Prioritätsprüfungen,
+laufende JoData-Jobs, unklare Queue-Daten, eine belegte oder ausgetauschte
+Sperre und beobachtete Restarbeit verhindern die Bereitschaft.
+
+Der lokale `resource_workload_guard.reason(db)` liest eine ausdrücklich
+angegebene JoTasks-DB und beobachtet unter Linux ausschließlich vorhandene
+Benutzerdienste, ausstehende systemd-Aufträge und die passende cgroup.
+Kein start/stop/restart, keine neue Queue, kein Zugriff ohne ausgewählten
+DB-Pfad. `None` bedeutet nur, dass keine der geprüften Restarbeiten sichtbar
+war, niemals eine Isolation oder Ausführungsberechtigung. Der
+Owner muss Herkunft, Vollständigkeit, Race-Schutz und Freigabe selbst prüfen.
+
+Die Schnittstellen wurden für die öffentliche Nutzung vom fest eingebauten
+Hostpfad getrennt. Die Originaltests verwenden temporäre SQLite-Datenbanken,
+eine reale Linux-Dateisperre und getrennte Prozess-Fixtures. Sie prüfen
+auch den überlebenden simulierten Worker nach dem Ende des Lock-Inhabers.
+Keine produktiven Prozesse werden dabei gelesen oder gesteuert. Aufruf
+der Prüfsuite aus dem Repo:
+
+```sh
+python3 -B -m unittest discover -s tests -p 'test_jotasks_resource*.py'
+```
+
+Der Lock ist kooperativ, kein Sicherheits- oder Autorisierungsmechanismus.
+Nicht an einer laufenden Produktionswarteschlange ausprobieren. Der
+bestehende integrierte JoTasks-/JoData-Owner muss eine mögliche spätere
+Übernahme separat testen und freigeben. MIT-Lizenz.

@@ -15,6 +15,16 @@ class FakeAnalyzer(AudioAnalyzer):
         super().__init__(loopback_only=True)
         self.mode = mode
         self.release = threading.Event()
+        self.fixture_ready = threading.Event()
+
+    def start(self, source_id, callback):
+        super().start(source_id, callback)
+        # A simulated frame/error must have been delivered before the short
+        # measurement window starts. Do not rely on a thread being scheduled
+        # within 20 ms while other CI tasks are running.
+        if self.mode in ("signal", "silence", "failure"):
+            if not self.fixture_ready.wait(2):
+                raise RuntimeError("synthetic loopback fixture did not start")
 
     def available_loopbacks(self):
         return [('Windows-Systemaudio (Standard) – Test', 'pawp:1'),
@@ -25,6 +35,7 @@ class FakeAnalyzer(AudioAnalyzer):
         self.active_backend = 'synthetic'
         if self.mode == 'failure':
             self._signal_error(RuntimeError('private detail'))
+            self.fixture_ready.set()
             return
         if self.mode == 'blocked':
             self.release.wait(3)
@@ -32,6 +43,7 @@ class FakeAnalyzer(AudioAnalyzer):
         if self.mode != 'no_frames':
             data = np.zeros(2048) if self.mode == 'silence' else np.full(2048, .25)
             self._callback(self.process_block(data))
+            self.fixture_ready.set()
         while self._running:
             time.sleep(.001)
 
@@ -51,6 +63,18 @@ class LoopbackCheckTests(unittest.TestCase):
         self.assertEqual(result.frames, 1)
         self.assertGreater(result.max_rms, .2)
         self.assertFalse(a.capture_active)
+
+    def test_delayed_fixture_start_does_not_race_capture_window(self):
+        original = FakeAnalyzer._run_source
+
+        def delayed(analyzer):
+            time.sleep(.04)
+            return original(analyzer)
+
+        with patch.object(FakeAnalyzer, "_run_source", delayed):
+            result = check.run_check("pawp:1", analyzer=FakeAnalyzer("signal"), duration=.02)
+        self.assertEqual(result.status, "signal_detected")
+        self.assertEqual(result.frames, 1)
 
     def test_silence_distinct_from_no_frames(self):
         for mode, status in [('silence','low_signal'),('no_frames','no_frames')]:
