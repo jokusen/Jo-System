@@ -1,0 +1,32 @@
+{
+  "schema": "jostage-dev-audit-v1",
+  "max_evidence_age_seconds": 300,
+  "mode": "OFFLINE_ADVISORY_ONLY",
+  "states": [
+    "NEEDS_IMPLEMENTATION",
+    "ARTIFACT_UNAVAILABLE",
+    "DELIVERY_BLOCKED",
+    "STALE_PARENT",
+    "WAITING_FOR_EXACT_HEAD_CI",
+    "CI_FAILED",
+    "WAITING_FOR_FINAL_REVIEW",
+    "REVIEW_BLOCKED",
+    "READY_FOR_MANUAL_MERGE_REVIEW",
+    "PARTIAL_JOB_FAILURE",
+    "ORCHESTRATOR_CONFLICT",
+    "DUPLICATE_EVENT",
+    "HOST_STATUS_UNKNOWN",
+    "HARDWARE_BLOCKED",
+    "DEPLOYMENT_BLOCKED",
+    "EVIDENCE_STALE",
+    "EVIDENCE_UNVERIFIED",
+    "INVALID_EVIDENCE"
+  ],
+  "automatic_write_authorized": false,
+  "automatic_merge_authorized": false,
+  "production_deployment_authorized": false,
+  "hardware_action_authorized": false,
+  "recovery_max_implementation_requests": 1,
+  "recovery_max_delivery_handoffs": 1,
+  "operator_language": "de"
+}
