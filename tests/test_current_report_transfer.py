@@ -55,7 +55,9 @@ class MockGh:
                 vis=self.visibility_queue.pop(0) if self.visibility_queue else self.visibility
                 return self.result(args,{"private":vis=="private","visibility":vis,"full_name":self.repo,"id":self.repo_id,"archived":False})
             if "/releases/tags/" in route:
-                return self.result(args,self.release) if self.release else self.result(args,code=1,stderr="HTTP 404")
+                return self.result(args,self.release) if self.release and not self.release.get("draft") else self.result(args,code=1,stderr="HTTP 404")
+            if "/releases?" in route:
+                return self.result(args,[self.release] if self.release else [])
             if "/contents/" in route:
                 path=route.split("/contents/",1)[1]
                 if "--method" not in args:
@@ -73,7 +75,7 @@ class MockGh:
             self.mutations.append(args)
             tag=args[3]
             assert args[4]=="--repo"
-            self.release={"tag_name":tag,"assets":[],"body":args[args.index("--notes")+1],
+            self.release={"tag_name":tag,"draft":"--draft" in args,"assets":[],"body":args[args.index("--notes")+1],
                           "html_url":f"https://github.com/{self.repo}/releases/tag/{tag}"}
             return self.result(args)
         if args[:3]==["gh","release","upload"]:
@@ -82,6 +84,10 @@ class MockGh:
             tag=args[3]; path=Path(args[4]); raw=path.read_bytes()
             assert self.release is not None and tag==self.release["tag_name"]
             self.release["assets"].append({"name":path.name,"digest":"sha256:"+hashlib.sha256(raw).hexdigest(),"size":len(raw),"state":"uploaded"})
+            return self.result(args)
+        if args[:3]==["gh","release","edit"]:
+            self.mutations.append(args)
+            self.release["draft"]=False
             return self.result(args)
         if args[:3]==["gh","issue","list"]:
             return self.result(args,[])
@@ -148,7 +154,7 @@ class TransferTests(unittest.TestCase):
     def test_unrelated_existing_release_not_overwritten(self):
         gh=MockGh()
         digest,meta=self.inspect()
-        gh.release={"tag_name":"jolight-report-"+digest[:16],"assets":[{"digest":"sha256:"+"a"*64,"size":1,"state":"uploaded"}],"body":"other","html_url":"https://github.com/owner/private-test/releases/tag/test"}
+        gh.release={"tag_name":"jolight-report-"+digest[:16],"draft":False,"assets":[{"digest":"sha256:"+"a"*64,"size":1,"state":"uploaded"}],"body":"other","html_url":"https://github.com/owner/private-test/releases/tag/test"}
         with self.assertRaises(GitHubCliError):
             GitHubCliTransport(config(),runner=gh).upload(self.path,digest,meta)
         self.assertEqual(gh.mutations,[])
@@ -249,9 +255,108 @@ class TransferTests(unittest.TestCase):
     def test_empty_identified_release_resumes_without_clobber(self):
         gh=MockGh()
         digest,meta=self.inspect()
-        gh.release={"tag_name":"jolight-report-"+digest[:16],"assets":[],
+        gh.release={"tag_name":"jolight-report-"+digest[:16],"draft":False,"assets":[],
                     "body":"SHA-256: "+digest,
                     "html_url":"https://github.com/owner/private-test/releases/tag/test"}
         result=GitHubCliTransport(config(),runner=gh).upload(self.path,digest,meta)
         self.assertEqual(result["analysis_error"],"")
         self.assertEqual(len([c for c in gh.mutations if c[:3]==["gh","release","upload"]]),1)
+
+    def test_analysis_retry_does_not_promote_older_report(self):
+        import os
+        gh=MockGh()
+        client=GitHubCliTransport(config(),runner=gh)
+        older=self.path
+        newer=self.reports/"JoLightAI_Testbericht_newer.zip"
+        with zipfile.ZipFile(newer,"w") as archive:
+            archive.writestr("diagnose/zusammenfassung.json",json.dumps({"session_id":"newer"}))
+        os.utime(older,ns=(1_000_000_000,1_000_000_000))
+        os.utime(newer,ns=(2_000_000_000,2_000_000_000))
+        first_digest=report_sha256(older)
+        second_digest=report_sha256(newer)
+        client.upload_analysis(newer,second_digest,inspect_support_bundle(newer))
+        client.upload_analysis(older,first_digest,inspect_support_bundle(older))
+        latest=json.loads(gh.files["reports/latest.json"])
+        self.assertEqual(latest["sha256"],second_digest)
+
+    def test_snapshot_preserves_filename_derived_session_identity(self):
+        with zipfile.ZipFile(self.path,"w") as archive:
+            archive.writestr("diagnose/zusammenfassung.json",'{"status":"complete"}')
+        digest,meta=self.inspect()
+        gh=MockGh()
+        result=GitHubCliTransport(config(),runner=gh).upload(self.path,digest,meta)
+        self.assertEqual(result["analysis_error"],"")
+        self.assertIn(self.path.stem,result["report_id"])
+
+    def test_transfer_state_compact_even_with_large_summary(self):
+        calls=[]
+        class Fake:
+            def __init__(self,conf):pass
+            def upload(self,path,digest,metadata):
+                calls.append(digest)
+                return {"analysis_error":"","release_url":"mock"}
+        for n in range(5):
+            path=self.reports/f"JoLightAI_Testbericht_large_{n}.zip"
+            with zipfile.ZipFile(path,"w") as archive:
+                archive.writestr("diagnose/zusammenfassung.json",json.dumps(
+                    {"session_id":f"large-{n}","runtime_diagnostics":{"log":"x"*(4*1024*1024)}}))
+        engine=ReportSyncEngine(reports_dir=self.reports,state_file=self.root/"state.json",transport_factory=Fake)
+        engine.sync_once(config())
+        self.assertLess((self.root/"state.json").stat().st_size,100_000)
+        self.assertEqual(engine.sync_once(config()),[])
+        self.assertEqual(len(calls),6)
+
+    def test_release_uses_draft_for_immutable_repositories(self):
+        class Immutable(MockGh):
+            def __call__(self,args,**kwargs):
+                if args[:3]==["gh","release","create"]:
+                    assert "--draft" in args
+                if args[:3]==["gh","release","upload"]:
+                    assert self.release is not None and self.release.get("draft") is True
+                return super().__call__(args,**kwargs)
+        gh=Immutable()
+        digest,meta=self.inspect()
+        self.assertEqual(GitHubCliTransport(config(),runner=gh).upload(self.path,digest,meta)["analysis_error"],"")
+        self.assertIs(gh.release["draft"],False)
+
+    def test_rotated_filename_derived_session_retries_exact_metadata(self):
+        from JoLight.report_sync import _verified_snapshot,build_analysis_package
+        with zipfile.ZipFile(self.path,"w") as archive:
+            archive.writestr("diagnose/zusammenfassung.json",'{"status":"complete"}')
+        calls=[]
+        class Fake:
+            def __init__(self,conf):pass
+            def upload(self,path,digest,meta):
+                calls.append(("initial",meta["session_id"]))
+                return {"analysis_error":"failed"}
+            def upload_analysis(self,path,digest,meta):
+                with _verified_snapshot(path,digest,meta) as snap:
+                    report_id,_=build_analysis_package(snap,meta,digest)
+                calls.append(("retry",meta["session_id"]))
+                return report_id,"mock"
+        engine=ReportSyncEngine(reports_dir=self.reports,state_file=self.root/"state.json",transport_factory=Fake)
+        original=self.path.stem
+        engine.sync_once(config())
+        self.path.rename(self.path.with_name("0002__"+self.path.name))
+        engine.sync_once(config())
+        self.assertEqual(calls,[("initial",original),("retry",original)])
+
+    def test_existing_uploaded_draft_can_be_published_without_reupload(self):
+        gh=MockGh()
+        digest,meta=self.inspect()
+        gh.release={"tag_name":"jolight-report-"+digest[:16],"draft":True,
+                    "assets":[{"digest":"sha256:"+digest,"size":self.path.stat().st_size,"state":"uploaded"}],
+                    "body":"SHA-256: "+digest,"html_url":"https://github.com/owner/private-test/releases/tag/test"}
+        result=GitHubCliTransport(config(),runner=gh).upload(self.path,digest,meta)
+        self.assertEqual(result["analysis_error"],"")
+        self.assertEqual(len([c for c in gh.mutations if c[:3]==["gh","release","edit"]]),1)
+        self.assertEqual(len([c for c in gh.mutations if c[:3]==["gh","release","upload"]]),0)
+
+    def test_published_empty_immutable_release_fails_without_upload(self):
+        gh=MockGh()
+        digest,meta=self.inspect()
+        gh.release={"tag_name":"jolight-report-"+digest[:16],"draft":False,"immutable":True,
+                    "assets":[],"body":"SHA-256: "+digest,"html_url":"https://github.com/owner/private-test/releases/tag/test"}
+        with self.assertRaises(GitHubCliError):
+            GitHubCliTransport(config(),runner=gh).upload(self.path,digest,meta)
+        self.assertEqual(gh.mutations,[])

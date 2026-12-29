@@ -83,19 +83,25 @@ weitere Arbeitskopie. Der Originalbericht bleibt unverändert.
 
 Der Release-Tag ist an den Berichtshash gebunden. Ein bereits
 vorhandenes Asset wird nur mit verifiziertem SHA-256 und Dateigröße
-als vorhanden akzeptiert. Ein eindeutig zugehöriges leeres Release
-kann bei einer Unterbrechung fortgesetzt werden; kein Upload
-überschreibt ein vorhandenes Asset. GitHub dokumentiert die
+als vorhanden akzeptiert. Ein eindeutig zugehöriger Release-Entwurf
+kann bei einer Unterbrechung fortgesetzt werden. Das Asset wird vor
+Veröffentlichung des privaten Release-Entwurfs vollständig bestätigt;
+kein Upload überschreibt ein vorhandenes Asset. GitHub dokumentiert die
 [Asset-Digest-Angabe](https://docs.github.com/en/rest/releases/assets)
 und den [Blob-SHA bei Repository-Dateien](https://docs.github.com/en/rest/repos/contents).
 Kompakte Analyseartefakte werden anhand ihres Blob-Hashes
 wiedererkannt; widersprüchliche bestehende Inhalte bleiben erhalten.
 Der Latest-Pointer kann nur als eigener bekannter Zeiger
-mit der bisherigen SHA aktualisiert werden.
+mit der bisherigen SHA aktualisiert werden. Ein älterer nachgeholter
+Bericht darf den nach Dateiänderungszeit geordneten
+neuesten Bericht nicht zurücksetzen. Bei alten Zeigern ohne Zeitbezug
+bleibt der Zeiger auf einen anderen Bericht unverändert.
 
 Der bisherige Scan-/Retry-Ablauf bleibt erhalten. Der Zustand ist
-nach Zielrepository und Quellhash getrennt; ein fehlgeschlagenes
-Analysepaket kann ohne erneuten Release-Upload fortgesetzt werden.
+nach Zielrepository und Quellhash getrennt; der Zustand speichert
+kompakte Prüfinformationen statt kompletter Diagnosedaten. Ein
+fehlgeschlagenes Analysepaket kann aus demselben verifizierten
+Quellbericht ohne erneuten Release-Upload fortgesetzt werden.
 Issues bleiben standardmäßig deaktiviert. Eine automatisch erzeugte
 Inbox-Beschreibung ist kein Ausführungsauftrag für eine KI.
 

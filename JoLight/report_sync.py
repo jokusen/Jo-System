@@ -323,10 +323,10 @@ class ReportSyncConfig:
                                 self.allow_private_reports,self.reports_directory)
 
 
-def _read_local_json(path: Path):
+def _read_local_json(path: Path,limit=16*1024*1024):
     with _stable_source(path) as handle:
-        raw=handle.read(16*1024*1024+1)
-        if len(raw)>16*1024*1024:
+        raw=handle.read() if limit is None else handle.read(limit+1)
+        if limit is not None and len(raw)>limit:
             raise ValueError("local sync document too large")
         return _decode_json(raw)
 
@@ -366,7 +366,9 @@ def save_config(config: ReportSyncConfig,path: Path|None=None) -> Path:
 
 def _load_state(path: Path) -> dict[str,Any]:
     try:
-        raw=_read_local_json(path)
+        # State contains compact receipts and retains history. Unlike untrusted
+        # config, it has no arbitrary read cap that its own writer can exceed.
+        raw=_read_local_json(path,limit=None)
         if (not isinstance(raw,dict) or raw.get("version")!=STATE_VERSION
                 or not isinstance(raw.get("reports"),dict)
                 or any(not isinstance(key,str) or not isinstance(row,dict)
@@ -383,6 +385,27 @@ def _scope_key(repository: str,digest: str) -> str:
     return repository.casefold()+":"+digest
 
 
+def _metadata_identity(metadata):
+    return hashlib.sha256(json.dumps(metadata,sort_keys=True,ensure_ascii=False,allow_nan=False,
+                                     separators=(",",":")).encode("utf-8")).hexdigest()
+
+
+def _retry_metadata(path,known):
+    metadata=inspect_support_bundle(path)
+    expected=known.get("metadata_sha256")
+    if _metadata_identity(metadata)==expected:
+        return metadata
+    # Filename-derived session identity can change when a completed ZIP is
+    # rotated. Preserve the originally recorded identity only for the same
+    # content hash and otherwise identical metadata.
+    original=known.get("metadata_session_id")
+    if isinstance(original,str):
+        metadata=dict(metadata,session_id=original)
+        if _metadata_identity(metadata)==expected:
+            return metadata
+    raise ValueError("retry metadata no longer corresponds to recorded report")
+
+
 @contextmanager
 def _verified_snapshot(path: Path,digest: str,metadata: dict[str,Any]):
     """Copy the exact selected completed source to one private temporary asset."""
@@ -392,13 +415,33 @@ def _verified_snapshot(path: Path,digest: str,metadata: dict[str,Any]):
         snapshot=Path(directory)/f"JoLightAI_Testbericht_{digest}.zip"
         sha=hashlib.sha256()
         with _stable_source(path) as source, snapshot.open("xb") as target:
+            source_mtime=os.fstat(source.fileno()).st_mtime_ns
             for chunk in iter(lambda:source.read(1024*1024),b""):
                 target.write(chunk)
                 sha.update(chunk)
             target.flush()
             os.fsync(target.fileno())
-        if sha.hexdigest()!=digest or inspect_support_bundle(snapshot)!=metadata:
-            raise ValueError("selected report changed or metadata mismatch")
+        if sha.hexdigest()!=digest:
+            raise ValueError("selected report changed")
+        with zipfile.ZipFile(snapshot) as archive:
+            _members(archive)
+            info=archive.getinfo("diagnose/zusammenfassung.json")
+            raw=_decode_json(_read_member(archive,info,5*1024*1024))
+        if not raw.get("session_id"):
+            # _summary derives identity from filename for older reports.
+            # Keep the original validated filename context, including a known
+            # earlier name on a retry after report rotation.
+            stem=metadata.get("session_id")
+            if (not isinstance(stem,str) or not 1<=len(stem)<=240 or "JoLightAI_Testbericht_" not in stem
+                    or any(char in stem for char in ("/","\\",":","\x00")) or stem in (".","..")):
+                raise ValueError("invalid filename-derived report identity")
+            original=Path(directory)/(stem+".zip")
+            if original!=snapshot:
+                snapshot.rename(original)
+                snapshot=original
+        if inspect_support_bundle(snapshot)!=metadata:
+            raise ValueError("selected report metadata mismatch")
+        os.utime(snapshot,ns=(source_mtime,source_mtime))
         yield snapshot
 
 
@@ -474,44 +517,66 @@ class GitHubCliTransport:
     def _release_record(self,tag):
         result=self._api(f"repos/{self.config.repository}/releases/tags/{tag}",check=False)
         if self._missing(result):
-            return None
-        if result.returncode!=0:
+            # The tag lookup can omit unpublished drafts. Reconcile the
+            # release list before creating a new draft for this same report.
+            candidates=[]
+            page=1
+            while True:
+                rows=self._json(self._api(f"repos/{self.config.repository}/releases?per_page=100&page={page}"))
+                if not isinstance(rows,list):
+                    raise GitHubCliError("invalid private release listing")
+                candidates.extend(row for row in rows if isinstance(row,dict) and row.get("tag_name")==tag)
+                if len(rows)<100:
+                    break
+                page+=1
+            if len(candidates)>1:
+                raise GitHubCliError("ambiguous report release drafts")
+            if not candidates:
+                return None
+            row=candidates[0]
+        elif result.returncode!=0:
             raise GitHubCliError("release state unavailable")
-        row=self._json(result)
-        if not isinstance(row,dict) or row.get("tag_name")!=tag or not isinstance(row.get("assets"),list):
+        else:
+            row=self._json(result)
+        if (not isinstance(row,dict) or row.get("tag_name")!=tag
+                or type(row.get("draft")) is not bool or not isinstance(row.get("assets"),list)):
             raise GitHubCliError("unverified release reply")
         return row
 
     def _release(self,path: Path,digest: str,metadata: dict[str,Any]) -> tuple[str,str]:
         tag=f"jolight-report-{digest[:16]}"
         marker=f"SHA-256: {digest}"
+        def matching(row):
+            return len([a for a in row["assets"] if isinstance(a,dict)
+                        and a.get("digest")=="sha256:"+digest and a.get("state")=="uploaded"
+                        and a.get("size")==path.stat().st_size])==1
         self._require_private_repository()
         existing=self._release_record(tag)
         if existing is None:
             self._require_private_repository()
-            # Create an empty, identified release first. A failed asset upload
-            # can then resume without depending on an abandoned draft release.
-            self._run(["release","create",tag,"--repo",self._repo,
+            # Attach the verified asset while the release is still a draft.
+            # Immutable releases cannot accept new assets after publication.
+            self._run(["release","create",tag,"--repo",self._repo,"--draft",
                        "--title",f"JoLight Testbericht {digest[:16]}","--notes",marker,"--latest=false"])
             existing=self._release_record(tag)
-            if existing is None:
-                raise GitHubCliError("new release not confirmed")
-        matches=[item for item in existing["assets"] if isinstance(item,dict)
-                 and item.get("digest")=="sha256:"+digest and item.get("state")=="uploaded"
-                 and item.get("size")==path.stat().st_size]
-        if len(matches)==1:
-            return tag,existing.get("html_url","")
-        if existing["assets"] or marker not in str(existing.get("body","")).splitlines():
-            raise GitHubCliError("existing release not proved to contain the selected report")
-        # An explicitly identified empty release can be completed without clobbering.
-        self._require_private_repository()
-        self._run(["release","upload",tag,str(path),"--repo",self._repo])
-        verified=self._release_record(tag)
-        if not verified or len([a for a in verified["assets"] if isinstance(a,dict)
-                                and a.get("digest")=="sha256:"+digest and a.get("state")=="uploaded"
-                                and a.get("size")==path.stat().st_size])!=1:
-            raise GitHubCliError("release asset digest not confirmed")
-        return tag,verified.get("html_url","")
+            if existing is None or existing["draft"] is not True:
+                raise GitHubCliError("new draft release not confirmed")
+        if not matching(existing):
+            if (existing["assets"] or marker not in str(existing.get("body","")).splitlines()
+                    or (not existing["draft"] and existing.get("immutable") is True)):
+                raise GitHubCliError("existing release not proved to contain the selected report")
+            self._require_private_repository()
+            self._run(["release","upload",tag,str(path),"--repo",self._repo])
+            existing=self._release_record(tag)
+            if not existing or not matching(existing):
+                raise GitHubCliError("release asset digest not confirmed")
+        if existing["draft"]:
+            self._require_private_repository()
+            self._run(["release","edit",tag,"--draft=false","--latest=false","--repo",self._repo])
+            existing=self._release_record(tag)
+        if not existing or existing["draft"] or not matching(existing):
+            raise GitHubCliError("published private release asset not confirmed")
+        return tag,existing.get("html_url","")
 
     def _put_repository_file(self,path: str,content: bytes,message: str,*,replace_latest=False) -> str:
         relative=PurePosixPath(path)
@@ -541,6 +606,16 @@ class GitHubCliTransport:
                 raise GitHubCliError("existing latest pointer cannot be verified") from exc
             if not isinstance(previous,dict) or previous.get("format")!="jolight-latest-report-v1":
                 raise GitHubCliError("existing latest pointer belongs to another format")
+            current=_decode_json(content)
+            old_time=previous.get("source_mtime_ns")
+            new_time=current.get("source_mtime_ns")
+            if type(new_time) is not int:
+                raise GitHubCliError("latest pointer has no source ordering")
+            if type(old_time) is not int:
+                if previous.get("sha256")!=current.get("sha256"):
+                    return str(row.get("html_url") or "")
+            elif (old_time,str(previous.get("sha256",""))) >= (new_time,str(current.get("sha256",""))):
+                return str(row.get("html_url") or "")
             payload["sha"]=row["sha"]
         elif not self._missing(existing):
             raise GitHubCliError("repository file state unavailable")
@@ -568,7 +643,8 @@ class GitHubCliTransport:
                 self._put_repository_file(f"{base}/{relative}",data,"JoLight private report analysis")
         package_url=self._put_repository_file(f"{base}/analysis-package.json",files["analysis-package.json"],"JoLight private report manifest")
         latest=(json.dumps({"format":"jolight-latest-report-v1","report_id":report_id,
-                            "path":base,"sha256":digest,"session_id":_sanitize_structured_value(metadata["session_id"])},
+                            "path":base,"sha256":digest,"session_id":_sanitize_structured_value(metadata["session_id"]),
+                            "source_mtime_ns":path.stat().st_mtime_ns},
                            ensure_ascii=False,sort_keys=True)+"\n").encode()
         self._put_repository_file("reports/latest.json",latest,"JoLight private latest report",replace_latest=True)
         return report_id,package_url
@@ -684,7 +760,7 @@ class ReportSyncEngine:
                             _atomic_json(self.state_file,state)
                         continue
                     try:
-                        report_id,url=transport.upload_analysis(path,digest,dict(known["metadata"]))
+                        report_id,url=transport.upload_analysis(path,digest,_retry_metadata(path,known))
                         known.update(analysis_status="uploaded",analysis_error="",report_id=report_id,analysis_url=url)
                     except Exception:
                         known.update(analysis_status="failed",analysis_error="analysis transfer not confirmed")
@@ -694,8 +770,15 @@ class ReportSyncEngine:
                     metadata=inspect_support_bundle(path)
                     result=transport.upload(path,digest,metadata)
                     analysis_error=str(result.get("analysis_error") or "")
+                    # Persist compact identity/receipt data, not multi-megabyte
+                    # copied report diagnostics. Re-read the same hashed ZIP
+                    # when a compact analysis package must be retried.
+                    compact={key:str(result.get(key) or "")[:2048] for key in
+                             ("tag","release_url","inbox_url","issue_url","report_id","analysis_url","analysis_error")}
+                    session=metadata["session_id"]
                     record={"status":"uploaded","file_name":path.name,"uploaded_at":time.time(),
-                            "repository":config.repository,"metadata":metadata,**result,
+                            "repository":config.repository,"metadata_sha256":_metadata_identity(metadata),
+                            "metadata_session_id":session if len(session)<=240 else None,**compact,
                             "analysis_status":"failed" if analysis_error else "uploaded"}
                     reports[key]=record
                     events.append({"sha256":digest,**record})
