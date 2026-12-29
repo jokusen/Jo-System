@@ -133,7 +133,7 @@ class VisionLabWindow(tk.Toplevel):
         self._cal_target_by_label={}; self._cal_target_metrics=[]; self._cal_target_observations=[]
         self._cal_test_target=None; self._cal_photometric_roi=None; self._cal_gobo_frames={}
         self._cal_camera_locked=False; self._cal_auto_ready=False
-        self._autolearn_active=False; self._autolearn_attempt=0; self._autolearn_max_attempts=3
+        self._autolearn_active=False; self._autolearn_fixture=None; self._autolearn_attempt=0; self._autolearn_max_attempts=3
         self._autolearn_generation=object(); self._autolearn_after_id=None; self._autolearn_after_token=None
         self._autolearn_locator_attempt=0; self._autolearn_manual_controls={}; self._autolearn_retry_reason=""
         self._long_plan=None; self._long_after_id=None; self._long_after_token=None; self._long_camera_controls={}
@@ -1469,7 +1469,8 @@ class VisionLabWindow(tk.Toplevel):
         self._cal=None; self._cal_steps=[]; self._cal_index=-1
         self._cal_reference_frames=[]; self._cal_reference=None; self._cal_noise_floor=None; self._cal_full_noise_floor=None
         self._cal_camera_locked=False; self._cal_auto_ready=False
-        self._autolearn_active=False; self._autolearn_manual_controls={}; self._autolearn_retry_reason=""
+        self._autolearn_active=False; self._autolearn_fixture=None; self._autolearn_manual_controls={}; self._autolearn_retry_reason=""
+        if hasattr(self,"fixture_combo"):self.fixture_combo.configure(state="readonly")
         if hasattr(self,"autolearn_btn"):self.autolearn_btn.config(state="normal")
         if hasattr(self,"dataset_long_btn"):self._set_long_buttons(False)
         self._rig_active=False; self._rig_steps=[]; self._rig_index=-1; self._rig_locator=None; self._rig_phase=""
@@ -1597,6 +1598,12 @@ class VisionLabWindow(tk.Toplevel):
         self.motion_safe.set(False)
         self.rig_motion_safe.set(False)
 
+    def _automatic_fixture_name(self):
+        if self._long_plan is not None:
+            target=self._long_plan.active_fixture
+            return target if target in self._long_plan.settings.fixtures else None
+        return self._autolearn_fixture if self._autolearn_active else None
+
     def _active_test_guard(self,title,*,internal=False):
         if self._research is not None or self._loc_active or self._cal is not None or self._rig_active:
             messagebox.showwarning(title,"Zuerst den laufenden Lampentest beenden.",parent=self)
@@ -1606,6 +1613,11 @@ class VisionLabWindow(tk.Toplevel):
             if automatic:
                 messagebox.showwarning(title,"Automatischen Lernlauf zuerst beenden.",parent=self)
             return False
+        if internal:
+            target=self._automatic_fixture_name()
+            if not target or self.fixture_var.get()!=target:
+                messagebox.showwarning(title,"Automatische Testlampe stimmt nicht mit dem laufenden Plan überein.",parent=self)
+                return False
         if self._long_plan is not None:
             fixtures=self._long_plan.settings.fixtures
         elif title=="Rig erkennen":
@@ -1654,6 +1666,8 @@ class VisionLabWindow(tk.Toplevel):
 
     def _set_long_buttons(self, active: bool) -> None:
         state="disabled" if active else "normal"
+        if hasattr(self,"fixture_combo"):
+            self.fixture_combo.configure(state="disabled" if active else "readonly")
         for name in ("autolearn_btn","single_long_btn","rig_btn","rig_long_btn","dataset_long_btn","cal_btn"):
             widget=getattr(self,name,None)
             if widget is not None:widget.config(state=state)
@@ -1734,6 +1748,7 @@ class VisionLabWindow(tk.Toplevel):
 
     def _schedule_autolearn_step(self, delay_ms, action):
         generation=self._autolearn_generation
+        fixture=self._automatic_fixture_name()
         token=object(); self._autolearn_after_token=token
         if self._autolearn_after_id is not None:
             try:self.after_cancel(self._autolearn_after_id)
@@ -1741,9 +1756,11 @@ class VisionLabWindow(tk.Toplevel):
         def invoke():
             if (self._closed or not self._autolearn_active
                     or self._autolearn_generation is not generation
-                    or self._autolearn_after_token is not token):
+                    or self._autolearn_after_token is not token
+                    or not fixture or self._automatic_fixture_name()!=fixture):
                 return
             self._autolearn_after_id=None; self._autolearn_after_token=None
+            self.fixture_var.set(fixture)
             action()
         self._autolearn_after_id=self.after(delay_ms,invoke)
 
@@ -2151,7 +2168,7 @@ class VisionLabWindow(tk.Toplevel):
         self.cal_status.config(text=reason); self.rig_status.config(text=reason)
         self._update_mobile_monitor(reason,running=False)
         self._mobile_state.update(fixture="",hue=self.ambient_status_var.get())
-        self._long_plan=None; self._autolearn_active=False; self._autolearn_manual_controls={}
+        self._long_plan=None; self._autolearn_active=False; self._autolearn_fixture=None; self._autolearn_manual_controls={}
         self.vision_dmx_unlock.set(False)
         self.vision_dmx_status.config(text="GESPERRT – Langzeitsitzung beendet; aktive Lampentests erneut freigeben")
         self.motion_safe.set(False); self.rig_motion_safe.set(False)
@@ -2175,7 +2192,9 @@ class VisionLabWindow(tk.Toplevel):
             self.cal_status.config(text="Autolernen nicht gestartet – Sicherheitsfreigabe fehlt.")
             return
         self._invalidate_autolearn_callbacks()
-        self._autolearn_active=True; self._autolearn_attempt=0; self._autolearn_locator_attempt=1
+        self._autolearn_active=True; self._autolearn_fixture=name
+        if hasattr(self,"fixture_combo"):self.fixture_combo.configure(state="disabled")
+        self._autolearn_attempt=0; self._autolearn_locator_attempt=1
         self._autolearn_manual_controls={}; self._autolearn_retry_reason=""
         self._roi=(0.0,0.0,1.0,1.0)
         self.autolearn_btn.config(state="disabled")
@@ -2189,7 +2208,8 @@ class VisionLabWindow(tk.Toplevel):
         if self._long_plan is not None:
             self._finish_long_learning("failed",message or "Langzeitlernen unerwartet beendet.")
             return
-        self._autolearn_active=False; self._autolearn_manual_controls={}; self._autolearn_retry_reason=""
+        self._autolearn_active=False; self._autolearn_fixture=None; self._autolearn_manual_controls={}; self._autolearn_retry_reason=""
+        if hasattr(self,"fixture_combo"):self.fixture_combo.configure(state="readonly")
         if hasattr(self,"autolearn_btn"):self.autolearn_btn.config(state="normal")
         if message:self.cal_status.config(text=message)
 
@@ -2239,18 +2259,33 @@ class VisionLabWindow(tk.Toplevel):
         dx,dy,dw,dh=self._display_rect
         return (max(0.0,min(1.0,(x-dx)/max(1.0,dw))),max(0.0,min(1.0,(y-dy)/max(1.0,dh))))
 
+    def _manual_roi_available(self):
+        # Automatic optical decisions may update the ROI between steps.
+        # Operator drags must never mix crops into a running measurement.
+        return not (self._research is not None or self._test_owned or self._loc_active
+                    or self._cal is not None or self._rig_active or self._autolearn_active
+                    or self._long_plan is not None or self._observer_active)
+
     def _roi_begin(self,e):
+        if not self._manual_roi_available():
+            self._roi_drag=None;return
         x,y=self._canvas_to_frame(e.x,e.y); self._roi_drag=(x,y,x,y)
     def _roi_move(self,e):
+        if not self._manual_roi_available():
+            self._roi_drag=None;return
         if self._roi_drag:
             x,y=self._canvas_to_frame(e.x,e.y); self._roi_drag=(self._roi_drag[0],self._roi_drag[1],x,y)
     def _roi_end(self,e):
+        if not self._manual_roi_available():
+            self._roi_drag=None;return
         if not self._roi_drag:return
         x0,y0,_,_=self._roi_drag; x1,y1=self._canvas_to_frame(e.x,e.y)
         xa,xb=sorted((max(0,min(1,x0)),max(0,min(1,x1)))); ya,yb=sorted((max(0,min(1,y0)),max(0,min(1,y1))))
         if xb-xa>.03 and yb-ya>.03:self._roi=(xa,ya,xb,yb)
         self._roi_drag=None
-    def _roi_full(self): self._roi=(0,0,1,1)
+    def _roi_full(self):
+        self._roi_drag=None
+        if self._manual_roi_available():self._roi=(0,0,1,1)
 
     def _show_frame(self,frame):
         if cv2 is None:return

@@ -35,7 +35,8 @@ class VisionLabImport(unittest.TestCase):
         fake=SimpleNamespace(_research=None,_long_plan=None,_cal=None,_loc_active=True,
             _rig_active=False,_autolearn_active=False,
             fixture_var=SimpleNamespace(get=lambda:"virtual"),
-            _claim_owned_test=Mock(return_value=True))
+            _autolearn_fixture="virtual",_claim_owned_test=Mock(return_value=True))
+        fake._automatic_fixture_name=lambda:VisionLabWindow._automatic_fixture_name(fake)
         with patch("JoLight.vision_ui.messagebox.showwarning"):
             self.assertFalse(VisionLabWindow._active_test_guard(fake,"Lampenlernen"))
             self.assertFalse(VisionLabWindow._active_test_guard(fake,"Lampe finden"))
@@ -209,6 +210,8 @@ class VisionLabImport(unittest.TestCase):
             _autolearn_begin_attempt=Mock(),_autolearn_generation=object(),
             _autolearn_after_id=None,_autolearn_after_token=None,_long_after_id=None,_long_after_token=None,
             _closed=False,after=after,after_cancel=Mock())
+        fake._autolearn_fixture=fixtures[0].name
+        fake._automatic_fixture_name=lambda:VisionLabWindow._automatic_fixture_name(fake)
         fake._schedule_autolearn_step=lambda delay,action:VisionLabWindow._schedule_autolearn_step(fake,delay,action)
         fake._invalidate_autolearn_callbacks=lambda:VisionLabWindow._invalidate_autolearn_callbacks(fake)
         with patch("JoLight.vision_ui.FixtureLocatorBank.best",return_value=candidate), \
@@ -379,6 +382,43 @@ class VisionLabImport(unittest.TestCase):
         frame[20,20]=[255,0,0]   # clipping outside the luma bright mask
         metric=FrameAnalyzer().analyze(frame)
         self.assertAlmostEqual(VisionLabWindow._research_metric_record(metric)["overexposed_fraction"],.0005)
+
+    def test_manual_roi_does_not_change_frozen_research_measurement(self):
+        from types import SimpleNamespace
+        original=(.1,.2,.3,.4)
+        fake=SimpleNamespace(_roi=original,_roi_drag=(.2,.2,.8,.8),
+            _research={"paused":False},_test_owned=True,_loc_active=False,_cal=None,
+            _rig_active=False,_autolearn_active=False,_long_plan=None,_observer_active=False,
+            _canvas_to_frame=lambda *_:(.9,.9))
+        fake._manual_roi_available=lambda:VisionLabWindow._manual_roi_available(fake)
+        VisionLabWindow._roi_end(fake,SimpleNamespace(x=1,y=1))
+        self.assertEqual(fake._roi,original)
+        VisionLabWindow._roi_full(fake)
+        self.assertEqual(fake._roi,original)
+        fake._research=None;fake._test_owned=False
+        VisionLabWindow._roi_full(fake)
+        self.assertEqual(fake._roi,(0,0,1,1))
+
+    def test_automatic_transition_restores_exact_plan_fixture_not_other_authorized_fixture(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        selected=["A"];callbacks=[]
+        fake=SimpleNamespace(_research=None,_loc_active=False,_cal=None,_rig_active=False,
+            _autolearn_active=True,_long_plan=SimpleNamespace(active_fixture="A",settings=SimpleNamespace(fixtures=("A","B"))),
+            fixture_var=SimpleNamespace(get=lambda:selected[0],set=lambda x:selected.__setitem__(0,x)),
+            _claim_owned_test=Mock(return_value=True),_autolearn_generation=object(),
+            _autolearn_after_id=None,_autolearn_after_token=None,_closed=False,
+            after=lambda _,cb:callbacks.append(cb) or "1",after_cancel=Mock())
+        fake._automatic_fixture_name=lambda:VisionLabWindow._automatic_fixture_name(fake)
+        actual=[]
+        VisionLabWindow._schedule_autolearn_step(fake,700,lambda:actual.append(fake.fixture_var.get()))
+        selected[0]="B"
+        with patch("JoLight.vision_ui.messagebox.showwarning"):
+            self.assertFalse(VisionLabWindow._active_test_guard(fake,"Lampe finden",internal=True))
+        fake._claim_owned_test.assert_not_called()
+        callbacks[0]()
+        self.assertEqual(actual,["A"])
+        self.assertTrue(VisionLabWindow._active_test_guard(fake,"Lampe finden",internal=True))
 
     def test_isolated_raw_research_excludes_haze_and_multi_fixture(self):
         from JoLight.vision_ui import raw_research_fixture
