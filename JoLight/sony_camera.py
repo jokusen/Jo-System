@@ -319,3 +319,7 @@ def resolve_manual_endpoint(value: str, interface_ip: str | None=None) -> str:
         except (SonyCameraError,ValueError):
             continue
     raise SonyCameraError("Sony read-only API check did not confirm an endpoint")
+
+# Original desktop UI import contract. Discovery remains a separate explicit
+# operation; starting live view requires a selected endpoint.
+from .sony_preview import SonyWifiCapture, open_sony_wifi_camera
