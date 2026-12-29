@@ -6,6 +6,7 @@ automatic provisioning, restart, camera discovery or lighting command.
 from __future__ import annotations
 
 from http.client import HTTPConnection, HTTPException
+from ipaddress import IPv4Address
 import json
 import threading
 from urllib.parse import urlsplit, urlencode, parse_qsl
@@ -121,11 +122,11 @@ class CalCamController(CalCamReader):
         return self._set_automatic(True)
 
 
-def make_controller(value,timeout=2.0):
+def _calcam_route(value):
     if type(value) is not str or not value or value != value.strip():
         raise ValueError("explicit local CalCam IPv4 required")
     if "://" not in value:
-        return CalCamController(value,timeout=timeout)
+        return str(IPv4Address(value)),80
     if any(ord(c)<=32 or ord(c)>=127 for c in value) or "\\" in value:
         raise ValueError("invalid CalCam address")
     u=urlsplit(value)
@@ -133,7 +134,12 @@ def make_controller(value,timeout=2.0):
             or u.query or u.fragment or u.path not in ("","/","/api/v1/status")
             or u.netloc.endswith(":")):
         raise ValueError("explicit local HTTP CalCam status address required")
-    return CalCamController(u.hostname,status_port=u.port if u.port is not None else 80,timeout=timeout)
+    return str(IPv4Address(u.hostname)),u.port if u.port is not None else 80
+
+
+def make_controller(value,timeout=2.0):
+    host,port=_calcam_route(value)
+    return CalCamController(host,status_port=port,timeout=timeout)
 
 
 class CalCamStream:
@@ -153,7 +159,7 @@ class CalCamStream:
         self.label=label or "JoLight CalCam"
         self.status=self._reader.read_status()
         self.network_summary="CalCam • explicit local preview"
-        self.camera_identity=local_camera_identity("calcam",(self._reader._host,self._reader._status_port))
+        self.camera_identity=local_camera_identity("calcam",_calcam_route(host))
         self.last_error=None
         self._frames=LatestFrame(max_age=2.0)
         self._gate=threading.Lock()
