@@ -40,3 +40,13 @@
 - Eigene historische CalBox-Pläne und ArUco-Druckvorlage in `JoCam/calbox/`: [CC BY 4.0](LICENSES/CC-BY-4.0.txt), Namensnennung Jo-System / jokusen; originale historische Halter-STL: [CC0 1.0](LICENSES/CC0-1.0.txt), keine Druckfreigabe.
 
 - Originale JoLamp-Modular-Entwürfe V1.0, V1.3, V1.4, V1.4b und Passprobe unter `JoLamp/cad/modular-history/`: [CC0 1.0](LICENSES/CC0-1.0.txt); eigene Begleitunterlagen [CC BY 4.0](LICENSES/CC-BY-4.0.txt), Namensnennung Jo-System / jokusen.
+
+- JoZoe-RDKS RX13 firmware source and native C++ test fixtures under
+  `JoZoe-RDKS/firmware/rx13/`: [GPL-3.0-or-later](LICENSES/GPL-3.0.txt),
+  copyright (c) 2026 jokusen for the original Jo-System contributions.
+  The original rtl_433_ESP observer patch retains the upstream file
+  notices, [LGPL-3.0-or-later](LICENSES/LGPL-3.0.txt), and the upstream
+  repository's GPL-3.0 license context. See
+  [third-party notices](JoZoe-RDKS/firmware/rx13/THIRD_PARTY.md).
+  The standalone Python host and build-test utilities retain MIT.
+  External dependency sources and binary firmware are not redistributed.

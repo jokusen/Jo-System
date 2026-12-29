@@ -1,0 +1,114 @@
+diff --git a/src/rtl_433_ESP.cpp b/src/rtl_433_ESP.cpp
+index d779268..af17d4d 100644
+--- a/src/rtl_433_ESP.cpp
++++ b/src/rtl_433_ESP.cpp
+@@ -442,6 +442,15 @@ void rtl_433_ESP::disableReceiver() {
+  * @brief watch for completed signals being received, and pass to decoder logic
+  * 
+  */
++// JOZOE_RAW_PATTERN_OBSERVER_V1 - passive, fixed-cost metadata only.
++#if defined(JOZOE_RAW_OBSERVER)
++extern "C" void jozoe_observe_raw(uint16_t n, uint32_t duration_us,
++  int16_t signal_rssi, uint16_t avg_on_us, uint16_t avg_gap_us, uint32_t key);
++extern "C" void jozoe_observe_full_raw(uint16_t count, const int* pulse,
++  const int* gap, uint32_t sampleRate, int16_t rssi, uint32_t durationUs,
++  uint32_t shapeKey);
++#endif
++
+ void rtl_433_ESP::loop() {
+   if (_enabledReceiver) {
+ #if defined(RF_CC1101) && defined(DEAF_WORKAROUND)
+@@ -477,6 +486,30 @@ void rtl_433_ESP::loop() {
+ #endif
+ 
+       if (rtl_pulses->num_pulses > PD_MIN_PULSES) {
++#if defined(JOZOE_RAW_OBSERVER)
++        // Metadata is copied before signal decoder owns/frees this pulse train.
++        // 48 samples maximum avoids large CPU or RAM demand.
++        const uint16_t pulse_count = (uint16_t)rtl_pulses->num_pulses;
++        const uint16_t sample_count = pulse_count < 48 ? pulse_count : 48;
++        uint32_t on_sum = 0, gap_sum = 0;
++        for (uint16_t k = 0; k < sample_count; ++k) {
++          on_sum += rtl_pulses->pulse[k];
++          gap_sum += rtl_pulses->gap[k];
++        }
++        const uint16_t avg_on = sample_count ? (uint16_t)((on_sum / sample_count) > 65535U ? 65535U : (on_sum / sample_count)) : 0;
++        const uint16_t avg_gap = sample_count ? (uint16_t)((gap_sum / sample_count) > 65535U ? 65535U : (gap_sum / sample_count)) : 0;
++        // Coarse numeric shape grouping, NOT sensor identity or protocol recognition.
++        const uint32_t n_b = pulse_count / 8U > 255U ? 255U : pulse_count / 8U;
++        const uint32_t d_b = rtl_pulses->signalDuration / 5000U > 255U ? 255U : rtl_pulses->signalDuration / 5000U;
++        const uint32_t p_b = avg_on / 100U > 255U ? 255U : avg_on / 100U;
++        const uint32_t g_b = avg_gap / 100U > 255U ? 255U : avg_gap / 100U;
++        const uint32_t key = (n_b << 24U) | (d_b << 16U) | (p_b << 8U) | g_b;
++        jozoe_observe_raw(pulse_count, rtl_pulses->signalDuration,
++          rtl_pulses->signalRssi, avg_on, avg_gap, key);
++        jozoe_observe_full_raw(pulse_count, rtl_pulses->pulse,
++          rtl_pulses->gap, rtl_pulses->sample_rate,
++          rtl_pulses->signalRssi, rtl_pulses->signalDuration, key);
++#endif
+         processSignal(rtl_pulses); // send received signal for decoding
+       } else {
+         ignoredSignals++;
+diff --git a/src/signalDecoder.cpp b/src/signalDecoder.cpp
+index 8545191..0803f32 100644
+--- a/src/signalDecoder.cpp
++++ b/src/signalDecoder.cpp
+@@ -42,7 +42,7 @@
+ #endif
+ 
+ #define rtl_433_Decoder_Priority 2
+-#define rtl_433_Decoder_Core     1
++#define rtl_433_Decoder_Core     0
+ 
+ /*----------------------------- rtl_433_ESP Internals -----------------------------*/
+ 
+@@ -53,6 +53,9 @@ r_cfg_t g_cfg; // Global config object
+ TaskHandle_t rtl_433_DecoderHandle;
+ static QueueHandle_t rtl_433_Queue;
+ 
++// JOZOE_TPMS_MULTI_FSK_V1: FSK TPMS decoder selection.
++#define MY_DEVICES 1
++
+ void rtlSetup() {
+   r_cfg_t* cfg = &g_cfg;
+ 
+@@ -68,11 +71,8 @@ void rtlSetup() {
+                 ESP.getFreeHeap());
+ #endif
+     cfg->conversion_mode = CONVERT_SI; // Default all output to Celsius
+-    if (rtl_433_ESP::ookModulation) {
+-      cfg->num_r_devices = NUMOF_OOK_DEVICES;
+-    } else {
+-      cfg->num_r_devices = NUMOF_FSK_DEVICES;
+-    }
++    // JOZOE_TPMS_MULTI_FSK_V1: selected FSK TPMS decoders.
++    cfg->num_r_devices = 18;
+     cfg->devices = reinterpret_cast<r_device*>(calloc(cfg->num_r_devices, sizeof(r_device)));
+     if (!cfg->devices)
+       FATAL_CALLOC("cfg->devices");
+@@ -367,7 +367,24 @@ void rtlSetup() {
+     // end of fragment
+ 
+ #else
+-    memcpy(&cfg->devices[0], &lacrosse_tx141x, sizeof(r_device));
++    memcpy(&cfg->devices[0], &tpms_abarth124, sizeof(r_device));
++    memcpy(&cfg->devices[1], &tpms_ave, sizeof(r_device));
++    memcpy(&cfg->devices[2], &tpms_bmw, sizeof(r_device));
++    memcpy(&cfg->devices[3], &tpms_bmwg3, sizeof(r_device));
++    memcpy(&cfg->devices[4], &tpms_citroen, sizeof(r_device));
++    memcpy(&cfg->devices[5], &tpms_elantra2012, sizeof(r_device));
++    memcpy(&cfg->devices[6], &tpms_ford, sizeof(r_device));
++    memcpy(&cfg->devices[7], &tpms_hyundai_vdo, sizeof(r_device));
++    memcpy(&cfg->devices[8], &tpms_jansite, sizeof(r_device));
++    memcpy(&cfg->devices[9], &tpms_jansite_solar, sizeof(r_device));
++    memcpy(&cfg->devices[10], &tpms_kia, sizeof(r_device));
++    memcpy(&cfg->devices[11], &tpms_nissan, sizeof(r_device));
++    memcpy(&cfg->devices[12], &tpms_pmv107j, sizeof(r_device));
++    memcpy(&cfg->devices[13], &tpms_porsche, sizeof(r_device));
++    memcpy(&cfg->devices[14], &tpms_renault, sizeof(r_device));
++    memcpy(&cfg->devices[15], &tpms_renault_0435r, sizeof(r_device));
++    memcpy(&cfg->devices[16], &tpms_toyota, sizeof(r_device));
++    memcpy(&cfg->devices[17], &tpms_truck, sizeof(r_device));
+ #endif
+ 
+ #ifdef RTL_FLEX
