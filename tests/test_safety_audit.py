@@ -1,0 +1,218 @@
+import unittest
+
+from JoLight.engine import LightingEngine
+from JoLight.fixtures import FixturePatch, PROFILES
+from JoLight.generic_profiles import GenericChannel, GenericFixtureProfile
+from JoLight.models import ShowIntent
+from JoLight.outputs import NullOutput
+
+def synthetic_patch():
+    return [FixturePatch('Synthetic spot', 'spotone_11', 1),
+            FixturePatch('Synthetic wash', 'washq_14', 20),
+            FixturePatch('Synthetic haze', 'hz200_2', 50)]
+
+
+class CountingOutput(NullOutput):
+    def __init__(self):
+        super().__init__(); self.frames=[]
+    def send(self,dmx):
+        super().send(dmx); self.frames.append(bytes(dmx))
+
+
+class SafetyAuditTests(unittest.TestCase):
+    def _engine_with_real_frame(self):
+        patch=synthetic_patch()
+        out=CountingOutput(); eng=LightingEngine(patch,out)
+        intent=ShowIntent(mode='Party',scene='Party',intensity=.8,movement=.4,target_pan=.61,target_tilt=.43)
+        frame=eng.render_frame(intent,1.0)
+        eng._last_transmitted_dmx=bytes(frame)
+        eng._has_transmitted_frame=True
+        eng._has_transmitted_reference=True
+        eng.state.last_dmx=bytes(frame)
+        eng.state.output_enabled=True
+        return eng,out,frame
+
+    def test_safe_dark_ignores_preview_only_pan_tilt(self):
+        patch=synthetic_patch()
+        eng=LightingEngine(patch,CountingOutput())
+        preview=eng.render_frame(ShowIntent(intensity=.8,target_pan=.8,target_tilt=.2),1.0)
+        eng.state.last_dmx=bytes(preview)
+        dark=eng.safe_dark_frame()
+        p=patch[0]; start=p.address-1
+        self.assertEqual(dark[start],0)
+        self.assertFalse(eng.has_transmitted_frame)
+
+    def test_blackout_cancels_test_override(self):
+        eng,out,_=self._engine_with_real_frame()
+        test=bytearray(eng.safe_dark_frame()); test[7]=200
+        eng.set_test_override(test)
+        self.assertTrue(eng.test_override_active)
+        eng.set_blackout(True)
+        self.assertFalse(eng.test_override_active)
+        self.assertTrue(eng.state.blackout)
+        self.assertGreaterEqual(len(out.frames),1)
+        self.assertEqual(out.frames[-1][7],0)
+
+    def test_override_refused_during_blackout(self):
+        patch=synthetic_patch()
+        eng=LightingEngine(patch,CountingOutput())
+        eng.set_blackout(True)
+        with self.assertRaises(RuntimeError):
+            eng.set_test_override(bytes(512))
+
+    def test_disable_output_safely_darkens_then_disables(self):
+        eng,out,frame=self._engine_with_real_frame()
+        p=eng.patches[0]; start=p.address-1
+        eng.disable_output_safely()
+        self.assertFalse(eng.state.output_enabled)
+        self.assertGreaterEqual(len(out.frames),1)
+        self.assertEqual(out.frames[-1][start],frame[start])      # pan preserved
+        self.assertEqual(out.frames[-1][start+2],frame[start+2]) # tilt preserved
+        self.assertEqual(out.frames[-1][start+7],0)              # dimmer dark
+
+    def test_enable_output_safely_discards_preselected_show_and_sends_nothing(self):
+        patch=synthetic_patch()
+        out=CountingOutput(); eng=LightingEngine(patch,out)
+        eng.activate_show()
+        eng.set_intent(eng.latest_features, ShowIntent(mode='Party',scene='Party',intensity=.9,movement=.7))
+        eng.start()
+        try:
+            import time
+            time.sleep(.04)
+            self.assertEqual(out.frames,[])
+            eng.enable_output_safely()
+            time.sleep(.08)
+            self.assertTrue(eng.state.output_enabled)
+            self.assertFalse(eng.state.show_active)
+            self.assertEqual(out.frames,[], 'Arming output must never resume a show selected while output was off')
+        finally:
+            eng.stop()
+
+    def test_enable_output_safely_clears_stale_test_override(self):
+        patch=synthetic_patch()
+        out=CountingOutput(); eng=LightingEngine(patch,out)
+        eng.set_test_override(bytes(512))
+        self.assertTrue(eng.test_override_active)
+        eng.enable_output_safely()
+        self.assertFalse(eng.test_override_active)
+        self.assertTrue(eng.state.output_enabled)
+        self.assertFalse(eng.state.show_active)
+        self.assertEqual(out.frames,[])
+
+    def test_disable_output_before_first_frame_sends_nothing(self):
+        patch=synthetic_patch()
+        out=CountingOutput(); eng=LightingEngine(patch,out); eng.state.output_enabled=True
+        eng.disable_output_safely()
+        self.assertEqual(out.frames,[])
+        self.assertFalse(eng.state.output_enabled)
+
+    def test_cancel_override_is_synchronous(self):
+        eng,out,_=self._engine_with_real_frame()
+        test=bytearray(eng.safe_dark_frame()); test[7]=180
+        eng.set_test_override(test)
+        eng.cancel_test_override(send_dark=True)
+        self.assertFalse(eng.test_override_active)
+        self.assertEqual(out.frames[-1][7],0)
+
+    def test_public_reference_recipe_is_available_to_engine(self):
+        engine=LightingEngine(synthetic_patch(),CountingOutput())
+        engine.render_frame(ShowIntent(mode='Party', scene='Party', section='drop'),1.0)
+        self.assertEqual(engine.last_fixture_intents['Synthetic spot'].recipe, 'Party Drop')
+
+    def test_normal_show_never_drives_hazer_even_when_legacy_toggle_is_on(self):
+        engine=LightingEngine(synthetic_patch(),CountingOutput())
+        engine.state.haze_enabled=True
+        engine.state.haze_max=1.0
+        frame=engine.render_frame(ShowIntent(mode='Party', scene='Party', intensity=.8, haze=1.0), 1.0)
+        self.assertEqual(frame[49:51],bytes(2))
+
+    def test_generic_haze_channel_uses_safe_value_not_active_minimum(self):
+        from unittest.mock import patch
+        profile=GenericFixtureProfile('synthetic-haze','Synthetic haze',2,['haze','fan'],[
+            GenericChannel(1,'haze',minimum=10,safe_value=0),
+            GenericChannel(2,'fan',minimum=10,safe_value=0)])
+        with patch.dict(PROFILES,{'synthetic-haze':profile}):
+            engine=LightingEngine([FixturePatch('Synthetic fog','synthetic-haze',1)],CountingOutput())
+            frame=engine.render_frame(ShowIntent(haze=1.0),1.0)
+            self.assertEqual(frame[:2],bytes(2))
+
+    def test_patch_reload_revokes_queued_calibration_and_previous_owner(self):
+        engine=LightingEngine(synthetic_patch(),CountingOutput())
+        owner=object()
+        engine.acquire_test_override(owner)
+        initial=bytearray(512);initial[7]=180
+        engine.set_test_override(initial,owner=owner)
+        self.assertTrue(engine.test_override_active)
+        engine.reload_setup([FixturePatch('Synthetic replacement','washq_14',1)],None)
+        self.assertFalse(engine.test_override_active)
+        from JoLight.output_ownership import OutputOwner
+        self.assertEqual(engine.output_owner,OutputOwner.NONE)
+        with self.assertRaises(PermissionError):
+            engine.release_test_override(owner)
+        with self.assertRaises(PermissionError):
+            engine.set_test_override(initial,owner=owner)
+
+    def test_raw_research_frame_is_isolated_and_requires_authorization(self):
+        engine=LightingEngine(synthetic_patch(),NullOutput())
+        values=list(range(11))
+        with self.assertRaises(PermissionError):
+            engine.fixture_research_frame('Synthetic spot',values)
+        with self.assertRaises(PermissionError):
+            engine.fixture_research_frame('Synthetic spot',values,lab_authorized='false')
+        frame=engine.fixture_research_frame('Synthetic spot',values,lab_authorized=True,allow_position_takeover=True)
+        self.assertEqual(list(frame[:11]),values)
+        self.assertEqual(frame[24],0)
+        self.assertEqual(frame[25],0)
+        self.assertEqual(frame[49:51],bytes(2))
+
+    def test_generic_rgb_with_master_is_not_double_dimmed(self):
+        prof=GenericFixtureProfile('x','x',4,['dimmer','color.rgb'],[
+            GenericChannel(1,'dimmer'),GenericChannel(2,'red'),GenericChannel(3,'green'),GenericChannel(4,'blue')])
+        patch=FixturePatch('x','x',1)
+        vals=prof.render(ShowIntent(intensity=.5,primary=(255,0,0),secondary=(255,0,0)),0,0,patch)
+        self.assertIn(vals[0],range(126,130))
+        self.assertEqual(vals[1],255)
+
+    def test_generic_rgb_without_master_uses_intensity(self):
+        prof=GenericFixtureProfile('x','x',3,['color.rgb'],[
+            GenericChannel(1,'red'),GenericChannel(2,'green'),GenericChannel(3,'blue')])
+        patch=FixturePatch('x','x',1)
+        vals=prof.render(ShowIntent(intensity=.5,primary=(255,0,0),secondary=(255,0,0)),0,0,patch)
+        self.assertIn(vals[0],range(126,130))
+
+    def test_blackout_release_does_not_restore_stale_override(self):
+        eng,out,_=self._engine_with_real_frame()
+        test=bytearray(eng.safe_dark_frame()); test[7]=210
+        eng.set_test_override(test)
+        eng.set_blackout(True)
+        eng.set_blackout(False)
+        self.assertFalse(eng.test_override_active)
+        self.assertFalse(eng.state.blackout)
+
+    def test_show_off_transition_fades_and_returns_spot_home(self):
+        eng,out,frame=self._engine_with_real_frame()
+        eng.state.show_active=True
+        eng.show_fade_seconds=.10; eng.home_return_seconds=.18
+        eng.deactivate_show(send_dark=True)
+        self.assertIsNotNone(eng._show_stop_transition)
+        tr=eng._show_stop_transition
+        mid,_=eng._render_show_stop_transition(tr,tr['start']+.09)
+        end,done=eng._render_show_stop_transition(tr,tr['start']+.20)
+        self.assertTrue(done)
+        start=eng.patches[0].address-1
+        self.assertLess(mid[start+7],frame[start+7])
+        self.assertEqual(end[start+7],0)
+        home_pan=int(round(eng.patches[0].home_pan*65535))
+        home_tilt=int(round(eng.patches[0].home_tilt*65535))
+        self.assertEqual((end[start]<<8)|end[start+1],home_pan)
+        self.assertEqual((end[start+2]<<8)|end[start+3],home_tilt)
+
+    def test_builtin_pan_tilt_use_fine_channels(self):
+        patch=synthetic_patch()
+        spot=next(p for p in patch if p.profile=='spotone_11')
+        vals=PROFILES['spotone_11'].render(ShowIntent(target_pan=.501,target_tilt=.503),0,0,spot)
+        self.assertNotEqual(vals[1],0)
+        self.assertNotEqual(vals[3],0)
+
+
+if __name__=='__main__': unittest.main()
