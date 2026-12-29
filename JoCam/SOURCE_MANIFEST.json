@@ -1,0 +1,86 @@
+{
+  "sources": [
+    {
+      "path": "cad/v0.1/JoCam_Multihalter_v0_1.scad",
+      "archive": "JoCam_Multihalter_Entwurf_v0_1.zip",
+      "member": "JoCam_Multihalter_v0_1.scad",
+      "sha256": "a600799aa84f0f67563d9ed885027db19ea78d7e3553c912d748c7f5506f974a",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "cad/v0.2/JoCam_Fixposition_Prototyp_v0_2.scad",
+      "archive": "JoCam_Fixposition_Steckprototyp_v0_2.zip",
+      "member": "JoCam_Fixposition_Prototyp_v0_2.scad",
+      "sha256": "18d168fbd7b805a7d8613a5ab597ee86c9cddbd7750199efd2e9b18051660923",
+      "license": "CC0-1.0 for original geometry; Seeed-derived shell CC-BY-SA"
+    },
+    {
+      "path": "cad/v0.3/JoCam_Passung_v0_3.scad",
+      "archive": "JoCam_Passung_v03_Neue_Stecker.zip",
+      "member": "JoCam_Passung_v0_3.scad",
+      "sha256": "e17ccb95f0c3ffb2346a16c36ee3b2306293c435181411f727413e7320f92b2b",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "cad/v0.4/JoCam_Fixposition_v0_4_B.scad",
+      "archive": "JoCam_Sockel_v0_4_B_Druckpaket.zip",
+      "member": "JoCam_Fixposition_v0_4_B.scad",
+      "sha256": "a85397d35553392994f5d4dac78a2995395d40362a5ba6ecd5ea6ec65f521c27",
+      "license": "CC0-1.0 for original geometry; Seeed-derived shell CC-BY-SA"
+    },
+    {
+      "path": "cad/v0.5/JoCam_Fixposition_v0_5_B_Aussenseite.scad",
+      "archive": "JoCam_Sockel_v0_5_B_Aussenseite_korrigiert.zip",
+      "member": "JoCam_Fixposition_v0_5_B_Aussenseite.scad",
+      "sha256": "43d808b15d6e821b7ae2f9efb7cc24f516642a622bc1f3a25c9c651c2af3c49a",
+      "license": "CC0-1.0 for original geometry; Seeed-derived shell CC-BY-SA"
+    },
+    {
+      "path": "cad/v0.6/JoCam_Fixposition_v0_6_B_90Grad_Vorne.scad",
+      "archive": "JoCam_Sockel_v0_6_B_90Grad_Vorne_Druckpaket.zip",
+      "member": "JoCam_Fixposition_v0_6_B_90Grad_Vorne.scad",
+      "sha256": "3c8869a1a50c1aceea005d2b5b2cb58b453a3fc1eaba8195160217ecd2935d51",
+      "license": "CC0-1.0 for original geometry; Seeed-derived shell CC-BY-SA"
+    },
+    {
+      "path": "cad/v0.7/JoCam_v07_Reverse_B.scad",
+      "archive": "JoCam_v07_Nut_an_Kamera_Druckpaket.zip",
+      "member": "JoCam_v07_Reverse_B.scad",
+      "sha256": "f272dbfcb7697df9039e290b2277698d251e0f98aa22873dc32bcb202dd8bf77",
+      "license": "CC-BY-SA-4.0 (mixed SCAD; original standalone stand CC0)"
+    },
+    {
+      "path": "cad/v0.8/JoCam_v08_Reverse_B_Einstellbar.scad",
+      "archive": "JoCam_v08_B_Schwalbenschwanz_Passung_Druckpaket.zip",
+      "member": "JoCam_v08_Reverse_B_Einstellbar.scad",
+      "sha256": "eeb72eecf2e40186724d5862595181ccde06560592c6664ce8dfa7e18a898776",
+      "license": "CC-BY-SA-4.0 (mixed SCAD; original standalone stand CC0)"
+    },
+    {
+      "path": "cad/v0.9/JoCam_v09_Reverse_Bplus030.scad",
+      "archive": "JoCam_v09_Bplus030_Grundplatte_Druckpaket.zip",
+      "member": "JoCam_v09_Reverse_Bplus030.scad",
+      "sha256": "fa4a985c23abd4caab89f3399ea47511445aa64bee321a9bcc86e67478924e84",
+      "license": "CC-BY-SA-4.0 (mixed SCAD; original standalone stand CC0)"
+    },
+    {
+      "path": "calibration/checker.py",
+      "archive": "JoCam_Kalibrierpaket_v01.zip",
+      "member": "JoCam_Offline_Kalibrierpruefer.py",
+      "original_sha256": "0a49acf264bcecc7c7d7696145ece902f951921351389862d0bf9f41b24850e4",
+      "license": "MIT",
+      "adapted": true,
+      "sha256": "7a812c247e3cb5b6ee02f4fea0835fa80c4440446e202ac0194b581070aa921e"
+    }
+  ],
+  "third_party_shell_sha256": "7fe3ef3a36267bd033348ab77cbd773bbcf4f139002e4dc59f67bf5b90968a75",
+  "third_party_shell_included": false,
+  "target": {
+    "path": "calibration/target-A4-page-1.pdf",
+    "archive": "JoCam_Kalibrierpaket_v01.zip",
+    "member": "JoCam_Kalibriertafel_A4_25mm.pdf",
+    "original_sha256": "b96bb6b5bbc67d85b8f0d6c6bc423a6caafa5d10d475998f676c9a842a5a729c",
+    "sha256": "32e7a91a7b17349a0c7c6259280dc3071f54ca28fbe9c44eaef84b7fc064377e",
+    "adaptation": "original page 1 extracted; private second page omitted"
+  }
+}
