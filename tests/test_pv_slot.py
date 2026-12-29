@@ -67,3 +67,12 @@ class Slots(unittest.TestCase):
             with self.assertRaisesRegex(SlotDenied,"STATE"):
                 with self.slot():self.fail()
             self.assertEqual(state.read_text(),raw)
+
+    def test_fractional_clock_cannot_shorten_spacing(self):
+        self.time=4000.99
+        with self.slot():pass
+        self.time=4900.01
+        with self.assertRaisesRegex(SlotDenied,"COOLDOWN"):
+            with self.slot():self.fail()
+        self.time=4901.00
+        with self.slot():pass

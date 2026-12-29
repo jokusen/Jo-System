@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: EUPL-1.2
 import unittest
+import asyncio
+from unittest.mock import patch
 from types import SimpleNamespace
 from JoEnergy.pv_transport import acquire
 
 class TestTransport(unittest.IsolatedAsyncioTestCase):
-    async def drive(self,*,allow=True,seen=True,address='TARGET',clean=True,backend=True,nonce_cleanup=True,allow_checks=None):
+    async def drive(self,*,allow=True,seen=True,address='02:00:00:00:00:01',clean=True,backend=True,nonce_cleanup=True,allow_checks=None,target='02:00:00:00:00:01',rmi='RMI-000000000001',read_wait=None,close_wait=None,close_entered=None,read_entered=None,connect_fail=False):
         self.events=[]
         ev=self.events
         class Manager:
@@ -27,15 +29,29 @@ class TestTransport(unittest.IsolatedAsyncioTestCase):
             def enc_rand(self,value):
                 if not nonce_cleanup:raise RuntimeError('fixture cleanup')
 
-            async def connect(self):ev.append('connect')
+            _client=SimpleNamespace(is_connected=True)
+            async def connect(self):
+                ev.append('connect')
+                if connect_fail:raise RuntimeError('fixture link')
+            async def disconnect(self):
+                ev.append('disconnect')
+                self._client.is_connected=False
             async def async_extract_enc_rand(self):ev.append('nonce')
         class Session:
             first_read={}
             def __init__(self,client,**kw):
                 ev.append(('session',kw['read_limit'],kw['request_time_fields']))
             async def login(self):ev.append('login');return 'LOGIN_CONFIRMED'
-            async def read_once(self):ev.append('read');return 'AC_SAMPLE_NOT_PERSISTED',{'ac_power_w':0,'observed_at_utc':'2026-12-10T12:00:00+00:00'}
-            async def close(self):ev.append('close');return 'CLIENT_DISCONNECTED' if clean else 'FAILED'
+            async def read_once(self):
+                ev.append('read')
+                if read_entered:read_entered.set()
+                if read_wait:await read_wait.wait()
+                return 'AC_SAMPLE_NOT_PERSISTED',{'ac_power_w':0,'observed_at_utc':'2026-12-10T12:00:00+00:00'}
+            async def close(self):
+                ev.append('close')
+                if close_entered:close_entered.set()
+                if close_wait:await close_wait.wait()
+                return 'CLIENT_DISCONNECTED' if clean else 'FAILED'
         checks=iter(allow_checks) if allow_checks is not None else None
         async def consent():return next(checks) if checks is not None else allow
         async def sleep(_):pass
@@ -44,7 +60,7 @@ class TestTransport(unittest.IsolatedAsyncioTestCase):
             activate_manager=lambda m:None,proxy_factory=Proxy,
             client_factory=lambda *a,**k:Client(),session_factory=Session,
             require_backend=lambda *a:object() if backend else None,classify=lambda *a,**k:'VALID_REPLY',
-            target_mac='TARGET',target_rmi='rmi-example',client_id='123',sleep=sleep)
+            target_mac=target,target_rmi=rmi,client_id='123',sleep=sleep)
     async def test_unapproved_touch_nothing(self):
         r=await self.drive(allow=False)
         self.assertEqual(self.events,[])
@@ -61,7 +77,7 @@ class TestTransport(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r['result'],'TARGET_NOT_VISIBLE')
         self.assertEqual(r['proxy_cleanup'],'DISCONNECTED_AND_SCANNER_GONE')
     async def test_wrong_device_not_connected(self):
-        r=await self.drive(address='OTHER')
+        r=await self.drive(address='02:00:00:00:00:02')
         self.assertNotIn('connect',self.events)
         self.assertEqual(r['result'],'TARGET_MISMATCH')
     async def test_failed_cleanup_discards_measurement(self):
@@ -88,4 +104,41 @@ class TestTransport(unittest.IsolatedAsyncioTestCase):
         self.assertIn("connect",self.events)
         self.assertNotIn("nonce",self.events)
         self.assertNotIn("login",self.events)
+        self.assertEqual(r["samples"],[])
+
+    async def test_invalid_rmi_does_not_start_manager(self):
+        for rmi in ("1234","RMI-","not-rmi-000000000001",None):
+            r=await self.drive(rmi=rmi)
+            self.assertEqual(self.events,[])
+            self.assertEqual(r["samples"],[])
+
+    async def test_normalizes_synthetic_mac_and_forwards_serial_only(self):
+        r=await self.drive(target="02:ab:00:00:00:01",address="02:AB:00:00:00:01")
+        self.assertEqual(r["result"],"AC_SINGLE_PROBE_COMPLETE")
+
+    async def test_second_cancellation_cannot_skip_cleanup(self):
+        entered=asyncio.Event();closing=asyncio.Event()
+        read_wait=asyncio.Event();close_wait=asyncio.Event()
+        task=asyncio.create_task(self.drive(read_wait=read_wait,close_wait=close_wait,
+                                            read_entered=entered,close_entered=closing))
+        await asyncio.wait_for(entered.wait(),1)
+        task.cancel()
+        await asyncio.wait_for(closing.wait(),1)
+        task.cancel()
+        await asyncio.sleep(0)
+        close_wait.set()
+        with self.assertRaises(asyncio.CancelledError):await asyncio.wait_for(task,1)
+        self.assertIn("stop_proxy",self.events)
+        self.assertIn("stop_manager",self.events)
+
+    async def test_timeout_and_partial_client_cleanup(self):
+        original=asyncio.timeout
+        with patch("JoEnergy.pv_transport.asyncio.timeout",side_effect=lambda _:original(.01)):
+            r=await self.drive(read_wait=asyncio.Event())
+        self.assertEqual(r["samples"],[])
+        self.assertIn("stop_proxy",self.events)
+        self.assertIn("stop_manager",self.events)
+        r=await self.drive(connect_fail=True)
+        self.assertIn("disconnect",self.events)
+        self.assertEqual(r["gatt_cleanup"],"CLIENT_DISCONNECTED")
         self.assertEqual(r["samples"],[])

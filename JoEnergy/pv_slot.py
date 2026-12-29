@@ -6,6 +6,7 @@ try:
 except ImportError:
     fcntl=None
 import json
+import math
 import os
 import secrets
 import stat
@@ -46,6 +47,12 @@ def _read(directory):
         raise SlotDenied('PV_SLOT_STATE')
     return row
 
+def _clock_value(clock):
+    value=clock()
+    if type(value) not in (int,float) or not 0<=value<=2**53-1 or not math.isfinite(value):
+        raise SlotDenied("PV_SLOT_CLOCK")
+    return value
+
 def _record(directory, boot, wall, mono, delay):
     name='.slot-'+secrets.token_hex(12)
     fd=os.open(name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=directory)
@@ -80,7 +87,8 @@ def admission(root, *, boot, wall=time.time, mono=time.monotonic):
         try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError: raise SlotDenied('PV_SLOT_BUSY') from None
         row=_read(directory)
-        w,m=int(wall()),int(mono())
+        w_raw,m_raw=_clock_value(wall),_clock_value(mono)
+        w,m=math.floor(w_raw),math.floor(m_raw)
         if row is not None:
             elapsed=[w-row['wall']]
             if boot==row['boot']:
@@ -89,7 +97,8 @@ def admission(root, *, boot, wall=time.time, mono=time.monotonic):
                 raise SlotDenied('PV_SLOT_CLOCK')
             if min(elapsed)<row['delay']:
                 raise SlotDenied('PV_SLOT_COOLDOWN')
-        _record(directory,boot,w,m,PERIOD_SECONDS+SESSION_TIMEOUT)
+        w_start,m_start=math.ceil(w_raw),math.ceil(m_raw)
+        _record(directory,boot,w_start,m_start,PERIOD_SECONDS+SESSION_TIMEOUT)
     except (OSError,ValueError,TypeError) as e:
         if lock is not None: os.close(lock)
         os.close(directory)
@@ -101,7 +110,7 @@ def admission(root, *, boot, wall=time.time, mono=time.monotonic):
     try:
         yield
     finally:
-        try: _record(directory,boot,max(w,int(wall())),max(m,int(mono())),PERIOD_SECONDS)
+        try: _record(directory,boot,max(w_start,math.ceil(_clock_value(wall))),max(m_start,math.ceil(_clock_value(mono))),PERIOD_SECONDS)
         finally:
             os.close(lock)
             os.close(directory)

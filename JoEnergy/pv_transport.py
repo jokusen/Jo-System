@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 """One read-only PV acquisition. No diagnostic gate imports, credentials or live launcher."""
 import asyncio
+import re
 
 async def acquire(*,authorized,manager_factory,activate_manager,proxy_factory,client_factory,
                   session_factory,require_backend,classify,target_mac,target_rmi,client_id,
@@ -9,6 +10,11 @@ async def acquire(*,authorized,manager_factory,activate_manager,proxy_factory,cl
                 gatt_cleanup='not_created',proxy_cleanup='not_started',manager_cleanup='NOT_CREATED')
     if await authorized() is not True:
         return report
+    if (type(target_rmi) is not str or re.fullmatch(r"RMI-[0-9A-F]{12}",target_rmi) is None
+            or type(target_mac) is not str or re.fullmatch(r"(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}",target_mac) is None):
+        report["result"]="PV_TARGET_INVALID"
+        return report
+    target_mac=target_mac.upper()
     manager=proxy=client=session=source=api=None
     try:
         async with asyncio.timeout(45):
@@ -62,44 +68,57 @@ async def acquire(*,authorized,manager_factory,activate_manager,proxy_factory,cl
     except Exception:
         report['result']='PV_TRANSPORT_FAILED'
     finally:
-        if client is not None:
-            report['gatt_cleanup']='CLEANUP_UNVERIFIED'
+        async def cleanup():
+            if client is not None:
+                report['gatt_cleanup']='CLEANUP_UNVERIFIED'
+                try:
+                    if session is not None:
+                        report['gatt_cleanup']=await asyncio.wait_for(session.close(),timeout=12)
+                    else:
+                        link=getattr(client,"_client",None)
+                        await asyncio.wait_for(client.disconnect(),timeout=12)
+                        if link is not None and link.is_connected is False:
+                            report['gatt_cleanup']='CLIENT_DISCONNECTED'
+                except (Exception,asyncio.CancelledError):
+                    pass
+                finally:
+                    try:client.enc_rand=None
+                    except (Exception,asyncio.CancelledError):report["gatt_cleanup"]="CLEANUP_UNVERIFIED"
+            if proxy is not None:
+                report['proxy_cleanup']='CLEANUP_UNVERIFIED'
+                try:
+                    await asyncio.wait_for(proxy.stop(),timeout=10)
+                    if (all(x is None or x.is_connected is False for x in (api,getattr(proxy,'_cli',None)))
+                            and (source is None or manager.async_scanner_by_source(source) is None)):
+                        report['proxy_cleanup']='DISCONNECTED_AND_SCANNER_GONE'
+                except (Exception,asyncio.CancelledError):
+                    pass
+            if manager is not None:
+                try:manager.async_stop()
+                except (Exception,asyncio.CancelledError):report['manager_cleanup']='CLEANUP_UNVERIFIED'
+                else:report['manager_cleanup']='MANAGER_STOPPED'
+            clean=(report['gatt_cleanup'] in {'CLIENT_DISCONNECTED','not_created'}
+                   and report['proxy_cleanup']=='DISCONNECTED_AND_SCANNER_GONE'
+                   and report['manager_cleanup']=='MANAGER_STOPPED')
+            if not clean:
+                report['result']='CLEANUP_UNVERIFIED'
+                report['samples']=[]
+            if session is not None and session.first_read is not None:
+                try:
+                    report['first_read_observation']={'classification':classify(session.first_read,cleanup_verified=clean)}
+                except (Exception,asyncio.CancelledError):
+                    report["result"]="PV_REPLY_UNVERIFIED"
+                    report["samples"]=[]
+        # Run teardown in a separate task: repeated cancellation of the
+        # acquisition cannot interrupt the bounded individual cleanup stages.
+        teardown=asyncio.create_task(cleanup())
+        cancelled=False
+        while not teardown.done():
             try:
-                if session is not None:
-                    report['gatt_cleanup']=await asyncio.wait_for(session.close(),timeout=12)
-                else:
-                    link=client._client
-                    await asyncio.wait_for(client.disconnect(),timeout=12)
-                    if link is not None and link.is_connected is False:
-                        report['gatt_cleanup']='CLIENT_DISCONNECTED'
-            except Exception:
-                pass
-            finally:
-                try:client.enc_rand=None
-                except Exception:report["gatt_cleanup"]="CLEANUP_UNVERIFIED"
-        if proxy is not None:
-            report['proxy_cleanup']='CLEANUP_UNVERIFIED'
-            try:
-                await asyncio.wait_for(proxy.stop(),timeout=10)
-                if (all(x is None or x.is_connected is False for x in (api,getattr(proxy,'_cli',None)))
-                        and (source is None or manager.async_scanner_by_source(source) is None)):
-                    report['proxy_cleanup']='DISCONNECTED_AND_SCANNER_GONE'
-            except Exception:
-                pass
-        if manager is not None:
-            try:manager.async_stop()
-            except Exception:report['manager_cleanup']='CLEANUP_UNVERIFIED'
-            else:report['manager_cleanup']='MANAGER_STOPPED'
-        clean=(report['gatt_cleanup'] in {'CLIENT_DISCONNECTED','not_created'}
-               and report['proxy_cleanup']=='DISCONNECTED_AND_SCANNER_GONE'
-               and report['manager_cleanup']=='MANAGER_STOPPED')
-        if not clean:
-            report['result']='CLEANUP_UNVERIFIED'
-            report['samples']=[]
-        if session is not None and session.first_read is not None:
-            try:
-                report['first_read_observation']={'classification':classify(session.first_read,cleanup_verified=clean)}
-            except Exception:
-                report["result"]="PV_REPLY_UNVERIFIED"
-                report["samples"]=[]
+                await asyncio.shield(teardown)
+            except asyncio.CancelledError:
+                cancelled=True
+        teardown.result()
+        if cancelled:
+            raise asyncio.CancelledError()
     return report
