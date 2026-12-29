@@ -9,16 +9,13 @@ try:
     import tkinter as tk
 except ImportError:
     tk=None
-try:
+if tk is not None:
     from JoLight.vision_ui import VisionLabWindow, camera_source_record, responsive_vision_geometry
-except ImportError:
-    VisionLabWindow=None
 
 
+@unittest.skipUnless(tk is not None, "Tk unavailable; mandatory desktop CI runs this suite")
 class VisionLabImport(unittest.TestCase):
     def test_original_window_importable(self):
-        if tk is None:
-            self.skipTest("Tk unavailable")
         self.assertIsNotNone(VisionLabWindow,"original VisionLab window not ported")
 
     def test_camera_id_and_geometry(self):
