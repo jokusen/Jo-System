@@ -129,8 +129,9 @@ aktiven synthetischen Worker. Stale Worker werden nicht neu gestartet;
 der Status kann einen eindeutig unbeaufsichtigten unvollständigen
 Lauf als wiederherstellungsbedürftig kennzeichnen. Ungültige oder
 terminale Berichte werden nicht überschrieben. Die CLI unterstützt
-keinerlei echte Hardwareausgabe. `--real` und lokale Geräteinspektion
-bleiben gesperrt. Der Quellnachweis stammt aus dem Git-Checkout;
+keinerlei echte Hardwareausgabe. Reale Laufbefehle bleiben gesperrt.
+Eine ausdrücklich konfigurierte lesende Gerätevorprüfung ist separat in
+[LOCAL_PREFLIGHT.md](LOCAL_PREFLIGHT.md) dokumentiert. Der Quellnachweis stammt aus dem Git-Checkout;
 eine behauptete SHA in der Umgebung wird nicht akzeptiert.
 
 Exitcodes der Laufbefehle: 0 bestanden, 1 Warnung, 2 fachlich

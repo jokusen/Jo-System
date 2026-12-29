@@ -112,12 +112,16 @@ def _parser() -> argparse.ArgumentParser:
     preflight_mode.add_argument("--real", action="store_true")
     preflight_mode.add_argument("--dry-run", action="store_true")
     preflight.add_argument("--inspect-local", action="store_true")
+    preflight.add_argument("--profile-file")
+    preflight.add_argument("--patch-file")
     preflight.add_argument("--shelly-host")
     preflight.add_argument("--shelly-device-id")
     preflight.add_argument("--inspect-cameras", action="store_true")
     preflight.add_argument("--calcam-host")
     preflight.add_argument("--kicam-left-id")
     preflight.add_argument("--kicam-right-id")
+    preflight.add_argument("--kicam-left-url")
+    preflight.add_argument("--kicam-right-url")
     preflight.add_argument("--inspect-dmx-usb", action="store_true")
     preflight.add_argument("--dmx-usb-serial")
     preflight.add_argument("--json", action="store_true")
@@ -153,8 +157,34 @@ def _preflight(profile_id: str, *, real: bool = False,
                calcam_host: str | None = None, kicam_left_id: str | None = None,
                kicam_right_id: str | None = None,
                inspect_dmx_usb: bool = False,
-               dmx_usb_serial: str | None = None) -> dict[str, Any]:
-    """Static-only assessment; public CLI never inspects physical devices."""
+               dmx_usb_serial: str | None = None,
+               profile_file: str | None = None, patch_file: str | None = None,
+               kicam_left_url: str | None = None, kicam_right_url: str | None = None) -> dict[str, Any]:
+    """Static by default; local inspection requires explicit real mode and files."""
+    if any(type(value) is not bool for value in (real,inspect_local,inspect_cameras,inspect_dmx_usb)):
+        raise ValueError("explicit boolean preflight flags required")
+    if any((profile_file,patch_file,kicam_left_url,kicam_right_url)):
+        if not (real and inspect_local and profile_file and patch_file):
+            raise ValueError("explicit local profile and patch files require real inspection mode")
+        if any((kicam_left_url,kicam_right_url)) and not inspect_cameras:
+            raise ValueError("camera endpoints require explicit camera inspection")
+        from .lab_local_preflight import load_local_inspection_config, inspect_attic_local
+        profile,patches=load_local_inspection_config(profile_file,patch_file)
+        if profile.profile_id!=profile_id:
+            raise ValueError("explicit profile identity mismatch")
+        health=unverified_real_hardware_gates()+inspect_attic_local(
+            profile,patches,shelly_host=shelly_host,shelly_device_id=shelly_device_id,
+            inspect_cameras=inspect_cameras,calcam_host=calcam_host,
+            kicam_left_id=kicam_left_id,kicam_right_id=kicam_right_id,
+            kicam_left_url=kicam_left_url,kicam_right_url=kicam_right_url,
+            inspect_dmx_usb=inspect_dmx_usb,dmx_usb_serial=dmx_usb_serial)
+        return _envelope("preflight",ok=False,state="blocked",result="fail",
+                         errors=tuple(h.state for h in health if not h.ready),
+                         data={"mode":"real","io_mode":"local_observation_only",
+                               "simulation_ready":False,"real_hardware_ready":False,
+                               "authorization_state":"missing",
+                               "health":[{"name":h.name,"state":h.state,"ready":h.ready,
+                                          "details":dict(h.details)} for h in health]})
     profile, patches = _profile_and_patch(profile_id)
     engine = LightingEngine(patches, NullOutput())
     services = TestRuntimeServices(
@@ -523,17 +553,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             code = 0
         elif args.command == "preflight":
             if (not args.real and (
-                    args.inspect_local or args.shelly_host or args.shelly_device_id
+                    args.inspect_local or args.profile_file or args.patch_file or args.shelly_host or args.shelly_device_id
                     or args.inspect_cameras or args.calcam_host
-                    or args.kicam_left_id or args.kicam_right_id
+                    or args.kicam_left_id or args.kicam_right_id or args.kicam_left_url or args.kicam_right_url
                     or args.inspect_dmx_usb or args.dmx_usb_serial)
                     or not args.inspect_local and (
-                        args.shelly_host or args.shelly_device_id
+                        args.profile_file or args.patch_file or args.shelly_host or args.shelly_device_id
                         or args.inspect_cameras or args.calcam_host
-                        or args.kicam_left_id or args.kicam_right_id
+                        or args.kicam_left_id or args.kicam_right_id or args.kicam_left_url or args.kicam_right_url
                         or args.inspect_dmx_usb or args.dmx_usb_serial)
                     or not args.inspect_cameras and (
-                        args.calcam_host or args.kicam_left_id or args.kicam_right_id)
+                        args.calcam_host or args.kicam_left_id or args.kicam_right_id or args.kicam_left_url or args.kicam_right_url)
                     or args.inspect_cameras and not all((
                         args.calcam_host, args.kicam_left_id, args.kicam_right_id))
                     or args.dmx_usb_serial and not args.inspect_dmx_usb
@@ -556,6 +586,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     kicam_right_id=args.kicam_right_id,
                     inspect_dmx_usb=bool(args.inspect_dmx_usb),
                     dmx_usb_serial=args.dmx_usb_serial,
+                    profile_file=args.profile_file, patch_file=args.patch_file,
+                    kicam_left_url=args.kicam_left_url,kicam_right_url=args.kicam_right_url,
                 )
                 code = 0 if payload["ok"] else 3
         elif args.command == "inspect":
