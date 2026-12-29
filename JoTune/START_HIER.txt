@@ -1,0 +1,11 @@
+JoTune 0.1: Mess- und Einstellassistent (nur lesend)
+==================================================
+Python 3.11+ mit Tk installieren; Abhaengigkeiten in einer eigenen Umgebung:
+  python -m pip install -r requirements.txt
+Vom JoTune-Verzeichnis:
+  python -m jotune.app
+Oder unter Windows run_jotune.bat starten, sofern der Python-Launcher die
+gewollte Umgebung verwendet. Offline FRD/TXT laden oder manuell die lokale
+REW-API aktivieren und "Mit REW verbinden" waehlen.
+Das Beispielprofil ist fiktiv und kein Crossover-/Geraeteprofil.
+Keine Messung, Signalausgabe oder PA2-Aenderung wird durch JoTune gestartet.
