@@ -1,8 +1,8 @@
 """Finite Sony Camera Remote API client adapted from JoLight's Wi-Fi capture.
 
 Read available APIs or explicitly capture one JPEG candidate in an exclusively
-owned live-view session. No discovery, record-mode changes, recording,
-background worker or automatic retry.
+owned live-view session. No discovery, record-mode changes, recording or automatic retry. An explicitly
+owned preview session is also available for the desktop adapter.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import time
 from urllib.parse import urlsplit
 
 from .jocam_protocol import _unique_pairs, _invalid_constant, _finite_float
-from .sony_liveview import SonyCameraError, read_packet, LiveviewPacket, MAX_CAPTURE
+from .sony_liveview import SonyCameraError, read_packet, LiveviewPacket, MAX_CAPTURE, MAX_PAYLOAD
 
 _LOCAL = tuple(IPv4Network(x) for x in
                ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8"))
@@ -148,12 +148,9 @@ class SonyClient:
             raise SonyCameraError("invalid Sony API list")
         return set(values[0])
 
-    def capture_exclusive(self) -> LiveviewPacket:
-        """Explicitly start, read one candidate, and confirm stop.
-
-        Never enters record mode. The caller must exclusively own the camera.
-        An unconfirmed start or stop is an error, not permission to retry.
-        """
+    @contextmanager
+    def _exclusive_response(self):
+        """One confirmed start and one confirmed stop; same selected host."""
         if "startLiveview" not in self.available_apis():
             raise SonyCameraError("startLiveview unavailable")
         try:
@@ -169,15 +166,10 @@ class SonyClient:
                 route = _route(result[0])
             except ValueError as exc:
                 raise SonyCameraError("invalid Sony stream URL") from exc
+            if route[0] != self._api_route[0]:
+                raise SonyCameraError("Sony stream host differs from API host")
             with self._response(route, "GET") as response:
-                stream = _BoundedStream(response, self._timeout, MAX_STREAM)
-                for _ in range(MAX_PACKETS):
-                    packet = read_packet(stream)
-                    if packet is None:
-                        break
-                    if packet.jpeg is not None:
-                        return packet
-            raise SonyCameraError("no Sony JPEG candidate")
+                yield response
         finally:
             try:
                 stopped = self._post("stopLiveview")
@@ -186,3 +178,36 @@ class SonyClient:
                     raise SonyCameraError("invalid Sony stop result")
             except SonyCameraError as exc:
                 raise SonyCameraError("Sony live-view cleanup unconfirmed; check camera before retry") from exc
+
+    def capture_exclusive(self) -> LiveviewPacket:
+        """Explicitly start, read one candidate, and confirm stop."""
+        with self._exclusive_response() as response:
+            stream = _BoundedStream(response, self._timeout, MAX_STREAM)
+            for _ in range(MAX_PACKETS):
+                packet = read_packet(stream)
+                if packet is None:
+                    break
+                if packet.jpeg is not None:
+                    return packet
+            raise SonyCameraError("no Sony JPEG candidate")
+
+    @contextmanager
+    def preview_exclusive(self):
+        """Read multiple frames of the same explicitly owned live-view session.
+
+        Every frame read has a timeout and byte/packet bound. No record-mode
+        change, re-discovery, automatic restart or reconnect. Exiting confirms
+        stop even after an unsuccessful or malformed frame.
+        """
+        with self._exclusive_response() as response:
+            def read():
+                stream = _BoundedStream(response,self._timeout,
+                                        min(MAX_STREAM, MAX_PAYLOAD + 136 + 255))
+                for _ in range(MAX_PACKETS):
+                    packet=read_packet(stream)
+                    if packet is None:
+                        break
+                    if packet.jpeg is not None:
+                        return packet
+                raise SonyCameraError("no Sony JPEG candidate")
+            yield read

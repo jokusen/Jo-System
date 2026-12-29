@@ -1,7 +1,6 @@
 """Original ONVIF WS-Discovery adapter; uses the public bounded parser.
 
-A discovery reply is only a local candidate. No credentials, RTSP opening,
-or subsequent SOAP requests are performed automatically.
+A discovery reply is only a local candidate. Credentials, RTSP opening, and subsequent SOAP requests require separate explicit calls.
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
@@ -99,3 +98,8 @@ def discover_onvif_devices(timeout: float=1.4, interface_ips: list[str] | None=N
         finally:
             sock.close()
     return list(found.values())
+
+# Original UI entry points; explicit profile resolution and preview only.
+from .network_capture import (OnvifProfile, resolve_onvif_profiles,
+    with_rtsp_credentials, normalize_rtsp_url, sanitize_rtsp_url,
+    common_rtsp_candidates, NetworkCameraCapture, open_rtsp_camera)

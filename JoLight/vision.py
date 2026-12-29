@@ -1,4 +1,4 @@
-"""Original JoLight visual analysis and learning from supplied BGR frames. No device discovery or output."""
+"""Original JoLight visual analysis and explicit USB camera helpers. No device opens on import and no lighting output."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field, replace
@@ -1318,3 +1318,7 @@ class ShowObserver:
             "beat_alignment":None if alignment is None else round(float(alignment),3),"color_variation":round(color_var,4),
             "scenes":sorted(set(x for x in self.scene_labels if x)),
         }
+
+
+# Original desktop UI import contract; device access is explicit only.
+from .camera_capture import camera_available, discover_cameras, open_camera

@@ -1,6 +1,6 @@
 """Original CalCam UDP discovery alongside the public HTTP/MJPEG transports.
 
-No camera opening or control command is part of discovery.
+No camera opening or control command is part of discovery; explicit preview and control helpers are separately exported.
 """
 from __future__ import annotations
 from dataclasses import dataclass
@@ -13,8 +13,7 @@ from .jocam_protocol import _unique_pairs, _invalid_constant
 DISCOVERY_PORT = 38741
 DISCOVERY_REQUEST = b"JOLIGHT_CALCAM_DISCOVER_V1"
 
-class CalCamError(RuntimeError):
-    pass
+from .calcam_http import CalCamError
 
 
 @dataclass(frozen=True)
@@ -80,3 +79,7 @@ def discover_calcams(timeout: float=.8, port: int=DISCOVERY_PORT, *, interface_i
         finally:
             sock.close()
     return sorted(found.values(),key=lambda x:(x.host,x.interface_ip or ""))
+
+
+from .calcam_capture import (CalCamStream,open_calcam_camera,calcam_status,
+    set_calcam_control,lock_calcam_measurement,unlock_calcam_auto)
