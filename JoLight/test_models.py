@@ -95,3 +95,38 @@ class TestProfile:
     tests: TestSelection
 
 
+
+@dataclass(frozen=True, slots=True)
+class TestAuthorizationScope:
+    session_id: str
+    fixture_ids: tuple[str, ...] = ()
+    allow_real_output: bool = False
+    allow_pan_tilt: bool = False
+    allow_power: bool = False
+
+    def __post_init__(self):
+        if (type(self.session_id) is not str or not self.session_id
+                or type(self.fixture_ids) is not tuple
+                or any(type(value) is not str or not value for value in self.fixture_ids)
+                or len(self.fixture_ids)!=len(set(self.fixture_ids))
+                or any(type(getattr(self,name)) is not bool for name in
+                       ("allow_real_output","allow_pan_tilt","allow_power"))):
+            raise ValueError("explicit session and boolean scope required")
+
+
+@dataclass(frozen=True, slots=True)
+class BuildIdentity:
+    version: str
+    commit_sha: str
+    dirty: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class TestSessionSnapshot:
+    session_id: str
+    state: TestState
+    result: TestResultLevel | None
+    fixture_results: tuple[object, ...] = ()
+    errors: tuple[str, ...] = ()
+    history: tuple[TestState, ...] = (TestState.IDLE,)
+    authorized: bool = False

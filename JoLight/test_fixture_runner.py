@@ -1,11 +1,13 @@
 """Offline port of JoLight's original fixture sanity and retry evaluation.
 
-Consumes a caller-supplied sequence of synthetic observation pairs. It has no
-engine, camera provider, output adapter, network, or filesystem operations.
+The pure replay remains independent. The original fixture runner additionally
+accepts caller-injected synthetic camera and NullOutput test adapters; this public
+runtime never configures a physical sender or a camera.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
+from typing import Any,Callable,Mapping
 import math
 
 from .active_verification import select_next_probe, _MOVEMENT
@@ -13,8 +15,11 @@ from .fixture_knowledge import Capability
 from .fixture_research_integration import ResearchStep, semantic_steps
 from .fixtures import FixturePatch, PROFILES
 from .learning_metadata import learning_fixture_identity
-from .test_models import FixtureResultStatus, TestProfile
-from .vision_fusion import VisionDecision, VisionOutcome, fuse_fixture_observations
+from .test_models import FixtureResultStatus, TestProfile, TestAuthorizationScope
+from .autonomous_learning_factory import build_autonomous_learning_executor
+from .research_output import EngineResearchProbeOutput
+from .outputs import NullOutput
+from .vision_fusion import VisionDecision, VisionOutcome, fuse_fixture_observations, _quality
 
 _ROLES={"calcam","kicam_left","kicam_right"}
 
@@ -109,6 +114,11 @@ def _observations(values, session_id, measurement_id, seen_frames, identities):
                     "features":{"brightness":features["brightness"]} if state=="valid" else {}}
         if state=="camera_error":
             normalized["error"]="camera_error"
+        for key in ("health_state","source_type"):
+            if _identifier(row.get(key)):
+                normalized[key]=row[key]
+        if type(row.get("recovered")) is bool:
+            normalized["recovered"]=row["recovered"]
         rows.append(normalized)
     return rows
 
@@ -163,3 +173,191 @@ def replay_fixture(patch: FixturePatch, profile: TestProfile, session_id: str,
             return finish(FixtureResultStatus.FAIL)
         return finish(FixtureResultStatus.WARN if degraded else FixtureResultStatus.PASS)
     return finish(FixtureResultStatus.INCONCLUSIVE)
+
+
+@dataclass(frozen=True, slots=True)
+class FixtureCheckResult:
+    fixture_id: str
+    status: FixtureResultStatus
+    patch_status: str
+    confidence: float | None
+    observations: tuple[Mapping[str, Any], ...]
+    errors: tuple[str, ...]
+    evidence: tuple[Mapping[str, Any], ...] = ()
+    contributor_ids: tuple[str, ...] = ()
+    contributor_roles: tuple[str, ...] = ()
+    probe_count: int = 0
+    retry_count: int = 0
+    simulation_output: bool = True
+    hardware_verified: bool = False
+
+
+
+def _observation_dict(value: Any) -> dict[str, Any]:
+    if isinstance(value, Mapping):
+        return dict(value)
+    to_dict = getattr(value, "to_dict", None)
+    if callable(to_dict):
+        result = to_dict()
+        if not isinstance(result,Mapping):
+            return {}
+        row=dict(result)
+        # CameraObservation carries the content hash as its immutable frame
+        # identity. Failed captures have only their explicitly bound error ID.
+        if "frame_id" not in row:
+            row["frame_id"]=(row.get("content_hash") if row.get("frame_valid") is True
+                             else row.get("observation_id"))
+        if "quality" not in row:
+            row["quality"]=_quality(row)
+        return row
+    return {}
+
+
+def _state_text(observation: Mapping[str, Any]) -> str:
+    value = observation.get("result_state", "")
+    return str(getattr(value, "value", value)).lower()
+
+
+def _brightness(observation: Mapping[str, Any]) -> float | None:
+    features = observation.get("features") or {}
+    if not isinstance(features, Mapping):
+        return None
+    value = features.get("brightness")
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+class FixtureTestRunner:
+    def __init__(self, engine, cameras, *, executor_factory=build_autonomous_learning_executor,
+                 authorization_check: Callable[[TestAuthorizationScope], bool] | None = None):
+        self.engine = engine
+        self.cameras = cameras
+        self.executor_factory = executor_factory
+        self.authorization_check = authorization_check
+
+    def _authorized(self, authorization: TestAuthorizationScope) -> bool:
+        if self.authorization_check is not None and not self.authorization_check(authorization):
+            return False
+        state = getattr(self.engine, "state", None)
+        return not bool(getattr(state, "blackout", False))
+
+    def run_fixture(self, patch, profile: TestProfile,
+                    authorization: TestAuthorizationScope) -> FixtureCheckResult:
+        fixture_id = patch.stable_instance_id
+        if type(self.engine.sender) is not NullOutput:
+            raise PermissionError("Public lab runtime requires NullOutput")
+        if not patch.enabled or patch.profile in profile.fixtures.exclude_profiles or patch.profile == "hz200_2":
+            return FixtureCheckResult(fixture_id, FixtureResultStatus.SKIPPED,
+                                      "excluded", None, (), ("HZ200_AUTOMATION_EXCLUDED",))
+        steps = build_fixture_sanity_steps(
+            patch, safe_dimmer_percent=profile.safety.safe_dimmer_percent,
+            allow_movement=authorization.allow_pan_tilt, tests=profile.tests)
+        if not steps:
+            return FixtureCheckResult(fixture_id, FixtureResultStatus.FAIL,
+                                      "unsupported", 0.0, (), ("NO_SAFE_SANITY_STEP",))
+        adapter = None
+        collected: list[dict[str, Any]] = []
+        errors: list[str] = []
+        used: set[str] = set()
+        decision = None
+        seen_frames=set(); identities={}
+        required=set(profile.cameras.required_roles)
+        accepted_degraded=False
+        failed=False
+        probe_count = 0
+        step = select_next_probe(steps, used, allow_movement=authorization.allow_pan_tilt)
+        if step is None:
+            return FixtureCheckResult(fixture_id, FixtureResultStatus.INCONCLUSIVE,
+                                      "unsupported", 0.0, (), ("NO_SAFE_SANITY_STEP",))
+        try:
+            if not self._authorized(authorization):
+                raise PermissionError("fixture verification authorization is not active")
+            if authorization.allow_real_output:
+                if fixture_id not in authorization.fixture_ids:
+                    raise PermissionError("fixture outside authorized session scope")
+                adapter = EngineResearchProbeOutput(
+                    self.engine, patch,
+                    mechanical_clearance_confirmed=authorization.allow_pan_tilt,
+                )
+            while step is not None and probe_count < 4:
+                if probe_count and not self._authorized(authorization):
+                    raise PermissionError("active verification authorization was revoked")
+                # A retry must never use the preceding live probe as its
+                # reference.  safe_dark() includes the output adapter's normal
+                # settling boundary, so complete it before asking cameras for
+                # the reference frame.
+                if adapter is not None:
+                    adapter.safe_dark({})
+                before = _observations(tuple(_observation_dict(item) for item in self.cameras.capture(
+                    measurement_id=f"{step.step_id}:reference", session_id=authorization.session_id)),
+                    authorization.session_id,f"{step.step_id}:reference",seen_frames,identities)
+                collected.extend(before)
+                if not self._authorized(authorization):
+                    raise PermissionError("verification authorization revoked before probe")
+                if adapter is not None:
+                    probe = {step.channel: step.value}
+                    dimmer = next((item for item in steps
+                                   if item.capability is Capability.DIMMER and item.value > 0), None)
+                    if dimmer is not None:
+                        probe[dimmer.channel] = dimmer.value
+                    adapter.apply_probe(probe)
+                after = _observations(tuple(_observation_dict(item) for item in self.cameras.capture(
+                    measurement_id=f"{step.step_id}:sample", session_id=authorization.session_id)),
+                    authorization.session_id,f"{step.step_id}:sample",seen_frames,identities)
+                collected.extend(after)
+                if not self._authorized(authorization):
+                    raise PermissionError("verification authorization revoked before result")
+                probe_count += 1
+                used.add(step.step_id)
+                decision = fuse_fixture_observations(before, after)
+                errors.extend(error for error in decision.errors if error not in errors)
+                usable={e.camera_role for e in decision.evidence if e.quality>0 and not e.errors}
+                accepted_degraded=not required<=usable or bool(decision.errors)
+                if accepted_degraded and "REQUIRED_CAMERA_EVIDENCE_INCOMPLETE" not in errors:
+                    errors.append("REQUIRED_CAMERA_EVIDENCE_INCOMPLETE")
+                if decision.outcome is not VisionOutcome.UNRESOLVED and (not accepted_degraded or profile.cameras.allow_degraded):
+                    break
+                step = select_next_probe(steps, used, allow_movement=authorization.allow_pan_tilt)
+        except Exception as exc:
+            errors.append(str(exc))
+            if adapter is not None:
+                try:
+                    adapter.safe_dark({})
+                except Exception as dark_exc:
+                    errors.append(f"safe_dark:{dark_exc}")
+            failed=True
+        finally:
+            if adapter is not None:
+                try:
+                    adapter.release()
+                except Exception as exc:
+                    errors.append(f"release:{exc}")
+                    failed=True
+
+        if failed:
+            return FixtureCheckResult(fixture_id, FixtureResultStatus.ISOLATED,
+                                      "not_verified", 0.0, tuple(collected), tuple(errors),
+                                      probe_count=probe_count,retry_count=max(0,probe_count-1))
+        assert decision is not None
+        common = dict(
+            confidence=decision.confidence, observations=tuple(collected), errors=tuple(errors),
+            evidence=tuple(asdict(item) for item in decision.evidence),
+            contributor_ids=decision.contributor_ids,
+            contributor_roles=decision.contributor_roles,
+            probe_count=probe_count, retry_count=max(0, probe_count - 1),
+        )
+        if any(error.startswith("release:") for error in errors):
+            return FixtureCheckResult(fixture_id,FixtureResultStatus.ISOLATED,"not_verified",**common)
+        if accepted_degraded and not profile.cameras.allow_degraded:
+            return FixtureCheckResult(fixture_id, FixtureResultStatus.INCONCLUSIVE, "inconclusive", **common)
+        if decision.outcome is VisionOutcome.SUPPORTED:
+            status = FixtureResultStatus.WARN if accepted_degraded else FixtureResultStatus.PASS
+            return FixtureCheckResult(fixture_id, status,
+                                      "simulated_degraded" if accepted_degraded else "simulated", **common)
+        if decision.outcome is VisionOutcome.CONTRADICTED:
+            return FixtureCheckResult(fixture_id, FixtureResultStatus.FAIL,
+                                      "suspect", **common)
+        return FixtureCheckResult(fixture_id, FixtureResultStatus.INCONCLUSIVE,
+                                  "inconclusive", **common)

@@ -191,3 +191,26 @@ def resolve_profile_fixtures(profile: TestProfile, patches):
     """Select enabled fixtures in the already parsed profile, without hardware."""
     excluded=set(profile.fixtures.exclude_profiles)
     return tuple(p for p in patches if p.enabled and p.profile not in excluded)
+
+def validate_profile_against_patch(profile: TestProfile, patches) -> tuple[str, ...]:
+    """Original selected-fixture checks using the current shared profile library."""
+    from .fixtures import PROFILES, validate_patch
+    patches=tuple(patches)
+    selected=resolve_profile_fixtures(profile,patches)
+    errors=[]
+    if not selected:
+        errors.append("PATCH_SELECTION_EMPTY")
+    try:
+        validate_patch(patches)
+    except ValueError:
+        errors.append("PATCH_INVALID")
+    if len({p.stable_instance_id for p in selected})!=len(selected) or len({p.name for p in selected})!=len(selected):
+        errors.append("PATCH_DUPLICATE_FIXTURE")
+    for patch in selected:
+        if patch.universe!=profile.output.universe:
+            errors.append("PATCH_UNIVERSE_MISMATCH")
+        profile_def=PROFILES.get(patch.profile)
+        if profile_def is not None and ({"haze","fan"} & set(profile_def.capabilities)
+                or any(str(ch.kind).lower() in {"haze","fan"} for ch in getattr(profile_def,"mapping",()))):
+            errors.append("HAZER_REQUIRES_MANUAL_REVIEW")
+    return tuple(dict.fromkeys(errors))
