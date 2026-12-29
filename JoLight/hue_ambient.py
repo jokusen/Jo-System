@@ -1,6 +1,6 @@
 """Public Hue ambient package: existing analysis, inventory and explicit local client."""
 from .ambient_analysis import (
-    AmbientInfluence, AmbientScenarioPlanner, AmbientScene, AmbientSeparabilityAssessment,
+    DEFAULT_PROBE_LEVELS, AmbientInfluence, AmbientScenarioPlanner, AmbientScene, AmbientSeparabilityAssessment,
     analyze_ambient_influence, assess_ambient_separability, should_retry_probe,
 )
 from .hue_bridge import (
