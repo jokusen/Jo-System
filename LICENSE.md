@@ -114,3 +114,13 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [third-party notices](JoZoe-RDKS/firmware/rx13/THIRD_PARTY.md).
   The standalone Python host and build-test utilities retain MIT.
   External dependency sources and binary firmware are not redistributed.
+
+## Neue Beiträge nach der Umstellung
+
+- New own JoTasks passive host diagnostics, resource reader, kernel window
+  observer, routine-policy model, corresponding tests and the example
+  service unit: [EUPL-1.2](LICENSES/EUPL-1.2.txt). The individual new source
+  and test files carry SPDX identifiers. New
+  [host diagnostics documentation](JoTasks/HOST_DIAGNOSTICS.md):
+  [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt). Existing unchanged dependencies
+  retain their historical license assignments.
