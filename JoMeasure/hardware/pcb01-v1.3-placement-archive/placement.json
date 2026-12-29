@@ -1,0 +1,242 @@
+{
+  "J1": {
+    "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+    "x": 10,
+    "y": 91,
+    "angle": 0
+  },
+  "J2": {
+    "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+    "x": 29,
+    "y": 91,
+    "angle": 0
+  },
+  "J3": {
+    "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+    "x": 60,
+    "y": 91,
+    "angle": 0
+  },
+  "J4": {
+    "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal",
+    "x": 83,
+    "y": 91,
+    "angle": 0
+  },
+  "J5": {
+    "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-6-5.08_1x06_P5.08mm_Horizontal",
+    "x": 37,
+    "y": 7,
+    "angle": 180
+  },
+  "J6": {
+    "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+    "x": 43,
+    "y": 91,
+    "angle": 0
+  },
+  "J7": {
+    "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-8-5.08_1x08_P5.08mm_Horizontal",
+    "x": 102,
+    "y": 7,
+    "angle": 180
+  },
+  "J8": {
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "x": 20,
+    "y": 71,
+    "angle": 90
+  },
+  "J9": {
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "x": 34,
+    "y": 71,
+    "angle": 90
+  },
+  "J10": {
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "x": 96,
+    "y": 68,
+    "angle": 90
+  },
+  "R1": {
+    "footprint": "Package_TO_SOT_THT:TO-220-2_Vertical",
+    "x": 8,
+    "y": 69,
+    "angle": 90
+  },
+  "R2": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 10,
+    "y": 20,
+    "angle": 0
+  },
+  "R12": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 30,
+    "y": 20,
+    "angle": 0
+  },
+  "R6": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 58,
+    "y": 20,
+    "angle": 0
+  },
+  "R15": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 78,
+    "y": 20,
+    "angle": 0
+  },
+  "R3": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 10,
+    "y": 27,
+    "angle": 0
+  },
+  "R13": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 30,
+    "y": 27,
+    "angle": 0
+  },
+  "R7": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 58,
+    "y": 27,
+    "angle": 0
+  },
+  "R16": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 78,
+    "y": 27,
+    "angle": 0
+  },
+  "R4": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 10,
+    "y": 34,
+    "angle": 0
+  },
+  "R14": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 30,
+    "y": 34,
+    "angle": 0
+  },
+  "R8": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 58,
+    "y": 34,
+    "angle": 0
+  },
+  "R17": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 78,
+    "y": 34,
+    "angle": 0
+  },
+  "R5": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 30,
+    "y": 42,
+    "angle": 0
+  },
+  "R9": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 78,
+    "y": 42,
+    "angle": 0
+  },
+  "R10": {
+    "footprint": "Resistor_THT:R_Axial_DIN0614_L14.3mm_D5.7mm_P20.32mm_Horizontal",
+    "x": 43,
+    "y": 70,
+    "angle": 0
+  },
+  "R18": {
+    "footprint": "Resistor_THT:R_Axial_DIN0614_L14.3mm_D5.7mm_P20.32mm_Horizontal",
+    "x": 43,
+    "y": 80,
+    "angle": 0
+  },
+  "R11": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+    "x": 83,
+    "y": 80,
+    "angle": 0
+  },
+  "D20": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 10,
+    "y": 49,
+    "angle": 0
+  },
+  "D21": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 26,
+    "y": 49,
+    "angle": 0
+  },
+  "D22": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 42,
+    "y": 49,
+    "angle": 0
+  },
+  "D23": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 10,
+    "y": 57,
+    "angle": 0
+  },
+  "D24": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 26,
+    "y": 57,
+    "angle": 0
+  },
+  "D25": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 42,
+    "y": 57,
+    "angle": 0
+  },
+  "D30": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 58,
+    "y": 49,
+    "angle": 0
+  },
+  "D31": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 74,
+    "y": 49,
+    "angle": 0
+  },
+  "D32": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 90,
+    "y": 49,
+    "angle": 0
+  },
+  "D33": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 58,
+    "y": 57,
+    "angle": 0
+  },
+  "D34": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 74,
+    "y": 57,
+    "angle": 0
+  },
+  "D35": {
+    "footprint": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
+    "x": 90,
+    "y": 57,
+    "angle": 0
+  }
+}

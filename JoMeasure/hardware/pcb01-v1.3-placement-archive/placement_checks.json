@@ -1,0 +1,12 @@
+{
+  "components": 40,
+  "pads": 91,
+  "net_count": 31,
+  "DNP": 12,
+  "estimated_envelope_conflicts": [],
+  "dimensions_mm": [
+    110,
+    100
+  ],
+  "status": "NO_GO: no KiCad generation or DRC performed locally"
+}
