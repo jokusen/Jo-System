@@ -2,6 +2,10 @@
 
 Jo-System verbindet Projekte für selbstgebaute Beleuchtung, Veranstaltungstechnik, Energie und lokale Automatisierung. Hier liegen die öffentlichen Teile der Projekte: CAD-Passproben, Offline-Code und Projektübersichten.
 
+## Open Source und Lizenzen
+
+Neue eigene Softwarebeiträge nutzen EUPL-1.2, eigene Hardware-Konstruktionsquellen CERN-OHL-S-2.0 und eigenständige neue Dokumentation CC-BY-SA-4.0. Bestehende und fremde Lizenzrechte bleiben erhalten. Die konkrete Zuordnung und der Übergang sind in [LICENSE.md](LICENSE.md) beschrieben. Mitarbeit und kommerzielle Nutzung im Rahmen der jeweiligen Lizenz sind willkommen.
+
 ## Schnellstart für Tester
 
 Du brauchst **Python 3.10 oder neuer**, für die drei folgenden Demos keine Zusatzpakete, Geräte oder Zugangsdaten. Klone dieses Repo oder lade es über **Code → Download ZIP** herunter. Führe die Befehle im entpackten Repository-Hauptordner aus. Unter Windows kannst du `python3` durch `py -3` ersetzen, wenn der Python-Launcher installiert ist.

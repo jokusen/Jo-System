@@ -1,4 +1,68 @@
-# Lizenzen
+# Lizenzen des Jo-Systems
+
+## Lizenzstrategie ab 29. Dezember 2026
+
+Jo-System soll frei nutzbar, veränderbar und weitergebbar bleiben. Die
+Gemeinschaft soll auch von weitergegebenen Weiterentwicklungen profitieren.
+Kommerzielle Nutzung ist ausdrücklich zulässig; dies ist keine
+Non-Commercial-Lizenz, keine Umsatzbeteiligung und kein Zwang zur Spende.
+
+Für **neue eigene Beiträge** und **ausdrücklich neu lizenzierte eigene
+Fassungen** gelten, soweit die erforderlichen Schutzrechte bestehen und
+die Rechteinhaberschaft bzw. Lizenzkompatibilität bestätigt wurde:
+
+| Material | Standard | Vollständiger Lizenztext |
+| --- | --- | --- |
+| Software, Firmware, Skripte und eigene Softwaretests | EUPL-1.2 | [European Union Public Licence v1.2](LICENSES/EUPL-1.2.txt) |
+| Konstruktionsquellen, Schaltpläne, Layouts und daraus abgeleitete Hardware-Unterlagen | CERN-OHL-S-2.0 | [CERN Open Hardware Licence v2, strongly reciprocal](LICENSES/CERN-OHL-S-2.0.txt) |
+| Eigenständige Dokumentation, Anleitungen und eigene Illustrationen | CC-BY-SA-4.0 | [Creative Commons Attribution-ShareAlike 4.0 International](LICENSES/CC-BY-SA-4.0.txt) |
+
+Software- und Hardwarequellen werden mit bearbeitbaren Quelldateien,
+Copyright-/Lizenzhinweisen und den für die jeweilige Veröffentlichung
+erforderlichen Informationen bereitgestellt. Die vollständigen Lizenztexte
+sind maßgeblich; diese Übersicht fügt ihnen keine Bedingungen hinzu.
+Offizielle Quellen: [EUPL](https://interoperable-europe.ec.europa.eu/collection/eupl/eupl),
+[CERN OHL](https://ohwr.org/cernohl/),
+[CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
+
+### Übergang und bestehende Rechte
+
+- Der Stand vor dem Lizenzwechsel ist durch Commit
+  [af4e93b24e1a](https://github.com/jokusen/Jo-System/commit/af4e93b24e1acd2bcc0312298d35dda991dfa372)
+  dokumentiert. Bereits wirksam gewährte Lizenzrechte bleiben bestehen,
+  einschließlich MIT, CC BY und CC0. Frühere Versionen werden nicht
+  nachträglich eingeschränkt. Die folgende Bestandsliste bleibt erhalten.
+- Der konkrete SPDX-Hinweis in der Datei oder ein eindeutiger
+  datei-/verzeichnisbezogener Lizenzvermerk hat Vorrang vor den
+  allgemeinen Standardregeln. Für unveränderte Bestandsdateien gilt ihre
+  bisherige Zuordnung, bis eine geprüfte Umstellung ausdrücklich erfasst ist.
+- Bei einer neuen Fassung werden eigene Beiträge unter dem passenden neuen
+  Standard freigegeben. Eine Umstellung des gesamten Werkes erfolgt nur
+  bei geklärter Rechtekette und Lizenzkompatibilität; alte Berechtigungen
+  und erforderliche Copyright- und Lizenzhinweise bleiben unberührt.
+  Bloße Kopien früherer frei lizenzierter Dateien erhalten durch die
+  Umstellung keine zusätzlichen Sperren.
+- Fremde Bestandteile, beispielsweise GPL/LGPL-Firmwareanteile,
+  CC-BY-SA-Konstruktionen, Bibliotheken, Code und Vorlagen, behalten ihre
+  Herkunft, ursprünglichen Hinweise und die jeweils geltenden
+  Lizenzbedingungen. Für kombinierte Werke wird die Kompatibilität konkret
+  geprüft. Ungeklärte Bestandteile werden nicht unter einer neuen Lizenz
+  veröffentlicht. Einfache Schnittstellen zu unabhängigen Projekten werden
+  nicht pauschal umgelizenziert.
+- Die Projektbezeichnung ist kein Freibrief, sich als offizielles
+  Jo-System auszugeben. Die Lizenztexte bestimmen die eingeräumten Rechte;
+  eine gegebenenfalls bestehende Namens- oder Markenberechtigung ist davon
+  getrennt. Es wird keine registrierte Marke behauptet.
+
+### Beiträge und Finanzierung
+
+Beiträge sind willkommen. Beitragende nennen Herkunft und Lizenz ihrer
+Änderungen und bestätigen, dass sie diese unter der jeweils geltenden
+Projektlizenz bereitstellen dürfen. Alte oder fremde Hinweise werden nicht
+entfernt. Freiwillige Unterstützung, bezahlte Einrichtung, Wartung oder
+fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
+
+## Historische Lizenzzuordnung (Bestand vor der Umstellung)
 
 - JoLamp CAD und zugehoerige STL in `JoLamp/cad/v1.6/`: [CC0 1.0](LICENSES/CC0-1.0.txt).
 - JoLamp CAD und zugehoerige STL in `JoLamp/cad/v1.7/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
