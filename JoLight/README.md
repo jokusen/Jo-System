@@ -2318,3 +2318,7 @@ sind mit Board-Konfigurationen als eigenständige historische Laborreferenz
 verfügbar. Sie ersetzen nicht die laufende ESP-IDF-Entwicklung.
 Die alten Bild- und Steuerungsendpunkte besitzen keine Authentifizierung;
 keine produktive Installation oder Freigabe für gemeinsam genutzte Netze.
+
+## Reproduzierbare synthetische Testmusik
+
+Der [ursprüngliche synthetische JoLight-Musikkorpus](../training_music/README.md) kann mit einem eigenen lokalen Zielordner vollständig generiert und direkt im Music Lab analysiert werden. Drei eigene Trainingsreferenzen (Dinner, Rock, Party), keine privaten Audiodateien oder Hardwareausgabe.

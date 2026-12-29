@@ -1,0 +1,66 @@
+{
+  "tracks": [
+    {
+      "id": "jolight_cc0_dinner",
+      "title": "JoLight CC0 Dinner Holdout",
+      "artist": "JoLight AI generated",
+      "genre": "Ambient / Dinner / instrumental test composition",
+      "expected_mode": "Dinner",
+      "expected_bpm": 84,
+      "expected_sections": [
+        "verse"
+      ],
+      "source_url": "local-generated",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "filename": "jolight_cc0_dinner.wav",
+      "redistribute_with_jolight": true,
+      "use_for_training": true,
+      "training_weight": 0.75,
+      "notes": "Original algorithmic regression composition for synthetic-audio Dinner training reference."
+    },
+    {
+      "id": "jolight_cc0_rock",
+      "title": "JoLight CC0 Rock Holdout",
+      "artist": "JoLight AI generated",
+      "genre": "Rock-like / instrumental test composition",
+      "expected_mode": "Rock",
+      "expected_bpm": 116,
+      "expected_sections": [
+        "verse",
+        "break",
+        "drop"
+      ],
+      "source_url": "local-generated",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "filename": "jolight_cc0_rock.wav",
+      "redistribute_with_jolight": true,
+      "use_for_training": true,
+      "training_weight": 0.85,
+      "notes": "Original algorithmic regression composition with verse/break/drop energy shape."
+    },
+    {
+      "id": "jolight_cc0_party",
+      "title": "JoLight CC0 Party Holdout",
+      "artist": "JoLight AI generated",
+      "genre": "Electronic / party / instrumental test composition",
+      "expected_mode": "Party",
+      "expected_bpm": 128,
+      "expected_sections": [
+        "verse",
+        "break",
+        "build",
+        "drop"
+      ],
+      "source_url": "local-generated",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "filename": "jolight_cc0_party.wav",
+      "redistribute_with_jolight": true,
+      "use_for_training": true,
+      "training_weight": 0.85,
+      "notes": "Original algorithmic regression composition with groove/break/build/drop energy shape."
+    }
+  ]
+}
