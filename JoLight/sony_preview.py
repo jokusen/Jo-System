@@ -63,6 +63,7 @@ class SonyWifiCapture:
             self._thread.join(timeout=4.5)
             if self._thread.is_alive():
                 self.last_error="Sony live-view cleanup pending; inspect camera before reopening"
+        return not self._thread.is_alive()
 
 
 def open_sony_wifi_camera(endpoint=None,interface_ip=None,interface_name=None):

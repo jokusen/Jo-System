@@ -275,6 +275,7 @@ class NetworkCameraCapture:
             self._thread.join(timeout=5.5)
             if self._thread.is_alive():
                 self.last_error="RTSP pending request is closing"
+        return not self._thread.is_alive()
 
 
 def open_rtsp_camera(rtsp_url,label="Netzwerkkamera",transport="tcp",timeout=7.0):

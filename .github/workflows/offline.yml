@@ -67,7 +67,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends python3-tk xvfb xauth
           python3 -m venv "$RUNNER_TEMP/jo-desktop"
-          "$RUNNER_TEMP/jo-desktop/bin/python" -m pip install -r JoLight/requirements-audio.txt
+          "$RUNNER_TEMP/jo-desktop/bin/python" -m pip install -r JoLight/requirements-audio.txt -r JoLight/requirements-camera-opencv.txt
       - name: Echte Desktop-Fenster ohne Hardware testen
         run: |
           xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' "$RUNNER_TEMP/jo-desktop/bin/python" -m unittest discover -s tests -p test_jolight_desktop_ui.py -v
+          xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' "$RUNNER_TEMP/jo-desktop/bin/python" -m unittest discover -s tests -p test_public_vision_lab_ui.py -v

@@ -46,6 +46,7 @@ class JoLightApp(tk.Tk):
         self._audio_source_map={}
         self._job=None
         self._job_path=None
+        self._vision_window=None
         self._build_ui()
         self.session.start()
         self._refresh_output_badge()
@@ -138,7 +139,7 @@ class JoLightApp(tk.Tk):
         ttk.Button(tools, text="Geräte & Patch", command=self.open_patch_editor).pack(side="left")
         ttk.Button(tools, text="Raum einrichten", command=self.open_room_editor).pack(side="left", padx=4)
         ttk.Button(tools, text="Virtuelles 3D", command=self.open_virtual_venue).pack(side="left")
-        ttk.Button(tools, text="Vision Lab (Integration offen)", state="disabled").pack(side="left",padx=4)
+        ttk.Button(tools, text="Vision Lab", command=self.open_vision_lab).pack(side="left",padx=4)
         more=ttk.Menubutton(tools,text="Weitere Labore ▾")
         menu=tk.Menu(more,tearoff=False)
         menu.add_command(label="Music Lab",command=self.open_music_lab)
@@ -396,6 +397,19 @@ class JoLightApp(tk.Tk):
         except OSError as exc:
             messagebox.showerror("Recipe Lab",str(exc),parent=self)
 
+    def open_vision_lab(self):
+        try:
+            if self._vision_window is not None and self._vision_window.winfo_exists():
+                self._vision_window.lift()
+                return self._vision_window
+            from .vision_ui import VisionLabWindow
+            self._vision_window=VisionLabWindow(self,self.session.root,self.engine,
+                                get_features=lambda:self.session.latest_features,log=self.log)
+            return self._vision_window
+        except Exception as exc:
+            messagebox.showerror("Vision Lab",str(exc),parent=self)
+            return None
+
     def open_music_lab(self):
         if not self._lab_idle():
             return
@@ -484,7 +498,7 @@ class JoLightApp(tk.Tk):
             ("1  Geräte hinzufügen", "Fixture importieren oder aus der Bibliothek wählen, DMX-Adresse und Rolle vergeben.", self.open_patch_editor),
             ("2  Raum aufbauen", "Raummaße eintragen, Lampen positionieren und bei Bedarf Traverse, Bühne, Tische, Lautsprecher oder Wände ergänzen.", self.open_room_editor),
             ("3  Ohne Hardware testen", "Im Live-3D die Show simulieren. Für einen schnellen Funktionstest reicht auch der Demo-Audio-Modus.", self.open_virtual_venue),
-            ("4  Optionale Kamera-Lernfunktionen", "Die Messdatenmodule sind öffentlich. Die vollständige VisionLab-Oberfläche ist noch nicht angebunden.", None),
+            ("4  Optionale Kamera-Lernfunktionen", "Vision Lab öffnen; Kamera und Testausgabe bewusst getrennt wählen.", self.open_vision_lab),
             ("5  Echte Ausgabe einschalten", "Nur mit ausdrücklich geladenem Setup und fester lokaler Art-Net-Route starten, Laufwege prüfen, Ausgabe vorbereiten und Modus bewusst wählen. BLACKOUT bleibt sichtbar.", None),
         ]
         for title,desc,cmd in steps:
@@ -620,6 +634,9 @@ class JoLightApp(tk.Tk):
             if not messagebox.askyesno("Recipe Lab",
                     "Der lokale Vergleich läuft außerhalb des Fensters weiter. Trotzdem schließen?",parent=self):
                 return
+        if self._vision_window is not None and self._vision_window.winfo_exists():
+            if not self._vision_window._close():return
+        self._vision_window=None
         self._closed=True
         if self._after_id is not None:
             try:self.after_cancel(self._after_id)

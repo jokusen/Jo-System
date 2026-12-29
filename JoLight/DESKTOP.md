@@ -71,9 +71,9 @@ Diese Software bestätigt keine physische Gerätewirkung.
 Synthetische Merkmale und eine physische Route schließen sich in diesem
 Fenster aus. Hazer bleiben unter getrennter manueller Bedienung. Die
 persönliche Spotify-Spielersteuerung ist absichtlich **nicht** mit
-Lichtplanung oder synchronisierten Visuals verbunden. Die vollständige
-ursprüngliche VisionLab-Oberfläche ist noch nicht integriert; die
-veröffentlichten Kamera- und Messdatenmodule stehen separat bereit.
+Lichtplanung oder synchronisierten Visuals verbunden. Die ursprüngliche VisionLab-Oberfläche ist über „Vision Lab“ erreichbar.
+Die [VisionLab-Anleitung](VISION_LAB_UI.md) beschreibt die getrennte Kamera-,
+Mess- und Laborausgabe mit ausdrücklich lokalem Test-Owner.
 
 ## Prüfung
 

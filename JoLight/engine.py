@@ -57,6 +57,8 @@ class LightingEngine:
         # It never bypasses the normal output_enabled gate.
         self._test_override: bytes | None = None
         self._test_override_owner: object | None = None
+        self._test_lease_timeout_s = None
+        self._test_lease_deadline = None
         self._test_override_generation = 0
         self._transmitted_override_generation = 0
         # Frames selected before a safety/ownership change must never be revived.
@@ -192,6 +194,7 @@ class LightingEngine:
                 continue
             next_tick += 1.0 / self.fps
             with self._lock:
+                self._expire_test_lease_locked(now)
                 intent = self.latest_intent
                 override = self._test_override
                 show_active = bool(self.state.show_active)
@@ -520,19 +523,46 @@ class LightingEngine:
             frame[start:start+profile.channels]=bytes(max(0,min(255,int(v))) for v in vals)
         return self._darken_frame(frame)
 
-    def acquire_test_override(self, owner: object) -> None:
+    def acquire_test_override(self, owner: object, *, lease_timeout_s: float | None = None) -> None:
+        if (lease_timeout_s is not None and
+                (owner is None or type(lease_timeout_s) not in (int,float) or
+                 not math.isfinite(lease_timeout_s) or not 0 < lease_timeout_s <= 30)):
+            raise ValueError("invalid test-owner freshness timeout")
         with self._lock:
+            self._expire_test_lease_locked(time.monotonic())
             if self._test_override_owner not in (None, owner):
                 raise RuntimeError("Ein anderer Test besitzt bereits die DMX-Testausgabe")
             if self._test_override is not None and self._test_override_owner is None:
                 raise RuntimeError("Eine andere Testausgabe ist bereits aktiv")
             self._claim_output_owner_locked(OutputOwner.AUTONOMOUS_TEST)
+            if self._test_override_owner is owner and self._test_lease_timeout_s is not None:
+                raise PermissionError("renew existing scoped lease instead of reacquiring")
             self._test_override_owner = owner
+            self._test_lease_timeout_s=lease_timeout_s
+            self._test_lease_deadline=(time.monotonic()+lease_timeout_s
+                                      if lease_timeout_s is not None else None)
+
+    def _expire_test_lease_locked(self, now):
+        if self._test_lease_deadline is not None and now >= self._test_lease_deadline:
+            self._cancel_test_override_locked(send_dark=True,force=True)
+
+    def renew_test_override(self, owner: object) -> None:
+        """Trusted caller renews only after independently validated fresh input."""
+        with self._lock:
+            now=time.monotonic()
+            self._expire_test_lease_locked(now)
+            if (owner is None or self._test_override_owner is not owner or
+                    self._test_lease_timeout_s is None or not self.state.output_enabled or
+                    self.state.blackout or self._output_owner is not OutputOwner.AUTONOMOUS_TEST):
+                raise PermissionError("test-owner lease unavailable")
+            self._test_lease_deadline=now+self._test_lease_timeout_s
 
     def release_test_override(self, owner: object, send_dark: bool = True) -> None:
         with self._lock:
             self._cancel_test_override_locked(send_dark=send_dark, owner=owner)
             self._test_override_owner = None
+            self._test_lease_timeout_s=None
+            self._test_lease_deadline=None
             if self._output_owner is OutputOwner.AUTONOMOUS_TEST:
                 self._output_generation += 1
                 self._output_owner = OutputOwner.NONE
@@ -561,6 +591,8 @@ class LightingEngine:
         self._test_override = None
         if force:
             self._test_override_owner = None
+            self._test_lease_timeout_s=None
+            self._test_lease_deadline=None
         # The ownerless legacy call acquired a temporary autonomous owner;
         # cancelling it must release that owner, unlike a scoped session.
         if self._test_override_owner is None and self._output_owner is OutputOwner.AUTONOMOUS_TEST:
@@ -674,6 +706,7 @@ class LightingEngine:
         Passing ``None`` returns control to the normal lighting brain.
         """
         with self._lock:
+            self._expire_test_lease_locked(time.monotonic())
             if self._test_override_owner is not owner:
                 raise PermissionError("DMX-Testausgabe gehört einer anderen Sitzung")
             if frame is None:
@@ -693,6 +726,22 @@ class LightingEngine:
             self._test_override = data
             self._test_override_generation += 1
             return self._test_override_generation
+
+    def test_override_owner_valid(self,owner: object) -> bool:
+        with self._lock:
+            self._expire_test_lease_locked(time.monotonic())
+            return bool(owner is not None and owner is self._test_override_owner
+                        and self.state.output_enabled and not self.state.blackout
+                        and self._output_owner is OutputOwner.AUTONOMOUS_TEST)
+
+    def test_override_transmitted(self,generation: int,owner: object) -> bool:
+        """Nonblocking exact-owner receipt for a frame submitted by a UI."""
+        with self._lock:
+            self._expire_test_lease_locked(time.monotonic())
+            return bool(owner is not None and owner is self._test_override_owner
+                        and self.state.output_enabled and not self.state.blackout
+                        and self._test_override is not None
+                        and generation==self._test_override_generation==self._transmitted_override_generation)
 
     def wait_for_test_override_transmission(self, generation: int, timeout: float = 1.0) -> None:
         """Wait until the asynchronous sender has physically sent this override."""

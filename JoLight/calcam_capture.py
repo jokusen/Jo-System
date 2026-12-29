@@ -282,6 +282,7 @@ class CalCamStream:
             self._thread.join(timeout=4.5)
             if self._thread.is_alive():
                 self.last_error="CalCam pending request is closing"
+        return not self._thread.is_alive()
 
 
 def open_calcam_camera(host,label=None):
