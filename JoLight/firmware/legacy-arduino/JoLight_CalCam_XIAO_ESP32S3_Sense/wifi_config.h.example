@@ -1,0 +1,4 @@
+#pragma once
+#define CALCAM_WIFI_SSID "DEIN_WLAN"
+#define CALCAM_WIFI_PASSWORD "DEIN_PASSWORT"
+#define CALCAM_NAME "JoLight-CalBox-1"

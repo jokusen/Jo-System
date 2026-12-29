@@ -2310,3 +2310,11 @@ Beobachtungsbausteine für Shelly-Aus-Zustand, CalCam/KiCam-Bildqualität
 und Linux-USB-DMX-/QLC+-Prozessinventar. Sie nutzt vorhandene öffentliche
 Adapter statt neuer Geräteimplementierungen und erteilt keine
 Hardwarefreigabe.
+
+## Historische CalCam-Firmware (Arduino)
+
+Die [beiden ursprünglichen Arduino-Sketches v0.2.2](firmware/legacy-arduino/README.md)
+sind mit Board-Konfigurationen als eigenständige historische Laborreferenz
+verfügbar. Sie ersetzen nicht die laufende ESP-IDF-Entwicklung.
+Die alten Bild- und Steuerungsendpunkte besitzen keine Authentifizierung;
+keine produktive Installation oder Freigabe für gemeinsam genutzte Netze.
