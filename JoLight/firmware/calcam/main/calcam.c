@@ -124,8 +124,8 @@ static bool camera_init(void) {
      * frame size.  Always initialize for the largest selectable mode so a
      * later VGA -> SVGA control cannot overrun a VGA-sized allocation.  The
      * single-buffer WHEN_EMPTY mode is required for stable OV3660 capture on
-     * the primary XIAO target and also prevents capture before a consumer asks
-     * for a frame.
+     * the primary XIAO target. The driver can still queue one frame while idle;
+     * capture() checks its start timestamp against each request.
      */
     framesize_t requested_framesize = active_framesize;
     camera_config.frame_size = FRAMESIZE_SVGA;
@@ -184,14 +184,26 @@ static bool recover_camera(void) {
 }
 
 static camera_fb_t *capture(void) {
-    camera_fb_t *fb = esp_camera_fb_get();
-    if (fb) {
-        frames_captured++;
-        __atomic_add_fetch(&frames_in_flight, 1, __ATOMIC_RELAXED);
-        return fb;
+    /* The pinned driver starts a frame on VSYNC as soon as the single buffer
+     * is free, even without a waiting HTTP request. Its framebuffer timestamp
+     * is the monotonic esp_timer_get_time() at frame start, not dequeue time.
+     * Return at most one queued stale frame and accept only a fresh exposure. */
+    const int64_t requested_at = esp_timer_get_time();
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        camera_fb_t *fb = esp_camera_fb_get();
+        if (!fb) break;
+        const int64_t started_at = (int64_t)fb->timestamp.tv_sec * 1000000 +
+                                   fb->timestamp.tv_usec;
+        if (started_at >= requested_at) {
+            frames_captured++;
+            __atomic_add_fetch(&frames_in_flight, 1, __ATOMIC_RELAXED);
+            return fb;
+        }
+        esp_camera_fb_return(fb);
+        __atomic_add_fetch(&frames_dropped, 1, __ATOMIC_RELAXED);
     }
     capture_failures++;
-    snprintf(last_camera_error, sizeof(last_camera_error), "capture failed");
+    snprintf(last_camera_error, sizeof(last_camera_error), "no fresh capture");
     recover_camera();
     return NULL;
 }
@@ -367,6 +379,12 @@ static esp_err_t set_automatic(httpd_req_t *req, bool enabled) {
         snprintf(last_camera_error, sizeof(last_camera_error), "none");
     } else if (enabled && rc == 0 && actual) {
         camera_controls_locked = false;
+    } else {
+        /* Some SDK setters may have changed registers before another fails.
+         * Neither the old LOCK nor cached automatic status proves safety. */
+        camera_controls_locked = false;
+        camera_lock_invalidated = true;
+        snprintf(last_camera_error, sizeof(last_camera_error), "automatic state unverified");
     }
     xSemaphoreGive(camera_lock);
     return send_json(req, j, (rc == 0 && actual) ? 200 : 503);
@@ -495,16 +513,15 @@ static esp_err_t control_handler(httpd_req_t *req) {
                 esp_camera_fb_return(stale);
             }
         }
-        if (rc != 0 && s->status.framesize != previous_framesize) {
-            int rollback = s->set_framesize(s, previous_framesize);
-            if (rollback != 0 || s->status.framesize != previous_framesize) {
-                active_framesize = s->status.framesize;
-                research_mode = active_framesize == FRAMESIZE_SVGA;
+        if (rc != 0) {
+            /* The OV3660 driver can restore only its cached framesize after
+             * partially writing registers. Reinitialize to the previous
+             * accepted size on any setter or post-change flush failure. */
+            active_framesize = previous_framesize;
+            research_mode = active_framesize == FRAMESIZE_SVGA;
+            if (!recover_camera()) {
+                mark_camera_unavailable("framesize recovery failed");
             }
-            /* A failed post-change flush can leave either-size frames queued.
-             * Reinitialization is the only truthful way to invalidate them,
-             * even when the register rollback itself succeeded. */
-            recover_camera();
         }
         if (rc == 0) {
             active_framesize = s->status.framesize;

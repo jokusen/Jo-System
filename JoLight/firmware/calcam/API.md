@@ -83,11 +83,11 @@ balance and AWB gain, then return the sensor driver's resulting state. Cached
 manual exposure/gain fields are never written back during this transition
 because they are not a truthful readback of the live auto-selected registers
 on every supported sensor. Do not report success while an automatic remains
-active.
+active. Any failed or partially applied AUTO or LOCK transition invalidates measurement readiness until a fresh successful LOCK, even if cached controls appear unchanged.
 
 ## GET /capture.jpg
 
-Return exactly one finite JPEG image with a valid JPEG content type. Capture uses a bounded camera lock, copies the JPEG into independent PSRAM send storage, and returns the camera framebuffer before releasing the lock and beginning potentially blocking network transmission.
+Return exactly one finite JPEG image with a valid JPEG content type. Capture uses a bounded camera lock, compares the pinned camera driver’s monotonic frame-start timestamp to the current acquisition request, discards a queued older frame and never returns stale measurement images. The bounded two-attempt capture fails rather than returning an older exposure. It copies the JPEG into independent PSRAM send storage, and returns the camera framebuffer before releasing the lock and beginning potentially blocking network transmission.
 
 ## Dedicated MJPEG stream
 
@@ -119,8 +119,7 @@ for capture until a fresh LOCK succeeds; the old measurement state never
 silently resumes. Camera status/control access must not race camera
 deinitialization/recovery, and diagnostic counters plus the associated error
 string are snapshotted under the same lock. Resolution changes discard queued
-and transition frames before the new mode is published; a failed flush rolls
-back, or recovers while publishing the effective sensor state. On station
+and transition frames before the new mode is published; any failed resolution setter or post-change flush reinitializes to the last accepted resolution (even if the driver restored only cached size). Failed recovery invalidates readiness. On station
 disconnect, connected state and stale station IP are cleared before bounded
 reconnect attempts, followed by a local setup-AP fallback if that budget is
 exhausted.

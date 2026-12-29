@@ -137,7 +137,7 @@ class FirmwareContractTest(unittest.TestCase):
         self.assertIn("for (int i = 0; i < 2; ++i)", handler)
         self.assertIn("esp_camera_fb_return(stale)", handler)
         self.assertIn("framesize_t previous_framesize = s->status.framesize", handler)
-        self.assertIn("s->set_framesize(s, previous_framesize)", handler)
+        self.assertIn("active_framesize = previous_framesize", handler)
         self.assertIn("recover_camera()", handler)
 
     def test_provisioning_reads_complete_body_and_decodes_form_values(self):
@@ -217,7 +217,7 @@ class FirmwareContractTest(unittest.TestCase):
 
     def test_dropped_frame_counter_is_atomic_across_http_cores(self):
         self.assertEqual(SOURCE.count(
-            "__atomic_add_fetch(&frames_dropped, 1, __ATOMIC_RELAXED)"), 2)
+            "__atomic_add_fetch(&frames_dropped, 1, __ATOMIC_RELAXED)"), 3)
         self.assertIn(
             "dropped = __atomic_load_n(&frames_dropped, __ATOMIC_RELAXED)", SOURCE)
         self.assertNotIn("frames_dropped++", SOURCE)

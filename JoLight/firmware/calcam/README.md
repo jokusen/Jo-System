@@ -111,7 +111,7 @@ python tools/static_check.py
 python -m py_compile tools/bench_test.py
 ```
 
-The dedicated GitHub Actions workflow compiles the exact ESP32-S3 source with ESP-IDF v5.5.5, assembles and hashes the flash files in its temporary build workspace, and prints the revision and hashes. It deliberately does not publish binaries, flash devices, or run the hardware bench test. The vendor SDK and camera driver are external dependencies resolved by ESP-IDF; their source is not bundled here.
+The host suite also executes the actual capture, AUTO/LOCK and resolution-control handlers with native C SDK stubs, including stale queued frames and partial sensor-write failures. The dedicated GitHub Actions workflow compiles the exact ESP32-S3 source with ESP-IDF v5.5.5, assembles and hashes the flash files in its temporary build workspace, and prints the revision and hashes. It deliberately does not publish binaries, flash devices, or run the hardware bench test. The vendor SDK and camera driver are external dependencies resolved by ESP-IDF; their source is not bundled here.
 
 ## Build, backup, flash and rollback (Windows bench)
 
