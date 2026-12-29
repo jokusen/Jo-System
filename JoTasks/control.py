@@ -40,6 +40,8 @@ def _invalid_constant(_):
 
 
 def decode(raw):
+    if isinstance(raw,bytes):
+        raw=raw.decode("utf-8")
     return json.loads(raw,object_pairs_hook=_unique_pairs,parse_constant=_invalid_constant)
 
 
@@ -55,6 +57,7 @@ def validate_queue(msg):
         ord(c) < 32 or ord(c) == 127 for c in msg["title"]
     ):
         raise ValueError("Titel")
+    msg["title"].encode("utf-8")  # Reject unpaired surrogates consistently.
     if type(msg["priority"]) is not int or msg["priority"] not in (30, 50, 70):
         raise ValueError("Priorität")
     if type(msg["repeat_seconds"]) is not int or msg["repeat_seconds"] not in (0, 86400):
@@ -65,6 +68,15 @@ def validate_queue(msg):
         raise ValueError("Software-Abnahme erlaubt nur feste einmalige Vorlage")
     if type(msg["request_id"]) is not str or not re.fullmatch("[0-9a-f]{32}", msg["request_id"]):
         raise ValueError("Auftragskennung")
+
+
+def encode_queue_message(msg):
+    """Same validated contract on the wire, without ASCII surrogate expansion."""
+    validate_queue(msg)
+    payload=json.dumps(msg,separators=(",",":"),ensure_ascii=False).encode("utf-8")+b"\n"
+    if len(payload)>MAX_WIRE:
+        raise ValueError("Auftrag zu groß")
+    return payload
 
 
 def enqueue(msg, add=None):
@@ -165,10 +177,7 @@ class QueueEndpoint:
             raise ValueError("Unzulässiger Auftrag")
         msg=dict(action="queue",kind=kind,title=title,priority=priority,
                  repeat_seconds=repeat_seconds,request_id=source_ref[len("jocontrol:"):])
-        validate_queue(msg)
-        payload=json.dumps(msg,separators=(",",":")).encode("utf-8")+b"\n"
-        if len(payload)>MAX_WIRE:
-            raise ValueError("Auftrag zu groß")
+        payload=encode_queue_message(msg)
         try:
             self._check_root()
             identity=_socket_identity(self.worker_path)

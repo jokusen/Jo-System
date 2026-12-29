@@ -58,6 +58,15 @@ class QueueContractTests(unittest.TestCase):
                 control.enqueue(bad,self.owner.receive)
         self.assertEqual(self.owner.submissions,0)
 
+    def test_unicode_title_fits_exact_same_wire_contract(self):
+        message=dict(REQUEST,title="🎵"*80)
+        control.validate_queue(message)
+        encoded=control.encode_queue_message(message)
+        self.assertLessEqual(len(encoded),control.MAX_WIRE)
+        self.assertEqual(control.decode(encoded),message)
+        with self.assertRaises(ValueError):
+            control.validate_queue(dict(REQUEST,title="\ud800"))
+
     def test_queue_no_implicit_owner(self):
         with self.assertRaises(ValueError):
             control.enqueue(REQUEST)
@@ -146,10 +155,11 @@ class QueueSocketTests(unittest.TestCase):
     def test_sidecar_worker_and_idempotent_owner_roundtrip(self):
         self.start(worker=True,submit=self.owner.receive)
         self.start(worker=False)
-        payload=json.dumps(REQUEST).encode()+b"\n"
+        payload=control.encode_queue_message(dict(REQUEST,title="🎵"*80))
         for _ in range(2):
             self.assertEqual(self.raw(self.endpoint.socket_path,payload),{"ok":True,"id":1})
         self.assertEqual(self.owner.submissions,1)
+        self.assertEqual(self.owner.rows["jocontrol:"+ID]["title"],"🎵"*80)
         self.assertEqual(self.endpoint.worker_path.stat().st_mode & 0o777,0o600)
         self.assertEqual(self.endpoint.socket_path.stat().st_mode & 0o777,0o600)
         self.assertFalse((self.root/"jobs.sqlite3").exists())
