@@ -1,0 +1,10 @@
+.pio/
+__pycache__/
+*.pyc
+*.bin
+*.cred
+src/local_ap_secret.h
+src/local_sensor_ids.h
+src/local_rx12_migration.h
+
+.venv/

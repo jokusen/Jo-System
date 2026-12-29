@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-shot read-only RX11 flight-log export to a new local snapshot directory.
+"""One-shot read-only RX11/RX12/RX13 flight-log export to a new local snapshot directory.
 
 Adapted from the experimental RX11 host sync. Uses only GET /flightlog/manifest
 and GET /flightlog/slot with the generation and size from that manifest.
@@ -17,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from decode_flightlog import MAX_SEGMENT_BYTES, SEG, read_slot
+from decode_flightlog import MAX_SEGMENT_BYTES, MAX_DIAG_BYTES, SEG, read_slot, stream_ok
 
 MAX_MANIFEST = 16 * 1024
 TIMEOUT = 8
@@ -56,10 +56,12 @@ def retrieve(opener, url, limit):
 def manifest_snapshot(opener, base):
     raw = retrieve(opener, base + "/flightlog/manifest", MAX_MANIFEST)
     manifest = json.loads(raw)
-    if not isinstance(manifest, dict) or manifest.get("format") != "jrx11-v1":
+    if not isinstance(manifest, dict) or manifest.get("format") not in ("jrx11-v1", "jrx12-v1"):
         raise ValueError("Unexpected flightlog manifest format")
+    fmt = manifest["format"]
+    max_slots = 5 if fmt == "jrx12-v1" else 4
     slots = manifest.get("slots")
-    if not isinstance(slots, list) or len(slots) > 4:
+    if not isinstance(slots, list) or len(slots) > max_slots:
         raise ValueError("Invalid manifest slot list")
     boot_id = manifest.get("boot_id")
     if "boot_id" in manifest and (not isinstance(boot_id, str)
@@ -71,14 +73,15 @@ def manifest_snapshot(opener, base):
         if not isinstance(entry, dict):
             raise ValueError("Invalid manifest slot entry")
         slot, generation, size = (entry.get(k) for k in ("slot", "generation", "size"))
-        if type(slot) is not int or not 0 <= slot < 4 or slot in entries:
+        if type(slot) is not int or not 0 <= slot < max_slots or slot in entries:
             raise ValueError("Invalid or duplicate slot index")
         if type(generation) is not int or not 1 <= generation <= 0xFFFFFFFF:
             raise ValueError("Invalid segment generation")
-        if type(size) is not int or not SEG.size <= size <= MAX_SEGMENT_BYTES:
+        cap = MAX_DIAG_BYTES if fmt == 'jrx12-v1' and slot >= 3 else MAX_SEGMENT_BYTES
+        if type(size) is not int or not SEG.size <= size <= cap:
             raise ValueError("Invalid segment size")
         entries[slot] = (generation, size)
-    return boot_id, entries
+    return fmt, boot_id, entries
 
 
 def write_new_file(path, data):
@@ -90,7 +93,7 @@ def write_new_file(path, data):
 
 
 def sync_once(base, dest):
-    """Fetch at most four verified prefixes from the initial manifest.
+    """Fetch at most five verified prefixes from the initial manifest.
 
     The destination must be a new directory below a trusted existing local
     parent. A successful snapshot.json is written last. On local write failure
@@ -104,7 +107,7 @@ def sync_once(base, dest):
         raise ValueError("Snapshot parent must be an existing directory")
     # Never follow redirects or implicitly route private receiver data via proxies.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-    boot_id, slots = manifest_snapshot(opener, base)
+    fmt, boot_id, slots = manifest_snapshot(opener, base)
     buffers = {}
     receipt_slots = []
     # Validate raw bytes with the already-published decoder before creating output.
@@ -114,10 +117,15 @@ def sync_once(base, dest):
             data = retrieve(opener, base + "/flightlog/slot?" + query, size)
             if len(data) != size:
                 raise ValueError("Incomplete segment response")
-            name = f"jrx11_{slot}.bin"
+            stream = "legacy" if fmt == "jrx11-v1" else ("sensor" if slot < 3 else "diagnostic")
+            name = (f"jrx11_{slot}.bin" if stream == "legacy" else
+                    f"jrx12_sensor_{slot}.bin" if stream == "sensor" else
+                    f"jrx12_diag_{slot-3}.bin")
             temp = Path(scratch) / name
             write_new_file(temp, data)
-            saved_generation, rows = read_slot(temp)
+            saved_generation, rows = read_slot(temp, max_bytes=MAX_DIAG_BYTES if stream == "diagnostic" else MAX_SEGMENT_BYTES)
+            if not stream_ok(stream, rows):
+                raise ValueError("Unexpected record type in RX12 stream")
             if saved_generation != generation:
                 raise ValueError("Segment generation changed")
             buffers[name] = data
@@ -125,7 +133,9 @@ def sync_once(base, dest):
                                   "records": len(rows), "sha256": hashlib.sha256(data).hexdigest()})
         # Same-generation growth is normal: the firmware serves the requested
         # prefix. Rotation, truncation or known boot change is not accepted.
-        later_boot, later_slots = manifest_snapshot(opener, base)
+        later_fmt, later_boot, later_slots = manifest_snapshot(opener, base)
+        if fmt != later_fmt:
+            raise ValueError("Receiver format changed during download")
         if boot_id != later_boot:
             raise ValueError("Receiver boot changed during download")
         for slot, (generation, size) in slots.items():
@@ -135,7 +145,7 @@ def sync_once(base, dest):
     dest.mkdir(mode=0o700, exist_ok=False)
     for name, data in buffers.items():
         write_new_file(dest / name, data)
-    receipt = {"format": "jrx11-host-snapshot-v1", "segments_saved": len(buffers),
+    receipt = {"format": "jrx11-host-snapshot-v1" if fmt == "jrx11-v1" else "jrx12-host-snapshot-v1", "segments_saved": len(buffers),
                "slots": receipt_slots}
     write_new_file(dest / "snapshot.json", (json.dumps(receipt, indent=2) + "\n").encode())
     return receipt

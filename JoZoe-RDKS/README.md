@@ -69,3 +69,42 @@ und einem lokalen Testserver geprüft, nicht mit einem Fahrzeug.
 ```sh
 python3 -m unittest discover -s tests -p test_jozoe_sync.py -v
 ```
+
+## Aktueller RX12/RX13-Stand und getrennte Speicherringe
+
+Der [bereinigte vollständige RX13-Firmwarequellstand](firmware/rx13/README.md)
+enthält den ursprünglichen RX12-Doppelring, die RX13-SD-Option
+(standardmäßig deaktiviert), die exakte rtl_433_ESP-Abhängigkeit mit
+Quellpatch und die vorhandenen nativen C++-Prüffälle. Die private
+Sensorkonfiguration und Geräteschlüssel bleiben lokal, keine
+Migrationsdatei oder Firmwareimages werden veröffentlicht.
+Der Quellenstand ist keine Freigabe zum Flashen.
+
+Der bestehende Decoder und einmalige Hostexport unterstützen zusätzlich
+das tatsächliche RX12/RX13-Wireformat `jrx12-v1`:
+
+```sh
+python3 JoZoe-RDKS/sync_flightlog.py --url http://receiver.example.invalid --dest neuer-rx12-snapshot
+python3 JoZoe-RDKS/decode_flightlog.py neuer-rx12-snapshot --output neuer-rx12-export.jsonl
+```
+
+Drei Sensorsegmente `jrx12_sensor_0.bin` bis `jrx12_sensor_2.bin`
+(je höchstens 64 KiB) enthalten ausschließlich kompakte
+Prioritätssamples mit Typ 4, deren Zeitstempel, 24-Bit-Sensor-ID,
+Druck (0,01 kPa), Temperatur (0,01 °C), RSSI und Flags lokal lesbar sind.
+Zwei unabhängige Diagnosesegmente `jrx12_diag_0.bin` bis
+`jrx12_diag_1.bin` (je höchstens 24 KiB) enthalten dekodierte
+Diagnosedaten oder Rohpulsfolgen. Die Gruppen haben unabhängige
+Generationen, insbesondere darf aus der Generation keine gemeinsame
+zeitliche Reihenfolge zwischen Sensor- und Diagnosering abgeleitet
+werden. `stream` markiert im Export die Speicherring-Zuordnung.
+
+Der einmalige Hostexport prüft das initiale und abschließende Manifest,
+Format, Bootkennung (soweit vorhanden), Segmentgrößen, Generation,
+CRC und zugehörigen Datensatztyp. Ein Formatwechsel, eine Rotation,
+eine Verkürzung oder ein beschädigter Datensatz verhindert den
+Snapshot-Erfolg. Kein Überschreiben oder Löschen von Messdaten,
+keine automatischen Wiederholungen und keine Geräteänderung.
+RX11 bleibt unterstützt, gemischte RX11/RX12-Dateien in einem
+Snapshot werden zurückgewiesen. Keine Aussage über die reale
+Fahrzeug-/Radzuordnung oder Vollständigkeit des Funkempfangs.
