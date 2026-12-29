@@ -72,6 +72,32 @@ class OutputOwnershipTests(unittest.TestCase):
         self.assertIsNone(engine._show_stop_transition)
         self.assertGreater(engine._output_generation,before)
 
+    def test_ownerless_override_must_acquire_valid_ownership(self):
+        for owner in (OutputOwner.MANUAL_OPERATOR,OutputOwner.ADMIN_OVERRIDE):
+            engine=self.make_engine()
+            engine.enable_output_safely()
+            engine.claim_output_owner(owner)
+            with self.assertRaises(PermissionError):
+                engine.set_test_override(bytes(512))
+            self.assertFalse(engine.test_override_active)
+            self.assertEqual(engine.output_owner,owner)
+        engine=self.make_engine()
+        engine.set_test_override(bytes(512))
+        self.assertEqual(engine.output_owner,OutputOwner.AUTONOMOUS_TEST)
+        engine.cancel_test_override()
+        self.assertEqual(engine.output_owner,OutputOwner.NONE)
+
+    def test_ownerless_override_can_preempt_normal_show_but_cannot_resume_it(self):
+        engine=self.make_engine()
+        engine.enable_output_safely()
+        engine.activate_show()
+        engine.set_test_override(bytes(512))
+        self.assertFalse(engine.state.show_active)
+        self.assertEqual(engine.output_owner,OutputOwner.AUTONOMOUS_TEST)
+        engine.set_test_override(None)
+        self.assertFalse(engine.state.show_active)
+        self.assertEqual(engine.output_owner,OutputOwner.NONE)
+
     def test_manual_takeover_safe_darks_and_invalidates_autonomous_frame_before_owner_changes(self):
         output = BlockingOutput()
         engine = self.make_engine(output)

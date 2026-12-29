@@ -137,10 +137,19 @@ class LightingEngine:
         """Hot-reload patch and virtual-room assignment without restarting the app."""
         with self._lock:
             self._output_generation += 1
-            # Revoke any previously prepared raw frame before changing its patch.
-            self._cancel_test_override_locked(send_dark=True, force=True)
-            if self._output_owner is OutputOwner.AUTONOMOUS_TEST:
-                self._output_owner = OutputOwner.NONE
+            # Darken the transmitted frame using the OLD patch before changing
+            # address relationships. A failed send leaves the old reference
+            # available for a later safe-dark retry; do not install the new patch.
+            self._cancel_test_override_locked(send_dark=False, force=True)
+            self.state.show_active = False
+            self._show_stop_transition = None
+            self._output_owner = OutputOwner.BLACKOUT if self.state.blackout else OutputOwner.NONE
+            if self.state.output_enabled and self._has_transmitted_frame:
+                dark = bytes(self.safe_dark_frame())
+                self.sender.send(dark)
+                self._last_transmitted_dmx = dark
+                self.state.last_dmx = dark
+            self.state.output_enabled = False
             self.patches = patches
             self.room = room
             self.spatial_planner = SpatialPlanner(room) if room is not None else None
@@ -325,6 +334,19 @@ class LightingEngine:
             frame[start:start+prof.channels]=bytes(max(0,min(255,int(v))) for v in vals)
         return frame
 
+    @staticmethod
+    def _generic_position_axes(profile):
+        """One unambiguous coarse byte and at most one fine byte per axis."""
+        result = []
+        for axis in ("pan", "tilt"):
+            coarse = [int(ch.number)-1 for ch in getattr(profile,"mapping",())
+                      if str(ch.kind).lower()==axis and 1<=int(ch.number)<=profile.channels]
+            fine = [int(ch.number)-1 for ch in getattr(profile,"mapping",())
+                    if str(ch.kind).lower()==axis+"_fine" and 1<=int(ch.number)<=profile.channels]
+            if len(coarse)==1 and len(fine)<=1 and (not fine or coarse[0]!=fine[0]):
+                result.append((coarse[0],fine[0] if fine else None))
+        return result
+
     def home_dark_frame(self, source: bytes | bytearray | None = None) -> bytearray:
         """Dark frame with every moving fixture at its configured home pan/tilt."""
         base=self.safe_dark_frame() if source is None else self._darken_frame(source)
@@ -340,10 +362,10 @@ class LightingEngine:
             if getattr(prof,'key','') in ('spotone_11','washq_14'):
                 for i in (0,1,2,3): frame[start+i]=max(0,min(255,int(vals[i])))
             elif hasattr(prof,'mapping'):
-                for ch in getattr(prof,'mapping',()):
-                    if str(getattr(ch,'kind','')).lower() in {'pan','pan_fine','tilt','tilt_fine'}:
-                        idx=int(getattr(ch,'number',0))-1
-                        if 0<=idx<len(vals): frame[start+idx]=max(0,min(255,int(vals[idx])))
+                for coarse,fine in self._generic_position_axes(prof):
+                    for idx in (coarse,fine):
+                        if idx is not None and 0<=idx<len(vals):
+                            frame[start+idx]=max(0,min(255,int(vals[idx])))
         return frame
 
     def _render_show_stop_transition(self, tr: dict, now: float) -> tuple[bytearray,bool]:
@@ -356,18 +378,23 @@ class LightingEngine:
         for p in self.patches:
             if not p.enabled or p.universe!=1: continue
             prof=PROFILES[p.profile]; start=p.address-1
+            pairs=[]
             indices=[]
-            if getattr(prof,'key','') in ('spotone_11','washq_14'): indices=[0,1,2,3]
+            if getattr(prof,'key','') in ('spotone_11','washq_14'):
+                pairs=[(0,1),(2,3)]
             elif hasattr(prof,'mapping'):
-                indices=[int(ch.number)-1 for ch in prof.mapping if str(ch.kind).lower() in {'pan','pan_fine','tilt','tilt_fine'}]
-            # Interpolate the full 16-bit pair numerically for built-ins to avoid coarse/fine wrap glitches.
-            if getattr(prof,'key','') in ('spotone_11','washq_14') and len(indices)>=4:
-                for a,b in ((0,1),(2,3)):
-                    sv=(dark[start+a]<<8)|dark[start+b]; hv=(home[start+a]<<8)|home[start+b]
-                    v=int(round(sv+(hv-sv)*move_p)); frame[start+a]=(v>>8)&255; frame[start+b]=v&255
-            else:
-                for idx in indices:
-                    frame[start+idx]=max(0,min(255,int(round(dark[start+idx]+(home[start+idx]-dark[start+idx])*move_p))))
+                for coarse,fine in self._generic_position_axes(prof):
+                    if fine is None:
+                        indices.append(coarse)
+                    else:
+                        pairs.append((coarse,fine))
+            # Interpolate each uniquely mapped 16-bit pair numerically, not
+            # each byte separately across a coarse-byte boundary.
+            for a,b in pairs:
+                sv=(dark[start+a]<<8)|dark[start+b]; hv=(home[start+a]<<8)|home[start+b]
+                v=int(round(sv+(hv-sv)*move_p)); frame[start+a]=(v>>8)&255; frame[start+b]=v&255
+            for idx in indices:
+                frame[start+idx]=max(0,min(255,int(round(dark[start+idx]+(home[start+idx]-dark[start+idx])*move_p))))
         done=age>=max(fade,home_time)
         if done: frame=bytearray(home)
         return frame,done
@@ -516,6 +543,11 @@ class LightingEngine:
         self._test_override = None
         if force:
             self._test_override_owner = None
+        # The ownerless legacy call acquired a temporary autonomous owner;
+        # cancelling it must release that owner, unlike a scoped session.
+        if self._test_override_owner is None and self._output_owner is OutputOwner.AUTONOMOUS_TEST:
+            self._output_generation += 1
+            self._output_owner = OutputOwner.NONE
         if (send_dark and had_override and self.state.output_enabled
                 and self._has_transmitted_frame):
             try:
@@ -627,15 +659,18 @@ class LightingEngine:
             if self._test_override_owner is not owner:
                 raise PermissionError("DMX-Testausgabe gehört einer anderen Sitzung")
             if frame is None:
-                if self._test_override is not None:
-                    self._output_generation += 1
-                self._test_override = None
+                self._cancel_test_override_locked(send_dark=True, owner=owner)
                 return self._test_override_generation
             if self.state.blackout:
                 raise RuntimeError("BLACKOUT ist aktiv. Lampentests sind gesperrt.")
             data = bytes(frame)
             if len(data) != 512:
                 raise ValueError("Testframe muss genau 512 DMX-Kanäle enthalten")
+            if owner is None:
+                if self._output_owner is not OutputOwner.AUTONOMOUS_TEST:
+                    self._claim_output_owner_locked(OutputOwner.AUTONOMOUS_TEST, preempt=True)
+            elif self._output_owner is not OutputOwner.AUTONOMOUS_TEST:
+                raise PermissionError("DMX-Testausgabe besitzt keine aktive Freigabe")
             self._output_generation += 1
             self._test_override = data
             self._test_override_generation += 1
@@ -669,7 +704,7 @@ class LightingEngine:
             if ({"position.pan","position.tilt"} & set(profile.capabilities)
                     or any(str(ch.kind).lower() in position_kinds for ch in getattr(profile,"mapping",()))):
                 raise PermissionError("Keine Positionsreferenz; explizite mechanische Freigabe erforderlich")
-        return bytearray(512)
+        return self.safe_dark_frame()
 
     def fixture_test_frame(self, fixture_name: str, intent: ShowIntent, now: float | None = None,
                            preserve_position: bool = False, allow_position_takeover: bool = False) -> bytearray:

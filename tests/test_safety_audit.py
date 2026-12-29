@@ -212,6 +212,65 @@ class SafetyAuditTests(unittest.TestCase):
         pan=lambda frame:(frame[0]<<8)|frame[1]
         self.assertLess(abs(pan(b)-pan(a)),1000)
 
+    def test_reload_darks_old_patch_before_discarding_last_frame(self):
+        engine,out,before=self._engine_with_real_frame()
+        engine.activate_show()
+        engine.deactivate_show()
+        self.assertIsNotNone(engine._show_stop_transition)
+        engine.reload_setup([FixturePatch('Synthetic replacement','washq_14',100)],None)
+        self.assertEqual(out.frames[-1][7],0)
+        self.assertEqual(out.frames[-1][:4],before[:4])
+        self.assertFalse(engine.has_transmitted_frame)
+        self.assertFalse(engine.state.output_enabled)
+
+    def test_failed_reload_darkening_keeps_old_patch_and_reference(self):
+        from unittest.mock import patch
+        engine,out,before=self._engine_with_real_frame()
+        old=engine.patches
+        with patch.object(out,'send',side_effect=OSError('synthetic send failure')):
+            with self.assertRaises(OSError):
+                engine.reload_setup([FixturePatch('Synthetic replacement','washq_14',100)],None)
+        self.assertIs(engine.patches,old)
+        self.assertTrue(engine.has_transmitted_frame)
+        self.assertEqual(engine.last_transmitted_frame,bytes(before))
+        self.assertFalse(engine.state.show_active)
+
+    def test_generic_home_interpolates_full_coarse_fine_position(self):
+        from unittest.mock import patch
+        profile=GenericFixtureProfile('synthetic-pair','Synthetic',3,['position.pan'],[
+            GenericChannel(1,'pan'),GenericChannel(3,'pan_fine'),GenericChannel(2,'dimmer')])
+        with patch.dict(PROFILES,{'synthetic-pair':profile}):
+            engine=LightingEngine([FixturePatch('Synthetic','synthetic-pair',1)],CountingOutput())
+            dark=bytearray(512);dark[0]=0x7f;dark[2]=0xff
+            home=bytearray(dark);home[0]=0x80;home[2]=0
+            transition={'start':0,'fade':1,'home_time':1,'source':dark,'dark':dark,'home':home}
+            values=[]
+            for moment in (.01,.49,.5,.51,.99,1.0):
+                frame,_=engine._render_show_stop_transition(transition,moment)
+                values.append((frame[0]<<8)|frame[2])
+            self.assertEqual(values,sorted(values))
+            self.assertTrue(all(0x7fff<=v<=0x8000 for v in values))
+
+    def test_no_reference_calibration_uses_declared_safe_values_for_other_nonmoving_fixtures(self):
+        from unittest.mock import patch
+        profile=GenericFixtureProfile('synthetic-control','Synthetic control',1,[],[
+            GenericChannel(1,'constant',safe_value=42)])
+        with patch.dict(PROFILES,{'synthetic-control':profile}):
+            engine=LightingEngine([FixturePatch('Synthetic effect','superfly_5',1),
+                                    FixturePatch('Synthetic other','synthetic-control',20)],CountingOutput())
+            frame=engine.fixture_test_frame('Synthetic effect',ShowIntent())
+            self.assertEqual(frame[19],42)
+
+    def test_ambiguous_generic_axis_is_not_moved_during_home_return(self):
+        from unittest.mock import patch
+        profile=GenericFixtureProfile('synthetic-ambiguous','Synthetic',3,['position.pan'],[
+            GenericChannel(1,'pan'),GenericChannel(2,'pan'),GenericChannel(3,'pan_fine')])
+        with patch.dict(PROFILES,{'synthetic-ambiguous':profile}):
+            engine=LightingEngine([FixturePatch('Synthetic','synthetic-ambiguous',1)],CountingOutput())
+            dark=bytearray(512);dark[:3]=bytes((100,101,255))
+            home=engine.home_dark_frame(dark)
+            self.assertEqual(home[:3],dark[:3])
+
     def test_generic_rgb_with_master_is_not_double_dimmed(self):
         prof=GenericFixtureProfile('x','x',4,['dimmer','color.rgb'],[
             GenericChannel(1,'dimmer'),GenericChannel(2,'red'),GenericChannel(3,'green'),GenericChannel(4,'blue')])

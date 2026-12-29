@@ -46,8 +46,12 @@ physische DMX-Ausgabe oder Rückmeldung eines Scheinwerfers.
 - Die bestehende BLACKOUT-Sperre hat Vorrang. Ein zuvor ausgewählter
   Frame darf nicht nach Abbruch, Übernahme oder erneuter Scharfschaltung
   unbemerkt zurückkehren. Eine neue Ausgabeeigentümerschaft widerruft auch
-  laufende Fade-/Home-Übergänge. Patchwechsel widerrufen alte Testframes und
-  deren Besitzer; ein neuer Besitzer muss separat eingerichtet werden.
+  laufende Fade-/Home-Übergänge. Eine besitzerlose Kalibrierung muss
+  denselben Prioritätswechsel zum autonomen Test durchlaufen. Patchwechsel
+  dunkeln den letzten Frame mit dem alten Patch ab, widerrufen Testframes
+  und schalten die Ausgabe ab. Ein fehlgeschlagener Dunkel-Frame lässt
+  den alten Patch und seine Referenz unverändert. Neu scharfschalten
+  und Freigabe erteilen sind separate Schritte.
 - Ein Test wartet nur auf seine exakte, weiterhin aktuelle Generation.
   Die Bestätigung einer anderen Generation reicht nicht.
 - Automatische Musik-/Szenenplanung erzeugt keinen Nebel oder Lüfterlauf,
@@ -65,8 +69,13 @@ physische DMX-Ausgabe oder Rückmeldung eines Scheinwerfers.
 - Der Master greift nach Rollen und Rezepten. Eine zeitintegrierte Phase
   vermeidet Positionssprünge bei Tempoänderungen; kombinierte Dimmer
   blenden vom tatsächlichen Wert ab, nicht vom Maximum. Blackout setzt
-  generische Steuer-/unbekannte Kanäle auf sichere Werte, nur Position
-  und Bewegungsgeschwindigkeit werden beibehalten.
+  generische Steuer-/unbekannte Kanäle auf sichere Werte, auch als Basis
+  einer Kalibrierung ohne bewegliche Geräte; nur Position
+  und Bewegungsgeschwindigkeit werden beibehalten. Die Home-Rückfahrt
+  interpoliert eindeutig zugeordnete 16-Bit-Achspaare als gemeinsamen
+  Wert und hält nicht eindeutig zuordenbare Achsen unverändert; der
+  Research-Adapter erkennt generische Bewegungsachsen anhand
+  der Kanalzuordnung und verwendet deren längere Beruhigungszeit.
 
 Keine Art-Net-Netzwerkimplementierung, GUI, Gerätekonfiguration,
 private Patchdatei oder Halterungs-/Bewegungsfreigabe wird eingerichtet.

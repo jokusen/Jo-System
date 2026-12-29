@@ -89,6 +89,23 @@ class ResearchOutputTests(unittest.TestCase):
         self.assertIsNone(self.engine._test_override)
 
 
+    def test_generic_axis_outside_first_four_channels_uses_movement_settle(self):
+        from JoLight.generic_profiles import GenericChannel,GenericFixtureProfile
+        from JoLight.fixtures import PROFILES
+        profile=GenericFixtureProfile('synthetic-generic','Synthetic',6,['position.pan'],[
+            GenericChannel(5,'pan'),GenericChannel(6,'pan_fine')])
+        with patch.dict(PROFILES,{'synthetic-generic':profile}):
+            fixture=FixturePatch('Synthetic','synthetic-generic',1)
+            engine=LightingEngine([fixture],NullOutput())
+            engine.enable_output_safely()
+            adapter=EngineResearchProbeOutput(engine,fixture,mechanical_clearance_confirmed=True)
+            engine.wait_for_test_override_transmission=lambda *a,**kw:None
+            with patch.object(adapter,'_wait_for_settle') as settle:
+                adapter.apply_probe({5:100})
+                adapter.safe_dark({})
+                self.assertEqual([x.args[0] for x in settle.call_args_list],[.75,.75])
+            adapter.release()
+
     def test_safe_dark_waits_for_bounded_reference_settle(self):
         self.engine.enable_output_safely()
         adapter = self.make_adapter()

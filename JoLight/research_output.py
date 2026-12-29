@@ -88,7 +88,17 @@ class EngineResearchProbeOutput:
             allow_position_takeover=self.mechanical_clearance_confirmed)
         generation = self.engine.set_test_override(frame, owner=self.owner)
         self.engine.wait_for_test_override_transmission(generation, timeout=1.0)
-        movement = any(int(channel) <= 4 for channel in state)
+        if hasattr(profile, "mapping"):
+            movement_kinds = {"pan","pan_fine","tilt","tilt_fine","move_speed_slowfast","move_speed_fastslow"}
+            movement_channels = {int(channel.number) for channel in profile.mapping
+                                 if str(channel.kind).lower() in movement_kinds}
+        elif profile.key in {"spotone_11","washq_14"}:
+            movement_channels = {1,2,3,4}
+        elif profile.key == "superfly_5":
+            movement_channels = {4}
+        else:
+            movement_channels = set()
+        movement = any(int(channel) in movement_channels for channel in state)
         self._last_probe_had_movement = movement
         delay = self.settle_seconds
         if delay is None:
