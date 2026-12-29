@@ -14,7 +14,7 @@ Owner-Transaktion und registriert einen ausschließlich pausierten
 `manual_work_handoff_v1`-Auftrag in der vorhandenen Jobs-Tabelle.
 Kein Schema und kein Pfad zu einer realen Installation werden erzeugt.
 
-Eine identische registrierte Anfrage hat dieselbe Job-ID. Veränderte
+Eine identische registrierte Anfrage hat dieselbe Job-ID, auch nach einem gespeicherten Umfangsnachweis. Der bereits gespeicherte Auditbeleg bleibt unverändert. Veränderte
 Wiederholungen, doppelt gebundene PRs/Branches im selben Repository
 und unklare alte Belege werden nicht als neue verfügbare Aufträge
 angelegt. Identische PR-Nummern in verschiedenen Repositories bleiben

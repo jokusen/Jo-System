@@ -173,6 +173,9 @@ class OwnerReviewTests(unittest.TestCase):
                      origin="jocontrol",job_id=job,pins=self.pins)["scope_audit"],"recorded")
         self.assertIsNone(owner.stored_review_summary(stored[7],stored[6],status="paused",attempts=0,
                      origin="jocontrol",job_id=job+1,pins=self.pins))
+        replay,_=self.register()
+        self.assertEqual(replay["job_id"],job)
+        self.assertEqual(self.row(job),stored)
         with self.assertRaises(ContractRejected):
             self.consume(job,row,original,receipt)
         self.assertFalse(self.c.in_transaction)

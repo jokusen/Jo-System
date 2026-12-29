@@ -128,8 +128,19 @@ def register_review(conn,proposal,*,pins,project_evidence,issue,pull,work_commit
         if row is not None:
             job_id,kind,old_title,status,origin,attempts,result=row
             require(integer(job_id) and kind==KIND and old_title==title and status=="paused"
-                    and origin=="jocontrol" and type(attempts) is int and attempts==0 and result==encoded,
+                    and origin=="jocontrol" and type(attempts) is int and attempts==0,
                     "PROJECT_REQUEST_ALREADY_BOUND")
+            # A local scope-only audit may have been appended since the
+            # initial registration. Revalidate it, retain it byte-for-byte,
+            # and compare the original registration independently.
+            existing=_parse(result)
+            require(canonical(original_review(existing,pins=pins))==canonical(value),
+                    "PROJECT_REQUEST_ALREADY_BOUND")
+            existing_audit=existing.get("local_scope_audit")
+            if existing_audit is not None:
+                require(existing_audit["draft"]["job_id"]==job_id,"PROJECT_SCOPE_AUDIT_INVALID")
+            initial={k:v for k,v in existing.items() if k!="local_scope_audit"}
+            require(canonical(initial).decode("ascii")==encoded,"PROJECT_REQUEST_ALREADY_BOUND")
         else:
             # The stored namespace is occupied regardless of lifecycle.
             # Other reviewed revisions remain valid occupancy; do not
