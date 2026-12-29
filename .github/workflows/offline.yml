@@ -28,7 +28,7 @@ jobs:
       - name: Audio- und Kameratestabhängigkeiten installieren
         run: |
           python3 -m venv "$RUNNER_TEMP/jo-offline"
-          "$RUNNER_TEMP/jo-offline/bin/python" -m pip install -r JoLight/requirements-audio.txt -r JoLight/requirements-camera-serial.txt -r JoLight/requirements-camera-opencv.txt
+          "$RUNNER_TEMP/jo-offline/bin/python" -m pip install -r JoLight/requirements-audio.txt -r JoLight/requirements-camera-serial.txt -r JoLight/requirements-camera-opencv.txt -r JoTune/requirements.txt
       - name: Offline-Tests
         run: |
           "$RUNNER_TEMP/jo-offline/bin/python" -c 'import numpy'

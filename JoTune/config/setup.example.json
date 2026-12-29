@@ -1,0 +1,17 @@
+{
+  "name": "Synthetic example only",
+  "processor": "read-only proposal",
+  "mode": "example three-band analysis",
+  "outputs": {
+    "LOW": {"description": "Example low search band", "search_band_hz": [35, 120], "peq_limit": 8},
+    "MID": {"description": "Example mid search band", "search_band_hz": [90, 400], "peq_limit": 8},
+    "HIGH": {"description": "Example high search band", "search_band_hz": [300, 18000], "peq_limit": 8}
+  },
+  "safety": {
+    "allow_automatic_boost": false,
+    "max_cut_db": 6.0,
+    "max_boost_db": 0.0,
+    "max_filters": 8,
+    "min_peak_prominence_db": 2.5
+  }
+}
