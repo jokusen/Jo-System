@@ -54,7 +54,7 @@ struct sensor {
 static bool camera_ready=true, camera_controls_locked=true, camera_lock_invalidated=false;
 static bool research_mode=false;
 static framesize_t active_framesize=FRAMESIZE_VGA;
-static uint32_t frames_captured,frames_in_flight,frames_dropped,capture_failures;
+static uint32_t frames_captured,frames_in_flight,frames_dropped,capture_failures,stale_frames_discarded;
 static char last_camera_error[48];
 static int recoveries, returned, consumed, frame_count;
 static camera_fb_t frames[3];
@@ -126,15 +126,18 @@ int main(int argc,char **argv){
         assert(capture()==&frames[1]);
         assert(returned==1 && consumed==2 && frames_in_flight==1);
         assert(frames_captured==1 && recoveries==0 && capture_failures==0);
+        assert(frames_dropped==0 && stale_frames_discarded==1);
     } else if (!strcmp(argv[1],"fresh_first")) {
         frame_count=1;time_frame(0,1001);
         assert(capture()==&frames[0]);
         assert(returned==0 && consumed==1 && frames_captured==1);
+        assert(frames_dropped==0 && stale_frames_discarded==0);
     } else if (!strcmp(argv[1],"both_stale")) {
         frame_count=2;time_frame(0,100);time_frame(1,200);
         assert(capture()==NULL);
         assert(returned==2 && frames_in_flight==0 && frames_captured==0);
         assert(capture_failures==1 && recoveries==1);
+        assert(frames_dropped==0 && stale_frames_discarded==2);
     } else if (!strcmp(argv[1],"partial_auto")) {
         sensor.set_gain_ctrl=failed_set;
         assert(set_automatic(&req,true)==503);

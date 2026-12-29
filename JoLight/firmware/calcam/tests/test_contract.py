@@ -212,12 +212,14 @@ class FirmwareContractTest(unittest.TestCase):
         handler = handler.split("static esp_err_t set_automatic", 1)[0]
         unlock = handler.index("xSemaphoreGive(camera_lock)")
         self.assertLess(handler.index("captured = frames_captured"), unlock)
+        self.assertLess(handler.index("stale_discarded = stale_frames_discarded"), unlock)
+        self.assertIn('cJSON_AddNumberToObject(j, "stale_frames_discarded", stale_discarded)', handler)
         self.assertLess(handler.index("snprintf(camera_error"), unlock)
         self.assertIn('cJSON_AddStringToObject(j, "last_camera_error", camera_error)', handler)
 
     def test_dropped_frame_counter_is_atomic_across_http_cores(self):
         self.assertEqual(SOURCE.count(
-            "__atomic_add_fetch(&frames_dropped, 1, __ATOMIC_RELAXED)"), 3)
+            "__atomic_add_fetch(&frames_dropped, 1, __ATOMIC_RELAXED)"), 2)
         self.assertIn(
             "dropped = __atomic_load_n(&frames_dropped, __ATOMIC_RELAXED)", SOURCE)
         self.assertNotIn("frames_dropped++", SOURCE)

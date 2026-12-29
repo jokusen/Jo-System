@@ -58,6 +58,9 @@ static bool camera_controls_locked, camera_lock_invalidated, stream_server_ready
 static framesize_t active_framesize = FRAMESIZE_VGA;
 static uint32_t capture_failures, camera_recoveries, wifi_reconnects, frames_captured, frames_dropped;
 static uint32_t frames_in_flight;
+/* Intentionally discarded pre-request frames are not transport/error drops.
+ * Accessed only under camera_lock by capture() and status_handler(). */
+static uint32_t stale_frames_discarded;
 static char last_camera_error[48] = "none";
 static char current_ip[16] = "0.0.0.0";
 static const char *boot_stage = "starting";
@@ -200,7 +203,7 @@ static camera_fb_t *capture(void) {
             return fb;
         }
         esp_camera_fb_return(fb);
-        __atomic_add_fetch(&frames_dropped, 1, __ATOMIC_RELAXED);
+        stale_frames_discarded++;
     }
     capture_failures++;
     snprintf(last_camera_error, sizeof(last_camera_error), "no fresh capture");
@@ -259,6 +262,7 @@ static esp_err_t status_handler(httpd_req_t *req) {
     int quality = camera_config.jpeg_quality;
     int aec = 0, agc = 0, awb = 0, awb_gain = 0, aec_value = 0, agc_gain = 0;
     uint32_t captured = 0, failures = 0, recoveries = 0, reconnects = 0, dropped = 0;
+    uint32_t stale_discarded = 0;
     char camera_error[sizeof(last_camera_error)];
 
     if (!take_camera_lock()) {
@@ -288,6 +292,7 @@ static esp_err_t status_handler(httpd_req_t *req) {
     recoveries = camera_recoveries;
     reconnects = wifi_reconnects;
     dropped = __atomic_load_n(&frames_dropped, __ATOMIC_RELAXED);
+    stale_discarded = stale_frames_discarded;
     snprintf(camera_error, sizeof(camera_error), "%s", last_camera_error);
     xSemaphoreGive(camera_lock);
 
@@ -330,6 +335,7 @@ static esp_err_t status_handler(httpd_req_t *req) {
     cJSON_AddNumberToObject(j, "camera_recoveries", recoveries);
     cJSON_AddNumberToObject(j, "wifi_reconnects", reconnects);
     cJSON_AddNumberToObject(j, "frames_dropped", dropped);
+    cJSON_AddNumberToObject(j, "stale_frames_discarded", stale_discarded);
     cJSON_AddNumberToObject(j, "reset_reason", esp_reset_reason());
     cJSON_AddStringToObject(j, "last_camera_error", camera_error);
     cJSON_AddBoolToObject(j, "setup_ap", setup_ap_active);

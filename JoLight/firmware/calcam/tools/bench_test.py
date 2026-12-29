@@ -463,6 +463,8 @@ class Bench:
             final_recoveries = self._counter(self.final_status, "camera_recoveries")
             initial_drops = self._counter(self.initial_status, "frames_dropped")
             final_drops = self._counter(self.final_status, "frames_dropped")
+            initial_stale = self._counter(self.initial_status, "stale_frames_discarded")
+            final_stale = self._counter(self.final_status, "stale_frames_discarded")
             initial_error = str(self.initial_status.get("last_camera_error", ""))
             final_error = str(self.final_status.get("last_camera_error", ""))
             failure_delta = final_failures - initial_failures
@@ -475,6 +477,7 @@ class Bench:
                 f"capture_failures {initial_failures}->{final_failures} (delta={failure_delta}), "
                 f"camera_recoveries {initial_recoveries}->{final_recoveries} (delta={recovery_delta}), "
                 f"frames_dropped {initial_drops}->{final_drops}, "
+                f"stale_frames_discarded {initial_stale}->{final_stale} (intentional), "
                 f"last_camera_error {initial_error!r}->{final_error!r}",
             )
         except (BenchFailure, OSError, ValueError, json.JSONDecodeError) as exc:

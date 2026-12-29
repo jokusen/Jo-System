@@ -48,7 +48,7 @@ Must return JSON with at least:
 The exposure/gain alias pairs must reflect the same actual sensor state. Width/height and mode must be derived from the effective sensor framesize, not merely the last requested mode. `sensor_name` may currently report `OV2640`, `OV3660` or `OV5640`; v0.1 must not automatically change focus behavior.
 
 Useful diagnostics include `camera_initialized`, `camera_ready`,
-`fresh_lock_required`, `controls_locked`, `frames_dropped`, `last_camera_error`,
+`fresh_lock_required`, `controls_locked`, `frames_dropped`, `stale_frames_discarded`, `last_camera_error`,
 `setup_ap` and `nvs_ready`. After recovery, initialized sensor identity and
 effective controls remain visible while `camera_ready=false` and
 `fresh_lock_required=true` prevent capture until a new successful LOCK.
@@ -87,7 +87,7 @@ active. Any failed or partially applied AUTO or LOCK transition invalidates meas
 
 ## GET /capture.jpg
 
-Return exactly one finite JPEG image with a valid JPEG content type. Capture uses a bounded camera lock, compares the pinned camera driver’s monotonic frame-start timestamp to the current acquisition request, discards a queued older frame and never returns stale measurement images. The bounded two-attempt capture fails rather than returning an older exposure. It copies the JPEG into independent PSRAM send storage, and returns the camera framebuffer before releasing the lock and beginning potentially blocking network transmission.
+Return exactly one finite JPEG image with a valid JPEG content type. Capture uses a bounded camera lock, compares the pinned camera driver’s monotonic frame-start timestamp to the current acquisition request, discards a queued older frame and never returns stale measurement images. Intentional freshness discards increment `stale_frames_discarded` rather than the error counter `frames_dropped`. The bounded two-attempt capture fails rather than returning an older exposure. It copies the JPEG into independent PSRAM send storage, and returns the camera framebuffer before releasing the lock and beginning potentially blocking network transmission.
 
 ## Dedicated MJPEG stream
 
