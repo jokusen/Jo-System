@@ -59,7 +59,11 @@ Kameraverbindung; ein Neuöffnen derselben Adresse genügt nicht.
 - Hue ist standardmäßig aus. Ausdrücklich lokale Bridge koppeln,
   konkrete Lampengruppe wählen; die ursprünglichen Zustände werden vor der
   ersten Änderung gesichert und beim Ende oder Fehler wiederhergestellt.
-  Unbestätigte Wiederherstellungen bleiben lokal vorgemerkt. Keine
+  Unbestätigte Wiederherstellungen bleiben lokal vorgemerkt. Ältere Hue-Bridges, die Änderungen an ausgeschalteten Lampen
+  mit Fehler 201 ablehnen, erhalten einen separaten AUS-Befehl. JoLight
+  schaltet eine ursprünglich ausgeschaltete Lampe nicht zur Wiederherstellung
+  verborgener Farb-/Helligkeitswerte ein; abweichende Werte bleiben als
+  unbestätigter früherer Zustand vorgemerkt. Keine
   automatische Wiederherstellung beim bloßen Inventarabruf. Ein
   Zeitüberschreitungs-/Verbindungsfehler kann den Lernlauf sicher beenden;
   keine erzwungene Wiederaufnahme. Der optionale Monitor bindet nur an

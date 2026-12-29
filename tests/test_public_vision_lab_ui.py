@@ -420,6 +420,113 @@ class VisionLabImport(unittest.TestCase):
         self.assertEqual(actual,["A"])
         self.assertTrue(VisionLabWindow._active_test_guard(fake,"Lampe finden",internal=True))
 
+    def test_long_hue_config_is_not_mutated_before_consent_and_successful_save(self):
+        from dataclasses import replace
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from JoLight.hue_bridge import HueConfig
+        previous=HueConfig(host="192.168.10.2",username="test",bridge_id="demo",
+                          enabled=True,selected_light_ids=("1","2"))
+        proposed=replace(previous,selected_light_ids=("3",))
+        for accepted,save_fails in ((False,False),(True,True),(True,False)):
+            fake=SimpleNamespace(_research=None,_hue_config=previous,_hue_consent=None,
+                ambient_enabled_var=SimpleNamespace(get=lambda:True),
+                _hue_store=SimpleNamespace(load_pending_restore=lambda:None,
+                    save=Mock(side_effect=OSError("save failed") if save_fails else None)),
+                _ambient_config_for_ui=lambda **kw:proposed,
+                _release_owned_test=Mock())
+            def consent(*args,**kw):
+                self.assertEqual(fake._hue_config,previous)
+                self.assertEqual(kw.get("hue_candidate"),proposed)
+                return accepted
+            fake._claim_owned_test=consent
+            with patch("JoLight.vision_ui.messagebox.showwarning"):
+                result=VisionLabWindow._prepare_long_learning_safety(fake,("Lamp1",))
+            self.assertEqual(result,accepted and not save_fails)
+            self.assertEqual(fake._hue_config,proposed if result else previous)
+            self.assertEqual(fake._hue_consent,proposed if result else None)
+            if accepted and save_fails:fake._release_owned_test.assert_called_once()
+
+    def test_rtsp_unconfirmed_native_release_retains_camera_owner(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from JoLight.network_capture import NetworkCameraCapture
+        handle=Mock()
+        handle.isOpened.return_value=True
+        handle.read.return_value=(False,None)
+        handle.release.side_effect=RuntimeError("native release failed")
+        backend=SimpleNamespace(CAP_PROP_OPEN_TIMEOUT_MSEC=1,CAP_PROP_READ_TIMEOUT_MSEC=2,
+            CAP_FFMPEG=3,CAP_PROP_BUFFERSIZE=4,VideoCapture=Mock(return_value=handle))
+        with patch("JoLight.network_capture.cv2",backend):
+            cap=NetworkCameraCapture("rtsp://192.168.10.2:554/demo")
+            cap._thread.join(1)
+            self.assertFalse(cap._thread.is_alive())
+            self.assertFalse(cap.release())
+            self.assertIn("cleanup unconfirmed",cap.last_error)
+
+    def test_rig_map_uses_full_frame_centroid_for_sub_roi(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        fake=SimpleNamespace(_rig_locator=SimpleNamespace(result=lambda:
+                    SimpleNamespace(centroid_x=.5,centroid_y=.5,peak_change=.3,changed_fraction=.1,confidence=.9)),
+            _rig_step_started=10.,_rig_steps=[("A",False)],_rig_index=0,
+            _rig_phase="on",_rig_roi=(0.,0.,.5,1.),_rig_results=[],_next_rig_step=Mock())
+        with patch("JoLight.vision_ui.time.monotonic",return_value=11.):
+            VisionLabWindow._rig_mapping_tick(fake,object())
+        self.assertAlmostEqual(fake._rig_results[0]["screen_x"],.25)
+        self.assertAlmostEqual(fake._rig_results[0]["screen_y"],.5)
+        self.assertEqual(fake._rig_results[0]["coordinate_space"],"full_frame_v2")
+
+    def test_new_beam_roi_rebuilds_dark_noise_and_stability_from_same_frames(self):
+        import numpy as np
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from JoLight.vision import FixtureLearner,ReferenceFrameAnalyzer
+        first=(0.,0.,.25,.25);target=(.5,.5,1.,1.)
+        frames=[]
+        for value in (0,20,40,5,50):
+            frame=np.zeros((32,32,3),dtype=np.uint8);frame[16:24,16:24]=value;frames.append(frame)
+        cal=FixtureLearner("A","spotone_11","camera",first)
+        analyzer=ReferenceFrameAnalyzer()
+        fake=SimpleNamespace(_cal=cal,response_analyzer=analyzer,_cal_reference_frames=frames,
+            _cal_reference_roi=first,_cal_photometric_roi=first,_cal_reference=None,
+            _cal_target_by_label={"target_search_01":object()},_cal_target_metrics=[],
+            _cal_target_observations=[],_cal_index=0,_cal_steps=[("target_search_01",),( "white20",)],
+            _ambient_sample=Mock(),fixture_var=SimpleNamespace(get=lambda:"A"),engine=SimpleNamespace(patches=[]),
+            _long_plan=None,store=Mock(),cal_status=Mock(),_record_long_error=Mock(),log=Mock(),
+            _abort_calibration=Mock())
+        fake._rebuild_cal_dark_reference=lambda roi:VisionLabWindow._rebuild_cal_dark_reference(fake,roi)
+        self.assertTrue(VisionLabWindow._prepare_dark_reference(fake))
+        old_noise=fake._cal_noise_floor
+        expected_noise=analyzer.background_noise(frames,fake._cal_reference,target)
+        expected_stability=analyzer.background_stability(frames,fake._cal_reference,target)
+        self.assertNotEqual(old_noise,expected_noise)
+        assessment=SimpleNamespace(accepted=True,pan=.7,tilt=.7,suggested_roi=target,to_dict=lambda:{"score":.9})
+        with patch("JoLight.vision_ui.assess_beam_target",return_value=assessment):
+            VisionLabWindow._finish_beam_target_step(fake,"target_search_01")
+        self.assertEqual(fake._cal_reference_roi,target)
+        self.assertEqual(fake._cal_photometric_roi,target)
+        self.assertEqual(fake._cal_noise_floor,expected_noise)
+        self.assertEqual(cal.background_stability,expected_stability)
+        self.assertEqual(len(cal.samples["blackout"]),len(frames))
+
+    def test_rejected_hue_enable_toggle_restores_saved_value(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from JoLight.hue_bridge import HueConfig
+        for busy,pending,save_fails in ((True,False,False),(False,True,False),(False,False,True)):
+            old=HueConfig(host="192.168.10.2",username="test",bridge_id="demo",enabled=False)
+            proposed=HueConfig(host=old.host,username=old.username,bridge_id=old.bridge_id,enabled=True)
+            selected=[True]
+            fake=SimpleNamespace(_long_plan=object() if busy else None,_ambient_original_state={},
+                _hue_config=old,ambient_enabled_var=SimpleNamespace(get=lambda:selected[0],set=lambda x:selected.__setitem__(0,x)),
+                ambient_status_var=Mock(),_ambient_config_for_ui=lambda **kwargs:proposed,
+                _hue_store=SimpleNamespace(load_pending_restore=lambda:{"1":{}} if pending else {},
+                    save=Mock(side_effect=OSError("save failed") if save_fails else None)))
+            VisionLabWindow._ambient_enabled_changed(fake)
+            self.assertFalse(selected[0])
+            self.assertEqual(fake._hue_config,old)
+
     def test_isolated_raw_research_excludes_haze_and_multi_fixture(self):
         from JoLight.vision_ui import raw_research_fixture
         from JoLight.fixtures import FixturePatch

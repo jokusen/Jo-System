@@ -291,6 +291,26 @@ class HueBridgeTests(unittest.TestCase):
         client.authorize_control("synthetic-bridge", ("1",), local_operator_confirmed=True)
         with self.assertRaises(HueBridgeError): client.set_light("1", percent=5)
 
+    def test_legacy_off_state_rejection_still_confirms_off_without_waking(self):
+        error=[{"error":{"type":201,"address":"/lights/1/state/bri","description":"Device is set to off"}}]
+        off_ack=[{"success":{"/lights/1/state/on":False}}]
+        for exact in (True,False):
+            state={"1":{"name":"Synthetic lamp","state":{"on":False,"bri":80 if exact else 20,
+                    "ct":250,"colormode":"ct","reachable":True}}}
+            session=FakeSession([error,off_ack,state])
+            client=HueBridgeClient("127.0.0.1","synthetic-key",session=session,sleep_fn=lambda _:None)
+            client.authorize_control("synthetic-bridge",("1",),local_operator_confirmed=True)
+            if exact:
+                self.assertTrue(client.restore_state({"1":{"on":False,"bri":80,"ct":250,"colormode":"ct"}},
+                    max_attempts=1,verification_reads=1).verified)
+            else:
+                with self.assertRaises(HueRestoreError):
+                    client.restore_state({"1":{"on":False,"bri":80,"ct":250,"colormode":"ct"}},
+                        max_attempts=1,verification_reads=1)
+            puts=[call[2] for call in session.calls if call[0]=="PUT"]
+            self.assertEqual(puts[-1],{"on":False,"transitiontime":0})
+            self.assertTrue(all(call.get("on") is False for call in puts))
+
     def test_off_snapshot_is_not_woken_by_staged_restore(self):
         session=FakeSession([
             [{"success":{"/lights/1/state/on":False,"/lights/1/state/bri":80,

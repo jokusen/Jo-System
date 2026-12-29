@@ -221,6 +221,7 @@ class NetworkCameraCapture:
         route=_route(self._uri,{"rtsp"},userinfo=True)
         self.camera_identity=local_camera_identity("rtsp",(route.hostname,route.port or 554,route.path,route.query))
         self.last_error=None
+        self._cleanup_confirmed=True
         self._frames=LatestFrame(max_age=2.0)
         self._stop=threading.Event()
         self._thread=threading.Thread(target=self._worker,name="JoLight-RTSP",daemon=True)
@@ -235,6 +236,7 @@ class NetworkCameraCapture:
             # retry with an unbounded backend or alter global FFmpeg settings.
             params=[cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,5000,cv2.CAP_PROP_READ_TIMEOUT_MSEC,3000]
             cap=cv2.VideoCapture(self._uri,cv2.CAP_FFMPEG,params)
+            self._cleanup_confirmed=cap is None
             if cap is None or not cap.isOpened():
                 raise NetworkCameraError("RTSP open failed")
             try:cap.set(cv2.CAP_PROP_BUFFERSIZE,1)
@@ -252,6 +254,7 @@ class NetworkCameraCapture:
             if cap is not None:
                 try:cap.release()
                 except Exception:self.last_error="RTSP cleanup unconfirmed"
+                else:self._cleanup_confirmed=True
             self._frames.close()
             self._stop.set()
 
@@ -278,7 +281,7 @@ class NetworkCameraCapture:
             self._thread.join(timeout=5.5)
             if self._thread.is_alive():
                 self.last_error="RTSP pending request is closing"
-        return not self._thread.is_alive()
+        return not self._thread.is_alive() and self._cleanup_confirmed
 
 
 def open_rtsp_camera(rtsp_url,label="Netzwerkkamera",transport="tcp",timeout=7.0):

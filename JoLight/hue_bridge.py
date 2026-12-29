@@ -41,7 +41,7 @@ class HueApiError(HueBridgeError):
     def __init__(self, error_type: int | None, address: str | None=None):
         self.error_type = error_type
         self.address = address if isinstance(address, str) and re.fullmatch(
-            r"/lights/[1-9][0-9]{0,9}/state/(ct|hue|sat)", address) else None
+            r"/lights/[1-9][0-9]{0,9}/state/(ct|hue|sat|bri|xy)", address) else None
         super().__init__("Bridge link button not confirmed" if error_type == 101
                          else "Hue API rejected the request")
 
@@ -533,7 +533,20 @@ class HueBridgeClient:
         """Original wake -> color -> brightness -> on sequence; off stays off."""
         base, color = self._restore_payloads(state)
         if not base["on"]:
-            self._put_state(light_id, {**color, **base, "on":False, "transitiontime":0})
+            try:
+                self._put_state(light_id, {**color, **base, "on":False, "transitiontime":0})
+            except HueApiError as exc:
+                # Older Hue bridges may reject dormant color/brightness
+                # changes (201). Always explicitly confirm OFF; do not wake
+                # a lamp that was originally off merely to set hidden values.
+                dormant_fields=(set(color)|set(base))-{"on"}
+                if exc.error_type!=201 or exc.address not in {
+                        f"/lights/{light_id}/state/{key}" for key in dormant_fields}:
+                    raise
+                self._put_state(light_id, {"on":False,"transitiontime":0})
+                # Exact stored color/brightness still requires readback.
+                # If they differ, the normal restore report stays pending.
+                raise HueBridgeError("Hue declined dormant state; OFF confirmed, metadata not confirmed") from exc
             return
         self._put_state(light_id, {"on":True, "transitiontime":0})
         self._sleep(.16)

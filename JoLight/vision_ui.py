@@ -14,7 +14,7 @@ APP_VERSION = "public-desktop"
 from .fixtures import PROFILES
 from .models import ShowIntent
 from .vision import (FrameAnalyzer, ReferenceFrameAnalyzer, FixtureLearner,
-                     FixtureLocator, FixtureLocatorBank, ShowObserver,
+                     FixtureLocator, FixtureLocatorBank, FixtureLocationCandidate, ShowObserver,
                      LOCATOR_ACCEPT_CONFIDENCE, plan_fixture_locator_action,
                      plan_autolearn_retry, plan_movement_probes,
                      motion_centroid_stable, update_movement_probe_learning,
@@ -913,26 +913,31 @@ class VisionLabWindow(tk.Toplevel):
         except Exception as exc:messagebox.showerror("Hue-Testgruppe",str(exc),parent=self)
 
     def _ambient_enabled_changed(self) -> None:
+        previous=self._hue_config
         if self._long_plan is not None or self._ambient_original_state:
+            self.ambient_enabled_var.set(previous.enabled)
             self.ambient_status_var.set("Hue-Einstellungen während eines laufenden Tests gesperrt")
             return
         try:
             if self._hue_store.load_pending_restore():
+                self.ambient_enabled_var.set(previous.enabled)
                 self.ambient_status_var.set("Offene Hue-Wiederherstellung vor Änderungen abschließen")
                 return
-        except Exception as exc:
+        except Exception:
+            self.ambient_enabled_var.set(previous.enabled)
             self.ambient_status_var.set("Hue-Konfiguration unbestätigt")
             return
         enabled=bool(self.ambient_enabled_var.get())
-        if enabled and not self._hue_config.username:
-            self.ambient_enabled_var.set(False)
+        if enabled and not previous.username:
+            self.ambient_enabled_var.set(previous.enabled)
             messagebox.showinfo("Hue-Umgebungslicht","Bitte JoLight zuerst einmalig über die Bridge-Taste verbinden.",parent=self)
             return
         try:
-            self._hue_config=self._ambient_config_for_ui(enabled=enabled)
-            self._hue_store.save(self._hue_config)
+            proposed=self._ambient_config_for_ui(enabled=enabled)
+            self._hue_store.save(proposed)
+            self._hue_config=proposed
         except Exception as exc:
-            self.ambient_enabled_var.set(False)
+            self.ambient_enabled_var.set(previous.enabled)
             self.ambient_status_var.set(f"Einstellung konnte nicht gespeichert werden: {exc}")
 
     def _ambient_restore_last_session(self):
@@ -1501,13 +1506,16 @@ class VisionLabWindow(tk.Toplevel):
                      or self._test_active_fixture is None
                      or self._test_active_fixture==self.fixture_var.get()))
 
-    def _claim_owned_test(self,title,fixtures,*,raw=False):
+    def _claim_owned_test(self,title,fixtures,*,raw=False,hue_candidate=None):
         fixtures=tuple(dict.fromkeys(fixtures))
         allowed={patch.name for patch in self.engine.patches if patch.enabled and patch.universe==1}
         if not fixtures or not set(fixtures)<=allowed:
             return False
+        if hue_candidate is not None and (raw or not self.ambient_enabled_var.get()):
+            return False
         if self._test_owned:
-            if self._test_binding_current() and raw==self._test_raw and set(fixtures)<=set(self._test_scope):
+            if (hue_candidate is None and self._test_binding_current()
+                    and raw==self._test_raw and set(fixtures)<=set(self._test_scope)):
                 return True
             self._release_owned_test()
         if (not self._fresh_camera() or self.engine.state.blackout
@@ -1524,9 +1532,9 @@ class VisionLabWindow(tk.Toplevel):
             text=("Getrennte Rohkanal-Forschung an "+", ".join(fixtures)+
                   ".\nDie gesamte 0–255-Spanne kann Strobe, Auto, Sound, Reset und unbekannte Gerätefunktionen auslösen. "
                   "Genau eine isolierte Lampe, keine Nebel-/Lüfterausgabe.")
-        if self.ambient_enabled_var.get() and not raw:
-            text+=("\nHue-Bridge "+self._hue_config.host+"; Lampen: "+
-                   ", ".join(self._hue_config.selected_light_ids)+
+        if hue_candidate is not None:
+            text+=("\nHue-Bridge "+hue_candidate.host+"; Lampen: "+
+                   ", ".join(hue_candidate.selected_light_ids)+
                    ". Nur diese Gruppe wird kurz vermessen; ursprüngliche Zustände werden wiederhergestellt.")
         if moving:
             text+="\nFreien Bewegungsbereich ALLER angeschlossenen Moving Heads einschließlich Leitungen bestätigen."
@@ -1548,6 +1556,11 @@ class VisionLabWindow(tk.Toplevel):
         if raw and not (self.research_lab_var.get() and self.research_effects_var.get()
                         and self.research_physical_var.get()):
             return False
+        if hue_candidate is not None:
+            try:
+                if self._ambient_config_for_ui(enabled=True)!=hue_candidate:return False
+            except HueBridgeError:
+                return False
         try:
             if self._observer_active:
                 self._toggle_observer()
@@ -1649,14 +1662,14 @@ class VisionLabWindow(tk.Toplevel):
                 cfg=self._ambient_config_for_ui(enabled=True)
                 if not cfg.username or not cfg.bridge_id or not cfg.selected_light_ids:
                     raise HueBridgeError("Bridge und einzelne Testlampen ausdrücklich auswählen")
-                self._hue_config=cfg
             except Exception as exc:
                 messagebox.showwarning("Hue-Langzeittest",str(exc),parent=self)
                 return False
-        if not self._claim_owned_test("Langzeitlernen",fixtures):return False
+        if not self._claim_owned_test("Langzeitlernen",fixtures,hue_candidate=cfg):return False
         if cfg is not None:
             try:
                 self._hue_store.save(cfg)
+                self._hue_config=cfg
                 self._hue_consent=cfg
             except Exception as exc:
                 self._release_owned_test()
@@ -2838,21 +2851,36 @@ class VisionLabWindow(tk.Toplevel):
                 parent=self,
             )
 
+    def _rebuild_cal_dark_reference(self, roi) -> bool:
+        if self._cal is None or self._cal_reference is None or len(self._cal_reference_frames)<3:
+            return False
+        try:
+            # Use only the original full dark frame stack. A target search
+            # selects a new crop, not a new illuminated reference.
+            stability=self.response_analyzer.background_stability(self._cal_reference_frames,self._cal_reference,roi)
+            noise=self.response_analyzer.background_noise(self._cal_reference_frames,self._cal_reference,roi)
+            metrics=[self.response_analyzer.analyze(frame,self._cal_reference,roi,
+                       noise_floor=noise,compensate_global_shift=False)
+                     for frame in self._cal_reference_frames]
+            self._cal.set_environment(stability)
+            self._cal.samples.pop("blackout",None)
+            for metric in metrics:self._cal.add("blackout",metric)
+            self._cal_reference_roi=tuple(roi)
+            self._cal_noise_floor=noise
+            return True
+        except Exception as exc:
+            self.log(f"Dunkelreferenz fehlgeschlagen: {exc}")
+            self._record_long_error("dark_reference",str(exc))
+            return False
+
     def _prepare_dark_reference(self) -> bool:
         if self._cal is None or len(self._cal_reference_frames)<3:
             return False
         try:
             self._cal_reference=self.response_analyzer.median_reference(self._cal_reference_frames)
-            stability=self.response_analyzer.background_stability(self._cal_reference_frames,self._cal_reference,self._cal_reference_roi)
-            self._cal_noise_floor=self.response_analyzer.background_noise(self._cal_reference_frames,self._cal_reference,self._cal_reference_roi)
             self._cal_full_noise_floor=self.response_analyzer.background_noise(
                 self._cal_reference_frames,self._cal_reference,(0.0,0.0,1.0,1.0))
-            self._cal.set_environment(stability)
-            for frame in self._cal_reference_frames:
-                metric=self.response_analyzer.analyze(frame,self._cal_reference,self._cal_reference_roi,
-                                               noise_floor=self._cal_noise_floor,compensate_global_shift=False)
-                self._cal.add("blackout",metric)
-            return True
+            return self._rebuild_cal_dark_reference(self._cal_reference_roi)
         except Exception as exc:
             self.log(f"Dunkelreferenz fehlgeschlagen: {exc}")
             self._record_long_error("dark_reference",str(exc))
@@ -2890,8 +2918,12 @@ class VisionLabWindow(tk.Toplevel):
         if chosen is None:return
         self._cal_test_target=(float(chosen.pan),float(chosen.tilt))
         if chosen.suggested_roi is not None:
-            self._cal_photometric_roi=tuple(float(value) for value in chosen.suggested_roi)
-            if self._cal is not None:self._cal.roi=self._cal_photometric_roi
+            roi=tuple(float(value) for value in chosen.suggested_roi)
+            if roi!=self._cal_reference_roi and not self._rebuild_cal_dark_reference(roi):
+                self._abort_calibration()
+                return
+            self._cal_photometric_roi=roi
+            if self._cal is not None:self._cal.roi=roi
         if assessment.accepted:
             self._cal_steps=(self._cal_steps[:self._cal_index+1]+
                              [step for step in self._cal_steps[self._cal_index+1:]
@@ -2948,7 +2980,8 @@ class VisionLabWindow(tk.Toplevel):
             if settle<=age<=settle+capture and response is not None:
                 self._cal_target_metrics.append(response)
             elif age>settle+capture:
-                self._finish_beam_target_step(label); self._next_cal_step()
+                self._finish_beam_target_step(label)
+                if self._cal is not None:self._next_cal_step()
             return
         if movement_step:
             if response is not None and response.centroid_x is not None and response.centroid_y is not None:
@@ -3186,11 +3219,14 @@ class VisionLabWindow(tk.Toplevel):
             elif age>.82:
                 r=self._rig_locator.result()
                 if r.centroid_x is not None and r.centroid_y is not None:
-                    self._rig_results.append({"fixture":name,"screen_x":round(r.centroid_x,4),"screen_y":round(r.centroid_y,4),
+                    sx,sy=FixtureLocationCandidate("rig",self._rig_roi,r,None).screen_centroid
+                    self._rig_results.append({"fixture":name,"screen_x":round(sx,4),"screen_y":round(sy,4),
+                                              "coordinate_space":"full_frame_v2","source_roi":list(self._rig_roi),
                                               "brightness":round(r.peak_change,4),"coverage":round(r.changed_fraction,4),
                                               "confidence":round(r.confidence,3),"method":"off_on_difference"})
                 else:
                     self._rig_results.append({"fixture":name,"screen_x":None,"screen_y":None,"brightness":0.0,"coverage":0.0,
+                                              "coordinate_space":"full_frame_v2","source_roi":list(self._rig_roi),
                                               "confidence":0.0,"method":"off_on_difference","note":r.note})
                 self._rig_locator=None; self._next_rig_step()
 
