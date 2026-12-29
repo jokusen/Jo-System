@@ -54,3 +54,27 @@ nicht als verifizierter Start- oder Abschlussnachweis dargestellt.
 Tests verwenden ausschließlich synthetische Repository-/CI-Daten,
 einen temporären SQLite-Owner und einen künstlichen Schlüssel.
 Python-Code MIT, Dokumentation CC BY 4.0.
+
+### Read-only delivery evidence
+
+The original delivery observer and GitHub GET reader are now available as
+`JoTasks.project_delivery_review` and `JoTasks.project_work_reader`.
+An authenticated owner supplies the reviewed public repository pins and exact
+baseline CI run. The reader accepts numeric issue/PR identifiers; it does not
+take repository or execution instructions from issue text. It can read an
+existing paused owner record through the owner's existing SQLite connection.
+
+The observer compares complete, hash-reconstructed Git trees against the
+reviewed baseline plus exactly one inert issue marker. It accepts only additions
+to the one reviewed test file, verifies both actual blob contents and the
+request/scope trailers, and checks the newest exact associated pull-request
+CI run and attempt against the previously reviewed job profiles. Missing,
+failed, stale or mismatched evidence cannot be treated as success. The
+existing owner row is compared again after network reads. No row, branch,
+provider session, hardware or deployment is changed by this observer. It
+does not authorize completion or execution, and it is not a replacement for
+later native-isolation and owner transaction checks.
+
+Tests use synthetic Git objects, a simulated GET transport and an in-memory
+SQLite owner database:
+`PYTHONPATH=.:tests python -m unittest test_current_project_delivery test_current_project_work_reader`.
