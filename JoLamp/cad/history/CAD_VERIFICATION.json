@@ -1,0 +1,780 @@
+{
+  "schema": "jolamp-cad-history-verification/v1",
+  "openscad": "2021.01",
+  "trimesh": "5.2.6",
+  "physical_test_performed": false,
+  "production_release": false,
+  "comparison": "Dimensions within 0.1 mm, volume within 0.5%; not exact surface or physical equivalence.",
+  "exports": [
+    {
+      "source": "v0.3d/JoLamp_V03d_parametrisch.scad",
+      "variant": "1.0",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          115.0,
+          115.0,
+          5.0
+        ],
+        "volume_mm3": 10601.143165,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          115.0,
+          115.0,
+          5.0
+        ],
+        "volume_mm3": 10601.16563,
+        "components": 1
+      },
+      "archived_sha256": "ee10aefa3d0effdb92f66ef3997cf3a6a29a07d1ca45bdb8485d0d2c8f3075a1",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v0.3d/JoLamp_V03d_parametrisch.scad",
+      "variant": "1.3",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          115.0,
+          115.0,
+          5.0
+        ],
+        "volume_mm3": 10295.514089,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          115.0,
+          115.0,
+          5.0
+        ],
+        "volume_mm3": 10295.535485,
+        "components": 1
+      },
+      "archived_sha256": "8172a0631fe74c5faee62ea0a2e8ec1bd242f9ded7c68c75760ece4e1d2ccabb",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v0.3d/JoLamp_V03d_parametrisch.scad",
+      "variant": "1.6",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          115.0,
+          115.0,
+          5.0
+        ],
+        "volume_mm3": 9989.888415,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          115.0,
+          115.0,
+          5.0
+        ],
+        "volume_mm3": 9989.910105,
+        "components": 1
+      },
+      "archived_sha256": "b19f2d635ef315c77663901fc08cf1125052caacdac6fa3f48e71dd3fbe5d017",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v0.4/JoLamp_V04_Gehaeuse.scad",
+      "variant": "deckel",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          115.0,
+          115.0,
+          10.6
+        ],
+        "volume_mm3": 47344.709134,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          115.0,
+          115.0,
+          10.6
+        ],
+        "volume_mm3": 47344.734549,
+        "components": 1
+      },
+      "archived_sha256": "07e800413b5c418d05e9c8a6dc9bc840d91e27b0d8085accb66ab6e433f7b0f5",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v0.4/JoLamp_V04_Gehaeuse.scad",
+      "variant": "haube",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          87.099998,
+          87.0,
+          32.0
+        ],
+        "volume_mm3": 20550.27473,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          87.1,
+          87.0,
+          32.0
+        ],
+        "volume_mm3": 20550.338294,
+        "components": 1
+      },
+      "archived_sha256": "744df743217852fe3e2a86fab85be3b6126b0aec8e6f11b2f7a16a21041bf126",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v0.4/JoLamp_V04_Gehaeuse.scad",
+      "variant": "haubendeckel",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          88.0,
+          88.0,
+          4.5
+        ],
+        "volume_mm3": 25707.097921,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          88.0,
+          88.0,
+          4.5
+        ],
+        "volume_mm3": 25707.102772,
+        "components": 1
+      },
+      "archived_sha256": "85fa6a981c68a903cdef79a91a45418a72773fcd5c683a45b423021903a76541",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v0.4/JoLamp_V04_Gehaeuse.scad",
+      "variant": "ledtraeger",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          54.0,
+          46.765373,
+          103.800003
+        ],
+        "volume_mm3": 151448.842298,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          54.0,
+          46.7654,
+          103.8
+        ],
+        "volume_mm3": 151449.100655,
+        "components": 1
+      },
+      "archived_sha256": "213e25219579f1fcd7ee0fabded8eb0c6eb372966d846badb80413e973afcf54",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v0.4/JoLamp_V04_Gehaeuse.scad",
+      "variant": "diffusor",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          72.0,
+          73.5,
+          104.0
+        ],
+        "volume_mm3": 37155.329438,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          72.0,
+          73.5,
+          104.0
+        ],
+        "volume_mm3": 37155.140587,
+        "components": 1
+      },
+      "archived_sha256": "7f73d13a9b92a4fdb6afa7282ab611bef4f69c1ddf2046ee3de01ad0e2b23355",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.2/JoLamp_Modular_V1_2.scad",
+      "variant": "led_zylinder",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          80.0,
+          80.0,
+          104.0
+        ],
+        "volume_mm3": 54108.374057,
+        "components": 1
+      },
+      "mesh_valid": true
+    },
+    {
+      "source": "v1.2/JoLamp_Modular_V1_2.scad",
+      "variant": "deck_adapter",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          122.0,
+          122.0,
+          13.0
+        ],
+        "volume_mm3": 45682.58162,
+        "components": 1
+      },
+      "mesh_valid": true
+    },
+    {
+      "source": "v1.2/JoLamp_Modular_V1_2.scad",
+      "variant": "platinenhalter",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          92.0,
+          68.0,
+          7.2
+        ],
+        "volume_mm3": 18978.914962,
+        "components": 1
+      },
+      "mesh_valid": true
+    },
+    {
+      "source": "v1.2/JoLamp_Modular_V1_2.scad",
+      "variant": "akku_dummy",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          37.0,
+          37.0,
+          78.0
+        ],
+        "volume_mm3": 32621.537431,
+        "components": 1
+      },
+      "mesh_valid": true
+    },
+    {
+      "source": "v1.4a/JoLamp_Modular_V1_4a.scad",
+      "variant": "led_zylinder",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          80.0,
+          80.0,
+          104.0
+        ],
+        "volume_mm3": 54108.374057,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          80.0,
+          80.0,
+          104.0
+        ],
+        "volume_mm3": 54108.34794,
+        "components": 1
+      },
+      "archived_sha256": "5d340444ed463468397e4d7ee51f464d63c31d4736528902aed4b6ac265e2b4f",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.4a/JoLamp_Modular_V1_4a.scad",
+      "variant": "deck_adapter",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          122.0,
+          122.0,
+          14.0
+        ],
+        "volume_mm3": 52553.728909,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          122.0,
+          122.0,
+          14.0
+        ],
+        "volume_mm3": 52553.753372,
+        "components": 1
+      },
+      "archived_sha256": "4063549184a5e14de33bb9e28316867329f5e9669a695d625506f6b0144b79d9",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.4a/JoLamp_Modular_V1_4a.scad",
+      "variant": "platinenhalter",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          92.0,
+          68.0,
+          9.2
+        ],
+        "volume_mm3": 20354.994595,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          92.0,
+          68.0,
+          9.2
+        ],
+        "volume_mm3": 20354.996327,
+        "components": 1
+      },
+      "archived_sha256": "4bafa2b5b08b40213c3ec4469b714fb86debe818ea07b32d3adec6837d37bc23",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.4a/JoLamp_Modular_V1_4a.scad",
+      "variant": "bohrprobe",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          60.0,
+          12.0,
+          9.2
+        ],
+        "volume_mm3": 3747.337951,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          60.0,
+          12.0,
+          9.2
+        ],
+        "volume_mm3": 3747.338946,
+        "components": 1
+      },
+      "archived_sha256": "64562928f3ed7ad7c29fb2323fbec7a4e2f8bda725469882b042bcdf283e0e97",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.4a/JoLamp_Modular_V1_4a.scad",
+      "variant": "akku_dummy",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          37.0,
+          37.0,
+          78.0
+        ],
+        "volume_mm3": 32621.537431,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          37.0,
+          37.0,
+          78.0
+        ],
+        "volume_mm3": 32621.536854,
+        "components": 1
+      },
+      "archived_sha256": "c95c48ad6897b8bd3e9d1b35e90058e563ffbe18db05516c4d3b7ea7e1612f85",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.5/JoLamp_Modular_V1_5.scad",
+      "variant": "led_zylinder",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          88.0,
+          88.0,
+          104.0
+        ],
+        "volume_mm3": 61501.502047,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          88.0,
+          88.0,
+          104.0
+        ],
+        "volume_mm3": 61501.086064,
+        "components": 1
+      },
+      "archived_sha256": "34c269e490b43a2577e5a6a6ab3a4c741b092764d0eedfa059d30d5b0d83e2ab",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.5/JoLamp_Modular_V1_5.scad",
+      "variant": "deck_adapter",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          122.0,
+          122.0,
+          14.0
+        ],
+        "volume_mm3": 44395.951637,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          122.0,
+          122.0,
+          14.0
+        ],
+        "volume_mm3": 44395.974538,
+        "components": 1
+      },
+      "archived_sha256": "70e39d412c270271615ce0b600682d96ba5c1f2c464318f80a830c870a78b304",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.5/JoLamp_Modular_V1_5.scad",
+      "variant": "platinenhalter",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          92.0,
+          68.0,
+          9.2
+        ],
+        "volume_mm3": 20354.994595,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          92.0,
+          68.0,
+          9.2
+        ],
+        "volume_mm3": 20354.996327,
+        "components": 1
+      },
+      "archived_sha256": "08f94e039ea0914cebaa17150fc19e0c4f1a2cc48900c277952243a24e17a5cd",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.5/JoLamp_Modular_V1_5.scad",
+      "variant": "bohrprobe",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          60.0,
+          12.0,
+          9.2
+        ],
+        "volume_mm3": 3747.337951,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          60.0,
+          12.0,
+          9.2
+        ],
+        "volume_mm3": 3747.338946,
+        "components": 1
+      },
+      "archived_sha256": "6bf8b2f84ff61eaf2bfced3c9cdac36b1c36acf42498682d50af233b984303da",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.5/JoLamp_Modular_V1_5.scad",
+      "variant": "akku_dummy",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          56.0,
+          56.0,
+          82.0
+        ],
+        "volume_mm3": 46791.12103,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          56.0,
+          56.0,
+          82.0
+        ],
+        "volume_mm3": 46791.148121,
+        "components": 1
+      },
+      "archived_sha256": "ed988143fc0bf3f60549322d28571285c55a8c346d84a83ce9391289f9d9cb16",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.5/JoLamp_Modular_V1_5.scad",
+      "variant": "passprobe",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          88.0,
+          88.0,
+          6.0
+        ],
+        "volume_mm3": 19285.738799,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          88.0,
+          88.0,
+          6.0
+        ],
+        "volume_mm3": 19285.74766,
+        "components": 1
+      },
+      "archived_sha256": "3d6faf12571759dab9e56a9c2f3b0458803e0890169625d85e38ab600b59b8fa",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.19-predraft/JoLamp_V1_19.scad",
+      "variant": "auflage",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          115.0,
+          115.0,
+          9.0
+        ],
+        "volume_mm3": 39373.074231,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          115.0,
+          115.0,
+          9.0
+        ],
+        "volume_mm3": 39373.078133,
+        "components": 1
+      },
+      "archived_sha256": "5e842fd659285ecc1c74d61ac789a73f3eaf4d4be72daa6d3863f55c82308d4d",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.19-predraft/JoLamp_V1_19.scad",
+      "variant": "schiene",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          68.0,
+          13.0,
+          11.5
+        ],
+        "volume_mm3": 9515.39002,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          68.0,
+          13.0,
+          11.5
+        ],
+        "volume_mm3": 9515.387857,
+        "components": 1
+      },
+      "archived_sha256": "51885c72a2976a6e7ce6926dacdfcb6beb774d04551bc802766439f7abbc406f",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.19-predraft/JoLamp_V1_19.scad",
+      "variant": "schiene_links",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          68.0,
+          13.0,
+          11.5
+        ],
+        "volume_mm3": 9515.39002,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          68.0,
+          13.0,
+          11.5
+        ],
+        "volume_mm3": 9515.387856,
+        "components": 1
+      },
+      "archived_sha256": "ed17360d959d354d2376aa1c67f6033973fb3bb1e55892f2e200725f5496cc43",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "v1.19-predraft/JoLamp_V1_19.scad",
+      "variant": "schieber",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          66.0,
+          46.0,
+          3.0
+        ],
+        "volume_mm3": 7614.061431,
+        "components": 1
+      },
+      "mesh_valid": true,
+      "archived": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          66.0,
+          46.0,
+          3.0
+        ],
+        "volume_mm3": 7614.061215,
+        "components": 1
+      },
+      "archived_sha256": "fdaaa069d37ac512bc3eb5c88bef2b1e9510dcc0947f51ae37f15fdb9a3435bd",
+      "dimensions_within_0_1_mm": true,
+      "volume_within_0_5_percent": true
+    },
+    {
+      "source": "fit-coupons/JoLamp_Schraubdom_1p7mm_Mittelloch.scad",
+      "variant": "default",
+      "generated": {
+        "watertight": true,
+        "winding_consistent": true,
+        "extents_mm": [
+          12.0,
+          12.0,
+          9.0
+        ],
+        "volume_mm3": 1001.272029,
+        "components": 1
+      },
+      "mesh_valid": true
+    }
+  ]
+}

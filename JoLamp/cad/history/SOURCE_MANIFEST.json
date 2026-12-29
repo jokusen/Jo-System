@@ -1,0 +1,55 @@
+{
+  "schema": "jolamp-cad-history/v1",
+  "production_release": false,
+  "superseded_draft": "V1.19 provisional groove centre 51.25 mm; corrected V1.20 50.70 mm, later original file not included.",
+  "sources": [
+    {
+      "path": "fit-coupons/JoLamp_Schraubdom_1p7mm_Mittelloch.scad",
+      "bytes": 325,
+      "sha256": "af632df040e503645dc3e68cb7e55a66afffb4986f6c500127b975334d070d18",
+      "license": "MIT"
+    },
+    {
+      "path": "v0.3d/JoLamp_V03d_parametrisch.scad",
+      "bytes": 3257,
+      "sha256": "2f2ce81a38cff89ff18dcf39d09368bd0d0a7f89386ce14d27204ee5e7142840",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "v0.4/JoLamp_V04_Gehaeuse.scad",
+      "bytes": 4524,
+      "sha256": "31ca014bfff72b771c3aa5edf9667264f811a902d3c2f882f6f24017ded5d0af",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "v0.4/Referenz_Passring_V03d_erprobt.stl",
+      "bytes": 1094484,
+      "sha256": "8172a0631fe74c5faee62ea0a2e8ec1bd242f9ded7c68c75760ece4e1d2ccabb",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "v1.19-predraft/JoLamp_V1_19.scad",
+      "bytes": 4326,
+      "sha256": "2b1dbcfee1f00b0128e0794b054261598f80ff4782a5ebbd9215beeadae6c6c0",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "v1.2/JoLamp_Modular_V1_2.scad",
+      "bytes": 7756,
+      "sha256": "e1c9a30624bb10ca372f34b6e58fef7bc0e08b18c71bd468fd836b976545a73c",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "v1.4a/JoLamp_Modular_V1_4a.scad",
+      "bytes": 8814,
+      "sha256": "20625fb3f676ad42d88ccba0609fd39831fcd4bfd6bd4c2d2ced237d57681980",
+      "license": "CC0-1.0"
+    },
+    {
+      "path": "v1.5/JoLamp_Modular_V1_5.scad",
+      "bytes": 9515,
+      "sha256": "5b9049549c35946594b53e95e3654df78657bb1b6f9c3773d6d717d2fa73d8e3",
+      "license": "CC0-1.0"
+    }
+  ]
+}

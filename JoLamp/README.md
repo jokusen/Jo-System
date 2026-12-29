@@ -5,6 +5,7 @@ JoLamp ist der Prototyp einer drahtlos steuerbaren Einmachglas-Tischlampe. Hier 
 | Stand | Dateien | Was geprüft ist |
 | --- | --- | --- |
 | [V1.18](cad/v1.18/README.md) | LED-Zylinder (STL, OpenSCAD und Generator) | Gedruckt und mechanisch im Prototyp passend bestätigt. |
+| [Historische CAD-Entwicklung V0.3d–V1.19](cad/history/README.md) | Original-OpenSCAD, Referenzring, Prüfnachweise | 28 Geometrien erneut exportiert; V1.19 ist ein verworfener Vorentwurf. |
 | V1.6 | OpenSCAD-Quelle, Bodenring Ø64 mm, kurze Steckprobe Ø50 mm | Beide Teile wurden gedruckt. Die Steckverbindung war etwas zu locker. |
 | V1.7 | OpenSCAD-Quelle, Bajonett-Bodenring (male), kurze Zylinderprobe (female) | Historischer Prototyp. Der Druckversuch endete vor der Passprüfung; Verriegelung und Belastbarkeit sind nicht bestätigt. |
 
