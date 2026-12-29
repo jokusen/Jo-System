@@ -16,11 +16,9 @@ import struct
 import threading
 from pathlib import Path
 
-WORKFLOW_KINDS = frozenset((
-    "safe_system_overview_v1",
-    "safe_service_health_v1",
-    "safe_root_capacity_v1",
-))
+from .jocontrol_workflow import WORKFLOW_KINDS as _FIXED_WORKFLOW_KINDS
+
+WORKFLOW_KINDS = frozenset(_FIXED_WORKFLOW_KINDS)
 KINDS = frozenset(("system", "services", "disks")) | WORKFLOW_KINDS
 SOFTWARE_KIND = "software_acceptance_v1"
 MAX_WIRE = 1024
