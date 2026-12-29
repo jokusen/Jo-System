@@ -1,0 +1,22 @@
+OFFIZIELLE / VERWENDETE QUELLEN
+
+OpenELAB XIAO Vision AI Camera:
+https://openelab.de/products/seeed-studio-xiao-vision-ai-camera
+- Gehäuse: 31 x 49 x 32 mm
+- PLA / 3D-Druck
+- faltbarer/open-source Halter
+
+Seeed Studio XIAO Vision AI Camera:
+https://www.seeedstudio.com/XIAO-Vision-AI-Camera-p-6450.html
+
+Seeed Wiki Grove Vision AI V2:
+https://wiki.seeedstudio.com/grove_vision_ai_v2/
+
+Offizielles STEP-Modell des Grove Vision AI V2 Kit Case:
+https://files.seeedstudio.com/wiki/grove-vision-ai-v2/grove_vision_ai_v2_kit_case.stp
+
+Thingiverse Foldable Holder:
+https://www.thingiverse.com/thing:6989378
+
+OpenELAB / Seeed OV5640 für XIAO ESP32-S3 Sense:
+https://openelab.de/products/seeed-studio-ov5640-kamera-f
