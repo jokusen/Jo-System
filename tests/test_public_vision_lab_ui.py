@@ -161,7 +161,7 @@ class VisionLabImport(unittest.TestCase):
         fake.engine.has_position_reference=True
         with patch("JoLight.vision_ui.messagebox.askyesno",return_value=False):
             VisionLabWindow._start_calibration(fake,internal=True)
-        self.assertEqual([x[0] for x in fake._cal_steps[:2]],["prepare_auto","blackout"])
+        self.assertEqual([x[0] for x in fake._cal_steps[:4]],["prepare_auto","blackout","latency_dark","white20"])
         cap.enable_auto.assert_not_called()
         fake._apply_autolearn_camera_controls=lambda:VisionLabWindow._apply_autolearn_camera_controls(fake)
         self.assertTrue(VisionLabWindow._lock_camera_after_prepare(fake))
@@ -238,6 +238,85 @@ class VisionLabImport(unittest.TestCase):
         fake._long_learning_pump.assert_not_called()
         callback[1]()
         fake._long_learning_pump.assert_called_once()
+
+    def test_white20_does_not_time_already_lit_frames_without_dark_transition(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        bright=SimpleNamespace(brightness=.2,signal_to_noise=8.,reference_used=True)
+        dark=SimpleNamespace(brightness=.001,signal_to_noise=.2,reference_used=True)
+        fake=SimpleNamespace(_cal=Mock(),_cal_index=0,
+            _cal_steps=[("white20","test",None,.7,.5)],_cal_step_started=10.,
+            _override_confirmed_at=9.95,_cal_reference=object(),_cal_photometric_roi=(0,0,1,1),
+            _roi=(0,0,1,1),_cal_full_noise_floor=0,_cal_noise_floor=0,_cal_camera_locked=True,
+            _cal_response_seen=False,_cal_latency_dark_confirmed=False,_cal_latency_observed_dark=False,
+            _cal_latency_probe_invalid=False,_last_frame_arrival=10.1,
+            response_analyzer=SimpleNamespace(analyze=Mock(return_value=bright)),
+            _record_long_error=Mock(),log=Mock())
+        with patch("JoLight.vision_ui.time.monotonic",return_value=10.1):
+            VisionLabWindow._calibration_tick(fake,None,object())
+        fake._cal.add_response_time.assert_not_called()
+        fake._cal_latency_dark_confirmed=True
+        with patch("JoLight.vision_ui.time.monotonic",return_value=10.15):
+            VisionLabWindow._calibration_tick(fake,None,object())
+        fake._cal.add_response_time.assert_not_called()
+        self.assertTrue(fake._cal_latency_probe_invalid)
+        # A separate new timing probe, after a newly verified dark interval.
+        fake._cal_latency_probe_invalid=False;fake._cal_latency_observed_dark=False
+        fake.response_analyzer.analyze.return_value=dark
+        fake._last_frame_arrival=10.2
+        with patch("JoLight.vision_ui.time.monotonic",return_value=10.2):
+            VisionLabWindow._calibration_tick(fake,None,object())
+        fake.response_analyzer.analyze.return_value=bright
+        fake._last_frame_arrival=10.3
+        with patch("JoLight.vision_ui.time.monotonic",return_value=10.3):
+            VisionLabWindow._calibration_tick(fake,None,object())
+        fake._cal.add_response_time.assert_called_once()
+        self.assertAlmostEqual(fake._cal.add_response_time.call_args.args[0],350.)
+
+    def test_latency_dark_confirmation_requires_end_of_interval_to_be_dark(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        dark=SimpleNamespace(brightness=.001,signal_to_noise=.2,reference_used=True)
+        bright=SimpleNamespace(brightness=.2,signal_to_noise=8.,reference_used=True)
+        for end_metric,confirmed in ((dark,True),(bright,False)):
+            fake=SimpleNamespace(_cal=Mock(),_cal_index=0,
+                _cal_steps=[("latency_dark","test",None,.55,.65)],_cal_step_started=10.,
+                _cal_reference=object(),_cal_photometric_roi=(0,0,1,1),
+                _roi=(0,0,1,1),_cal_full_noise_floor=0,_cal_noise_floor=0,_cal_camera_locked=True,
+                _cal_latency_dark_frames=0,_cal_latency_dark_confirmed=False,_next_cal_step=Mock(),
+                response_analyzer=SimpleNamespace(analyze=Mock(return_value=dark)),
+                _record_long_error=Mock(),log=Mock())
+            for now in (10.6,10.8):
+                with patch("JoLight.vision_ui.time.monotonic",return_value=now):
+                    VisionLabWindow._calibration_tick(fake,None,object())
+            fake.response_analyzer.analyze.return_value=end_metric
+            with patch("JoLight.vision_ui.time.monotonic",return_value=11.21):
+                VisionLabWindow._calibration_tick(fake,None,object())
+            self.assertEqual(fake._cal_latency_dark_confirmed,confirmed)
+            fake._next_cal_step.assert_called_once()
+
+    def test_rig_abort_leaves_non_rig_calibration_owner_intact(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        fake=SimpleNamespace(_long_plan=None,_rig_active=False,_cal=object(),
+            _cancel_owned_override=Mock(),rig_status=Mock())
+        VisionLabWindow._abort_rig_mapping(fake)
+        fake._cancel_owned_override.assert_not_called()
+
+    def test_camera_stop_finalizes_observer_before_releasing_camera(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        events=[]
+        fake=SimpleNamespace(_observer_active=True,_observer=object(),_research=None,_long_plan=None,
+            _loc_active=False,_cal=None,_rig_active=False,_autolearn_active=False,_test_owned=False,
+            _release_owned_test=Mock(),vision_dmx_status=Mock(),_release_camera=lambda:events.append("release") or True,
+            log=Mock(),observe_status=Mock())
+        def finalize():
+            events.append("finalize");fake._observer_active=False
+        fake._toggle_observer=finalize
+        self.assertTrue(VisionLabWindow._stop_camera(fake))
+        self.assertEqual(events,["finalize","release"])
+        self.assertFalse(fake._observer_active)
 
     def test_isolated_raw_research_excludes_haze_and_multi_fixture(self):
         from JoLight.vision_ui import raw_research_fixture

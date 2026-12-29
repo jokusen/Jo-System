@@ -118,7 +118,7 @@ class VisionLabWindow(tk.Toplevel):
         self.private_root=root; self._closed=False; self._tick_id=None
         self._plan_epoch=time.time()-time.monotonic()
         self._test_owner=object(); self._test_owned=False
-        self._test_raw=False; self._test_active_fixture=None; self._override_generation=None; self._override_ready=False
+        self._test_raw=False; self._test_active_fixture=None; self._override_generation=None; self._override_ready=False; self._override_confirmed_at=None
         self._last_frame_id=None; self._last_frame_arrival=None
         self._camera_releasing=False; self._camera_open_time=None; self._override_deadline=None
         self._measurement_lock=False
@@ -1412,6 +1412,13 @@ class VisionLabWindow(tk.Toplevel):
         return True
 
     def _stop_camera(self):
+        if self._observer_active:
+            try:self._toggle_observer()
+            except Exception:
+                self._observer_active=False
+                self.observe_status.config(text="Beobachtungsabschluss unbestätigt – Kamera wird trotzdem gestoppt.")
+                self.log("Showbeobachtung konnte beim Kamerastopp nicht gespeichert werden.")
+            finally:self._observer=None
         if self._research is not None and not self._research.get("paused"):
             self._pause_fixture_research("Kamera gestoppt – Forschungsstand gespeichert.",is_error=False)
         if self._long_plan is not None or self._loc_active or self._cal is not None or self._rig_active or self._autolearn_active or self._test_owned:
@@ -1545,6 +1552,7 @@ class VisionLabWindow(tk.Toplevel):
         self._test_active_fixture=fixture
         self._override_deadline=time.monotonic()+1.0
         self._override_ready=False
+        self._override_confirmed_at=None
 
     def _cancel_owned_override(self):
         if self._test_owned:
@@ -2256,7 +2264,8 @@ class VisionLabWindow(tk.Toplevel):
     def _measurement_ready(self):
         if not self._test_owned or self._override_generation is None:
             return False
-        if not self.engine.test_override_transmitted(self._override_generation,self._test_owner):
+        receipt=self.engine.test_override_receipt_time(self._override_generation,self._test_owner)
+        if receipt is None:
             if time.monotonic()>=self._override_deadline:
                 self._cancel_active_fixture_tests("Testframe-Übertragung unbestätigt")
             return False
@@ -2264,6 +2273,7 @@ class VisionLabWindow(tk.Toplevel):
             # First fresh frame observed after the exact output receipt is not
             # used as a measurement. All subsequent timings start here.
             self._override_ready=True
+            self._override_confirmed_at=receipt
             now=time.monotonic()
             if self._loc_active:self._loc_started=now
             if self._cal is not None:self._cal_step_started=now
@@ -2613,6 +2623,9 @@ class VisionLabWindow(tk.Toplevel):
                                  expected_color=any(x.startswith("color") for x in caps),
                                  expected_pan=expected_pan,expected_tilt=expected_tilt)
         self._cal_reference_frames=[]; self._cal_reference=None; self._cal_noise_floor=None; self._cal_full_noise_floor=None
+        self._cal_reference_roi=tuple(self._roi)
+        self._cal_latency_dark_frames=0; self._cal_latency_dark_confirmed=False
+        self._cal_latency_observed_dark=False; self._cal_latency_probe_invalid=False
         steps=[]
         center_kw={"target_pan":.5,"target_tilt":.5} if allow_motion else {}
         # Each step: label, user text, semantic intent, settle seconds, capture seconds.
@@ -2643,7 +2656,10 @@ class VisionLabWindow(tk.Toplevel):
                 steps.append((label,
                               f"Sichtbaren Testpunkt suchen {index}/{len(candidates)} · {int(target_level*100)} %",
                               target_intent,1.45,.45))
-        if "dimmer" in caps or any(x.startswith("color") for x in caps):
+        if photometric_capable:
+            # Search may leave a visible beam. Verify a new OFF interval in
+            # the selected measurement ROI before timing any subsequent ON.
+            steps.append(("latency_dark","Dunkelzustand vor Reaktionsprobe",blackout_intent,.55,.65))
             for label,inten in (("white20",.2),("white50",.5),("white80",.8)):
                 steps.append((label,f"Weiß / Helligkeit {int(inten*100)} %",ShowIntent(intensity=inten,primary=(255,255,255),secondary=(255,255,255),strobe=0,movement=0,haze=0,position="static",**center_kw),.70,.50))
             if any(x.startswith("color") for x in caps):
@@ -2723,6 +2739,10 @@ class VisionLabWindow(tk.Toplevel):
         except Exception as exc:
             self._abort_calibration(); messagebox.showerror("Lampenlernen",str(exc));return
         self._cal_step_started=time.monotonic(); self._cal_samples=[]
+        if label=="latency_dark":
+            self._cal_latency_dark_frames=0; self._cal_latency_dark_confirmed=False
+        if label=="white20":
+            self._cal_latency_observed_dark=False; self._cal_latency_probe_invalid=False
         self._cal_motion_history=[]; self._cal_motion_capture_started=None
         if label.startswith("target_search_"):self._cal_target_metrics=[]
         self._cal_prev_metric=self.last_metric; self._cal_response_seen=False
@@ -2766,13 +2786,13 @@ class VisionLabWindow(tk.Toplevel):
             return False
         try:
             self._cal_reference=self.response_analyzer.median_reference(self._cal_reference_frames)
-            stability=self.response_analyzer.background_stability(self._cal_reference_frames,self._cal_reference,self._roi)
-            self._cal_noise_floor=self.response_analyzer.background_noise(self._cal_reference_frames,self._cal_reference,self._roi)
+            stability=self.response_analyzer.background_stability(self._cal_reference_frames,self._cal_reference,self._cal_reference_roi)
+            self._cal_noise_floor=self.response_analyzer.background_noise(self._cal_reference_frames,self._cal_reference,self._cal_reference_roi)
             self._cal_full_noise_floor=self.response_analyzer.background_noise(
                 self._cal_reference_frames,self._cal_reference,(0.0,0.0,1.0,1.0))
             self._cal.set_environment(stability)
             for frame in self._cal_reference_frames:
-                metric=self.response_analyzer.analyze(frame,self._cal_reference,self._roi,
+                metric=self.response_analyzer.analyze(frame,self._cal_reference,self._cal_reference_roi,
                                                noise_floor=self._cal_noise_floor,compensate_global_shift=False)
                 self._cal.add("blackout",metric)
             return True
@@ -2841,11 +2861,32 @@ class VisionLabWindow(tk.Toplevel):
                                  else self._cal_noise_floor),
                     compensate_global_shift=not self._cal_camera_locked,
                 )
-                if label=="white20" and not self._cal_response_seen and age>=.02 and (response.brightness>.018 or response.signal_to_noise>=3.0):
-                    self._cal.add_response_time(age*1000.0); self._cal_response_seen=True
+                if (label=="white20" and not self._cal_response_seen
+                        and self._cal_latency_dark_confirmed and not self._cal_latency_probe_invalid
+                        and response.reference_used):
+                    dark=response.brightness<=.018 and response.signal_to_noise<3.0
+                    if dark:
+                        self._cal_latency_observed_dark=True
+                    elif not self._cal_latency_observed_dark:
+                        # An already-lit first usable frame cannot establish
+                        # when the transition occurred. Leave timing unknown.
+                        self._cal_latency_probe_invalid=True
+                    elif self._override_confirmed_at is not None and self._last_frame_arrival is not None:
+                        elapsed=(self._last_frame_arrival-self._override_confirmed_at)*1000.0
+                        if 20.0<=elapsed<=5000.0:
+                            self._cal.add_response_time(elapsed); self._cal_response_seen=True
             except Exception as exc:
                 self.log(f"Referenzmessung {label} fehlgeschlagen: {exc}")
                 self._record_long_error("reference_measurement",f"{label}: {exc}")
+        if label=="latency_dark":
+            dark=(response is not None and response.reference_used
+                  and response.brightness<=.018 and response.signal_to_noise<3.0)
+            if settle<=age<=settle+capture:
+                self._cal_latency_dark_frames=self._cal_latency_dark_frames+1 if dark else 0
+            elif age>settle+capture:
+                self._cal_latency_dark_confirmed=bool(dark and self._cal_latency_dark_frames>=2)
+                self._next_cal_step()
+            return
         if target_step:
             if settle<=age<=settle+capture and response is not None:
                 self._cal_target_metrics.append(response)
@@ -2958,7 +2999,7 @@ class VisionLabWindow(tk.Toplevel):
              f"Dimmkurve (visuell): γ {result.brightness_gamma if result.brightness_gamma else '—'} · Stufenfolge: {'plausibel' if result.brightness_monotonic else 'nicht eindeutig'}\n"
              f"Pan im Kamerabild: {result.pan_screen_direction}, Span {result.pan_span_px:.0f} rel. px · Strategie {result.pan_probe_strategy or '—'}\n"
              f"Tilt im Kamerabild: {result.tilt_screen_direction}, Span {result.tilt_span_px:.0f} rel. px · Strategie {result.tilt_probe_strategy or '—'}\n"
-             f"Sichtbare Reaktionszeit: {result.response_time_ms if result.response_time_ms is not None else '—'} ms\n"
+             f"Kamera-beobachtete Reaktionszeit ab Software-Ausgabe: {result.response_time_ms if result.response_time_ms is not None else '—'} ms\n"
              f"Farben: {result.color_samples} · Trennbarkeit: {result.color_accuracy if result.color_accuracy is not None else '—'}\n" + ("\nHinweise:\n- "+"\n- ".join(result.notes) if result.notes else ""))
         if self._cal_target_observations:
             target_text=(f"Pan {self._cal_test_target[0]:.2f} / Tilt {self._cal_test_target[1]:.2f}"
@@ -3112,6 +3153,7 @@ class VisionLabWindow(tk.Toplevel):
     def _abort_rig_mapping(self):
         if self._long_plan is not None:
             self._abort_all_learning(); return
+        if not self._rig_active:return
         self._rig_active=False; self._rig_steps=[]; self._rig_index=-1; self._rig_locator=None; self._rig_phase=""
         try:self._cancel_owned_override()
         except Exception: pass
@@ -3168,7 +3210,6 @@ class VisionLabWindow(tk.Toplevel):
     def _close(self):
         if self._closed:return True
         self._invalidate_autolearn_callbacks()
-        self._observer_active=False
         stopped=self._stop_camera()
         if self._research is not None:
             self.sessions.abandon_fixture_research(self._research["folder"])

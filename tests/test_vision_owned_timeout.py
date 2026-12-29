@@ -40,8 +40,15 @@ class VisionOwnedTimeout(unittest.TestCase):
             time.sleep(.005)
         self.assertTrue(engine.test_override_transmitted(generation,owner))
         self.assertFalse(engine.test_override_transmitted(generation,object()))
+        receipt=engine.test_override_receipt_time(generation,owner)
+        self.assertIsNotNone(receipt)
+        self.assertLessEqual(receipt,time.monotonic())
+        self.assertIsNone(engine.test_override_receipt_time(generation,object()))
+        time.sleep(.04)
+        self.assertEqual(engine.test_override_receipt_time(generation,owner),receipt)
         engine.cancel_test_override(owner=owner)
         self.assertFalse(engine.test_override_transmitted(generation,owner))
+        self.assertIsNone(engine.test_override_receipt_time(generation,owner))
 
     def test_renew_only_current_owner_and_blackout_revokes(self):
         engine=self.make(); owner=object()

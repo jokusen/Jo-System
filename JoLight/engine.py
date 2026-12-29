@@ -61,6 +61,7 @@ class LightingEngine:
         self._test_lease_deadline = None
         self._test_override_generation = 0
         self._transmitted_override_generation = 0
+        self._transmitted_override_time = None
         # Frames selected before a safety/ownership change must never be revived.
         self._output_generation = 0
         self._output_owner = OutputOwner.NONE
@@ -269,6 +270,8 @@ class LightingEngine:
                             self._last_transmitted_dmx = bytes(dmx)
                             self._has_transmitted_frame = True
                             if override is not None:
+                                if self._transmitted_override_generation != override_generation:
+                                    self._transmitted_override_time = time.monotonic()
                                 self._transmitted_override_generation = override_generation
                                 # The condition shares the lock already held.
                                 self._transmit_condition.notify_all()
@@ -734,14 +737,24 @@ class LightingEngine:
                         and self.state.output_enabled and not self.state.blackout
                         and self._output_owner is OutputOwner.AUTONOMOUS_TEST)
 
-    def test_override_transmitted(self,generation: int,owner: object) -> bool:
-        """Nonblocking exact-owner receipt for a frame submitted by a UI."""
+    def test_override_receipt_time(self,generation: int,owner: object) -> float | None:
+        """First successful sender handoff for this exact owner and generation.
+
+        This monotonic software timestamp is not an optical/hardware receipt.
+        Repeated sends of the same override do not move the time origin.
+        """
         with self._lock:
             self._expire_test_lease_locked(time.monotonic())
-            return bool(owner is not None and owner is self._test_override_owner
-                        and self.state.output_enabled and not self.state.blackout
-                        and self._test_override is not None
-                        and generation==self._test_override_generation==self._transmitted_override_generation)
+            if (owner is not None and owner is self._test_override_owner
+                    and self.state.output_enabled and not self.state.blackout
+                    and self._test_override is not None
+                    and generation==self._test_override_generation==self._transmitted_override_generation):
+                return self._transmitted_override_time
+            return None
+
+    def test_override_transmitted(self,generation: int,owner: object) -> bool:
+        """Nonblocking exact-owner receipt for a frame submitted by a UI."""
+        return self.test_override_receipt_time(generation,owner) is not None
 
     def wait_for_test_override_transmission(self, generation: int, timeout: float = 1.0) -> None:
         """Wait until the asynchronous sender has physically sent this override."""

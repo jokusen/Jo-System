@@ -36,6 +36,11 @@ Kameraverbindung; ein Neuöffnen derselben Adresse genügt nicht.
   BLACKOUT, Kameraunterbrechung oder Lease-Ablauf kein automatisches
   Wiederanfahren. Für USB ist die tatsächliche Capture-Abfrage maßgeblich;
   ein Network-Frame-ID-Beleg ist keine unabhängige optische Zeitmessung.
+  Eine Reaktionszeit bleibt unbekannt, wenn vor der Weißprobe kein
+  neuer Dunkelzustand und danach keine beobachtete Dunkel-zu-Hell-Flanke
+  nachweisbar sind. Der Zeitwert beginnt an der ersten bestätigten
+  Software-Senderübergabe und endet beim Kamera-Frame-Empfang; er ist
+  keine separat gemessene Geräte-/Lichtlatenz.
 - Langzeit-Messungen und Rohforschung speichern nur private Messdaten und
   Kandidaten. Der Datensammler aktiviert kein Lichtmodell. Optional sind
   ausdrücklich ausgewählte private OFF/ON/Differenzbilder im
