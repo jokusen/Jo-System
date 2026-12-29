@@ -1,0 +1,82 @@
+{
+  "v1.0/JoLamp_Modular_V1.scad": {
+    "archive": "JoLamp_Modular_V1_Druckpaket.zip",
+    "archive_sha256": "e6c6c276603be6cf9799e7a0c8186f2b13a2e71b90a9aac43cd1f7023829f81b",
+    "original_member": "JoLamp_Modular_V1.scad",
+    "sha256": "69e017d3c2d94171292afdc05fb27d24b306210472ca105966df919c7ae47b7b",
+    "bytes": 5437,
+    "license": "CC0-1.0"
+  },
+  "v1.0/ORIGINAL_README_DRUCK_UND_MONTAGE.md": {
+    "archive": "JoLamp_Modular_V1_Druckpaket.zip",
+    "archive_sha256": "e6c6c276603be6cf9799e7a0c8186f2b13a2e71b90a9aac43cd1f7023829f81b",
+    "original_member": "README_DRUCK_UND_MONTAGE.md",
+    "sha256": "9469be0f970bd537c1b77b2af017f508bec90143328b7e56a24f51264dc1c1da",
+    "bytes": 6243,
+    "license": "CC-BY-4.0"
+  },
+  "v1.0/BOM_Druck.csv": {
+    "archive": "JoLamp_Modular_V1_Druckpaket.zip",
+    "archive_sha256": "e6c6c276603be6cf9799e7a0c8186f2b13a2e71b90a9aac43cd1f7023829f81b",
+    "original_member": "BOM_Druck.csv",
+    "sha256": "54df7b1d3d76982670dc14f94fb99a3e6fa6ccfc10075b5a3382f08ec930b6c9",
+    "bytes": 700,
+    "license": "CC-BY-4.0"
+  },
+  "v1.3/JoLamp_Modular_V1_3.scad": {
+    "archive": "JoLamp_V1_3_Orca_Druckpaket.zip",
+    "archive_sha256": "3990599897ff79e8a6f06e2356f9fd1424bb85fea2333a44bae33722b802ee7c",
+    "original_member": "JoLamp_Modular_V1_3.scad",
+    "sha256": "6df55f094413c60890f9bcac1cc9b83a48c1eb18145d06a8ef513b78e642a346",
+    "bytes": 8697,
+    "license": "CC0-1.0"
+  },
+  "v1.3/ORIGINAL_README.txt": {
+    "archive": "JoLamp_V1_3_Orca_Druckpaket.zip",
+    "archive_sha256": "3990599897ff79e8a6f06e2356f9fd1424bb85fea2333a44bae33722b802ee7c",
+    "original_member": "README.txt",
+    "sha256": "12e1ea3ff371362a670753fd59256bbe9c4de431b25f86122fbb973301845f69",
+    "bytes": 1280,
+    "license": "CC-BY-4.0"
+  },
+  "v1.3/passprobe.scad": {
+    "archive": "JoLamp_V1_3_Orca_Druckpaket.zip",
+    "archive_sha256": "3990599897ff79e8a6f06e2356f9fd1424bb85fea2333a44bae33722b802ee7c",
+    "original_member": "passprobe.scad",
+    "sha256": "2efd5fcd2c985e68f4cb6383d35c8fc28c38f49b4d528197f2f8c725a942fc96",
+    "bytes": 297,
+    "license": "CC0-1.0"
+  },
+  "v1.4/JoLamp_V1_4_Platinenhalter.scad": {
+    "archive": "JoLamp_V1_4_Platinenhalter_Orca_Paket.zip",
+    "archive_sha256": "ee88298e21efe570e224bbbc1c2f518d57fbf81bb97a3f68963851c1439e7ab5",
+    "original_member": "JoLamp_V1_4_Platinenhalter.scad",
+    "sha256": "52c2dd8fa7f2e0220165cd6ab42bfac678d801fb8bcffa9041997049d2f98f25",
+    "bytes": 9561,
+    "license": "CC0-1.0"
+  },
+  "v1.4/ORIGINAL_README.md": {
+    "archive": "JoLamp_V1_4_Platinenhalter_Orca_Paket.zip",
+    "archive_sha256": "ee88298e21efe570e224bbbc1c2f518d57fbf81bb97a3f68963851c1439e7ab5",
+    "original_member": "README.md",
+    "sha256": "bbc41db7ad3bdcc8f898a3541a37c35206317fa92d316d6289473cbe398834f8",
+    "bytes": 1422,
+    "license": "CC-BY-4.0"
+  },
+  "v1.4b/JoLamp_V1_4b_Platinenhalter.scad": {
+    "archive": "JoLamp_V1_4b_Platinenhalter_Orca_Paket.zip",
+    "archive_sha256": "87aa0181881530629c63f86149dc0546ad5c845d9f1aa090bd5d4a45daeaaf80",
+    "original_member": "JoLamp_V1_4b_Platinenhalter.scad",
+    "sha256": "b20b62ae17e9db775003ccbd78971aacb536436ec97ebc98c32f3ea3d262891b",
+    "bytes": 9560,
+    "license": "CC0-1.0"
+  },
+  "v1.4b/ORIGINAL_README.md": {
+    "archive": "JoLamp_V1_4b_Platinenhalter_Orca_Paket.zip",
+    "archive_sha256": "87aa0181881530629c63f86149dc0546ad5c845d9f1aa090bd5d4a45daeaaf80",
+    "original_member": "README.md",
+    "sha256": "f14fbb44b865a7ffe8c9456af80c05a5bb5719eed0d962bacfba0877515fd8a4",
+    "bytes": 932,
+    "license": "CC-BY-4.0"
+  }
+}

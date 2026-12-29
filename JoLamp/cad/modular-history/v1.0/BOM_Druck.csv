@@ -1,0 +1,11 @@
+Bauteil;Datei;Anzahl;Hinweis
+Wiederverwendbarer LED-Zylinder;led_zylinder.stl;1;Sechs LED-Flächen, Standardlochbild 36x36 M3
+Adapterplatte auf vorhandenen V0.3d-Ring;deck_adapter.stl;1;Nur Auflage, kein geprüfter Rastverschluss
+Tauschbarer Lochraster-Träger;platinenhalter.stl;1;Universell, echte PCB-Maße vor Montage prüfen
+M3-Schraube 12-16 mm;;4;LED-Flansch
+M3-Schraube 20 mm;;4;Tauschbarer Träger
+M3-Mutter;;8;Zwei unabhängige Verschraubungen
+M3-Unterlegscheibe;;8;Empfohlen
+Kabelbinder oder isolierende M2-Befestigung;;4;PCB-Halterung
+Weiche rutschhemmende Auflage;;4;Zum Test auf bestehendem Ring
+Zukünftiger Akku-Platzhalter;akku_dummy.stl;0;Nicht erforderlich, nicht für echten Akku
