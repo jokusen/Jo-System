@@ -45,7 +45,8 @@ physische DMX-Ausgabe oder Rückmeldung eines Scheinwerfers.
 
 - Die bestehende BLACKOUT-Sperre hat Vorrang. Ein zuvor ausgewählter
   Frame darf nicht nach Abbruch, Übernahme oder erneuter Scharfschaltung
-  unbemerkt zurückkehren. Patchwechsel widerrufen alte Testframes und
+  unbemerkt zurückkehren. Eine neue Ausgabeeigentümerschaft widerruft auch
+  laufende Fade-/Home-Übergänge. Patchwechsel widerrufen alte Testframes und
   deren Besitzer; ein neuer Besitzer muss separat eingerichtet werden.
 - Ein Test wartet nur auf seine exakte, weiterhin aktuelle Generation.
   Die Bestätigung einer anderen Generation reicht nicht.
@@ -58,7 +59,14 @@ physische DMX-Ausgabe oder Rückmeldung eines Scheinwerfers.
   mechanische Freigaben müssen ausdrücklich boolesch sein. Die bereits
   vorhandene Autorisierungslogik des Lern-Executors bleibt unverändert.
   Die Forschungs-Ausgabeschnittstelle darf nicht als unabhängige
-  physische Freigabe genutzt werden.
+  physische Freigabe genutzt werden. Ohne Positionsreferenz oder explizite
+  mechanische Freigabe werden keine Kalibrierframes für einen Patch mit
+  beweglichen Scheinwerfern erzeugt.
+- Der Master greift nach Rollen und Rezepten. Eine zeitintegrierte Phase
+  vermeidet Positionssprünge bei Tempoänderungen; kombinierte Dimmer
+  blenden vom tatsächlichen Wert ab, nicht vom Maximum. Blackout setzt
+  generische Steuer-/unbekannte Kanäle auf sichere Werte, nur Position
+  und Bewegungsgeschwindigkeit werden beibehalten.
 
 Keine Art-Net-Netzwerkimplementierung, GUI, Gerätekonfiguration,
 private Patchdatei oder Halterungs-/Bewegungsfreigabe wird eingerichtet.

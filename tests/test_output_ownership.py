@@ -59,6 +59,19 @@ class OutputOwnershipTests(unittest.TestCase):
         self.assertIsNone(engine._test_override_owner)
         self.assertEqual(engine.output_owner,OutputOwner.NONE)
 
+    def test_manual_claim_revokes_old_show_stop_transition(self):
+        engine=self.make_engine()
+        engine.enable_output_safely()
+        engine.activate_show()
+        engine._has_transmitted_frame=True
+        engine._last_transmitted_dmx=bytes(512)
+        engine.deactivate_show()
+        self.assertIsNotNone(engine._show_stop_transition)
+        before=engine._output_generation
+        engine.claim_output_owner(OutputOwner.MANUAL_OPERATOR,preempt=True)
+        self.assertIsNone(engine._show_stop_transition)
+        self.assertGreater(engine._output_generation,before)
+
     def test_manual_takeover_safe_darks_and_invalidates_autonomous_frame_before_owner_changes(self):
         output = BlockingOutput()
         engine = self.make_engine(output)

@@ -165,6 +165,53 @@ class SafetyAuditTests(unittest.TestCase):
         self.assertEqual(frame[25],0)
         self.assertEqual(frame[49:51],bytes(2))
 
+    def test_generic_blackout_resets_control_and_unknown_but_preserves_position(self):
+        from unittest.mock import patch
+        profile=GenericFixtureProfile('synthetic-control','Synthetic control',4,
+            ['position.pan','dimmer'],[GenericChannel(1,'pan'),GenericChannel(2,'dimmer'),
+            GenericChannel(3,'constant',safe_value=3),GenericChannel(4,'unknown',safe_value=7)])
+        with patch.dict(PROFILES,{'synthetic-control':profile}):
+            engine=LightingEngine([FixturePatch('Synthetic','synthetic-control',1)],CountingOutput())
+            frame=bytearray(512);frame[:4]=bytes((100,20,255,255))
+            engine._last_transmitted_dmx=bytes(frame);engine._has_transmitted_frame=True
+            self.assertEqual(engine.safe_dark_frame()[:4],bytes((100,0,3,7)))
+
+    def test_combined_generic_dimmer_fades_from_current_level_without_flash(self):
+        from unittest.mock import patch
+        profile=GenericFixtureProfile('synthetic-combined','Synthetic',1,['dimmer'],[
+            GenericChannel(1,'dimmer_strobe',safe_value=0,params={'dimmer_min':8,'dimmer_max':134})])
+        with patch.dict(PROFILES,{'synthetic-combined':profile}):
+            engine=LightingEngine([FixturePatch('Synthetic','synthetic-combined',1)],CountingOutput())
+            frame=bytearray(512);frame[0]=21
+            self.assertLessEqual(engine._fade_frame(frame,.99)[0],21)
+            self.assertEqual(engine._fade_frame(frame,1)[0],21)
+            frame[0]=250
+            self.assertEqual(engine._fade_frame(frame,.99)[0],0)
+
+    def test_master_is_applied_after_fixed_role_intensity(self):
+        engine=LightingEngine([FixturePatch('Synthetic work','spotone_11',1,roles=('arbeitslicht',))],CountingOutput())
+        engine.state.master_intensity=0
+        frame=engine.render_frame(ShowIntent(scene='Arbeitslicht',intensity=.8),10.0)
+        self.assertEqual(frame[7],0)
+        engine.state.master_intensity=.5
+        frame=engine.render_frame(ShowIntent(scene='Arbeitslicht',intensity=.8),10.033)
+        self.assertIn(frame[7],range(126,130))
+
+    def test_calibration_without_reference_cannot_move_other_fixtures(self):
+        engine=LightingEngine(synthetic_patch()+[FixturePatch('Synthetic effect','superfly_5',70)],CountingOutput())
+        with self.assertRaises(PermissionError):
+            engine.fixture_test_frame('Synthetic effect',ShowIntent(),allow_position_takeover=False)
+        with self.assertRaises(PermissionError):
+            engine.fixture_research_frame('Synthetic effect',[0]*5,lab_authorized=True)
+        self.assertEqual(len(engine.fixture_test_frame('Synthetic effect',ShowIntent(),allow_position_takeover=True)),512)
+
+    def test_smoothed_speed_change_does_not_jump_phase_at_large_monotonic_time(self):
+        engine=LightingEngine([FixturePatch('Synthetic spot','spotone_11',1)],CountingOutput())
+        a=engine.render_frame(ShowIntent(movement=.8,movement_speed=.2,position='slow_fan'),1_000_000)
+        b=engine.render_frame(ShowIntent(movement=.8,movement_speed=.8,position='slow_fan'),1_000_000+1/30)
+        pan=lambda frame:(frame[0]<<8)|frame[1]
+        self.assertLess(abs(pan(b)-pan(a)),1000)
+
     def test_generic_rgb_with_master_is_not_double_dimmed(self):
         prof=GenericFixtureProfile('x','x',4,['dimmer','color.rgb'],[
             GenericChannel(1,'dimmer'),GenericChannel(2,'red'),GenericChannel(3,'green'),GenericChannel(4,'blue')])

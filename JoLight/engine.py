@@ -42,6 +42,7 @@ class LightingEngine:
         self._thread: Optional[threading.Thread] = None
         self.fps = 30.0
         self._last_render_time: float | None = None
+        self._movement_phase = 0.0
         self._smooth_movement: float | None = None
         self._smooth_speed: float | None = None
         self.last_fixture_intents: dict[str, ShowIntent] = {}
@@ -83,12 +84,15 @@ class LightingEngine:
         if current is not OutputOwner.NONE:
             if not preempt or owner_priority(owner) <= owner_priority(current):
                 raise PermissionError(f"output is owned by {current.value}")
-            self._output_generation += 1
             if current is OutputOwner.AUTONOMOUS_TEST:
                 self._cancel_test_override_locked(send_dark=True, force=True)
             elif current is OutputOwner.NORMAL_SHOW:
                 self.state.show_active = False
                 self._show_stop_transition = None
+        # A newly claimed owner must never inherit an in-flight stop frame,
+        # including a transition whose former owner is already NONE.
+        self._output_generation += 1
+        self._show_stop_transition = None
         self._output_owner = owner
 
     def claim_output_owner(self, owner: OutputOwner, *, preempt: bool = False) -> None:
@@ -295,8 +299,7 @@ class LightingEngine:
             elif key=='washq_14':
                 # Ch6 is dimmer/strobe: leave the strobe range immediately and fade only in dimmer range.
                 cur=vals[5]
-                base=cur if 8 <= cur <= 134 else (90 if cur>0 else 0)
-                vals[5]=0 if k<=.001 else int(round(8+(max(8,base)-8)*k))
+                vals[5]=int(round(8+(cur-8)*k)) if k>.001 and 8<=cur<=134 else 0
                 for i in range(10,14): vals[i]=0
             elif key=='crownfx_22':
                 strobe={4,9,14,18,19,20,21}
@@ -316,7 +319,9 @@ class LightingEngine:
                     elif kind in zero_kinds: vals[idx]=int(getattr(ch,'safe_value',0))
                     elif kind=='dimmer_strobe':
                         par=getattr(ch,'params',{}) or {}; dmin=int(par.get('dimmer_min',0)); dmax=int(par.get('dimmer_max',255))
-                        vals[idx]=int(round(dmin+(dmax-dmin)*k)) if k>0 else int(getattr(ch,'safe_value',0))
+                        source_level=vals[idx]
+                        # Never transform a low dimmer or strobe byte into a bright flash.
+                        vals[idx]=int(round(dmin+(source_level-dmin)*k)) if k>0 and dmin<=source_level<=dmax else int(getattr(ch,'safe_value',0))
             frame[start:start+prof.channels]=bytes(max(0,min(255,int(v))) for v in vals)
         return frame
 
@@ -413,11 +418,14 @@ class LightingEngine:
             elif key in ("crownfx_22", "superfly_5", "hz200_2"):
                 vals = [0] * len(vals)
             elif hasattr(profile, "mapping"):
-                light_kinds = {"dimmer","red","green","blue","white","amber","uv","strobe","dimmer_strobe","haze","fan"}
+                position_kinds = {"pan","pan_fine","tilt","tilt_fine","move_speed_slowfast","move_speed_fastslow"}
+                previous = vals
+                vals = [0] * len(previous)
                 for ch in getattr(profile, "mapping", ()):
                     idx = int(getattr(ch, "number", 0)) - 1
-                    if 0 <= idx < len(vals) and str(getattr(ch, "kind", "")).lower() in light_kinds:
-                        vals[idx] = int(getattr(ch, "safe_value", 0))
+                    if 0 <= idx < len(vals):
+                        kind = str(getattr(ch, "kind", "")).lower()
+                        vals[idx] = previous[idx] if kind in position_kinds else int(getattr(ch, "safe_value", 0))
             else:
                 vals = [0] * len(vals)
             frame[start:start + profile.channels] = bytes(max(0,min(255,int(v))) for v in vals)
@@ -648,6 +656,21 @@ class LightingEngine:
                     raise TimeoutError("DMX-Testframe wurde nicht rechtzeitig übertragen")
                 self._transmit_condition.wait(min(remaining, 0.02))
 
+    def _calibration_base_frame(self, allow_position_takeover: bool) -> bytearray:
+        if self._has_transmitted_reference:
+            return self.safe_dark_frame()
+        if allow_position_takeover is True:
+            return self.neutral_dark_frame()
+        position_kinds = {"pan","pan_fine","tilt","tilt_fine"}
+        for patch in self.patches:
+            if not patch.enabled or patch.universe != 1:
+                continue
+            profile = PROFILES[patch.profile]
+            if ({"position.pan","position.tilt"} & set(profile.capabilities)
+                    or any(str(ch.kind).lower() in position_kinds for ch in getattr(profile,"mapping",()))):
+                raise PermissionError("Keine Positionsreferenz; explizite mechanische Freigabe erforderlich")
+        return bytearray(512)
+
     def fixture_test_frame(self, fixture_name: str, intent: ShowIntent, now: float | None = None,
                            preserve_position: bool = False, allow_position_takeover: bool = False) -> bytearray:
         """Render only one fixture through its *normal safe semantic profile*.
@@ -670,12 +693,7 @@ class LightingEngine:
         # only an explicit operator movement release may create a neutral-center
         # takeover frame for all moving fixtures. Never silently fall back to raw
         # Pan/Tilt zeros during a Vision test.
-        if self._has_transmitted_reference:
-            frame = self.safe_dark_frame()
-        elif allow_position_takeover is True:
-            frame = self.neutral_dark_frame()
-        else:
-            frame = bytearray(512)
+        frame = self._calibration_base_frame(allow_position_takeover)
         if p.universe != 1:
             raise ValueError("Vision-Test unterstützt aktuell nur Universe 1")
         start = p.address - 1
@@ -706,12 +724,7 @@ class LightingEngine:
         raw = [max(0, min(255, int(value))) for value in values]
         if len(raw) != profile.channels:
             raise ValueError(f"Profil {patch.profile} erwartet {profile.channels} statt {len(raw)} Kanalwerten")
-        if self._has_transmitted_reference:
-            frame = self.safe_dark_frame()
-        elif allow_position_takeover is True:
-            frame = self.neutral_dark_frame()
-        else:
-            frame = bytearray(512)
+        frame = self._calibration_base_frame(allow_position_takeover)
         start = patch.address - 1
         frame[start:start + profile.channels] = bytes(raw)
         return frame
@@ -734,7 +747,7 @@ class LightingEngine:
 
         # Global master remains semantic and is applied before any fixture translation.
         effective = ShowIntent(**{k: getattr(intent, k) for k in ShowIntent.__dataclass_fields__})
-        effective.intensity *= max(0.0, min(1.0, self.state.master_intensity))
+        master = max(0.0, min(1.0, self.state.master_intensity))
         # The hazer is manual-only; a music/show intent is never its trigger.
         effective.haze = 0.0
 
@@ -754,7 +767,9 @@ class LightingEngine:
         self._last_render_time = now
         effective.movement = float(self._smooth_movement)
         effective.movement_speed = float(self._smooth_speed)
-        phase = now * (0.08 + 0.48 * effective.movement_speed)
+        # Integrate elapsed time, not absolute monotonic time times the current speed.
+        self._movement_phase += dt * (0.08 + 0.48 * effective.movement_speed)
+        phase = self._movement_phase
         for p in self.patches:
             if not p.enabled or p.universe != 1:
                 continue  # v0.3 renderer currently emits one DMX universe; patch model already supports more.
@@ -775,6 +790,8 @@ class LightingEngine:
                     sm=(prev[0]+a_target*(target[0]-prev[0]), prev[1]+a_target*(target[1]-prev[1]))
                     self._smooth_targets[p.name]=sm
                     fixture_intent=replace(fixture_intent,target_pan=sm[0],target_tilt=sm[1])
+            # Fixed-intensity role and recipe rules must not bypass the master.
+            fixture_intent = replace(fixture_intent, intensity=fixture_intent.intensity * master)
             self.last_fixture_intents[p.name] = fixture_intent
             values = list(profile.render(fixture_intent, now, phase, p))
             # A generic fog channel may have a nonzero active minimum.
