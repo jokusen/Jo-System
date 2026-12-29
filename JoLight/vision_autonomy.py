@@ -303,6 +303,14 @@ def _settings(raw: Any) -> LongLearningSettings:
         raise ValueError("Invalid settings fields") from exc
 
 
+def persist_calibration_result(sessions, plan, result, now):
+    """Route the original calibration callback through an explicit owned store."""
+    from .vision_lab_sessions import VisionLabSessions
+    if not isinstance(sessions, VisionLabSessions):
+        raise TypeError("explicit VisionLabSessions required")
+    return sessions.persist_calibration_result(plan, result, now)
+
+
 def format_duration(seconds: float | None) -> str:
     if seconds is None:return "bis Stop"
     value=max(0,int(round(seconds)))

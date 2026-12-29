@@ -5,6 +5,7 @@ explicit private root, no live camera, output, automatic resume or promotion.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -103,6 +104,7 @@ class ResearchArchiveWriter:
         self._sample_id, self._size = _identity(self._sample_path)
         _atomic_json(self._directory / "manifest.json", self._manifest_raw)
         self._checkpoint_raw = None
+        self._sample_digest = hashlib.sha256()
 
     @property
     def directory(self):
@@ -177,6 +179,7 @@ class ResearchArchiveWriter:
                     stream.flush()
                     os.fsync(stream.fileno())
                 self._size += len(raw)
+                self._sample_digest.update(raw)
                 self._write_manifest(manifest, manifest_raw)
             except (OSError, ValueError):
                 self._poisoned = True
@@ -206,6 +209,51 @@ class ResearchArchiveWriter:
                 self._poisoned = True
                 raise
             return path
+
+    def checkpoint_snapshot(self):
+        """Read the exact checkpoint owned by this writer, never an old run."""
+        with self._lock:
+            self._check()
+            return None if self._checkpoint_raw is None else _decode(self._checkpoint_raw)
+
+    def recorded_observations(self):
+        """Read bounded, verified rows from the same still-owned session."""
+        with self._lock:
+            self._check()
+            try:
+                digest = hashlib.sha256()
+                rows = []
+                fd = os.open(self._sample_path, os.O_RDONLY |
+                             getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
+                with os.fdopen(fd, "rb") as stream:
+                    def check_file():
+                        info = os.fstat(stream.fileno())
+                        if ((info.st_dev, info.st_ino) != self._sample_id or
+                                info.st_nlink != 1 or info.st_size != self._size
+                                or not stat.S_ISREG(info.st_mode)):
+                            raise ValueError("sample file changed")
+                    check_file()
+                    size = 0
+                    while raw := stream.readline(MAX_LINE + 1):
+                        size += len(raw)
+                        if (len(raw) > MAX_LINE or not raw.endswith(b"\n") or
+                                size > MAX_SAMPLES or len(rows) >= MAX_ROWS):
+                            raise ValueError("invalid archive sample limits")
+                        row = _decode(raw)
+                        _classify(row)
+                        if row["channel"] > self._manifest["channels"]:
+                            raise ValueError("channel outside declared fixture")
+                        digest.update(raw)
+                        rows.append(row)
+                    check_file()
+                if (size != self._size or len(rows) != self._manifest["samples"] or
+                        digest.digest() != self._sample_digest.digest()):
+                    raise ValueError("sample content changed; inspect archive")
+                self._check()
+                return tuple(rows)
+            except (OSError, ValueError):
+                self._poisoned = True
+                raise
 
     def finish(self, state: dict, candidate: dict, reason: str = "completed"):
         with self._lock:
