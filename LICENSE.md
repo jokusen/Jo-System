@@ -18,3 +18,5 @@
 - Quellformat-Schema `JoLight/delivery/delivery-bundle.schema.json`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
 
 - Eigene historische CalCam Arduino-Sketches und WLAN-Beispielkonfigurationen unter `JoLight/firmware/legacy-arduino/`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen. Arduino- und ESP32-Abhängigkeiten werden nicht mitgeliefert und behalten ihre jeweiligen Lizenzen.
+
+- Historisches rein lesendes Entwicklungsdiagnose-Schema `JoLight/delivery/state-machine.json`: [MIT](LICENSES/MIT.txt), Copyright (c) 2026 jokusen.
