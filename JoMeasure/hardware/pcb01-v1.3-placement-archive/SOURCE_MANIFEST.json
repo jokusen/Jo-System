@@ -1,0 +1,79 @@
+{
+  "archive": "JoMeasure_PCB01_Layoutentwurf.zip",
+  "archive_sha256": "eb001ec4050d585cc49e03ff6ed0f632f7aa3bc9d139bea31444e0087b1487ee",
+  "published": [
+    {
+      "path": "Bauteile.csv",
+      "sha256": "820d3d4837cce28b07914e002275c0f54f5ada0fa5b222bbb7f0e0ce1ebb23ea",
+      "original_member": "Bauteile.csv",
+      "original_sha256": "820d3d4837cce28b07914e002275c0f54f5ada0fa5b222bbb7f0e0ce1ebb23ea"
+    },
+    {
+      "path": "Beschaffung_Kandidaten.csv",
+      "sha256": "cc96e35534adcbe3933a6c046c42aefd96c9109ec4c14d3abe2c052b3107ae89",
+      "original_member": "Beschaffung_Kandidaten.csv",
+      "original_sha256": "cc96e35534adcbe3933a6c046c42aefd96c9109ec4c14d3abe2c052b3107ae89"
+    },
+    {
+      "path": "Platzierung.svg",
+      "sha256": "7403146b0b14392b33c8e70cbf926622bdf4616079ea60ccc32facdb52f77ebf",
+      "original_member": "Platzierung.svg",
+      "original_sha256": "7403146b0b14392b33c8e70cbf926622bdf4616079ea60ccc32facdb52f77ebf"
+    },
+    {
+      "path": "README.md",
+      "sha256": "1d53619b76631eca4e78a933f3ea93571d69ab4376db987f4ce60e75ef91a15a",
+      "original_member": "README.md",
+      "original_sha256": "7d117d57e32eb9013c679c0bd9d3fd24b9a6ca6926b01b0af486e36b188754d8"
+    },
+    {
+      "path": "Rref_Leistungsbudget.csv",
+      "sha256": "72e01ba0bfb36a9b05b1dee7477f99f44f6e6f9657aed5b1809a609bcacdd021",
+      "original_member": "Rref_Leistungsbudget.csv",
+      "original_sha256": "72e01ba0bfb36a9b05b1dee7477f99f44f6e6f9657aed5b1809a609bcacdd021"
+    },
+    {
+      "path": "ORIGINAL_SHA256SUMS.txt",
+      "sha256": "ff52ffd995bd1bbba362c00a25c22edb1ff84b1b53b4b274092bb126b925f99b",
+      "original_member": "SHA256SUMS.txt",
+      "original_sha256": "ff52ffd995bd1bbba362c00a25c22edb1ff84b1b53b4b274092bb126b925f99b"
+    },
+    {
+      "path": "build_layout.py",
+      "sha256": "2a1820b34036045c41a2048241dc27aa60560c60d1b4af13ccb00c860d197450",
+      "original_member": "build_layout.py",
+      "original_sha256": "2a1820b34036045c41a2048241dc27aa60560c60d1b4af13ccb00c860d197450"
+    },
+    {
+      "path": "make_data.py",
+      "sha256": "dabf721f22edf0ac65566d162527426f4300aa49a5810c5b47c8974e28f3866a",
+      "original_member": "make_data.py",
+      "original_sha256": "4987f5a5bcb018a001e5d1120912805b8fbe7cd1f01fe77f754fa3a7092dcc4b"
+    },
+    {
+      "path": "netlist_v1_3.json",
+      "sha256": "f487f6ab70df896240668fdcc2c4edd01ba7560c32fe73feaf1cc5f011acb076",
+      "original_member": "netlist_v1_3.json",
+      "original_sha256": "f487f6ab70df896240668fdcc2c4edd01ba7560c32fe73feaf1cc5f011acb076"
+    },
+    {
+      "path": "placement.json",
+      "sha256": "f676e9bae1421903637201c9e484366f5612eb4462922e9c671de118b0c54574",
+      "original_member": "placement.json",
+      "original_sha256": "f676e9bae1421903637201c9e484366f5612eb4462922e9c671de118b0c54574"
+    },
+    {
+      "path": "placement_checks.json",
+      "sha256": "a07e86fc0c753daeacb7022df9f68c25f6d058550935e2d76ad7f6c6682fbac6",
+      "original_member": "placement_checks.json",
+      "original_sha256": "a07e86fc0c753daeacb7022df9f68c25f6d058550935e2d76ad7f6c6682fbac6"
+    }
+  ],
+  "omitted": [
+    {
+      "original_member": "Platzierung.png",
+      "original_sha256": "7b2d0046f89b4ec852b51dc1d7684cd0c42f9c8b69614d44a000b02d63a55ddc",
+      "reason": "SVG source retained"
+    }
+  ]
+}

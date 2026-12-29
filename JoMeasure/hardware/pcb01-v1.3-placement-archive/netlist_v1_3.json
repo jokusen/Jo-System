@@ -1,0 +1,293 @@
+{
+  "J1": {
+    "value": "AMP_IN",
+    "pins": {
+      "1": "AMP_A",
+      "2": "AGND"
+    }
+  },
+  "J2": {
+    "value": "DUT_OUT",
+    "pins": {
+      "1": "DUT_P",
+      "2": "AGND"
+    }
+  },
+  "J3": {
+    "value": "MIC_LINE",
+    "pins": {
+      "1": "MIC_IN",
+      "2": "AGND"
+    }
+  },
+  "J4": {
+    "value": "ADC_OUT",
+    "pins": {
+      "1": "ADC_R",
+      "2": "ADC_L",
+      "3": "AGND"
+    }
+  },
+  "J5": {
+    "value": "MODE_FR_Z",
+    "pins": {
+      "1": "AMP_A",
+      "2": "SENSE_B",
+      "3": "Z_FEED",
+      "4": "ADC_L",
+      "5": "MIC_S",
+      "6": "SENSE_L"
+    }
+  },
+  "J6": {
+    "value": "MEAS_CAL",
+    "pins": {
+      "1": "SENSE_B",
+      "2": "DUT_P"
+    }
+  },
+  "J7": {
+    "value": "RANGE",
+    "pins": {
+      "1": "AMP_A",
+      "2": "R_10",
+      "3": "R_21",
+      "4": "R_44",
+      "5": "SENSE_B",
+      "6": "L_10",
+      "7": "L_21",
+      "8": "L_44"
+    }
+  },
+  "J8": {
+    "value": "TP_A_GND",
+    "pins": {
+      "1": "AMP_A",
+      "2": "AGND"
+    }
+  },
+  "J9": {
+    "value": "TP_B_GND",
+    "pins": {
+      "1": "SENSE_B",
+      "2": "AGND"
+    }
+  },
+  "J10": {
+    "value": "TP_ADC",
+    "pins": {
+      "1": "ADC_R",
+      "2": "ADC_L"
+    }
+  },
+  "R1": {
+    "value": "27R 1% 10W",
+    "pins": {
+      "1": "Z_FEED",
+      "2": "SENSE_B"
+    }
+  },
+  "R2": {
+    "value": "4120R 0.1%",
+    "pins": {
+      "1": "R_10",
+      "2": "R2_MID"
+    }
+  },
+  "R12": {
+    "value": "4120R 0.1%",
+    "pins": {
+      "1": "R2_MID",
+      "2": "ADC_R"
+    }
+  },
+  "R6": {
+    "value": "4120R 0.1%",
+    "pins": {
+      "1": "L_10",
+      "2": "R6_MID"
+    }
+  },
+  "R15": {
+    "value": "4120R 0.1%",
+    "pins": {
+      "1": "R6_MID",
+      "2": "SENSE_L"
+    }
+  },
+  "R3": {
+    "value": "9090R 0.1%",
+    "pins": {
+      "1": "R_21",
+      "2": "R3_MID"
+    }
+  },
+  "R13": {
+    "value": "9090R 0.1%",
+    "pins": {
+      "1": "R3_MID",
+      "2": "ADC_R"
+    }
+  },
+  "R7": {
+    "value": "9090R 0.1%",
+    "pins": {
+      "1": "L_21",
+      "2": "R7_MID"
+    }
+  },
+  "R16": {
+    "value": "9090R 0.1%",
+    "pins": {
+      "1": "R7_MID",
+      "2": "SENSE_L"
+    }
+  },
+  "R4": {
+    "value": "19600R 0.1%",
+    "pins": {
+      "1": "R_44",
+      "2": "R4_MID"
+    }
+  },
+  "R14": {
+    "value": "19600R 0.1%",
+    "pins": {
+      "1": "R4_MID",
+      "2": "ADC_R"
+    }
+  },
+  "R8": {
+    "value": "19600R 0.1%",
+    "pins": {
+      "1": "L_44",
+      "2": "R8_MID"
+    }
+  },
+  "R17": {
+    "value": "19600R 0.1%",
+    "pins": {
+      "1": "R8_MID",
+      "2": "SENSE_L"
+    }
+  },
+  "R5": {
+    "value": "910R 0.1%",
+    "pins": {
+      "1": "ADC_R",
+      "2": "AGND"
+    }
+  },
+  "R9": {
+    "value": "910R 0.1%",
+    "pins": {
+      "1": "SENSE_L",
+      "2": "AGND"
+    }
+  },
+  "R10": {
+    "value": "2k2 2W candidate",
+    "pins": {
+      "1": "MIC_IN",
+      "2": "R10_MID"
+    }
+  },
+  "R18": {
+    "value": "2k2 2W candidate",
+    "pins": {
+      "1": "R10_MID",
+      "2": "MIC_S"
+    }
+  },
+  "R11": {
+    "value": "1k 0.1% candidate",
+    "pins": {
+      "1": "MIC_S",
+      "2": "AGND"
+    }
+  },
+  "D20": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "ADC_R_D0_1",
+      "2": "ADC_R"
+    }
+  },
+  "D21": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "ADC_R_D0_2",
+      "2": "ADC_R_D0_1"
+    }
+  },
+  "D22": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "AGND",
+      "2": "ADC_R_D0_2"
+    }
+  },
+  "D23": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "ADC_R_D1_2",
+      "2": "AGND"
+    }
+  },
+  "D24": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "ADC_R_D1_1",
+      "2": "ADC_R_D1_2"
+    }
+  },
+  "D25": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "ADC_R",
+      "2": "ADC_R_D1_1"
+    }
+  },
+  "D30": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "ADC_L_D0_1",
+      "2": "ADC_L"
+    }
+  },
+  "D31": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "ADC_L_D0_2",
+      "2": "ADC_L_D0_1"
+    }
+  },
+  "D32": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "AGND",
+      "2": "ADC_L_D0_2"
+    }
+  },
+  "D33": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "ADC_L_D1_2",
+      "2": "AGND"
+    }
+  },
+  "D34": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "ADC_L_D1_1",
+      "2": "ADC_L_D1_2"
+    }
+  },
+  "D35": {
+    "value": "BAV21 DNP",
+    "pins": {
+      "1": "ADC_L",
+      "2": "ADC_L_D1_1"
+    }
+  }
+}

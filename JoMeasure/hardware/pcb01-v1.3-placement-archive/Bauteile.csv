@@ -1,0 +1,41 @@
+﻿Ref;Wert;Footprint-Kandidat;Bestueckung;Status
+J1;AMP_IN;TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+J2;DUT_OUT;TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+J3;MIC_LINE;TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+J4;ADC_OUT;TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+J5;MODE_FR_Z;TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-6-5.08_1x06_P5.08mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+J6;MEAS_CAL;TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+J7;RANGE;TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-8-5.08_1x08_P5.08mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+J8;TP_A_GND;Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical;Entwurf;Keine Bestell-/Fertigungsfreigabe
+J9;TP_B_GND;Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical;Entwurf;Keine Bestell-/Fertigungsfreigabe
+J10;TP_ADC;Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R1;27R 1% 10W;Package_TO_SOT_THT:TO-220-2_Vertical;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R2;4120R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R12;4120R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R6;4120R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R15;4120R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R3;9090R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R13;9090R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R7;9090R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R16;9090R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R4;19600R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R14;19600R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R8;19600R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R17;19600R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R5;910R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R9;910R 0.1%;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R10;2k2 2W candidate;Resistor_THT:R_Axial_DIN0614_L14.3mm_D5.7mm_P20.32mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R18;2k2 2W candidate;Resistor_THT:R_Axial_DIN0614_L14.3mm_D5.7mm_P20.32mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+R11;1k 0.1% candidate;Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal;Entwurf;Keine Bestell-/Fertigungsfreigabe
+D20;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe
+D21;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe
+D22;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe
+D23;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe
+D24;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe
+D25;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe
+D30;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe
+D31;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe
+D32;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe
+D33;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe
+D34;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe
+D35;BAV21 DNP;Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal;DNP;Keine Bestell-/Fertigungsfreigabe

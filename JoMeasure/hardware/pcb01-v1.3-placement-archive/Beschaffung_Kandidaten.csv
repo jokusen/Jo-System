@@ -1,0 +1,8 @@
+﻿Ref;Qty;MPN;Eigenschaft;Quelle;Status
+R1;1;MP930-27.0-1%;27 Ohm 1%, noninductive, TO-220, heatsink required;https://www.digikey.com/en/products/detail/caddock-electronics-inc/MP930-27-0-1/3013502;Candidate
+R2 R6 R12 R15;4;YR1B4K12CC;4.12k 0.1% 0.25W axial;https://www.digikey.de/de/products/detail/te-connectivity-passive-product/YR1B4K12CC/2390877;Candidate
+R3 R7 R13 R16;4;YR1B9K09CC;9.09k 0.1% 0.25W axial;https://www.digikey.com/en/products/detail/te-connectivity-passive-product/YR1B9K09CC/18101653;Candidate
+R4 R8 R14 R17;4;YR1B19K6CC;19.6k 0.1% 0.25W axial;https://www.digikey.de/de/products/detail/te-connectivity-passive-product/YR1B19K6CC/2389767;Candidate
+J1 J2 J3 J6;4;1715721;Phoenix MKDS 1.5 2-pole 5.08mm;https://www.phoenixcontact.com/gb/products/1715721;Candidate
+J4;1;1715734;Phoenix MKDS 1.5 3-pole 5.08mm;https://www.phoenixcontact.com/assets/7ced38fe-f95b-46d3-bea1-41e93f109b03/index.html;"Candidate; exact variant verify"
+D20-D25 D30-D35;12;BAV21;"DO35; DNP pending ESI";https://www.digikey.de/de/products/detail/diotec-semiconductor/BAV21/22189674;"DNP; not order released"
