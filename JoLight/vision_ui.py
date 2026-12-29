@@ -1517,6 +1517,8 @@ class VisionLabWindow(tk.Toplevel):
                         and self.research_physical_var.get()):
             return False
         try:
+            if self._observer_active:
+                self._toggle_observer()
             self.engine.acquire_test_override(self._test_owner,lease_timeout_s=2.0)
             self._test_owned=True
             self._test_raw=raw
@@ -2263,7 +2265,7 @@ class VisionLabWindow(tk.Toplevel):
                         elif self._cal is not None:self._calibration_tick(self.last_metric,frame)
                         elif self._rig_active:self._rig_mapping_tick(frame)
                         elif self._research is not None:self._fixture_research_frame_tick()
-                    if self._observer_active and self._frame_counter%2==0:
+                    if self._observer_active and not active and not self._test_owned and self._frame_counter%2==0:
                         feat=self.get_features()
                         scene=getattr(self.engine.latest_intent,"scene","")
                         self._observer.add(self.last_metric,beat=bool(getattr(feat,"beat",False)),scene=scene)
@@ -2992,6 +2994,7 @@ class VisionLabWindow(tk.Toplevel):
                 "oder zuerst bewusst eine Showposition senden und danach wieder auf AUS schalten."
             ); return
         self._rig_preserve_position=bool(has_moving and not self.rig_motion_safe.get())
+        self._rig_roi=tuple(self._roi)
         self._rig_steps=steps; self._rig_index=-1; self._rig_results=[]; self._rig_active=True
         self._next_rig_step()
 
@@ -3005,7 +3008,7 @@ class VisionLabWindow(tk.Toplevel):
         self._rig_index+=1
         if self._rig_index>=len(self._rig_steps): self._finish_rig_mapping(); return
         name,moving=self._rig_steps[self._rig_index]
-        self._rig_locator=FixtureLocator(self._roi); self._rig_phase="off"; self._rig_step_started=time.monotonic()
+        self._rig_locator=FixtureLocator(self._rig_roi); self._rig_phase="off"; self._rig_step_started=time.monotonic()
         try:
             frame=self.engine.fixture_test_frame(name,self._rig_intent(False,moving),preserve_position=(moving and self._rig_preserve_position),allow_position_takeover=bool(self.rig_motion_safe.get()))
             self._set_owned_override(frame,name)
@@ -3042,7 +3045,7 @@ class VisionLabWindow(tk.Toplevel):
 
     def _finish_rig_mapping(self):
         self._rig_active=False; self._cancel_owned_override()
-        path=self.store.save_rig_map(self._rig_results,self._camera_source_record(),self._roi)
+        path=self.store.save_rig_map(self._rig_results,self._camera_source_record(),self._rig_roi)
         self.rig_prog["value"]=100
         lines=["Rig-Zuordnung abgeschlossen:",""]
         for r in self._rig_results:
@@ -3062,8 +3065,10 @@ class VisionLabWindow(tk.Toplevel):
 
     def _toggle_observer(self):
         if not self._observer_active:
-            if self._long_plan is not None:
-                messagebox.showinfo("Show beobachten","Während einer Langzeit-Lernsitzung ist die Showbeobachtung getrennt gesperrt, damit Testbilder nicht als normale Showdaten gespeichert werden.",parent=self); return
+            if (self._test_owned or self._loc_active or self._cal is not None or self._rig_active
+                    or self._autolearn_active or self._long_plan is not None
+                    or (self._research is not None and not self._research.get("paused"))):
+                messagebox.showinfo("Show beobachten","Während Lampentests ist die Showbeobachtung gesperrt, damit Testbilder nicht als normale Showdaten gespeichert werden.",parent=self); return
             if self.cap is None:messagebox.showinfo("Show beobachten","Bitte zuerst eine Kamera starten.");return
             self._observer=ShowObserver(); self._observer_active=True
             self.observe_btn.config(text="Beobachtung beenden & auswerten")

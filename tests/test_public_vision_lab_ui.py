@@ -104,6 +104,43 @@ class VisionLabImport(unittest.TestCase):
             self.assertFalse(VisionLabWindow._claim_owned_test(fake,"test",(fixtures[0].name,)))
             engine.acquire_test_override.assert_not_called()
 
+    def test_passive_observer_cannot_start_during_fixture_test(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        fake=SimpleNamespace(_observer_active=False,_long_plan=None,_loc_active=True,
+            _cal=None,_rig_active=False,_autolearn_active=False,_research=None,
+            _test_owned=True,cap=object(),observe_btn=Mock(),observe_status=Mock())
+        with patch("JoLight.vision_ui.messagebox.showinfo"):
+            VisionLabWindow._toggle_observer(fake)
+        self.assertFalse(fake._observer_active)
+
+    def test_rig_saved_roi_is_the_frozen_run_roi(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        fake=SimpleNamespace(_rig_active=True,_rig_results=[],_cancel_owned_override=Mock(),
+            store=Mock(),_camera_source_record=lambda:"camera",_roi=(.5,0,1,1),
+            _rig_roi=(0,0,.5,1),rig_prog={},_set_text=Mock(),rig_text=None,
+            rig_status=Mock(),log=Mock())
+        VisionLabWindow._finish_rig_mapping(fake)
+        fake.store.save_rig_map.assert_called_once_with([],"camera",(0,0,.5,1))
+
+    def test_sony_remote_cleanup_failure_cannot_release_owner(self):
+        from JoLight.sony_preview import SonyWifiCapture
+        from JoLight.sony_camera_client import SonyCameraError
+        from contextlib import contextmanager
+        from types import SimpleNamespace
+        # Raise explicitly on context exit even upon a frame-read exception.
+        @contextmanager
+        def owned():
+            try:yield lambda: (_ for _ in ()).throw(SonyCameraError("read failed"))
+            finally:raise SonyCameraError("cleanup unconfirmed")
+        with patch("JoLight.sony_preview.SonyClient",return_value=SimpleNamespace(preview_exclusive=owned)), \
+             patch("JoLight.sony_preview.camera_available",return_value=True):
+            cam=SonyWifiCapture("http://192.168.10.2:10000/sony/camera")
+            cam._thread.join(1)
+            self.assertFalse(cam._thread.is_alive())
+            self.assertFalse(cam.release())
+
     def test_isolated_raw_research_excludes_haze_and_multi_fixture(self):
         from JoLight.vision_ui import raw_research_fixture
         from JoLight.fixtures import FixturePatch
