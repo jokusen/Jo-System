@@ -186,3 +186,8 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+def resolve_profile_fixtures(profile: TestProfile, patches):
+    """Select enabled fixtures in the already parsed profile, without hardware."""
+    excluded=set(profile.fixtures.exclude_profiles)
+    return tuple(p for p in patches if p.enabled and p.profile not in excluded)
