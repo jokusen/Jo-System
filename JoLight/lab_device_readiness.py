@@ -148,3 +148,34 @@ def verify_camera_evidence(
     return result
 
 
+@dataclass(frozen=True, slots=True)
+class AtticFixtureRange:
+    profile: str
+    start: int
+    channels: int
+
+
+_EXPECTED_ATTIC = (
+    AtticFixtureRange("spotone_11", 1, 11),
+    AtticFixtureRange("washq_14", 12, 14),
+    AtticFixtureRange("crownfx_22", 26, 22),
+    AtticFixtureRange("superfly_5", 48, 5),
+)
+
+
+def verify_attic_dmx_ranges(selected: Sequence[AtticFixtureRange]) -> tuple[int, int]:
+    """Check the expected *configured* DMX range; never send DMX.
+
+    This is only patch consistency. Real bridge ownership, actual output
+    universe, strobe/auto/reset suppression and channel-value validation
+    require an independent test under a reviewed local coordinator.
+    """
+    if type(selected) not in (tuple, list):
+        raise ReadinessDenied("ATTIC_DMX_SELECTION_INVALID")
+    if any(type(item) is not AtticFixtureRange or
+           type(item.start) is not int or type(item.channels) is not int or
+           type(item.profile) is not str for item in selected):
+        raise ReadinessDenied("ATTIC_DMX_RANGE_SCHEMA_INVALID")
+    if tuple(sorted(selected, key=lambda item: item.start)) != _EXPECTED_ATTIC:
+        raise ReadinessDenied("ATTIC_DMX_PATCH_MISMATCH_OR_HAZER_INCLUDED")
+    return (1, 52)
