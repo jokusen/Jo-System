@@ -9,12 +9,15 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 import math
+import re
 import sqlite3
 import stat
 import time
 
 from .jocontrol_trends import summarize
 from .sqlite_snapshot import check_standalone_snapshot
+from . import project_owner_review as project_owner
+from .project_scope_review import validate_pins
 
 MAX_JOBS=30
 MAX_JOB_PAGE=999_999_999
@@ -108,12 +111,21 @@ def _job(row):
     return data
 
 
-def tasks_snapshot(db_path: Path,*,job_filter="all",page=1):
+def tasks_snapshot(db_path: Path,*,job_filter="all",page=1,project_pins=None):
     """Project one bounded read snapshot, not an installed owner state."""
     if type(page) is not int or not 1<=page<=MAX_JOB_PAGE:
         raise ValueError("Ungültige Auftragsseite")
     if type(job_filter) is not str or job_filter not in JOB_FILTERS:
         raise ValueError("Ungültiger Auftragsfilter")
+    registry={}
+    if project_pins is not None:
+        if type(project_pins) is not dict or len(project_pins)>64:
+            raise ValueError("Invalid trusted project pin registry")
+        for repo_id,pins in project_pins.items():
+            verified=validate_pins(pins)
+            if type(repo_id) is not int or repo_id!=verified["repository_id"]:
+                raise ValueError("Project pin registry mismatch")
+            registry[repo_id]=verified
     try:
         path=Path(db_path)
         identity=_identity(path)
@@ -173,6 +185,20 @@ def tasks_snapshot(db_path: Path,*,job_filter="all",page=1):
                 )]
                 legacy_sync.update(counts=sync_counts,attention=attention,
                     attention_total=sum(sync_counts[k] for k in ("uncertain","invalid_ref","unknown")))
+            # Default never reads raw owner results. The authenticated local
+            # caller may supply independently reviewed project pins to get
+            # only the original minimal verified paused-project summary.
+            project_columns="NULL AS project_ref,NULL AS project_result"
+            project_params=()
+            if registry and {"source_ref","result"}<=job_columns:
+                patterns=tuple("manual-work-v2:"+str(repo_id)+":*" for repo_id in sorted(registry))
+                condition=("j.kind='manual_work_handoff_v1' AND j.status='paused' "
+                           "AND j.attempts=0 AND j.origin='jocontrol' AND ("+
+                           " OR ".join("j.source_ref GLOB ?" for _ in patterns)+")")
+                project_columns=("CASE WHEN "+condition+" THEN substr(j.source_ref,1,128) END AS project_ref,"
+                    "CASE WHEN "+condition+" THEN substr(j.result,1,"+
+                    str(project_owner.MAX_OWNER_REVIEW_BYTES+1)+") END AS project_result")
+                project_params=patterns+patterns
             rows=conn.execute(
                 """SELECT j.id,substr(j.title,1,120) AS title,substr(j.kind,1,64) AS kind,
                           CASE WHEN j.status IN ('running','queued','paused','done','failed','cancelled')
@@ -181,11 +207,20 @@ def tasks_snapshot(db_path: Path,*,job_filter="all",page=1):
                           substr(j.created,1,64) AS created,substr(j.started,1,64) AS started,
                           substr(j.finished,1,64) AS finished,j.due,j.repeat_seconds,
                           j.attempts,substr(j.last_outcome,1,32) AS last_outcome,"""+sync_state+
-                " AS legacy_sync_state FROM jobs j WHERE "+JOB_FILTERS[job_filter]+
+                " AS legacy_sync_state,"+project_columns+" FROM jobs j WHERE "+JOB_FILTERS[job_filter]+
                 """ ORDER BY CASE j.status WHEN 'running' THEN 0
                         WHEN 'queued' THEN 1 WHEN 'paused' THEN 2 ELSE 3 END,
-                        j.priority DESC,j.id DESC LIMIT ? OFFSET ?""",(MAX_JOBS,offset))
-            jobs=[_job(row) for row in rows]
+                        j.priority DESC,j.id DESC LIMIT ? OFFSET ?""",(*project_params,MAX_JOBS,offset))
+            jobs=[]
+            for row in rows:
+                item=_job(row)
+                ref=row["project_ref"]
+                match=re.fullmatch(r"manual-work-v2:([1-9][0-9]{0,17}):[a-f0-9]{32}",ref) if type(ref) is str else None
+                if match is not None and int(match[1]) in registry:
+                    item["project_review"]=project_owner.stored_review_summary(
+                        row["project_result"],ref,status=item["status"],attempts=item["attempts"],
+                        origin=item["origin"],job_id=item["id"],pins=registry[int(match[1])])
+                jobs.append(item)
         finally:
             conn.close()
         check_standalone_snapshot(path)
