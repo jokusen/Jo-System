@@ -12,7 +12,11 @@ unterstützen ausdrücklich gewählte USB/UVC-, CalCam-, Sony- und
 ONVIF/RTSP-Quellen. Die Geräteidentität und die lokale Reichweite sind vor Ort
 zu prüfen. Beim Kamerawechsel muss die alte Quelle bestätigt gestoppt sein.
 Bei einem nicht bestätigten Stop bleibt der bisherige Owner erhalten; Stop
-erneut wählen, nicht eine zweite Verbindung starten.
+erneut wählen, nicht eine zweite Verbindung starten. Die lokalen Kamera-
+Endpunkt-/Stream-Schlüssel sind von den Anzeigetexten getrennt und enthalten
+keine Klartext-Netzadressen oder Zugangsdaten. Sie beweisen keine physische
+Geräteidentität. Eine pausierte Rohforschung benötigt dieselbe noch offene
+Kameraverbindung; ein Neuöffnen derselben Adresse genügt nicht.
 
 ## Bedienung
 
@@ -23,6 +27,9 @@ erneut wählen, nicht eine zweite Verbindung starten.
   Erkennungsdatensammler die DMX-Ausgabe im Hauptfenster bewusst vorbereiten
   (Show vollständig AUS). Aktuelles Kamerabild, feste Kamera-/Patchbindung,
   ausgewählte Fixtures und konkrete lokale Testfreigabe sind erforderlich.
+  Jeweils nur ein aktiver Lampentest; der Autopilot wechselt seine internen
+  Phasen nacheinander. Keine Übernahme eines laufenden Tests durch andere
+  Startbuttons.
   Erst frische, eindeutige Frames nach dem zur eigenen Ausgabe gehörenden
   Übertragungsbeleg werden gemessen. Die Engine beendet die Testausgabe auch
   bei blockierter Oberfläche, sobald frische Frames ausbleiben. Nach

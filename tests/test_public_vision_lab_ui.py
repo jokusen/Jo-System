@@ -29,6 +29,81 @@ class VisionLabImport(unittest.TestCase):
         self.assertLessEqual(x+w,1280);self.assertLessEqual(y+h,720)
         self.assertLessEqual(mw,w);self.assertLessEqual(mh,h)
 
+    def test_overlapping_short_tests_and_operator_actions_during_autopilot_rejected(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        fake=SimpleNamespace(_research=None,_long_plan=None,_cal=None,_loc_active=True,
+            _rig_active=False,_autolearn_active=False,
+            fixture_var=SimpleNamespace(get=lambda:"virtual"),
+            _claim_owned_test=Mock(return_value=True))
+        with patch("JoLight.vision_ui.messagebox.showwarning"):
+            self.assertFalse(VisionLabWindow._active_test_guard(fake,"Lampenlernen"))
+            self.assertFalse(VisionLabWindow._active_test_guard(fake,"Lampe finden"))
+            fake._loc_active=False;fake._autolearn_active=True
+            self.assertFalse(VisionLabWindow._active_test_guard(fake,"Lampe finden"))
+            self.assertFalse(VisionLabWindow._active_test_guard(fake,"Lampenlernen",internal=False))
+            fake._claim_owned_test.assert_not_called()
+            self.assertTrue(VisionLabWindow._active_test_guard(fake,"Lampenlernen",internal=True))
+            fake._autolearn_active=False
+            self.assertFalse(VisionLabWindow._active_test_guard(fake,"Lampenlernen",internal=True))
+
+    def test_network_identity_distinct_for_endpoints_and_streams(self):
+        from JoLight.vision_ui import local_camera_identity
+        a=local_camera_identity("calcam",("192.168.10.2",80))
+        b=local_camera_identity("calcam",("192.168.10.3",80))
+        self.assertNotEqual(a,b)
+        self.assertEqual(a,local_camera_identity("calcam",("192.168.10.2",80)))
+        self.assertNotEqual(local_camera_identity("sony",("192.168.10.2",10000,"/sony/camera")),
+                            local_camera_identity("sony",("192.168.10.3",10000,"/sony/camera")))
+        self.assertNotEqual(local_camera_identity("rtsp",("192.168.10.2",554,"/one","")),
+                            local_camera_identity("rtsp",("192.168.10.2",554,"/two","")))
+        self.assertNotIn("192.168",a)
+
+    def test_network_preview_adapters_bind_distinct_routes(self):
+        from JoLight.calcam_capture import CalCamStream, CalCamController
+        from JoLight.sony_preview import SonyWifiCapture
+        from JoLight.network_capture import NetworkCameraCapture
+        with patch("JoLight.calcam_capture.camera_available",return_value=True), \
+             patch.object(CalCamController,"read_status",return_value={"fresh_lock_required":True}), \
+             patch("JoLight.calcam_capture.threading.Thread"), \
+             patch("JoLight.sony_preview.camera_available",return_value=True):
+            c1=CalCamStream("192.168.10.2")
+            c2=CalCamStream("192.168.10.3")
+            s1=SonyWifiCapture("http://192.168.10.2:10000/sony/camera")
+            s2=SonyWifiCapture("http://192.168.10.3:10000/sony/camera")
+            self.assertEqual(c1.network_summary,c2.network_summary)
+            self.assertNotEqual(c1.camera_identity,c2.camera_identity)
+            self.assertEqual(s1.network_summary,s2.network_summary)
+            self.assertNotEqual(s1.camera_identity,s2.camera_identity)
+        with patch("JoLight.network_capture.cv2",object()), \
+             patch("JoLight.network_capture.threading.Thread"):
+            r1=NetworkCameraCapture("rtsp://user:pass@192.168.10.2:554/one")
+            r2=NetworkCameraCapture("rtsp://other:secret@192.168.10.2:554/one")
+            r3=NetworkCameraCapture("rtsp://user:pass@192.168.10.2:554/two")
+            self.assertEqual(r1.network_summary,r3.network_summary)
+            self.assertEqual(r1.camera_identity,r2.camera_identity)
+            self.assertNotEqual(r1.camera_identity,r3.camera_identity)
+            self.assertNotIn("pass",r1.camera_identity)
+
+    def test_scope_snapshot_precedes_operator_modal(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from JoLight.simulator import example_setup
+        fixtures,_=example_setup()
+        old=[("old",)]
+        engine=SimpleNamespace(patches=fixtures,patch_fingerprint=lambda:tuple(old),
+            state=SimpleNamespace(blackout=False,show_active=False,output_enabled=True),
+            show_stop_transition_active=False,acquire_test_override=Mock())
+        fake=SimpleNamespace(engine=engine,_test_owned=False,_fresh_camera=lambda:True,
+            _camera_source_record=lambda:"camera-A",ambient_enabled_var=SimpleNamespace(get=lambda:False),
+            cap=object(),fixture_var=SimpleNamespace(get=lambda:fixtures[0].name),_hue_config=None)
+        def approve_changed(*a,**kw):
+            old[0]=("new",)
+            return True
+        with patch("JoLight.vision_ui.messagebox.askyesno",side_effect=approve_changed):
+            self.assertFalse(VisionLabWindow._claim_owned_test(fake,"test",(fixtures[0].name,)))
+            engine.acquire_test_override.assert_not_called()
+
     def test_isolated_raw_research_excludes_haze_and_multi_fixture(self):
         from JoLight.vision_ui import raw_research_fixture
         from JoLight.fixtures import FixturePatch
@@ -224,6 +299,18 @@ class VisionWindowSmoke(unittest.TestCase):
                     self.assertEqual(window._research["folder"],folder)
                     self.assertEqual(session.engine.output_owner,OutputOwner.AUTONOMOUS_TEST)
                     window._pause_fixture_research("operator partial finish")
+                    # Even a new connection to the same USB index is not proof
+                    # that it is the unchanged physical viewpoint.
+                    replacement=Camera()
+                    with patch("JoLight.vision_ui.open_camera",return_value=replacement):
+                        window._start_camera()
+                    replacement.frames.publish(np.full((32,32,3),45,dtype=np.uint8))
+                    self._step(window)
+                    with patch("JoLight.vision_ui.messagebox.showerror") as warning:
+                        window._resume_fixture_research()
+                        warning.assert_called_once()
+                    self.assertTrue(window._research["paused"])
+                    self.assertEqual(session.engine.output_owner,OutputOwner.NONE)
                     window._complete_fixture_research("Partial",completed=False)
                     self.assertIsNone(window._research)
                     self.assertEqual(session.engine.output_owner,OutputOwner.NONE)

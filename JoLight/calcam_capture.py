@@ -12,7 +12,7 @@ from urllib.parse import urlsplit, urlencode, parse_qsl
 
 from .calcam_http import CalCamReader, CalCamError, MAX_STATUS
 from .jocam_protocol import _unique_pairs, _invalid_constant, _finite_float
-from .camera_capture import LatestFrame, decode_jpeg, camera_available
+from .camera_capture import local_camera_identity, LatestFrame, decode_jpeg, camera_available
 
 _NUMERIC = {"quality": (0,63), "aec": (0,1), "agc": (0,1), "awb": (0,1),
             "awb_gain": (0,1), "aec_value": (0,1200), "exposure": (0,1200),
@@ -153,6 +153,7 @@ class CalCamStream:
         self.label=label or "JoLight CalCam"
         self.status=self._reader.read_status()
         self.network_summary="CalCam • explicit local preview"
+        self.camera_identity=local_camera_identity("calcam",(self._reader._host,self._reader._status_port))
         self.last_error=None
         self._frames=LatestFrame(max_age=2.0)
         self._gate=threading.Lock()

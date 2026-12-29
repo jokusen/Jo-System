@@ -21,7 +21,7 @@ from xml.sax.saxutils import escape
 
 from .onvif_metadata import (NetworkCameraError, NS, MAX_BYTES, parse_media_endpoint,
                              parse_media_profiles, parse_stream_uri)
-from .camera_capture import LatestFrame, cv2
+from .camera_capture import local_camera_identity, LatestFrame, cv2
 
 _LOCAL = tuple(IPv4Network(x) for x in ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16","127.0.0.0/8"))
 _WSSE = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"
@@ -217,6 +217,8 @@ class NetworkCameraCapture:
         if cv2 is None:
             raise NetworkCameraError("OpenCV is required for RTSP preview")
         self.network_summary="RTSP • "+sanitize_rtsp_url(self._uri)
+        route=_route(self._uri,{"rtsp"},userinfo=True)
+        self.camera_identity=local_camera_identity("rtsp",(route.hostname,route.port or 554,route.path,route.query))
         self.last_error=None
         self._frames=LatestFrame(max_age=2.0)
         self._stop=threading.Event()

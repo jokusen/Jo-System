@@ -8,7 +8,7 @@ from __future__ import annotations
 import threading
 
 from .sony_camera_client import SonyClient, SonyCameraError
-from .camera_capture import LatestFrame, decode_jpeg, camera_available
+from .camera_capture import local_camera_identity, LatestFrame, decode_jpeg, camera_available
 
 
 class SonyWifiCapture:
@@ -21,6 +21,7 @@ class SonyWifiCapture:
         if not camera_available():
             raise SonyCameraError("OpenCV is required for Sony preview")
         self.network_summary="Sony • explicit local preview"
+        self.camera_identity=local_camera_identity("sony",self._client._api_route+(interface_ip,))
         self.last_error=None
         self._frames=LatestFrame(max_age=1.5)
         self._stop=threading.Event()

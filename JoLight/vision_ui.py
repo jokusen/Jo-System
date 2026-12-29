@@ -21,7 +21,7 @@ from .vision import (FrameAnalyzer, ReferenceFrameAnalyzer, FixtureLearner,
                      BeamTargetCandidate, assess_beam_target, assess_gobo_change,
                      plan_beam_target_candidates,
                      )
-from .camera_capture import camera_available, discover_cameras, open_camera, cv2
+from .camera_capture import local_camera_identity, camera_available, discover_cameras, open_camera, cv2
 from .sony_camera import list_local_ipv4_interfaces, resolve_manual_endpoint
 from .sony_preview import open_sony_wifi_camera
 from .network_camera import OnvifDevice, discover_onvif_devices
@@ -118,7 +118,7 @@ class VisionLabWindow(tk.Toplevel):
         self.private_root=root; self._closed=False; self._tick_id=None
         self._plan_epoch=time.time()-time.monotonic()
         self._test_owner=object(); self._test_owned=False
-        self._test_raw=False; self._override_generation=None; self._override_ready=False
+        self._test_raw=False; self._test_active_fixture=None; self._override_generation=None; self._override_ready=False
         self._last_frame_id=None; self._last_frame_arrival=None
         self._camera_releasing=False; self._camera_open_time=None; self._override_deadline=None
         self._measurement_lock=False
@@ -514,7 +514,7 @@ class VisionLabWindow(tk.Toplevel):
         return next((patch for patch in self.engine.patches if patch.enabled and patch.name==fixture),None)
 
     def _prepare_fixture_research(self, fixture, profile):
-        if self._long_plan is not None or self._cal is not None or self._loc_active or self._rig_active:
+        if self._long_plan is not None or self._autolearn_active or self._cal is not None or self._loc_active or self._rig_active:
             return False
         try:
             patch=raw_research_fixture(self.engine.patches,fixture)
@@ -555,7 +555,7 @@ class VisionLabWindow(tk.Toplevel):
         self._research={"fixture":fixture,"profile":patch.profile,"channels":profile.channels,"plan":plan,
                         "folder":folder,"index":0,"next_index":0,"paused":False,"allow_physical":allow_physical,
                         "observations":[],"errors":[],"optical_state":optical_state,
-                        "camera_id":self._camera_source_record(),
+                        "camera_id":self._camera_source_record(),"camera_connection":self.cap,
                         "patch_fingerprint":self.engine.patch_fingerprint()}
         self.research_start_btn.config(state="disabled"); self.research_pause_btn.config(state="normal",text="Pausieren")
         if self.mobile_auto_var.get():self._start_mobile_monitor(silent=True)
@@ -718,7 +718,8 @@ class VisionLabWindow(tk.Toplevel):
             state=checkpoint["state"]
             fixture=research["fixture"]
             patch=raw_research_fixture(self.engine.patches,fixture)
-            if (state["camera_id"]!=self._camera_source_record() or
+            if (research.get("camera_connection") is not self.cap or
+                    state["camera_id"]!=self._camera_source_record() or
                     json.dumps(state["patch_fingerprint"],sort_keys=True)!=json.dumps(self.engine.patch_fingerprint(),sort_keys=True)
                     or state["profile"]!=patch.profile or state["fixture"]!=fixture
                     or state["channels"]!=PROFILES[patch.profile].channels):
@@ -730,14 +731,14 @@ class VisionLabWindow(tk.Toplevel):
                     return
             self.fixture_var.set(fixture)
             if not self._prepare_fixture_research(fixture,PROFILES[patch.profile]):return
-            receipt=self.sessions.resume_fixture_research(research["folder"])
-            research["observations"]=list(receipt.observations)
             optical=BeamResearchState.from_snapshot(state.get("optical_state"))
             optical.require_fresh_validation()
             plan=research["plan"]
             start,validation_resume=research_validation_resume_indices(plan,next_index,optical.needs_validation)
             if optical.target:
                 plan=apply_beam_target(plan,optical.target[0],optical.target[1],from_index=start)
+            receipt=self.sessions.resume_fixture_research(research["folder"])
+            research["observations"]=list(receipt.observations)
             research.update(plan=plan,optical_state=optical,index=start,next_index=start,
                             paused=False,validation_resume_index=validation_resume)
             self._roi=(0.,0.,1.,1.)
@@ -745,6 +746,8 @@ class VisionLabWindow(tk.Toplevel):
             self._apply_research_step(start)
         except Exception as exc:
             self._release_owned_test()
+            if not research.get("paused"):
+                self._pause_fixture_research("Fortsetzung unbestätigt: "+str(exc))
             messagebox.showerror("Fixture-Forschung",str(exc),parent=self)
 
     def _finish_fixture_research_early(self) -> None:
@@ -1159,7 +1162,7 @@ class VisionLabWindow(tk.Toplevel):
                 self.cap=open_calcam_camera(dev.host,label=dev.name)
                 self.analyzer=FrameAnalyzer(); self._camera_failures=0
                 summary=getattr(self.cap,"network_summary",dev.label)
-                self._active_camera_identity=summary
+                self._active_camera_identity=self.cap.camera_identity
                 self.cam_status.config(text=f"CalCam aktiv • {summary}")
             elif source.startswith("Sony A6000"):
                 endpoint,interface_ip,interface_name=self._choose_sony_manual_endpoint()
@@ -1169,7 +1172,7 @@ class VisionLabWindow(tk.Toplevel):
                 self.cap=open_sony_wifi_camera(endpoint=endpoint,interface_ip=interface_ip,interface_name=interface_name)
                 self.analyzer=FrameAnalyzer(); self._camera_failures=0
                 summary=getattr(self.cap,"network_summary",endpoint)
-                self._active_camera_identity=f"Sony A6000 • {summary}"
+                self._active_camera_identity=self.cap.camera_identity
                 self.cam_status.config(text=f"Sony A6000 aktiv • {summary}")
             elif source in self._onvif_sources or source == "Netzwerkkamera (ONVIF / automatisch)":
                 dev=self._onvif_sources.get(source)
@@ -1185,7 +1188,7 @@ class VisionLabWindow(tk.Toplevel):
                 self.cap=self._open_onvif_camera(dev)
                 self.analyzer=FrameAnalyzer(); self._camera_failures=0
                 summary=getattr(self.cap,"network_summary",dev.label)
-                self._active_camera_identity=summary
+                self._active_camera_identity=self.cap.camera_identity
                 self.cam_status.config(text=f"Netzwerkkamera aktiv • {summary}")
             elif source == "Netzwerkkamera (RTSP manuell)":
                 uri=simpledialog.askstring(
@@ -1202,7 +1205,7 @@ class VisionLabWindow(tk.Toplevel):
                 self.cap=NetworkCameraCapture(uri,label="RTSP-Kamera")
                 self.analyzer=FrameAnalyzer(); self._camera_failures=0
                 summary=getattr(self.cap,"network_summary",f"RTSP • {sanitize_rtsp_url(uri)}")
-                self._active_camera_identity=summary
+                self._active_camera_identity=self.cap.camera_identity
                 self.cam_status.config(text=f"Netzwerkkamera aktiv • {summary}")
             else:
                 idx=camera_source_record(source)
@@ -1461,7 +1464,10 @@ class VisionLabWindow(tk.Toplevel):
                 and (not self._test_raw or (self.research_lab_var.get() and self.research_effects_var.get()
                                             and self.research_physical_var.get()))
                 and self._test_patch==self.engine.patch_fingerprint()
-                and self._test_camera==self._camera_source_record())
+                and self._test_camera==self._camera_source_record()
+                and (not (self._loc_active or self._cal is not None)
+                     or self._test_active_fixture is None
+                     or self._test_active_fixture==self.fixture_var.get()))
 
     def _claim_owned_test(self,title,fixtures,*,raw=False):
         fixtures=tuple(dict.fromkeys(fixtures))
@@ -1492,12 +1498,23 @@ class VisionLabWindow(tk.Toplevel):
                    ". Nur diese Gruppe wird kurz vermessen; ursprüngliche Zustände werden wiederhergestellt.")
         if moving:
             text+="\nFreien Bewegungsbereich ALLER angeschlossenen Moving Heads einschließlich Leitungen bestätigen."
-        if not messagebox.askyesno(title,text+"\nDiesen Test bewusst starten?",parent=self):
-            return False
         identity=self._camera_source_record()
         patch=self.engine.patch_fingerprint()
+        camera=self.cap
+        selection=self.fixture_var.get()
+        hue=(bool(self.ambient_enabled_var.get()),self._hue_config)
+        if not messagebox.askyesno(title,text+"\nDiesen Test bewusst starten?",parent=self):
+            return False
         if (not self._fresh_camera() or self.engine.state.blackout or
-                self.engine.state.show_active or not self.engine.state.output_enabled):
+                self.engine.state.show_active or self.engine.show_stop_transition_active
+                or not self.engine.state.output_enabled or self.cap is not camera
+                or identity!=self._camera_source_record() or patch!=self.engine.patch_fingerprint()
+                or selection!=self.fixture_var.get()
+                or hue!=(bool(self.ambient_enabled_var.get()),self._hue_config)
+                or self._test_owned):
+            return False
+        if raw and not (self.research_lab_var.get() and self.research_effects_var.get()
+                        and self.research_physical_var.get()):
             return False
         try:
             self.engine.acquire_test_override(self._test_owner,lease_timeout_s=2.0)
@@ -1521,6 +1538,7 @@ class VisionLabWindow(tk.Toplevel):
             self._release_owned_test()
             raise PermissionError("Testbindung nicht mehr aktuell")
         self._override_generation=self.engine.set_test_override(frame,owner=self._test_owner)
+        self._test_active_fixture=fixture
         self._override_deadline=time.monotonic()+1.0
         self._override_ready=False
 
@@ -1529,6 +1547,7 @@ class VisionLabWindow(tk.Toplevel):
             try:self.engine.cancel_test_override(send_dark=True,owner=self._test_owner)
             except PermissionError:self._test_owned=False
         self._override_generation=None
+        self._test_active_fixture=None
         self._override_ready=False
 
     def _release_owned_test(self):
@@ -1538,14 +1557,20 @@ class VisionLabWindow(tk.Toplevel):
             finally:self._test_owned=False
         self._test_raw=False
         self._override_generation=None
+        self._test_active_fixture=None
         self._override_ready=False
         self.vision_dmx_unlock.set(False)
         self.motion_safe.set(False)
         self.rig_motion_safe.set(False)
 
-    def _active_test_guard(self,title):
-        if self._research is not None:
-            messagebox.showwarning(title,"Fixture-Forschung zuerst beenden.",parent=self)
+    def _active_test_guard(self,title,*,internal=False):
+        if self._research is not None or self._loc_active or self._cal is not None or self._rig_active:
+            messagebox.showwarning(title,"Zuerst den laufenden Lampentest beenden.",parent=self)
+            return False
+        automatic=self._autolearn_active or self._long_plan is not None
+        if bool(internal)!=bool(automatic):
+            if automatic:
+                messagebox.showwarning(title,"Automatischen Lernlauf zuerst beenden.",parent=self)
             return False
         if self._long_plan is not None:
             fixtures=self._long_plan.settings.fixtures
@@ -1888,7 +1913,7 @@ class VisionLabWindow(tk.Toplevel):
             self._ambient_planner=None; self._ambient_scene_key=None
 
     def _start_long_learning(self, mode: str) -> None:
-        if self._long_plan is not None or self._loc_active or self._cal is not None or self._rig_active:
+        if self._long_plan is not None or self._autolearn_active or self._loc_active or self._cal is not None or self._rig_active or self._research is not None:
             messagebox.showinfo("Langzeitlernen","Es läuft bereits eine Kamera-Lernsitzung.",parent=self); return
         if self.cap is None:
             messagebox.showwarning("Langzeitlernen","Bitte zuerst ausdrücklich eine Kamera auswählen und starten.",parent=self); return
@@ -1970,7 +1995,7 @@ class VisionLabWindow(tk.Toplevel):
             self._roi=tuple(float(x) for x in roi) if isinstance(roi,(list,tuple)) and len(roi)==4 else (0,0,1,1)
         else:self._roi=(0,0,1,1)
         self._long_status(f"Suche und lerne {fixture} …")
-        self._start_fixture_locator()
+        self._start_fixture_locator(internal=True)
         if not self._loc_active and self._long_plan is not None:
             self._long_complete_item(False,False,"Lampensuche konnte nicht gestartet werden")
 
@@ -2062,14 +2087,11 @@ class VisionLabWindow(tk.Toplevel):
 
     def _start_autolearn(self):
         """One-click fixture learning after one explicit physical safety consent."""
-        if self._autolearn_active or self._long_plan is not None:
+        if self._autolearn_active or self._long_plan is not None or self._loc_active or self._cal is not None or self._rig_active or self._research is not None:
             messagebox.showinfo("Autolernen","Der Autopilot läuft bereits.",parent=self); return
         if self.cap is None:
-            self.cam_var.set("JoLight CalCam (automatisch)")
-            self._start_camera()
-            if self.cap is None:
-                self.cal_status.config(text="Autolernen wartet auf eine erreichbare CalCam.")
-                return
+            self.cal_status.config(text="Autolernen wartet auf eine ausdrücklich gewählte und gestartete Kamera.")
+            return
         name=self.fixture_var.get().strip()
         patch=next((p for p in self.engine.patches if p.name==name and p.enabled),None)
         if patch is None:
@@ -2085,7 +2107,7 @@ class VisionLabWindow(tk.Toplevel):
         self._roi=(0.0,0.0,1.0,1.0)
         self.autolearn_btn.config(state="disabled")
         self.cal_status.config(text=f"Autopilot startet für {name}: Kamera und Lichtreaktion werden gesucht …")
-        self._start_fixture_locator()
+        self._start_fixture_locator(internal=True)
         if not self._loc_active:
             self._end_autolearn("Autolernen konnte die Lampensuche nicht starten.")
 
@@ -2101,7 +2123,7 @@ class VisionLabWindow(tk.Toplevel):
         if not self._autolearn_active:return
         self._autolearn_attempt+=1
         self.cal_status.config(text=f"Autopilot: Qualitätsversuch {self._autolearn_attempt}/{self._autolearn_max_attempts} wird vorbereitet …")
-        self._start_calibration()
+        self._start_calibration(internal=True)
         if self._cal is None and self._autolearn_active:
             self._end_autolearn("Autolernen konnte den Messlauf nicht starten.")
 
@@ -2299,8 +2321,8 @@ class VisionLabWindow(tk.Toplevel):
             kw.update(target_pan=.5,target_tilt=.5)
         return ShowIntent(**kw)
 
-    def _start_fixture_locator(self):
-        if not self._active_test_guard("Lampe finden"):
+    def _start_fixture_locator(self,*,internal=False):
+        if not self._active_test_guard("Lampe finden",internal=internal):
             return
         if self.cap is None:
             messagebox.showinfo("Lampe finden","Bitte zuerst eine Kamera starten."); return
@@ -2434,13 +2456,13 @@ class VisionLabWindow(tk.Toplevel):
             elif locator_action=="retry_full":
                 self._autolearn_locator_attempt+=1; self._roi=(0.0,0.0,1.0,1.0)
                 self.cal_status.config(text="Autopilot: erste Lampensuche unsicher – zweiter OFF/ON-Versuch mit ganzem Bild …")
-                self.after(700,self._start_fixture_locator)
+                self.after(700,lambda:self._start_fixture_locator(internal=True))
             elif locator_action=="retry_target" and raw_suggested is not None:
                 self._autolearn_locator_attempt+=1
                 self._roi=self._expanded_roi(raw_suggested,.46 if moving else .28,.46 if moving else .28)
                 self.cal_status.config(text=(f"Autopilot: Lichtänderung knapp unter der Sicherheitsgrenze "
                                              f"({result.confidence*100:.0f} %) – gezielter Kontrollversuch …"))
-                self.after(700,self._start_fixture_locator)
+                self.after(700,lambda:self._start_fixture_locator(internal=True))
             else:
                 if self._long_plan is not None:
                     self._long_complete_item(False,False,"Keine sichere Lampenreaktion gefunden; Diagnose gespeichert.")
@@ -2461,7 +2483,7 @@ class VisionLabWindow(tk.Toplevel):
         if hasattr(self,"loc_status"): self.loc_status.config(text="Lampensuche abgebrochen.")
         if self._autolearn_active:self._end_autolearn("Autolernen abgebrochen. Normale Showsteuerung wieder aktiv.")
 
-    def _start_calibration(self):
+    def _start_calibration(self,*,internal=False):
         # Validate the passive prerequisites *before* arming any DMX gate. In
         # earlier builds a missing camera could make the button look as if the
         # learner did nothing after several safety prompts.
@@ -2481,7 +2503,7 @@ class VisionLabWindow(tk.Toplevel):
             return
 
         self.cal_status.config(text=f"Lernlauf {name} wird vorbereitet …")
-        if not self._active_test_guard("Lampenlernen"):
+        if not self._active_test_guard("Lampenlernen",internal=internal):
             self.cal_status.config(text="Lernlauf nicht gestartet – Sicherheitsfreigabe fehlt.")
             return
 
