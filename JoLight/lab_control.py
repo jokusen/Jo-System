@@ -133,11 +133,11 @@ def _read_required_json(path: Path, *, label: str | None = None) -> Any:
 
 
 def _stable_provenance_string(value: str, key_hint: str | None) -> str:
+    if key_hint not in _PROVENANCE_ID_KEYS:
+        return value
     stable = _RUN_ID_PATTERN.sub("<run-id>", value)
     stable = _UUID_PATTERN.sub("<uuid>", stable)
-    if key_hint in _PROVENANCE_ID_KEYS:
-        stable = _HEX_ID_PATTERN.sub("<id>", stable)
-    return stable
+    return _HEX_ID_PATTERN.sub("<id>", stable)
 
 
 def _stable_semantics(value: Any, *, key_hint: str | None = None) -> Any:
@@ -281,7 +281,7 @@ def _fixture_rows(members: Mapping[str,bytes]) -> list[dict[str, Any]]:
     return [dict(row) for row in rows if isinstance(row, Mapping)]
 
 
-def _reference_selection(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def _observation_semantics(rows: Sequence[Mapping[str, Any]], *, reference: bool) -> list[dict[str, Any]]:
     selected: list[dict[str, Any]] = []
     semantic_keys = (
         "result_state", "health_state", "recovered", "error", "errors",
@@ -296,7 +296,7 @@ def _reference_selection(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, An
             if not isinstance(observation, Mapping):
                 continue
             measurement_id = str(observation.get("measurement_id") or "")
-            if "reference" not in measurement_id.lower():
+            if ("reference" in measurement_id.lower()) != reference:
                 continue
             item = {
                 "fixture_id": fixture_id,
@@ -470,7 +470,8 @@ def repeatability_snapshot(store: TestReportStore, run_id: str) -> dict[str, Any
             "learning": learning_present,
         },
         "fixtures": fixture_status,
-        "reference_selection": _reference_selection(rows),
+        "reference_selection": _observation_semantics(rows,reference=True),
+        "sample_observations": _observation_semantics(rows,reference=False),
         "groups": (
             _group_snapshot(members, enabled=True)
             if groups_present else {"enabled": groups_enabled, "present": False}

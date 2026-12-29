@@ -38,7 +38,10 @@ with TemporaryDirectory() as directory:
 Der Vergleich erkennt gleiche kategorische Ergebnisse, nicht
 automatisch einen erfolgreichen Test. In diesem Beispiel waren
 **beide Läufe blockiert**. Numerische Messwertstreuung bleibt getrennt;
-fehlende Messwerte und geänderte Befunde sind sichtbar. Vollständige
+fehlende Messwerte und geänderte Befunde sind sichtbar. Referenz- und
+Sample-Beobachtungen werden auch nach Geräteidentität und
+Erfassungszustand verglichen. Nur bekannte flüchtige Provenienzfelder
+werden normalisiert; stabile Geräte-UUIDs bleiben unterscheidbar. Vollständige
 Läufe benötigen eine angegebene Versions-/Commit-Identität und einen
 als sauber gemeldeten Build (keine unabhängige Build-Authentifizierung).
 Die Laufkonfiguration bindet auch Rollen, Home-Positionen und
@@ -56,7 +59,9 @@ neue Datei abgelegt werden; dieselbe ID überschreibt keine Datei.
 ## Lokalen Support-Bericht erstellen
 
 `build_support_bundle(session_dir, app_version="...", output_dir=...)`
-erstellt aus bereits vorhandenen Sitzungsdateien ein ZIP. Standardmäßig
+erstellt aus bereits vorhandenen Sitzungsdateien ein ZIP. Ein fehlendes
+oder ungültiges Sitzungsmanifest führt zum Abbruch, nicht zu einem
+scheinbar erfolgreichen leeren Bericht. Standardmäßig
 werden keine Bilder aufgenommen. Nur ein ausdrückliches positives
 `max_image_bytes`-Limit erlaubt Bilder; die Bilder können private
 Bildinhalte enthalten und werden nicht anonymisiert. Aus ausdrücklich

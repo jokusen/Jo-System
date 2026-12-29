@@ -195,12 +195,14 @@ def bounded_local_bytes(path: Path, limit: int) -> bytes:
 
 def _load_manifest(path: Path) -> dict[str, Any]:
     if not _regular(path, MAX_JSON):
-        return {}
+        raise ValueError("manifest.json fehlt")
     try:
         raw = json.loads(bounded_local_bytes(path,MAX_JSON).decode("utf-8"))
-        return raw if isinstance(raw, dict) else {}
-    except Exception:
-        return {}
+    except (OSError,ValueError,UnicodeError) as exc:
+        raise ValueError("manifest.json konnte nicht dekodiert werden") from exc
+    if not isinstance(raw,dict):
+        raise ValueError("manifest.json muss ein JSON-Objekt sein")
+    return raw
 
 
 def _load_samples(path: Path) -> tuple[list[dict[str, Any]], list[str]]:

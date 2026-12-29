@@ -201,6 +201,32 @@ class LabReportComparisonTests(unittest.TestCase):
         _diff_values("",{},{"field":"<missing>"},baseline_run_id="a",run_id="b",result=differences)
         self.assertEqual(len(differences),1)
 
+    def test_changed_sample_acquisition_health_is_not_repeatable(self):
+        with tempfile.TemporaryDirectory() as td:
+            store=TestReportStore(td)
+            for run,health,recovered in (("run-a","healthy",False),("run-b","degraded",True)):
+                folder=self._seed_repeatability_session(store,run)
+                row=json.loads((folder/"fixtures.json").read_text())
+                sample=dict(row["fixtures"][0]["observations"][0],
+                            measurement_id="dimmer:sample",health_state=health,recovered=recovered)
+                row["fixtures"][0]["observations"].append(sample)
+                store.write_json(run,"fixtures.json",row)
+                store.finalize(run,store.read_session(run))
+            result=compare_sessions(store,["run-a","run-b"])
+            self.assertFalse(result["consistent"])
+            self.assertTrue(any("sample_observations" in d["field"] for d in result["differences"]))
+
+    def test_stable_device_uuid_is_not_normalized_away(self):
+        with tempfile.TemporaryDirectory() as td:
+            store=TestReportStore(td)
+            for run,identity in (("run-a","11111111-1111-4111-8111-111111111111"),
+                                 ("run-b","22222222-2222-4222-8222-222222222222")):
+                folder=self._seed_repeatability_session(store,run)
+                path=folder/"learning-artifacts"/"01-knowledge.json"
+                path.write_text(json.dumps({"identity":{"device_instance_id":identity},"fact":"same"}))
+                store.finalize(run,store.read_session(run))
+            self.assertFalse(compare_sessions(store,["run-a","run-b"])["consistent"])
+
     def test_report_inventory_and_numeric_spread_do_not_create_semantic_failure(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = TestReportStore(Path(tmp))

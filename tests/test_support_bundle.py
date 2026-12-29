@@ -107,7 +107,7 @@ class SupportBundleTests(unittest.TestCase):
                 self.assertIn("sitzung/images/probe.jpg",names)
                 joined="\n".join(archive.read(name).decode("utf-8",errors="ignore") for name in names if not name.endswith(".jpg"))
             self.assertNotIn("do-not-export",joined)
-            self.assertNotIn("admin:secret",joined)
+            self.assertNotIn("synthetic-user:secret",joined)
             self.assertNotIn("user:pw",joined)
             self.assertNotIn("hue-app-secret",joined)
             self.assertIn("<REDACTED>",joined)
@@ -179,6 +179,14 @@ class SupportBundleTests(unittest.TestCase):
                 joined=archive.read("diagnose/zusammenfassung.json").decode("utf-8")
             self.assertNotIn("abcdefghijklmnop",joined)
             self.assertIn("<REDACTED>",joined)
+
+    def test_malformed_manifest_never_produces_a_successful_empty_archive(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);session=root/"session";session.mkdir()
+            (session/"manifest.json").write_text('{"session_id":')
+            with self.assertRaises(ValueError):
+                build_support_bundle(session,app_version="test",output_dir=root/"out")
+            self.assertFalse(list((root/"out").glob("*.zip")))
 
     def test_image_limit_keeps_bundle_uploadable(self):
         with tempfile.TemporaryDirectory() as td:
