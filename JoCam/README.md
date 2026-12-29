@@ -156,3 +156,10 @@ the real JPEG checker with synthetic images; no actual cameras were operated.
 ### Historische CalCam-Aufnahmen und Dual-Kamera-Gehäuse
 
 Die [Originalquellen der CalCam-Mechanik](calcam-cad/README.md) umfassen sieben OpenSCAD-Revisionen, zwei modulare JCI-1-CadQuery-Generatoren und deren fünf ursprüngliche Eingabemeshe. 59 frische Geometrieexporte wurden mit den archivierten Entwürfen verglichen; keine Last- oder physische Montagefreigabe.
+
+### Historischer CalBox-Messaufbau
+
+[Original-Baupläne V1.0/V1.1/V2.0, Markervorlage und Halterentwurf](calbox/README.md).
+V2-Marker und idealisierte Sichtgeometrie erneut geprüft; ältere Markergröße
+fehlerhaft, STL besteht aus fünf separaten Schalen. Keine reale Mess- oder
+Baufreigabe.
