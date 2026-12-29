@@ -1,0 +1,82 @@
+name: CalCam firmware
+
+on:
+  push:
+    branches: [main]
+    paths: ["JoLight/firmware/calcam/**", ".github/workflows/calcam-firmware.yml"]
+  pull_request:
+    paths: ["JoLight/firmware/calcam/**", ".github/workflows/calcam-firmware.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calcam-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CALCAM_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  build:
+    name: calcam-esp32s3-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: espressif/idf:v5.5.5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.CALCAM_SOURCE_SHA }}
+          persist-credentials: false
+      - name: Verify exact source revision
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse HEAD)" = "$CALCAM_SOURCE_SHA"
+      - name: Host contract tests
+        working-directory: JoLight/firmware/calcam
+        run: |
+          python -m unittest discover -s tests -v
+          python -m py_compile tools/bench_test.py
+      - name: Prohibited-operation and credential scan
+        working-directory: JoLight/firmware/calcam
+        run: python tools/static_check.py
+      - name: Build ESP32-S3 firmware
+        working-directory: JoLight/firmware/calcam
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py set-target esp32s3
+          idf.py build
+          idf.py merge-bin -o jolight-calcam-v0.1-full.bin -f raw
+      - name: Collect and verify flashable files
+        working-directory: JoLight/firmware/calcam
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e artifacts
+          mkdir -p artifacts/bootloader artifacts/partition_table
+          cp build/bootloader/bootloader.bin artifacts/bootloader/bootloader.bin
+          cp build/partition_table/partition-table.bin artifacts/partition_table/partition-table.bin
+          cp build/jolight_calcam.bin artifacts/jolight_calcam.bin
+          cp build/jolight-calcam-v0.1-full.bin artifacts/jolight-calcam-v0.1-full.bin
+          cp build/flash_args artifacts/flash_args
+          cp tools/bench_test.py artifacts/bench_test.py
+          cp tools/bench_test_windows.bat artifacts/bench_test_windows.bat
+          cp QUICKSTART_WINDOWS.md artifacts/QUICKSTART_WINDOWS.md
+          printf 'git_sha=%s\nesp_idf=v5.5.5\ntarget=esp32s3\n' "$(git rev-parse HEAD)" > artifacts/BUILD_INFO.txt
+          (
+            cd artifacts
+            sha256sum bootloader/bootloader.bin partition_table/partition-table.bin jolight_calcam.bin jolight-calcam-v0.1-full.bin flash_args bench_test.py bench_test_windows.bat QUICKSTART_WINDOWS.md > SHA256SUMS.txt
+            test -s bootloader/bootloader.bin
+            test -s partition_table/partition-table.bin
+            test -s jolight_calcam.bin
+            test -s jolight-calcam-v0.1-full.bin
+            test -s bench_test.py
+            test -s bench_test_windows.bat
+            grep -F 'bootloader/bootloader.bin' flash_args
+            grep -F 'partition_table/partition-table.bin' flash_args
+            grep -F 'jolight_calcam.bin' flash_args
+          )
+          # Package is verified in the job; no persistent artifact upload.
+          cat artifacts/BUILD_INFO.txt
+          cat artifacts/SHA256SUMS.txt
