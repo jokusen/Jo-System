@@ -91,6 +91,18 @@ def render(snapshot,*,native_connection=None):
         extra=""
         if type(sync) is str and sync in LEGACY_SYNC_LABELS:
             extra='<p class="meta">'+text("GitHub-Rückmeldung: "+LEGACY_SYNC_LABELS[sync][0])+'</p>'
+        if "project_review" in job:
+            project=job["project_review"]
+            if (type(project) is dict and project.get("decision")=="REGISTERED_PAUSED_NO_AUTHORITY"
+                    and status=="paused" and type(job.get("attempts")) is int and job["attempts"]==0):
+                desc="pausiert · Projektumfang registriert, kein Startrecht"
+                extra+='<p class="meta">'+text(project.get("repository"))+" · Issue #"+text(project.get("issue"))+                       " · Arbeits-PR #"+text(project.get("work_pr"))+" · "+text(project.get("test_file"))+"</p>"
+                if project.get("scope_audit")=="recorded":
+                    extra+="<p>Lokaler Umfangsnachweis gespeichert. Keine Ausführungsfreigabe.</p>"
+                elif project.get("scope_audit")=="available":
+                    extra+="<p>Lokaler Umfangsnachweis nicht gespeichert.</p>"
+            else:
+                extra+='<p class="meta">Projektprüfung nicht verifizierbar. Kein Startrecht.</p>'
         rows.append(item(heading,desc,extra))
     page="Seite "+count(snapshot.get("job_page"))+" von "+count(snapshot.get("job_page_count"))
     jobs=panel("Aufträge",'<p>'+text(page)+'</p>'+("".join(rows) or "<p>Keine Aufträge in dieser Auswahl.</p>"))
