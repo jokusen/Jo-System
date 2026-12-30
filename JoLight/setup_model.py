@@ -5,6 +5,8 @@ import argparse
 from copy import deepcopy
 import json
 import math
+import os
+import stat
 from pathlib import Path
 import sys
 
@@ -222,6 +224,60 @@ class SetupDocument:
                 "unmatched_poses": sorted(set(self._poses) - names),
                 "unknown_target_zones": sorted(name for name, pose in self._poses.items()
                                                if pose["target_zone"] not in self._zones)}
+
+
+def select_virtual_setup(setup):
+    """Validate a detached virtual setup for Music Lab and Virtual Venue."""
+    from .simulator import example_setup
+    from .room_editor_model import parse_room
+    from .fixtures import PROFILES
+    if setup is None:
+        patch, room = example_setup()
+        scope = "fictional_reference"
+    else:
+        if not isinstance(setup, dict) or set(setup) != {"patch", "room"}:
+            raise ValueError("expected detached patch and room")
+        document = SetupDocument(setup["patch"], setup["room"])
+        patch = document.validated_patches()
+        room = parse_room(setup["room"])
+        scope = "local_copy"
+    active = [p for p in patch if p.enabled]
+    lights = [p for p in active if not ({"haze", "fan"} & set(PROFILES[p.profile].capabilities))]
+    moving = [p for p in lights if {"position.pan", "position.tilt"} &
+              set(PROFILES[p.profile].capabilities)]
+    if not lights:
+        raise ValueError("no enabled light fixtures")
+    if any(p.name not in room.fixtures for p in moving):
+        raise ValueError("enabled moving fixture missing room pose")
+    # Hazer/fan is manual-only. Do not include those fixtures in virtual renders.
+    return lights, room, scope, dict(lights=len(lights), moving=len(moving),
+                                     manual_excluded=len(active)-len(lights),
+                                     disabled=len(patch)-len(active))
+
+
+def _setup_identity(info):
+    return (info.st_dev, info.st_ino, info.st_size,
+            info.st_mtime_ns, info.st_ctime_ns)
+
+
+def load_setup_copy(path):
+    """Read one explicitly specified regular setup snapshot, never active defaults."""
+    path = Path(path)
+    before = path.lstat()
+    limit = 1024*1024
+    if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= limit:
+        raise ValueError("regular bounded setup copy required")
+    with path.open("rb") as stream:
+        if _setup_identity(os.fstat(stream.fileno())) != _setup_identity(before):
+            raise ValueError("setup copy changed before read")
+        data = stream.read(limit+1)
+        if len(data) > limit or _setup_identity(os.fstat(stream.fileno())) != _setup_identity(before):
+            raise ValueError("setup copy changed during read")
+    raw = json.loads(data, object_pairs_hook=_unique_pairs, parse_constant=_reject_constant)
+    if not isinstance(raw,dict):
+        raise ValueError("explicit setup object required")
+    select_virtual_setup(raw)
+    return raw
 
 
 def _unique_pairs(pairs):

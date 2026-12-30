@@ -1,5 +1,10 @@
 """Actual Tk smoke tests; run under a private virtual display in desktop CI."""
 import os
+import json
+from dataclasses import asdict
+import time
+import wave
+import array
 from pathlib import Path
 import tempfile
 import unittest
@@ -23,6 +28,20 @@ class AppImport(unittest.TestCase):
         if tk is None:
             self.skipTest("Tk module unavailable")
         self.assertIsNotNone(JoLightApp,"public original desktop window missing")
+
+    def test_summary_window_creation_does_not_require_renderable_setup(self):
+        if tk is None:
+            self.skipTest("Tk module unavailable")
+        from JoLight.music_lab_ui import MusicLabWindow
+        class ReachedTk(Exception):
+            pass
+        from JoLight.room_editor_model import RoomEditorModel
+        patches,room=example_setup()
+        rows=[asdict(p)|{"roles":list(p.roles),"enabled":False} for p in patches]
+        bad={"patch":{"fixtures":rows},"room":RoomEditorModel(room).snapshot()}
+        with patch.object(tk.Toplevel,"__init__",side_effect=ReachedTk):
+            with self.assertRaises(ReachedTk):
+                MusicLabWindow(None,bad)
 
 
 @unittest.skipUnless(tk is not None and (os.name=="nt" or os.environ.get("DISPLAY")),
@@ -87,6 +106,139 @@ class DesktopTkSmoke(unittest.TestCase):
         self.app.update_idletasks()
         venue.destroy()
         self.app.update()
+
+    def _custom_setup(self):
+        from JoLight.patch_editor import EditableSetup
+        from JoLight.room_editor_model import RoomEditorModel
+        rows=[asdict(p)|{"roles":list(p.roles)} for p in self.app.patches]
+        room=RoomEditorModel(self.app.room).snapshot()
+        rows[0]["name"]="User spot"
+        room["fixtures"][0]["name"]="User spot"
+        self.assertTrue(self.app.reload_setup(EditableSetup({"fixtures":rows},room)))
+
+    def test_virtual_venue_uses_current_detached_session_and_rebuild(self):
+        self._custom_setup()
+        before=self.session.engine.patch_fingerprint()
+        win=self.app.open_virtual_venue()
+        self.assertIsNotNone(win)
+        self.assertEqual(win.timeline.setup_scope,"local_copy")
+        self.assertIn("User spot",{f["name"] for f in win.timeline.current()["fixtures"]})
+        from tkinter import ttk
+        from JoLight.simulator import SCENARIOS
+        def descend(widget):
+            yield widget
+            for child in widget.winfo_children():
+                yield from descend(child)
+        scenario=next(w for w in descend(win) if isinstance(w,ttk.Combobox)
+                      and SCENARIOS[0].name in w.cget("values"))
+        scenario.current(0)
+        scenario.event_generate("<<ComboboxSelected>>")
+        self.app.update()
+        self.assertEqual(win.timeline.scenario.name,SCENARIOS[0].name)
+        self.assertIn("User spot",{f["name"] for f in win.timeline.current()["fixtures"]})
+        self.assertEqual(self.session.engine.patch_fingerprint(),before)
+        self.assertFalse(self.session.engine.state.output_enabled)
+        win.destroy()
+
+    def _pulse_corpus(self):
+        base=Path(self.tmp.name)/"training_music"
+        audio=base/"audio"
+        audio.mkdir(parents=True,exist_ok=True)
+        wav=audio/"pulse.wav"
+        with wave.open(str(wav),"wb") as w:
+            w.setparams((1,2,16000,0,"NONE","not compressed"))
+            # Non-musical alternating test amplitude, not a recording.
+            samples=array.array("h",(5000 if (n//37)%2 else -5000 for n in range(48001)))
+            if __import__("sys").byteorder!="little":samples.byteswap()
+            w.writeframes(samples.tobytes())
+        (base/"manifest.json").write_text(json.dumps({"tracks":[dict(
+            id="pulse",title="Private title",artist="Private artist",
+            filename="pulse.wav",source_url="https://example.invalid",expected_mode="Rock",
+            use_for_training=False)]}),encoding="utf-8")
+        return wav
+
+    def _wait_music(self,win):
+        deadline=time.monotonic()+15
+        while win._process is not None and time.monotonic()<deadline:
+            self.app.update()
+            time.sleep(.015)
+        self.app.update()
+        self.assertIsNone(win._process,"offline child did not finish")
+        self.assertIsNotNone(win.report,win.status_var.get())
+
+    def test_music_lab_actual_child_and_corpus_use_session_snapshot(self):
+        self._custom_setup()
+        before=self.session.engine.patch_fingerprint()
+        wav=self._pulse_corpus()
+        win=self.app.open_music_lab()
+        self.assertIsNotNone(win)
+        win.mode_var.set("Rock")
+        with patch("JoLight.music_lab_ui.filedialog.askopenfilename",return_value=str(wav)):
+            win.audio_button.invoke()
+        self._wait_music(win)
+        self.assertEqual(win.report["status"],"analyzed")
+        self.assertEqual(win.report["setup_scope"],"local_copy")
+        self.assertEqual(win.report["fixture_counts"]["lights"],2)
+        self.assertFalse(win.report["output_enabled"])
+        output=Path(self.tmp.name)/"saved-report.json"
+        self.assertTrue(win.save_result(output))
+        self.assertEqual(json.loads(output.read_text())["status"],"analyzed")
+        # Never overwrite an earlier user report.
+        original=output.read_bytes()
+        self.assertFalse(win.save_result(output))
+        self.assertEqual(output.read_bytes(),original)
+        with patch("JoLight.music_lab_ui.filedialog.askdirectory",return_value=self.tmp.name):
+            win.corpus_button.invoke()
+        self._wait_music(win)
+        self.assertEqual(win.report["setup_scope"],"local_copy")
+        self.assertEqual((win.report["listed"],win.report["scored"]),(1,1))
+        self.assertNotIn("Private title",win.result_view.get("1.0","end"))
+        self.assertEqual(self.session.engine.patch_fingerprint(),before)
+        self.assertFalse(self.session.engine.state.output_enabled)
+        self.assertTrue(win.close())
+
+    def test_music_lab_cancel_owns_only_child_and_removes_temp(self):
+        wav=self._pulse_corpus()
+        win=self.app.open_music_lab()
+        self.assertTrue(win.start_analysis("audio",wav))
+        child=win._process
+        folder=Path(win._temp.name)
+        self.assertTrue(win.cancel())
+        self.assertIsNotNone(child.poll())
+        self.assertFalse(folder.exists())
+        self.assertFalse(self.session.engine.state.output_enabled)
+        self.assertTrue(win.close())
+
+    def test_summary_works_with_disabled_lights_and_audio_rejected(self):
+        from JoLight.patch_editor import EditableSetup
+        from JoLight.room_editor_model import RoomEditorModel
+        rows=[asdict(p)|{"roles":list(p.roles),"enabled":False} for p in self.app.patches]
+        self.assertTrue(self.app.reload_setup(EditableSetup({"fixtures":rows},RoomEditorModel(self.app.room).snapshot())))
+        wav=self._pulse_corpus()
+        with patch("JoLight.app_ui.messagebox.showerror") as warning:
+            win=self.app.open_music_lab()
+            warning.assert_not_called()
+        self.assertIsNotNone(win)
+        self.assertFalse(win.start_analysis("audio",wav))
+        self.assertIsNone(win._process)
+        self.assertIn("Aufbau",win.status_var.get())
+        p=Path(self.tmp.name)/"summary.json"
+        p.write_text(json.dumps({"tracks":[],"training_only":False}),encoding="utf-8")
+        with patch("JoLight.music_lab_ui.filedialog.askopenfilename",return_value=str(p)):
+            win.summary_button.invoke()
+        self.assertFalse(win.report["complete"])
+        self.assertTrue(win.close())
+
+    def test_music_lab_summary_action_is_retained(self):
+        p=Path(self.tmp.name)/"summary.json"
+        p.write_text(json.dumps({"tracks":[],"training_only":False}),encoding="utf-8")
+        win=self.app.open_music_lab()
+        with patch("JoLight.music_lab_ui.filedialog.askopenfilename",return_value=str(p)):
+            win.summary_button.invoke()
+        self.assertFalse(win.report["complete"])
+        self.assertIn("Zusammenfassung",win.status_var.get())
+        self.assertTrue(win.close())
+
 
 
 

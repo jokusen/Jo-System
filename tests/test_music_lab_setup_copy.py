@@ -111,6 +111,12 @@ class MusicSetupTests(unittest.TestCase):
         self.assertEqual(other["setup_scope"],"local_copy")
         self.assertEqual(other["metrics"],wav["metrics"])
         self.assertEqual(other["evaluation"],wav["evaluation"])
+        copy=self.root/"setup.json"
+        copy.write_text(json.dumps(snapshot()),encoding="utf-8")
+        run=subprocess.run([sys.executable,"-B","-m","JoLight.music_lab_wav",str(flac),
+                            "--mode","Rock","--setup-copy",str(copy)],capture_output=True,text=True)
+        self.assertEqual(run.returncode,0,run.stderr)
+        self.assertEqual(json.loads(run.stdout)["metrics"],wav["metrics"])
 
     def test_copy_loader_rejects_nonregular_or_oversized_input(self):
         target=self.root/"setup.json"
