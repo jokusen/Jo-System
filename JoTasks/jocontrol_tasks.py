@@ -17,6 +17,7 @@ import time
 from .jocontrol_trends import summarize
 from .sqlite_snapshot import check_standalone_snapshot
 from . import project_owner_review as project_owner
+from . import advisory_plan
 from .project_scope_review import validate_pins
 
 MAX_JOBS=30
@@ -24,6 +25,7 @@ MAX_JOB_PAGE=999_999_999
 MAX_TEST_RUNS=12
 MAX_SYNC_ATTENTION=10
 MAX_QUERY_SECONDS=5
+DEVELOPMENT_KINDS=("native_development_plan_v1","native_development_batch_v1","native_project_development_v1")
 STATES=("running","queued","paused","done","failed","cancelled")
 LEGACY_SYNC_SCOPE = "j.origin='github' AND j.status IN ('done','failed')"
 LEGACY_SYNC_STATES = ("unsent", "uncertain", "label_pending", "complete",
@@ -111,8 +113,46 @@ def _job(row):
     return data
 
 
-def tasks_snapshot(db_path: Path,*,job_filter="all",page=1,project_pins=None):
+def _development_focus(conn, job_columns, include_advisory_plans):
+    """Original focus selection, in the same consistent read transaction."""
+    # The current development parent is independent of historical
+    # priority, filtering and pagination. Never expose its raw grant.
+    result_column="NULL AS focus_result"
+    if include_advisory_plans and "result" in job_columns:
+        # Only the existing public advisory/batch formats. The active
+        # project-decomposition result format remains with its specialist.
+        # Apply the original parser's byte limits before fetching the value.
+        result_column="""CASE WHEN typeof(j.result)='text' AND
+              ((j.kind='native_development_plan_v1' AND length(CAST(j.result AS BLOB))<=65536)
+                OR (j.kind='native_development_batch_v1' AND length(CAST(j.result AS BLOB))<=4194304))
+              THEN j.result ELSE NULL END AS focus_result"""
+    focus=conn.execute(
+        """SELECT j.id,substr(j.title,1,120) AS title,j.kind,j.status,j.priority,
+                  substr(j.last_outcome,1,100) AS last_outcome,"""+result_column+
+        """ FROM jobs j WHERE j.origin='jocontrol' AND j.kind IN (?, ?, ?)
+            ORDER BY CASE WHEN j.status IN ('queued','running') THEN 0 ELSE 1 END,
+                     j.id DESC LIMIT 1""",DEVELOPMENT_KINDS).fetchone()
+    if focus is None:
+        return None
+    status=focus["status"]
+    data={"id":_int(focus["id"],1),"title":_text(focus["title"],120),
+          "kind":focus["kind"],"status":status if status in STATES else "unknown",
+          "priority":_int(focus["priority"],0,100),
+          "last_outcome":_text(focus["last_outcome"],100)}
+    if include_advisory_plans:
+        raw=focus["focus_result"]
+        if focus["kind"]=="native_development_plan_v1":
+            data["native_plan"]=advisory_plan.summary(raw)
+        elif focus["kind"]=="native_development_batch_v1":
+            data["native_batch"]=advisory_plan.native_batch_summary(raw)
+    return data
+
+
+def tasks_snapshot(db_path: Path,*,job_filter="all",page=1,project_pins=None,
+                   include_advisory_plans=False):
     """Project one bounded read snapshot, not an installed owner state."""
+    if type(include_advisory_plans) is not bool:
+        raise ValueError("Keine eindeutige Plananzeige-Auswahl")
     if type(page) is not int or not 1<=page<=MAX_JOB_PAGE:
         raise ValueError("Ungültige Auftragsseite")
     if type(job_filter) is not str or job_filter not in JOB_FILTERS:
@@ -168,6 +208,7 @@ def tasks_snapshot(db_path: Path,*,job_filter="all",page=1,project_pins=None):
                        ORDER BY finished DESC,id DESC LIMIT ?""",(MAX_TEST_RUNS,)
                 )]
             job_columns={row["name"] for row in conn.execute("PRAGMA table_info(jobs)")}
+            current_development=_development_focus(conn,job_columns,include_advisory_plans)
             sync_available={"source_ref","github_synced"}<=job_columns
             sync_state=(LEGACY_SYNC_STATE_SQL if sync_available else
                         "CASE WHEN "+LEGACY_SYNC_SCOPE+" THEN 'unknown' ELSE NULL END")
@@ -236,7 +277,8 @@ def tasks_snapshot(db_path: Path,*,job_filter="all",page=1,project_pins=None):
             ("kind","status","started","finished","git_revision","suite_signature","provenance")
             else value if value is None or type(value) is int and 0<=value<=10**18 else "invalid")
             for key,value in row.items()})
-    return {"as_of":datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    return {"current_development":current_development,
+            "as_of":datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "source":"jotasks_sqlite_read_only","snapshot_only":True,
             "worker_online":None,"worker":{"state":"unknown","substate":""},
             "total":sum(counts.values())+unknown_count,"unknown_count":unknown_count,

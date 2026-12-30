@@ -263,3 +263,11 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [Metadata guide](JoTasks/ISOLATION_METADATA.md) and its new README link:
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
   Existing license grants remain unchanged.
+
+- Own new current-development-focus additions in `JoTasks/jocontrol_tasks.py`
+  and `JoTasks/jocontrol_view.py`, and new
+  `tests/test_jocontrol_development_focus.py`:
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). The
+  [development focus guide](JoTasks/DEVELOPMENT_FOCUS.md) and its new README
+  link: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+  Existing code and historical license grants remain unchanged.

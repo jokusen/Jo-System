@@ -66,6 +66,58 @@ def legacy_sync_panel(snapshot):
 
 
 
+def development_focus_panel(snapshot,state_labels):
+    """Show the current parent first; stored details are not delivery authority."""
+    job=snapshot.get("current_development")
+    if type(job) is not dict:
+        return ""
+    kind=job.get("kind")
+    if kind not in ("native_development_plan_v1","native_development_batch_v1",
+                    "native_project_development_v1"):
+        return ""
+    status=job.get("status")
+    label=state_labels.get(status,"Unbekannt") if type(status) is str else "Unbekannt"
+    body=item("#"+str(job.get("id","?"))+" · "+str(job.get("title","")),
+              label+" · Priorität "+str(job.get("priority","?"))+
+              " · Letzter Lauf: "+str(job.get("last_outcome","")))
+    if "native_plan" in job and kind=="native_development_plan_v1":
+        detail=job["native_plan"]
+        if type(detail) is dict and detail.get("execution_authorized") is False:
+            plan=detail.get("plan")
+            if type(plan) is dict and plan.get("status") in ("ready","unsupported"):
+                body+="<p>"+text(detail.get("goal",""))+"</p>"
+                if plan.get("status")=="unsupported":
+                    body+="<p>Gespeicherter Plan nicht unterstützt: "+text(plan.get("reason",""))+"</p>"
+                elif type(plan.get("tasks")) is list:
+                    for task in plan["tasks"][:30]:
+                        if type(task) is dict:
+                            body+=item(str(task.get("id",""))+" · "+str(task.get("title","")),
+                                       str(task.get("objective","")))
+                body+="<p>Gespeicherter Vorschlag, kein Startrecht.</p>"
+            else:
+                body+="<p>Planbeleg nicht verfügbar.</p>"
+        else:
+            body+="<p>Planbeleg nicht verfügbar.</p>"
+    elif "native_batch" in job and kind=="native_development_batch_v1":
+        detail=job["native_batch"]
+        if type(detail) is dict:
+            complete,reported,total=(detail.get(k) for k in ("completed","reported_completed","total"))
+            if (all(type(v) is int for v in (complete,reported,total))
+                    and 0<=complete<=reported<=total<=30 and total>0
+                    and type(detail.get("deliveries")) is list and len(detail["deliveries"])==complete):
+                body+="<p>"+text("Formal passende Lieferbelege: "+str(complete)+" von "+str(total))+"</p>"
+                body+="<p>"+text("Owner meldet: "+str(reported))+". Kein aktueller GitHub-Nachweis.</p>"
+            else:
+                body+="<p>Lieferbelege nicht verfügbar. Kein aktueller GitHub-Nachweis.</p>"
+        else:
+            body+="<p>Lieferbelege nicht verfügbar. Kein aktueller GitHub-Nachweis.</p>"
+    elif kind=="native_project_development_v1":
+        body+="<p>Projektauftrag aus der Kopie. Separate Fachdetails nicht eingelesen.</p>"
+    else:
+        body+="<p>Private Plan-/Batchdetails nicht ausgewählt.</p>"
+    return panel("Aktueller Entwicklungsauftrag · Kopie",body)
+
+
 def render(snapshot,*,native_connection=None):
     if (type(snapshot) is not dict or snapshot.get("source")!="jotasks_sqlite_read_only"
             or snapshot.get("snapshot_only") is not True or type(snapshot.get("counts")) is not dict
@@ -142,7 +194,7 @@ def render(snapshot,*,native_connection=None):
             '.meta{color:#ced9e4;font-size:.92em}</style></head><body><main>'
             '<h1>JoControl · Auftragsübersicht</h1><p>Lesender Stand einer Datenbankkopie; '
             'kein aktueller Dienst-, GitHub- oder Ausführungsnachweis.</p><p>Ausgelesen: '
-            +text(snapshot.get("as_of"))+'</p>'+panel("Warteschlange",summary)+jobs+
+            +text(snapshot.get("as_of"))+'</p>'+development_focus_panel(snapshot,state_labels)+panel("Warteschlange",summary)+jobs+
             legacy_sync_panel(snapshot)+panel("Testverlauf",test_body)+provider+'</main></body></html>')
 
 
@@ -167,9 +219,12 @@ def main(argv=None):
     parser.add_argument("output",type=Path)
     parser.add_argument("--filter",choices=tuple(JOB_FILTERS),default="all")
     parser.add_argument("--page",type=int,default=1)
+    parser.add_argument("--include-advisory-plans",action="store_true",
+                        help="private current legacy plan/batch details from the given copy")
     args=parser.parse_args(argv)
     try:
-        write_report(args.output,tasks_snapshot(args.snapshot,job_filter=args.filter,page=args.page))
+        write_report(args.output,tasks_snapshot(args.snapshot,job_filter=args.filter,page=args.page,
+                                               include_advisory_plans=args.include_advisory_plans))
     except (OSError,ValueError,RuntimeError,TypeError):
         print("JoControl-Datenbankbericht konnte nicht erstellt werden.",file=sys.stderr)
         return 2
