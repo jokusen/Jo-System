@@ -49,3 +49,37 @@ Run the synthetic suite with `python -m unittest discover -s tests -p 'test_*opt
 The report is intentionally not an automatic fixture recognition or promotion
 gate. Compare independently labeled real captures separately before any field
 acceptance or live-system change.
+
+## Camera-artifact challenges and CPU profile
+
+The original later camera-challenge package adds simulated JPEG degradation,
+diagonal motion blur, correlated chroma noise, row banding and an additional
+specular reflection associated with an existing synthetic emitter. The
+optional noise-correlated optical analysis now also subtracts row-common-mode
+artifacts. This can suppress broad optical patterns as well as noise; the
+original production single-source locator remains unchanged. The challenge
+report records both baseline and optional results per scene, condition and
+replicate and explicitly lists regressions. None of these synthetic patterns
+is a CalCam measurement.
+
+```sh
+python -m JoLight.optical.optical_camera_challenges \
+  --dataset "$out/dataset" --output "$out/camera-challenges" --replicates 2
+```
+
+The original portable CPU benchmark uses the existing `FrameAnalyzer` API;
+full resolution is the default, and `--max-width` is an explicit analysis
+resolution limit after cropping. Both use the same seeded synthetic frame
+sequence. No camera adapter is opened, and no CUDA or NPU is required.
+
+```sh
+python -m JoLight.vision_cpu_benchmark --width 1280 --height 720 --frames 8
+python -m JoLight.vision_cpu_benchmark --width 1280 --height 720 --frames 8 --max-width 320
+```
+
+Reported median and nearest-rank p95 are timings of the analyzer only, not
+end-to-end camera FPS, video decoder, display or output latency. The existing
+CPU profile tests cover unchanged default resolution, normalized metrics,
+NumPy-only fallback and no upscaling. New benchmark tests additionally check
+limits and the percentile calculation. Measure actual camera performance and
+image quality separately before choosing a production profile.
