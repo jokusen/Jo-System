@@ -53,6 +53,17 @@ class PCStatusTests(unittest.TestCase):
         v=pc_status.parse_updates({'settings':'APT::Periodic::Unattended-Upgrade "1";\napt::periodic::unattended-upgrade "0";'})
         self.assertIsNone(v['enabled'])
 
+    def test_nested_or_inline_conflicting_setting_is_unknown(self):
+        direct='APT::Periodic::Unattended-Upgrade "1";\n'
+        for nested in ('APT { Periodic { Unattended-Upgrade "0"; }; };',
+                       'APT::Periodic {\n "Unattended-Upgrade" "0";\n};',
+                       'Other "1"; #clear APT::Periodic;'):
+            with self.subTest(nested=nested):
+                self.assertIsNone(pc_status.parse_updates({'settings':direct+nested})['enabled'])
+        config='Unattended-Upgrade::Automatic-Reboot "false";\nUnattended-Upgrade { Automatic-Reboot "true"; };'
+        self.assertIsNone(pc_status.parse_updates({'config':config})['automatic_reboot'])
+        self.assertIs(pc_status.parse_updates({'config':'Unattended-Upgrade::Automatic-Reboot "false";\nAutomatic-Reboot-Time "02:00";'})['automatic_reboot'],False)
+
     def test_original_legacy_copy_displays_zeros_not_host_or_paths(self):
         raw={"as_of":"2026-01-01T10:00:00Z","host":"private-machine","cpu_percent":0,
              "memory":{"used_percent":0,"used_bytes":0,"total_bytes":1024},

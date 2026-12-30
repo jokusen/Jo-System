@@ -64,7 +64,7 @@ def _setting(text,key,choices):
     if not isinstance(text,str) or len(text)>MAX_BYTES:
         return None
     # Ignore ordinary block comments. An unterminated block is ambiguous.
-    text=re.sub(r'/\*.*?\*/','',text,flags=re.S)
+    text=re.sub(r'/\*.*?\*/',' ',text,flags=re.S)
     if '/*' in text or '*/' in text:
         return None
     values=[]
@@ -74,8 +74,10 @@ def _setting(text,key,choices):
     # a copied nested block. Do not infer the effective value afterwards.
     scopes={'::'.join(components[i:j]) for i in range(len(components))
             for j in range(i+1,len(components)+1)}
+    leaf=re.compile(r'(?<![A-Za-z0-9_.-])'+re.escape(components[-1])+r'(?![A-Za-z0-9_.-])',re.I)
     for line in text.splitlines():
-        if re.match(r'^\s*#clear\b',line,re.I):
+        line=line.split('//',1)[0]
+        if re.search(r'(?<!\w)#clear\b',line,re.I):
             directive=re.fullmatch(r'\s*#clear\s+(?:"([^"]*)"|([A-Za-z0-9_:.+-]+))\s*;\s*(?://.*)?',line,re.I)
             if not directive:
                 return None
@@ -83,8 +85,12 @@ def _setting(text,key,choices):
             if not scope or scope in scopes:
                 return None
             continue
-        line=line.split('//',1)[0].split('#',1)[0].strip()
+        line=line.split('#',1)[0].strip()
         if folded not in line.casefold():
+            # A bare/quoted leaf can be a nested property. We intentionally
+            # do not execute or interpret arbitrary APT scope syntax.
+            if leaf.search(line):
+                return None
             continue
         match=re.fullmatch(re.escape(key)+r'\s+"([^"\n]+)"\s*;',line,re.I)
         if not match or match[1] not in choices:
