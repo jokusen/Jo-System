@@ -1,0 +1,17 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "originals_sha256": {
+    "advisory.py": "a1dd9ad92ac417aee3e4fcfc5f9332919696bfadd0ae75402567628d95969743",
+    "chunk_rotary.py": "a34f101d7f5af3dc33ae942bb2ed16b091ddc3ca8568f4123b64fb3c27610213",
+    "incremental.py": "4dbbf059531f0d1a1402951f7a874097a2cbbe713d8a2a68a5bc8853871246eb",
+    "norm_fold.py": "daee21a75e10ece109d3aa382abcf2a18bdfefc7c2e4916247adf2176bf6c311",
+    "optimized.py": "13f9dab115cf4091ce05f146f1b86c9f9a2f0bfd8b97879047988b2c617b9539",
+    "session_worker.py": "663b357771b25bb4f219f816fb4f8f5ebddd0b6441eb93ac1a9c220dc213621b",
+    "streaming_audio.py": "3aecdf0a61dbd71fcc80e86ec9cda0753e4b86687abbda59f9bc9a0ba874f39f",
+    "test_advisory.py": "f1db74919af0acdd2d7921ebe6aba141ae4527a9cd707cd1dd8cdf4c575bc7b8",
+    "test_audio.py": "264c9b585cbed18e6d7c5c1d9b7039ec6ecea6212b1353aa9b3626f24a8777ed",
+    "zero_post.py": "b36650fe74b0f8b40586bf294b1e3f63b39ae664378d73b81041a1347b811998",
+    "zero_safe_probe.py": "c50fde40792443080603ee7fe37d0031f82a16c41f94c7ac95eac65ecb2932b9"
+  },
+  "upstream_commit": "353065f154b50442b1bddfa5c020a40f0e64c564"
+}
