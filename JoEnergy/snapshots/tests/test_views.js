@@ -62,6 +62,18 @@ const fixture=name=>JSON.parse(fs.readFileSync(path.join(base,"examples",name)))
  await m.load({schema:"jostage.monitor-copy/v1",as_of:"2026-01-01T10:00:00Z",health:{available:true}});
  assert.equal(m.nodes.overall.textContent,"Unvollständige Zustandskopie");
  assert.equal(m.nodes.cpu.textContent,"—");
+ const storageUnknown=fixture("monitor-copy.json");
+ storageUnknown.health.alerts=[];storageUnknown.health.storage=[{name:"Example volume",used_pct:null,free_bytes:null}];
+ await m.load(storageUnknown);
+ assert.equal(m.nodes.overall.textContent,"Unvollständige Zustandskopie");
+ storageUnknown.health.storage=[{name:"Example volume",used_pct:99,free_bytes:100}];
+ await m.load(storageUnknown);
+ assert.equal(m.nodes.overall.textContent,"Hinweise erkannt");
+ storageUnknown.health.storage[0].used_pct=45;
+ delete storageUnknown.health.drives[0].failing;
+ await m.load(storageUnknown);
+ assert.equal(m.nodes.drives.children[0].children[0].children[1].textContent,"SMART unbekannt");
+ assert.ok(m.nodes.drives.children[0].children[0].children[1].className.includes("warn"));
  await m.load({schema:"wrong"});
  assert.ok(m.nodes.dashboard.classes.has("hidden"));
  assert.ok(m.nodes["login-error"].textContent);

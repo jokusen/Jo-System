@@ -33,6 +33,9 @@
     parent.append(item);
   }
   const dtime = (ts) => Number.isFinite(ts) && Number.isFinite(new Date(ts*1000).getTime()) ? new Date(ts*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "Unbekannt";
+  const validSectors = v => Number.isSafeInteger(v) && v >= 0;
+  const validStorage = x => Number.isFinite(x.used_pct) && x.used_pct >= 0 && x.used_pct <= 100 &&
+    Number.isFinite(x.free_bytes) && x.free_bytes >= 0;
   function metrics(d) {
     const x=d.latest||{};
     $("cpu").textContent=number(x.cpu_pct," %");
@@ -45,20 +48,23 @@
     $("cpu-bar").style.width=Number.isFinite(x.cpu_pct)?Math.min(100,Math.max(0,x.cpu_pct))+"%":"0%";
     $("ram-bar").style.width=Number.isFinite(x.mem_pct)?Math.min(100,Math.max(0,x.mem_pct))+"%":"0%";
     $("age").textContent="Kopierstand "+asOf.toISOString()+" · letzte Messung "+dtime(d.last_sample_ts);
-    const problemDisks=(d.drives||[]).filter(x=>x.failing || x.bad_sectors>0);
+    const problemDisks=(d.drives||[]).filter(x=>x.failing===true || (validSectors(x.bad_sectors)&&x.bad_sectors>0));
     const activeServices=(d.services||[]).filter(x=>x.state!=="active");
     const recent=(d.alerts||[]).filter(x=>Number.isFinite(x.ts)&&x.ts >= asOf.getTime()/1000-86400 && x.ts <= asOf.getTime()/1000);
     const count=recent.length;
+    const storageWarning=(d.storage||[]).some(x=>validStorage(x)&&x.used_pct>=90);
     const missing=d.stale!==false||!Number.isFinite(d.last_sample_ts)||!Number.isFinite(x.cpu_pct)||!Number.isFinite(x.mem_pct)||
       !(d.drives||[]).length||!(d.services||[]).length||!(d.storage||[]).length||!Array.isArray(d.alerts)||
-      (d.drives||[]).some(x=>typeof x.failing!=="boolean"||!Number.isFinite(x.bad_sectors));
-    const level=d.stale===true || problemDisks.some(x=>x.failing) ? "bad"
-      : missing || problemDisks.length || activeServices.length || count ? "warn":"good";
+      (d.drives||[]).some(x=>typeof x.failing!=="boolean"||!validSectors(x.bad_sectors))||
+      (d.storage||[]).some(x=>!validStorage(x));
+    const level=d.stale===true || problemDisks.some(x=>x.failing===true) ? "bad"
+      : missing || storageWarning || problemDisks.length || activeServices.length || count ? "warn":"good";
     $("critical-count").textContent=Array.isArray(d.alerts)?count:"—";
     $("overall").textContent=level==="good"?"Keine Auffälligkeiten im Kopierstand":level==="bad"?"Prüfung erforderlich":missing?"Unvollständige Zustandskopie":"Hinweise erkannt";
     $("overall-marker").className="status-dot "+level;
     $("health-summary").textContent=d.stale===true?"Messdaten waren zum Kopierstand bereits veraltet."
       :problemDisks.length?problemDisks.length+" Laufwerk(e) mit gemeldeten Problemsektoren oder SMART-Fehlern."
+       :storageWarning?"Mindestens ein Speicherbereich war zu 90 % oder mehr belegt."
       :count?count+" protokollierte Warnungen innerhalb der letzten 24 Stunden.":missing?"Mindestens ein Zustandsbereich ist unbekannt.":"Keine gemeldeten SMART-Probleme im vorliegenden Kopierstand.";
     setState("idle","LOKALE KOPIE · kein Live-Zugriff");
   }
@@ -66,9 +72,10 @@
     const root=$("drives");root.replaceChildren();
     for(const item of d.drives||[]){
       const bad=item.bad_sectors;
-      const severity=item.failing||bad>0?"bad":!Number.isFinite(bad)?"warn":"good";
+      const known=item.failing===false&&validSectors(bad);
+      const severity=item.failing===true||(validSectors(bad)&&bad>0)?"bad":!known?"warn":"good";
       row(root,item.model||item.device,
-        item.failing?"SMART Fehler":!Number.isFinite(bad)?"SMART unbekannt":bad>0?number(bad," Problemsektoren",0):"Kein Problem gemeldet",
+        item.failing===true?"SMART Fehler":validSectors(bad)&&bad>0?number(bad," Problemsektoren",0):!known?"SMART unbekannt":"Kein Problem gemeldet",
         item.device+" · "+(item.temperature_c==null?"Temperatur unbekannt":number(item.temperature_c," °C"))
           +" · "+(item.smart_updated?"SMART-Cache "+dtime(item.smart_updated):"kein SMART-Zeitstempel"),
         severity);
@@ -80,8 +87,8 @@
     for(const x of d.storage||[]){
       const pct=x.used_pct;
       const free=x.free_bytes;
-      row(root,x.name,pct==null?"Unbekannt":number(pct," % belegt"),
-        typeof free==="number"?"Noch "+number(free/1073741824," GiB")+" frei":"Keine Messung",pct>=90?"warn":"");
+      row(root,x.name,!Number.isFinite(pct)||pct<0||pct>100?"Unbekannt":number(pct," % belegt"),
+        Number.isFinite(free)&&free>=0?"Noch "+number(free/1073741824," GiB")+" frei":"Keine Messung",!validStorage(x)||pct>=90?"warn":"");
     }
     if(!root.children.length)row(root,"Keine Messdaten","—");
   }

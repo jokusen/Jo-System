@@ -117,6 +117,23 @@ class SnapshotBrowserTests(unittest.TestCase):
         expect(self.page.locator("#login-error")).not_to_have_text("")
         self.assertFalse(self.page.locator("#dashboard").is_visible())
 
+    def test_storage_and_smart_unknown_never_green(self):
+        self.open("monitor")
+        data=self.fixture("monitor-copy.json")
+        data["health"]["alerts"]=[]
+        data["health"]["storage"]=[{"name":"Example volume","used_pct":None,"free_bytes":None}]
+        self.select("monitor",data)
+        expect(self.page.locator("#overall")).to_have_text("Unvollständige Zustandskopie")
+        data["health"]["storage"]=[{"name":"Example volume","used_pct":99,"free_bytes":100}]
+        self.select("monitor",data)
+        expect(self.page.locator("#overall")).to_have_text("Hinweise erkannt")
+        data["health"]["storage"][0]["used_pct"]=45
+        del data["health"]["drives"][0]["failing"]
+        self.select("monitor",data)
+        expect(self.page.locator("#drives .item-value")).to_have_text("SMART unbekannt")
+        expect(self.page.locator("#drives .item-value")).to_have_class("item-value warn")
+        self.assertEqual(self.network, [])
+
     def test_mobile_layout_and_no_remote_requests(self):
         self.page.set_viewport_size({"width":390,"height":844})
         self.open("monitor")

@@ -94,3 +94,39 @@ jobs:
           sudo apt-get install -y --no-install-recommends libngspice0
       - name: Originale idealisierte Modelle prüfen
         run: python3 -m unittest discover -s tests -p test_jomeasure_spice.py -v
+
+  snapshot-views:
+    name: JoEnergy and JoStage local snapshot browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: Quellcode auschecken
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Geänderte Ansichten erkennen
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          run_browser=true
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] && git fetch --depth=1 origin "$BASE_SHA"; then
+            if git diff --quiet "$BASE_SHA" HEAD -- JoEnergy/snapshots .github/workflows/offline.yml; then
+              run_browser=false
+            fi
+          fi
+          echo "run_browser=$run_browser" >> "$GITHUB_OUTPUT"
+      - name: Testabhängigkeit
+        if: steps.changed.outputs.run_browser == 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/jo-snapshot"
+          "$RUNNER_TEMP/jo-snapshot/bin/python" -m pip install playwright==1.62.0
+          google-chrome --version
+      - name: Renderlogik und Dateifehler
+        if: steps.changed.outputs.run_browser == 'true'
+        run: node JoEnergy/snapshots/tests/test_views.js
+      - name: Echte Browseransichten aus synthetischen lokalen Dateien
+        if: steps.changed.outputs.run_browser == 'true'
+        run: "$RUNNER_TEMP/jo-snapshot/bin/python" -m unittest discover -s JoEnergy/snapshots/tests -v
