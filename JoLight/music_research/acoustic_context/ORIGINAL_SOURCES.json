@@ -1,9 +1,14 @@
 {
+  "novelty_sources": "Two original observers from the 2026-12-13 experimental novelty group, imports adapted only. Original synthetic probes combined as novelty_probe.py; their invalid socket assertion and local file output removed. No private inputs or result files.",
   "sha256": {
+    "adaptive_context.py": "1ea2d9581a7970def04494495d44e5ce42d9c2fb77e869c66585f8d40c352788",
+    "adaptive_synthetic.py": "38267ef0b4ea06adf11c842baf82cfdae477d8e9421cc0736c0a4eae1a3fb7ce",
     "arrangement.py": "8de73d1312552813c68d334565960fc634ad764d94abd1fa5eef6fe354aa759d",
     "look_memory.py": "efec1029a9a05bad7b5da31dd68e4c9d8e712e4a5c68619ecb845714ece4e58b",
     "motif_context.py": "3799549b52d0040b8f0354259d3ce0821ed28e1ac2576e0e54b4340d10848520",
+    "multiscale.py": "96bb5a2c1d46d0da640ca5e421029b5500a6b0179eab77def138468ef07f2e7f",
     "musical_context.py": "e7f82099488961604f387c1195c4d86f7e80dcc658f8cda109df861ec55b20d7",
+    "synthetic_probe.py": "d8bf27397e2eca8ee2990297abe95e1954a31359024fa3530353d9915d134806",
     "test_arrangement.py": "1c6577636fb6154170f9b47ba13a37174f08ea8de041af244110b4d64842d6e0",
     "test_context.py": "3329482fa7702fb8848cec52bd05c70520f5ebab71424a0a5183bcb24dffe172",
     "test_look_memory.py": "cbe1f769ff2c65273f6ff3133357bd13dadc0791b7be3f0d5fdd4ea66d7cd143",
