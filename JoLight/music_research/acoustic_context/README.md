@@ -36,5 +36,36 @@ They establish deterministic causal behavior, invalid-input reset and bounds,
 not real-world song segmentation or classification accuracy. No music tracks,
 third-party weights, private recording history or annotations are included.
 
+## Original multi-scale novelty comparison
+
+`MultiScaleContext(rate)` and `AdaptiveContext(rate)` are the two
+original experimental acoustic novelty observers, using the existing
+`AcousticContext` descriptors and adjacent past windows of 1, 2 and 4
+seconds. Both return only causal novelty candidates (not semantic sections).
+The adaptive version additionally keeps a bounded prior-only median/MAD
+history; it requires prior observations before judging novelty. Time gaps,
+invalid PCM and silence clear evidence as described by the observers.
+Neither is connected to automatic lighting or a live capture path.
+
+Run the shared original numerical fixture, from repo root:
+
+    python -m JoLight.music_research.acoustic_context.novelty_probe
+
+Results are JSON on stdout; no file, audio or network output. The original
+probes were joined and an incorrect assertion on a newly opened socket
+was removed. The four constructed scenarios are a gain change, repeating
+tone distributions, a new distribution and a returning distribution, at
+16/48 kHz and two gains. This compares **16 cases per candidate** using the
+original rule: the complete expected event count and every event within
+3 seconds after its corresponding transition. The fixed version passes
+16/16 (example change 12 s → 13.25 s; return 20 s → 21.5 s);
+the adaptive version passes 8/16 and misses all expected transitions in
+the other eight. It remains a research candidate, **not an improvement
+approved for production**. No real songs, genre claims, output cues or
+measured show quality are inferred from the synthetic score. Results
+are tested for causal prefixes, consistent block-size behavior, bounded
+memory and invalid-input/gap resets. The original source SHA256 values are
+in `ORIGINAL_SOURCES.json`.
+
 License: EUPL-1.2 for software and tests; CC-BY-SA-4.0 for documentation.
 See the [repository licensing policy](../../../LICENSE.md).
