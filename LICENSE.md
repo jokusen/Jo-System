@@ -218,3 +218,11 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt), attribution Jo-System / jokusen.
   New tests/test_jolamp_mechanical_fit.py EUPL-1.2. Unchanged historical
   sources and previously granted rights retained.
+
+- Own recovered JoLamp V1.13–V1.17 cylinder design sequence, SCAD/STL,
+  editable generators and associated geometry documents (JoLamp/cad/v1.13
+  through v1.17) [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt). Standalone
+  [history guide](JoLamp/cad/CYLINDER_HISTORY.md) and new link text
+  [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt), attribution Jo-System / jokusen.
+  New tests/test_jolamp_cylinder_history.py EUPL-1.2. The previously
+  released V1.18 and earlier grants remain unchanged.

@@ -1,0 +1,68 @@
+{
+  "version": "1.17",
+  "height_mm": 133.0,
+  "tube_id_mm": 46,
+  "collar_od_mm": 50,
+  "collars_z_mm": [
+    [
+      0,
+      5
+    ],
+    [
+      128,
+      133
+    ]
+  ],
+  "grooves": 6,
+  "groove_width_mm": 10.6,
+  "groove_depth_mm": 0.65,
+  "straight_range_mm": [
+    8,
+    125
+  ],
+  "strip_length_mm": 115.5,
+  "strip_range_mm": [
+    8.25,
+    123.75
+  ],
+  "strip_count": 6,
+  "leds_total": 42,
+  "lower_opening_mm": [
+    3,
+    6
+  ],
+  "lower_opening_z_mm": [
+    8,
+    14
+  ],
+  "upper_opening_mm": [
+    8,
+    8
+  ],
+  "upper_opening_z_mm": [
+    119.5,
+    127.5
+  ],
+  "pockets_mm": [
+    10.6,
+    6,
+    0.8
+  ],
+  "pocket_z_mm": [
+    [
+      8,
+      14,
+      14.8
+    ],
+    [
+      118.25,
+      124.25,
+      125.05
+    ]
+  ],
+  "volume_mm3": 51821.861210047966,
+  "triangles": 22728,
+  "euler_characteristic": -24,
+  "closed_mesh": true,
+  "status": "candidate: actual pad alignment and upper assembly not verified"
+}

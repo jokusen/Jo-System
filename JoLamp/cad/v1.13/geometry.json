@@ -1,0 +1,15 @@
+{
+  "height_mm": 128,
+  "od_mm": 50,
+  "id_mm": 46,
+  "wall_mm": 2,
+  "slot_width_mm": 8,
+  "slot_depth_mm": 5,
+  "closed_edges": true,
+  "consistent_winding": true,
+  "volume_mm3": 38516.42867239886,
+  "height_basis": "measured glass interior 135 minus 3 bottom clearance minus 4 flange; actual adapter intrusion unknown",
+  "top_attachment": "not designed; cable notch only",
+  "status": "candidate pending physical height check",
+  "triangles": 2260
+}

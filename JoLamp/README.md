@@ -7,6 +7,7 @@ JoLamp ist der Prototyp einer drahtlos steuerbaren Einmachglas-Tischlampe. Hier 
 | [V1.18](cad/v1.18/README.md) | LED-Zylinder (STL, OpenSCAD und Generator) | Gedruckt und mechanisch im Prototyp passend bestätigt. |
 | [V1.20](cad/v1.20/README.md) | Originale obere Auflage (STL, OpenSCAD und Generator) | Exakt aus gesichertem Original; Referenzring, 49 Profilradien und Netz erneut geprüft. |
 | [V1.10–V1.12 und V1.21](cad/MECHANICAL_FIT.md) | Steckproben, vollständiger Bodenring und Einschub-Entwurf mit separater A/B/C/D-Passprobe | Originaldateien verifiziert; V1.11-Passung damals bestätigt, V1.21-Gesamtentwurf nicht freigegeben. |
+| [V1.13–V1.17 Zylinderentwicklung](cad/CYLINDER_HISTORY.md) | Acht originale STL, SCAD und Generatoren | Alle acht Netze erneut geprüft; Vorläufer und Passproben, V1.18 bleibt Referenz. |
 | [Frühe CAD-Entwicklung V0.1–V1.1](cad/early-history/README.md) | Fünf Original-OpenSCAD-Dateien | 18 erneut exportierte Einzelgeometrien; keine neue Passprüfung. |
 | [Historische CAD-Entwicklung V0.3d–V1.19](cad/history/README.md) | Original-OpenSCAD, Referenzring, Prüfnachweise | 28 Geometrien erneut exportiert; V1.19 ist ein verworfener Vorentwurf. |
 | [Modulare Originalstände V1.0, V1.3, V1.4 und V1.4b](cad/modular-history/README.md) | Fünf ergänzende parametrische Quellen, Originalunterlagen | 19 Geometrien frisch gerendert, neun Referenzen verglichen; fehlerhafte alte Schraubprobe dokumentiert. |

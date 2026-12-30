@@ -1,0 +1,194 @@
+{
+  "schema": "jolamp-zylinder-development/v1",
+  "production_release": false,
+  "source_description": "Original V1.13 to V1.17 LED-cylinder design sequence, sources and corresponding exact meshes verified against retained and backed-up files. The already published V1.18 supersedes these candidates.",
+  "sources": [
+    {
+      "path": "v1.13/make_tube.py",
+      "sha256": "f20924a9500e119a0ec1c05b5878c7b7617490196a9fa9a965fa14218cbbbe59",
+      "bytes": 3552,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.13/ledzylinder.scad",
+      "sha256": "b0da7964c8b14daaca7d91c37db0702756de8815a6a0f454020899a6c65569c9",
+      "bytes": 402,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.13/ledzylinder.stl",
+      "sha256": "5273b9d303790cd66cba6c9db28308d554868256af02b57462786efe4d31e489",
+      "bytes": 113084,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.13/geometry.json",
+      "sha256": "b44708edc2fd4de551bdf91a7778b7ab8a4d742d80d357dc07dfe8f7eac9a208",
+      "bytes": 454,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/make_system.py",
+      "sha256": "e07de35c509af9e8a24c33633344cf52f4ddaf6db2b205d76b885bcb62f6421f",
+      "bytes": 3522,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/passprobe.scad",
+      "sha256": "61d37aa5c6949db263460bf54650d8632cea198f16ea15c79d769411ba0d9327",
+      "bytes": 270187,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/passprobe.stl",
+      "sha256": "8b301bfb9dcfefe406c15ce7c27ff8b5e926882b7d0e721d08a2b1ec0d2dd315",
+      "bytes": 388884,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/passprobe.json",
+      "sha256": "72916c49b44cc60ed8dfad54e0d60fba151d73aff13e344c1addf6609a9ec907",
+      "bytes": 620,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/zylinder_133_nut10p6_ENTWURF.scad",
+      "sha256": "72cff6e3c6d2468b70d987bcc41bcf69dd7235c6ed38783421affe59131d3f85",
+      "bytes": 271779,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/zylinder_133_nut10p6_ENTWURF.stl",
+      "sha256": "1ff39cbf9bcc90459cd1725ac368d87e79be80d18a2f3447f1a3d35a06fde765",
+      "bytes": 388884,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/zylinder_133_nut10p6_ENTWURF.json",
+      "sha256": "d0dfe283dff47f86e71425156212b70bc04f32d6b97abfc40b09c681ea3f2aea",
+      "bytes": 690,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/zylinder_133_nut12p6_ENTWURF.scad",
+      "sha256": "90a954cd538fd3cb6db29e4250427e6b5fd96e06717bc4afd0b2f5873134c437",
+      "bytes": 271363,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/zylinder_133_nut12p6_ENTWURF.stl",
+      "sha256": "91418c24b19f60039f2948430b5b5349a10e902bc700eb5372e2a53202ded4bb",
+      "bytes": 388884,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/zylinder_133_nut12p6_ENTWURF.json",
+      "sha256": "ea44a534cc83b8136a9e6e009a7f37178f0c213eac5c7010f76d4ca743a5f12f",
+      "bytes": 688,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/segment/make_segment.py",
+      "sha256": "4c188bee6a0b89225de741c54b16e86f23b7fa4380378a5164d5a73865f7ee32",
+      "bytes": 2530,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/segment/nutprobe.scad",
+      "sha256": "d392b7782fb458ebd9e65e51856c05d7e00197125539717e7fada65a930498d8",
+      "bytes": 20593,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/segment/nutprobe.stl",
+      "sha256": "42ab8704b86cc1b3e5a0af007e09b57224419ddfe873529d2e8745fcb2368521",
+      "bytes": 33884,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.14/segment/geometry.json",
+      "sha256": "d779f578aaa23b2620085dbd75281e4255a6365c9e8a3f02ea88d3f8e5bf9d8a",
+      "bytes": 296,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.15/make_coupon.py",
+      "sha256": "8a89ce705045ff7a2c0caa3920ded4cf5fe62078e4d7435d58bde0a9b3ed34cd",
+      "bytes": 2702,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.15/kabelprobe.scad",
+      "sha256": "ff6d7ab0cfa14812fc9df5895cb219a4dc52ee625f12834171236820988b416f",
+      "bytes": 11261,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.15/kabelprobe.stl",
+      "sha256": "99ff9d4982f970d646ac91c13df9732febd44c6c97e8ae55b0d8c7462cfc2ff5",
+      "bytes": 20284,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.15/geometry.json",
+      "sha256": "35afc15fcdd5162cabe9483a6e71fe00378c20f87e0295e8119ad0463ae5c4e5",
+      "bytes": 589,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.16/make_coupon.py",
+      "sha256": "dc2e8209c44bb140c238cb51350cf4f93c609218d4f707b0a5ba44000c41efea",
+      "bytes": 3229,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.16/loettaschenprobe.scad",
+      "sha256": "f9cb4c905f6d33dc34e81aea7f8b1441137f285ba65a95c9d1a924b9df9f5024",
+      "bytes": 42149,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.16/loettaschenprobe.stl",
+      "sha256": "91f153f92892db30b83941c1d9f58f436fab786b1b6f4f9bcfe864a0f0a14c73",
+      "bytes": 66684,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.16/geometry.json",
+      "sha256": "17c5f1eda801490fde969e8baf102656116c7db428ba968d11d8254d2fcf7289",
+      "bytes": 863,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.17/make_tube.py",
+      "sha256": "abb69c50c289652944597e778d445e9f810ea8a00d5e51ea70ffe3d9504c6d28",
+      "bytes": 5546,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.17/ledzylinder.scad",
+      "sha256": "b4cf40262ea00972c49f54dd0a347b7363fec5d2f7110e15ba606a0af0d147f8",
+      "bytes": 822566,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.17/ledzylinder.stl",
+      "sha256": "cd9d535a4594e43810a09f20bc6a2fd7e5907cd6acb0656fff7f9ad24929b1e7",
+      "bytes": 1136484,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.17/geometry.json",
+      "sha256": "5076b54caf976ab737fe1c1ffa078b9d79f352ff11015b3a177fb146f349201f",
+      "bytes": 946,
+      "license": "CERN-OHL-S-2.0"
+    }
+  ],
+  "excluded": [
+    "G-code",
+    "printer/tool profiles",
+    "G-code repair and upload scripts",
+    "private photographs",
+    "operational logs"
+  ]
+}

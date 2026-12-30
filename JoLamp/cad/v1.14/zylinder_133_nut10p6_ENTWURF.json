@@ -1,0 +1,26 @@
+{
+  "name": "zylinder_133_nut10p6_ENTWURF",
+  "height_mm": 133,
+  "bore_mm": 46,
+  "end_od_mm": 50,
+  "end_socket_depth_mm": 5,
+  "floor_widths_mm": [
+    10.6,
+    10.6,
+    10.6,
+    10.6,
+    10.6,
+    10.6
+  ],
+  "depth_mm": 0.65,
+  "floor_radius_mm": 25,
+  "min_nominal_floor_wall_mm": 2,
+  "max_envelope_diameter_mm": 53.07212074149666,
+  "groove_straight_length_mm": 115,
+  "transition_height_mm": 4,
+  "max_radial_overhang_per_layer_mm": 0.07680301853741654,
+  "volume_mm3": 52789.901050675464,
+  "closed_consistently_wound_mesh": true,
+  "cable_openings": "not yet implemented; separate routing design pending",
+  "status": "draft only, upper interface and cable routing pending"
+}

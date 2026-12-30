@@ -1,0 +1,42 @@
+{
+  "height_mm": 24,
+  "groove_width_mm": 10.6,
+  "groove_depth_mm": 0.65,
+  "holes": 2,
+  "pocket_width_mm": 10.6,
+  "pocket_full_depth_length_mm": 6,
+  "pocket_depth_mm": 0.8,
+  "pocket_roof_transition_mm": 0.6,
+  "remaining_center_wall_mm": 1.2,
+  "pocket_z_ranges_mm": [
+    [
+      3,
+      9.6
+    ],
+    [
+      15,
+      21.6
+    ]
+  ],
+  "opening_max_width_mm": 3,
+  "opening_height_mm": 6,
+  "full_width_vertical_section_mm": 4.4,
+  "bottom_chamfer_mm": 0.3,
+  "roof_slope_deg": 45,
+  "roof_flat_width_mm": 0.4,
+  "hole_z_ranges_mm": [
+    [
+      3,
+      9
+    ],
+    [
+      15,
+      21
+    ]
+  ],
+  "inner_radius_mm": 23,
+  "outer_floor_mm": 25,
+  "volume_mm3": 602.0240051104436,
+  "closed_consistently_wound_mesh": true,
+  "scope": "short single groove coupon; evaluate rear solder pads, cable fit and soldered strip seating; not full assembly"
+}
