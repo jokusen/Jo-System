@@ -7,3 +7,7 @@ Dieser Check ist auf die ursprüngliche Offline-Prüfung zugeschnitten. Er erset
 Für die getrennte numerische und programmbezogene T005-Kandidatenprüfung
 siehe [T005 Static Gate](T005_STATIC_GATE.md). Beide Prüfungen sind rein
 offline und erteilen keine Druckfreigabe.
+
+Der [OctoPrint-Statusclient und Upload-Vorbereitung](OCTOPRINT_READONLY.md)
+enthält den ursprünglichen lesenden Client sowie die explizite Offline-
+Dateiprüfung. Kein automatischer Upload oder Druckstart.

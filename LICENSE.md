@@ -173,3 +173,10 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [T005 static gate guide](JoPrint/T005_STATIC_GATE.md):
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). Existing offline checker
   and earlier license assignments are unchanged.
+
+- New own public JoPrint read-only OctoPrint client, offline multipart
+  contract and synthetic tests (`JoPrint/joprint_octoprint.py`,
+  `JoPrint/joprint_upload.py`, `tests/test_joprint_octoprint.py`,
+  `tests/test_joprint_upload.py`): [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+  New standalone [OctoPrint guide](JoPrint/OCTOPRINT_READONLY.md):
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
