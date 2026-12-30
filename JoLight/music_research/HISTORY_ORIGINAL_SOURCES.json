@@ -1,0 +1,11 @@
+{
+  "source_date": "2026-12-19",
+  "originals_sha256": {
+    "history_gate.py": "b318aaa40c6a00d8a751d37307f07161b922608d9f930c0e4290d71aaa88cc0f",
+    "test_history.py": "e9ca5b61c5f5ed346de03da5c0362fcdf49f4777f7182997daeecf49b8cb69bf",
+    "history_worker.py": "eedf8501343486c7dc2d5fe81792dd02eb6071627a129a420e3c75b9ff1a54e7",
+    "controlled.py": "5774e8816ac14ccf5110481898f3b158c231c7120521402a16f9201078caf8a9"
+  },
+  "scope": "Original reset-vs-preserve history experiment and four reference scores integrated into the existing public file-fed session and binary worker. Existing preserve behavior remains default. No original private playlists, recordings, model weights, CPU pinning, production output or fault-injection commands.",
+  "license": "EUPL-1.2"
+}

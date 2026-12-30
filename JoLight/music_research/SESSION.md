@@ -93,3 +93,84 @@ Geräteanbindung und echte Showabnahme bleiben separat.
 
 Eigene Software/Tests EUPL-1.2, Anleitung und Quellenzuordnung
 CC-BY-SA-4.0. Vorherige Rechte bleiben erhalten.
+
+## Ursprünglicher kontrollierter Historienvergleich (Reset / Preserve)
+
+Der Dateiversuch kann jetzt die beiden ursprünglichen
+Rhythmus-Modellhistorienvarianten unter denselben explizit gewählten
+lokalen Bedingungen vergleichen. Der bisherige Modus
+`preserve` bleibt Standard: ein lückenloser Cue-Reset innerhalb
+derselben Sitzung darf Modellhistorie behalten. `reset` setzt
+bei diesem Cue-Reset auch die Modellhistorie zurück. Beide Modi
+müssen bei neuer Sitzung, Segmentgrenze oder fehlendem PCM zwingend
+hart zurücksetzen. Bei der Zwei-Block-Reparatur bleibt das ältere
+Ereignis verworfen; im Reset-Modus beginnt die Zeitbasis am
+ersten der beiden Blöcke. Keine Änderung der Cue-/Show-Freigabe
+oder des produktiven Modells.
+
+Mit **denselben** bewusst ausgewählten, rechtmäßig verfügbaren
+lokalen PCM- und Modellkopien sowie eigenen geprüften
+Zeitmarkierungen:
+
+```sh
+python3 -B -m JoLight.music_research.session_driver \
+  --audio eigene-mono-22050.npy --checkpoint eigenes-modell.ckpt \
+  --sha256 <gepruefter-modell-hash> --boundaries 0 300 \
+  --reference eigene-ref.json --history-mode reset > reset.json
+
+python3 -B -m JoLight.music_research.session_driver \
+  --audio eigene-mono-22050.npy --checkpoint eigenes-modell.ckpt \
+  --sha256 <gepruefter-modell-hash> --boundaries 0 300 \
+  --reference eigene-ref.json --history-mode preserve > preserve.json
+
+python3 -B -m JoLight.music_research.history_comparison reset.json preserve.json
+```
+
+Der Referenzmodus ist bewusst der isolierte Rhythmuspfad ohne
+optionalen Motivworker. Verwende neue Dateinamen für die Shell-Ausgaben.
+Die Annotation ist eine explizite lokale JSON-Kopie ohne Musiktitel.
+Ein vollständig erfundenes Beispiel für zwei 6-Sekunden-Segmente
+(300 Blöcke je 20 ms, insgesamt 600 Blöcke):
+
+```json
+{
+  "schema": "jolight.rhythm-reference/v1",
+  "segments": [
+    {"start_block": 0, "end_block": 300, "beats": [4.1, 4.6], "downbeats": [4.1]},
+    {"start_block": 300, "end_block": 600, "beats": [4.1], "downbeats": null}
+  ]
+}
+```
+
+Zeitmarken sind Sekunden relativ zum jeweiligen Segment, strikt
+chronologisch. `null` bedeutet keine vorliegende Referenz (kein
+Score); eine leere Liste ist dagegen eine ausdrücklich angegebene
+leere Referenz. Das ursprüngliche Score-Fenster berücksichtigt nur
+Ereignisse ab 4 s bis ausschließlich 0,1 s vor Segmentende; zu kurze
+Segmente ergeben keinen Score. Die vier vorhandenen
+Einzelzuordnungs-Scores (Toleranz ±70 ms) werden getrennt berechnet:
+rechtzeitige Roh-Beat-/Downbeat-Antworten des Workers, von der
+Bridge tatsächlich akzeptierte Beats und vertrauenswürdige
+Downbeats. Verpasste Antwortfristen sind sichtbar; fremde
+Segmentereignisse oder vor ihrer tatsächlichen Freigabezeit
+angegebene akzeptierte Ereignisse machen einen Vergleich ungültig.
+Doppelte/rückwärts laufende Vorhersagen werden nicht als Treffer
+mehrfach gezählt.
+
+Der Vergleich prüft vollständige Berichte, konsistente Einzel- und
+Summenzähler, dieselbe PCM-Kopie, identische Referenz, Segmentgrenzen,
+Modellcheckpoint, lokale Vergleichsquellen und Optimierungseinstellung.
+Er weist die Differenzen aus (`preserve - reset`), trifft jedoch
+keine automatische Wahl, keine Modell- oder Rhythmusfreigabe. Gleiche
+Rechner-/Laufzeitbedingungen sind für einen kontrollierten Versuch
+weiter erforderlich. Es handelt sich nicht um unabhängig verifizierte
+Messdaten oder eine Live-Latenzgarantie.
+
+Die PCM-Daten werden für die Referenzbewertung in eine begrenzte
+unveränderliche Arbeitskopie aufgenommen. Fingerabdrücke und
+Annotations-/Ergebnisdaten gehören nur lokal vorgehalten, nicht in
+öffentliche Issues. Keine Audiodateien, echten Referenzdaten,
+Modellgewichte oder privaten Wiedergabelisten enthalten.
+Die Herkunft der eigentlichen Versuchsfunktionen steht in
+[HISTORY_ORIGINAL_SOURCES.json](HISTORY_ORIGINAL_SOURCES.json).
+Neue eigene Software und Tests EUPL-1.2; diese Anleitung CC-BY-SA-4.0.

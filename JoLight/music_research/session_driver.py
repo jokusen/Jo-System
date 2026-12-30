@@ -7,6 +7,7 @@ Fresh local PCM only, no hardware, audio device, CPU affinity or new queue.
 import argparse
 from collections import Counter
 from dataclasses import asdict
+import hashlib
 import json
 from math import isfinite
 from pathlib import Path
@@ -20,6 +21,7 @@ from .budget import Budget
 from .local_child import RhythmChild,MotifChild
 from .shadow import Shadow
 from .telemetry import Histogram
+from .history_comparison import ReferenceScores, read_local_json, reference_digest, source_digest
 
 BLOCK_SAMPLES=441
 MAX_FRAMES=4650
@@ -37,7 +39,7 @@ def validate_input(pcm,boundaries):
         raise ValueError("invalid segment boundaries")
 
 
-def replay(pcm,boundaries,rhythm,*,motif=None,clock=time.monotonic,sleep=time.sleep):
+def replay(pcm,boundaries,rhythm,*,motif=None,clock=time.monotonic,sleep=time.sleep,reference=None):
     """Run the original 20-ms paced research path with an explicit worker.
 
     Deadline misses discard the old reply; they do not invent a beat.
@@ -47,6 +49,7 @@ def replay(pcm,boundaries,rhythm,*,motif=None,clock=time.monotonic,sleep=time.sl
     """
     validate_input(pcm,boundaries)
     frame_count=len(pcm)//BLOCK_SAMPLES
+    evaluator=ReferenceScores(reference,boundaries,frame_count) if reference is not None else None
     boundaries=set(boundaries)
     c=RhythmContinuity();shadow=Shadow();budget=Budget()
     session=0;motif_gen=0;segment_start=0;motif_available=motif is not None
@@ -138,6 +141,9 @@ def replay(pcm,boundaries,rhythm,*,motif=None,clock=time.monotonic,sleep=time.sl
             except (ValueError,OSError):
                 # Optional observation failure cannot supply stale palette cues.
                 motif.retire();invalidate(now);motif_available=False;counts["motif_fault"]+=1
+        if evaluator is not None:
+            accepted=(c.bridge.last_event,r.features.downbeat is True) if r.features.beat else None
+            evaluator.observe(k,raw,accepted,now=now)
         rows.append(dict(now=now,features=asdict(r.features)))
         counts["frames"]+=1;counts["beats"]+=bool(r.features.beat)
         counts["trusted_downbeats"]+=bool(r.features.beat and r.features.downbeat is True)
@@ -150,11 +156,13 @@ def replay(pcm,boundaries,rhythm,*,motif=None,clock=time.monotonic,sleep=time.sl
         if motif_available and old<3 and budget.level==3:invalidate(end-origin)
 
     c.stop()
-    return dict(complete=final_reason=="COMPLETE" and counts["frames"]==frame_count,
+    report=dict(complete=final_reason=="COMPLETE" and counts["frames"]==frame_count,
                 reason=final_reason,expected_frames=frame_count,counts=dict(counts),
                 reasons=dict(reasons),timing=hist.summary(),wake=wake.summary(),
                 worker_compute=worker_compute.summary(),budget=dict(level_ticks=budget.level_ticks,changes=list(budget.changes)),
                 rows=rows,events=events)
+    if evaluator is not None:report["reference_scores"]=evaluator.summary()
+    return report
 
 
 def _pcm(path,rate):
@@ -171,6 +179,8 @@ def main():
     parser.add_argument("--sha256",required=True)
     parser.add_argument("--boundaries",nargs="+",type=int,default=[0])
     parser.add_argument("--fold",action="store_true")
+    parser.add_argument("--history-mode",choices=("reset","preserve"),default="preserve")
+    parser.add_argument("--reference",type=Path,help="Explicit local rhythm-only annotation JSON")
     parser.add_argument("--motif-audio",type=Path)
     parser.add_argument("--gallery",type=Path)
     parser.add_argument("--include-features",action="store_true",help="Include private local feature rows/events")
@@ -180,15 +190,34 @@ def main():
     if bool(args.motif_audio)!=bool(args.gallery):parser.error("provide both optional motif files")
     if args.motif_audio and len(_pcm(args.motif_audio,24000))!=len(pcm)//441*480:
         raise ValueError("motif audio length must align to the rhythm audio")
-    with RhythmChild(args.checkpoint,args.sha256,args.boundaries,fold=args.fold) as rhythm:
+    if args.reference and args.motif_audio:
+        parser.error("reference comparison uses the isolated rhythm-only path")
+    reference=read_local_json(args.reference) if args.reference is not None else None
+    identity=None
+    if args.reference is not None:
+        # A bounded immutable in-memory copy binds the actual scored input,
+        # not a mutable memory-mapped pathname or merely its metadata.
+        pcm=np.array(pcm,copy=True);validate_input(pcm,args.boundaries)
+        pcm.flags.writeable=False
+        ReferenceScores(reference,args.boundaries,len(pcm)//BLOCK_SAMPLES)
+        identity=dict(pcm_sha256=hashlib.sha256(pcm.astype("<f4",copy=False).tobytes()).hexdigest(),
+                      reference_sha256=reference_digest(reference),checkpoint_sha256=args.sha256,source_sha256=source_digest(),
+                      boundaries=args.boundaries,fold=args.fold)
+    with RhythmChild(args.checkpoint,args.sha256,args.boundaries,fold=args.fold,history_mode=args.history_mode) as rhythm:
         rhythm.wait_ready()
         if args.motif_audio:
             with MotifChild(args.motif_audio,args.gallery) as motif:
                 motif.wait_ready()
                 report=replay(pcm,args.boundaries,rhythm,motif=motif)
                 report["motif_transport"]=dict(motif.count)
-        else:report=replay(pcm,args.boundaries,rhythm)
+        else:report=replay(pcm,args.boundaries,rhythm,reference=reference)
         report["rhythm_transport"]=dict(rhythm.count)
+    report["history_mode"]=args.history_mode
+    if identity is not None:
+        if (hashlib.sha256(pcm.astype("<f4",copy=False).tobytes()).hexdigest()!=identity["pcm_sha256"]
+                or source_digest()!=identity["source_sha256"]):
+            raise ValueError("PCM or comparison source changed during evaluation")
+        report["comparison_identity"]=identity
     if args.virtual_preview and report["rows"]:
         from .preview import compare,synthetic
         _,_,patch=synthetic()

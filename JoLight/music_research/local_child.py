@@ -131,10 +131,11 @@ class _Child:
 class RhythmChild(_Child):
     ready_length=5;reply_length=REPLY.size
 
-    def __init__(self,checkpoint,sha256,boundaries,*,fold=False):
+    def __init__(self,checkpoint,sha256,boundaries,*,fold=False,history_mode="preserve"):
+        if history_mode not in ("reset","preserve"):raise ValueError("history mode")
         cmd=[sys.executable,"-B","-m","JoLight.music_research.beatthis.session_worker",
              "--checkpoint",str(Path(checkpoint).absolute()),"--sha256",sha256,
-             "--boundaries",*map(str,boundaries)]
+             "--boundaries",*map(str,boundaries),"--history-mode",history_mode]
         if fold is True:cmd.append("--fold")
         super().__init__(cmd)
 
