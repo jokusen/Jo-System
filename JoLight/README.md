@@ -586,6 +586,26 @@ Der Bericht enthält lokale IDs und Kennzahlen, keine Titel, Pfade,
 Quell-URLs oder Audioinhalte. Keine Downloads, keine automatische
 Korpusänderung, kein Lernen und keine physischen Geräte.
 
+### Music Lab im Desktop
+
+Im öffentlichen JoLight-Desktop öffnet **Music Lab** ein eigenes Fenster
+mit einer vom aktuellen Patch und Raum abgetrennten Sitzungskopie.
+Wähle eine eigene lokale Audiodatei (WAV, FLAC, OGG, MP3 oder AIFF je nach
+Decoder) oder den Ordner mit `training_music` und dem Manifest; für den
+Korpus ist Training oder Vergleich ausdrücklich auszuwählen. Eine
+vorhandene JSON-Zusammenfassung kann weiterhin bewertet werden.
+Die Dateianalyse läuft im eigenen lokalen Offline-Prozess, lässt sich
+abbrechen und zeigt den Bericht an. Der vollständige JSON-Bericht kann
+unter einem neuen Namen gespeichert werden; bestehende Dateien bleiben
+unverändert. Für eine geänderte Aufbaukopie das Fenster neu öffnen.
+Kein Audio-Abspielen, keine Netzverbindung, keine Geräteausgabe und
+keine automatische Änderung von Lernwerten oder aktiven Einstellungen.
+
+Die Desktop-Einstiege stellen vorhandene Funktionen der ursprünglichen
+`jolight/app_ui.py` wieder her (Original-SHA256
+`e415e42107e20800f5c049364dc65fdf68750dd39252915e750d0101117c2a29`),
+angepasst an die öffentlichen, rein virtuellen Module.
+
 ### Bibliotheksübersicht für Rezepte und Fixtureprofile
 
 Die vorhandenen Recipe- und Fixture-Berichte liegen als gemeinsame,
@@ -854,19 +874,25 @@ Pausieren ändern den Modellverlauf nicht mehr. Die Wiedergabe verwendet
 die zuletzt gewählte Zeit, ältere Bewegungsspuren werden aus den
 tatsächlichen vorangegangenen Modellbildern rekonstruiert.
 
-Nur frei erfundene Musikmerkmale, zwei virtuelle Leuchten und öffentliche
-Referenzrezepte werden verwendet. Die Zielpositionen stammen aus dem
-virtuellen Renderer, Farben und Intensitäten sind semantische
+Standardmäßig werden frei erfundene Musikmerkmale, die zwei virtuellen
+Referenzleuchten und öffentliche Rezepte verwendet. Mit
+`--setup-copy aufbau.json` oder über **Virtuelles 3D** im öffentlichen
+Desktop wird stattdessen eine abgetrennte, validierte Patch-/Raumkopie
+verwendet. Alle dargestellten Leuchten müssen darin eine Raumposition
+haben; deaktivierte Geräte sowie manuelle Hazer/Lüfter werden ausgeschlossen.
+Szenario- und Musterwechsel behalten diese Kopie bei. Die Zielpositionen
+stammen aus dem virtuellen Renderer, Farben und Intensitäten sind semantische
 Vorgaben und keine photometrische Messung. Raummuster sind Anforderungen
 an die Rezept-/Szenenlogik, keine garantierten realen Zielpositionen.
 Kein Audio, keine Live-Konfiguration, keine gelernte private
-Rezeptüberlagerung, keine DMX- oder Geräteausgabe. Der Raum- und
-Patch-Editor der privaten Desktop-Anwendung ist noch nicht integriert.
-Die Wiedergabesteuerung und die Zeichenaufrufe der beiden Ansichten
-sind offline getestet; eine grafische Abnahme des vollständigen
-Desktopfensters steht noch aus.
+Rezeptüberlagerung, keine DMX- oder Geräteausgabe.
+Die ursprüngliche Virtual-Venue-Funktion (Original-`visual_simulator.py`
+SHA256 `30afbe456065b86d167046e1d135da262c8deaff358551e12504245b85bb5b0d`)
+wird auf dem öffentlichen Renderer weitergeführt.
 
-Test: `python3 -m unittest discover -s tests -p test_jolight_visual_simulator.py -v`.
+Tests: `test_jolight_visual_simulator.py`, `test_visual_setup_copy.py`
+und Desktop-GUI `test_jolight_desktop_ui.py` (mit Tk/Xvfb).
+Software und Tests EUPL-1.2, Dokumentation CC-BY-SA-4.0.
 
 ## Raumplanung bearbeiten, ohne produktive Konfiguration zu ändern
 

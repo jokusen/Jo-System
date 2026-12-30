@@ -47,6 +47,7 @@ class JoLightApp(tk.Tk):
         self._job=None
         self._job_path=None
         self._vision_window=None
+        self._music_window=None
         self._build_ui()
         self.session.start()
         self._refresh_output_badge()
@@ -414,40 +415,33 @@ class JoLightApp(tk.Tk):
             messagebox.showerror("Vision Lab",str(exc),parent=self)
             return None
 
+    def _offline_setup_copy(self):
+        return {"patch":{"fixtures":[asdict(p)|{"roles":list(p.roles)} for p in self.patches]},
+                "room":RoomEditorModel(self.room).snapshot()}
+
     def open_music_lab(self):
         if not self._lab_idle():
-            return
-        path=filedialog.askopenfilename(parent=self,title="Lokale Music-Lab-Zusammenfassung",filetypes=[("JSON","*.json")])
-        if not path:
-            return
+            return None
         try:
-            from .music_lab import evaluate_batch,_unique_pairs
-            with open(path,"rb") as stream:
-                raw=stream.read(4*1024*1024+1)
-            if len(raw)>4*1024*1024:
-                raise ValueError("Zusammenfassung zu groß")
-            data=json.loads(raw,object_pairs_hook=_unique_pairs)
-            if type(data) is not dict or set(data)!={"tracks","training_only"}:
-                raise ValueError("Ungültige Zusammenfassung")
-            result=evaluate_batch(data["tracks"],training_only=data["training_only"])
-            win=tk.Toplevel(self)
-            win.title("Music Lab – lokale Bewertung")
-            view=tk.Text(win,width=80,height=25,wrap="word")
-            view.pack(fill="both",expand=True)
-            view.insert("1.0",json.dumps(result,ensure_ascii=False,allow_nan=False,indent=2))
-            view.configure(state="disabled")
-            self.log("Lokale Music-Lab-Bewertung geöffnet")
+            if self._music_window is not None and self._music_window.winfo_exists():
+                self._music_window.lift()
+                return self._music_window
+            from .music_lab_ui import MusicLabWindow
+            self._music_window=MusicLabWindow(self,self._offline_setup_copy(),can_start=self._lab_idle)
+            return self._music_window
         except Exception as exc:
             messagebox.showerror("Music Lab",str(exc),parent=self)
+            return None
 
     def open_virtual_venue(self):
         if not self._lab_idle():
-            return
+            return None
         try:
             from .visual_simulator import open_window
-            return open_window(self)
+            return open_window(self,setup=self._offline_setup_copy())
         except Exception as exc:
             messagebox.showerror("Virtuelles 3D",str(exc),parent=self)
+            return None
 
     def open_room_editor(self):
         if not self._lab_idle():
@@ -641,6 +635,9 @@ class JoLightApp(tk.Tk):
         if self._vision_window is not None and self._vision_window.winfo_exists():
             if not self._vision_window._close():return
         self._vision_window=None
+        if self._music_window is not None and self._music_window.winfo_exists():
+            if not self._music_window.close():return
+        self._music_window=None
         self._closed=True
         if self._after_id is not None:
             try:self.after_cancel(self._after_id)

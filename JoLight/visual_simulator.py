@@ -1,6 +1,7 @@
-"""JoLight Virtual Venue playback for bundled synthetic scenarios only."""
+"""JoLight Virtual Venue playback: bundled synthetic scenarios, detached setups."""
 from __future__ import annotations
 
+import argparse
 from copy import deepcopy
 from dataclasses import replace
 import math
@@ -11,12 +12,15 @@ import time
 from .brain import LightingBrain
 from .offline_frames import OfflineFrameRenderer
 from .recipes import RecipeEngine, RecipeLibrary
-from .simulator import SCENARIOS, _audio_for, example_setup, spatial_snapshot
+from .simulator import SCENARIOS, _audio_for, spatial_snapshot
+from .setup_model import select_virtual_setup
 from .venue3d import Venue3DRenderer
 
 PATTERNS = ("Auto", "static", "slow_fan", "fan_out", "cross", "cross_sweep",
             "orbit_slow", "dancefloor_center", "room_wash", "stage")
 FPS = 30
+# Per-frame fixture dictionaries are retained for deterministic seeking.
+MAX_TIMELINE_FIXTURE_FRAMES = 200_000
 
 
 def _hex(rgb):
@@ -32,7 +36,7 @@ def _seconds(value):
 class VisualTimeline:
     """Precompute the chronological virtual render; seek never reruns a stateful brain."""
 
-    def __init__(self, scenario_name: str, pattern="Auto"):
+    def __init__(self, scenario_name: str, pattern="Auto", *, setup=None):
         scenario = next((s for s in SCENARIOS if s.name == scenario_name), None)
         if scenario is None or pattern not in PATTERNS:
             raise ValueError("unknown scenario or pattern")
@@ -43,8 +47,12 @@ class VisualTimeline:
         self._cursor = 0.0
         self.playing = False
         self.speed = 1.0
-        patch, self.room = example_setup()
-        # Explicit public example profiles and recipes only, no learned overlay.
+        patch, self.room, self.setup_scope, self.fixture_counts = select_virtual_setup(setup)
+        if any(p.name not in self.room.fixtures for p in patch):
+            raise ValueError("visual timeline requires a room pose for every displayed fixture")
+        if self.frame_count * len(patch) > MAX_TIMELINE_FIXTURE_FRAMES:
+            raise ValueError("virtual timeline exceeds the precomputed fixture-frame budget")
+        # Explicit public profiles and recipes only, no learned overlay.
         root = Path(__file__).parent / "examples" / "recipe_reference"
         recipes = RecipeEngine(RecipeLibrary.from_root(root, include_overlay=False))
         engine = OfflineFrameRenderer(patch, room=self.room, recipes=recipes)
@@ -72,7 +80,8 @@ class VisualTimeline:
                 frames.append({"time": t, "mode": intent.mode, "section": feat.section,
                                "bpm": feat.bpm, "energy": feat.energy,
                                "recipes": sorted({x["recipe"] for x in snaps if x["recipe"]}),
-                               "fixtures": snaps, "hardware_verified": False})
+                               "fixtures": snaps, "hardware_verified": False,
+                               "setup_scope":self.setup_scope})
         self._frames = tuple(frames)
 
     @property
@@ -155,15 +164,18 @@ def draw_2d(c, room, snaps, trails):
     c.create_text(12, 12, anchor="nw", text="Draufsicht • Modellziele + 1,5-s-Trail", fill="#ddd")
 
 
-def open_window(parent=None):
+def open_window(parent=None, *, setup=None):
     import tkinter as tk
-    from tkinter import ttk
+    from tkinter import ttk, messagebox
 
+    # Freeze the detached source once; a rebuild cannot drift to a live setup.
+    setup = deepcopy(setup)
+    playback = VisualTimeline(SCENARIOS[2].name,setup=setup)
     root = tk.Tk() if parent is None else tk.Toplevel(parent)
+    root.timeline = playback
     root.title("JoLight – Virtuelle Lichtshow (Offline)")
     root.geometry("1180x760")
     root.minsize(720, 480)
-    playback = VisualTimeline(SCENARIOS[2].name)
     top = ttk.Frame(root, padding=8)
     top.pack(fill="x")
     sc_var = tk.StringVar(value=playback.scenario.name)
@@ -200,7 +212,10 @@ def open_window(parent=None):
     slider.pack(fill="x")
     status = ttk.Label(bottom, text="")
     status.pack(anchor="w")
-    ttk.Label(bottom, text="Künstliche Musikmerkmale • semantische Farben • keine Audio- oder Geräteausgabe").pack(anchor="w")
+    scope = "Sitzungs-/Aufbaukopie" if playback.setup_scope=="local_copy" else "Fiktiver Referenzaufbau"
+    ttk.Label(bottom,text=f"{scope} · {playback.fixture_counts['lights']} Leuchten, "
+              f"{playback.fixture_counts['manual_excluded']} manuell ausgeschlossen · "
+              "künstliche Musikmerkmale, keine Audio- oder Geräteausgabe").pack(anchor="w")
     last = time.monotonic()
     updating_slider = False
 
@@ -234,10 +249,16 @@ def open_window(parent=None):
 
     def rebuild(_event=None):
         nonlocal playback, last
-        candidate = VisualTimeline(sc_var.get(), pattern_var.get())
+        try:
+            candidate = VisualTimeline(sc_var.get(), pattern_var.get(),setup=setup)
+        except (ValueError,RuntimeError) as exc:
+            sc_var.set(playback.scenario.name); pattern_var.set(playback.pattern)
+            messagebox.showerror("Virtuelle Lichtshow",str(exc),parent=root)
+            return
         candidate.playing = playback.playing
         candidate.speed = playback.speed
         playback = candidate
+        root.timeline = playback
         view.set_room(playback.room)
         slider.configure(to=playback.duration)
         last = time.monotonic()
@@ -277,8 +298,20 @@ def open_window(parent=None):
     return root
 
 
-def main():
-    open_window()
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--setup-copy",type=Path,help="Explicit detached patch/room JSON copy")
+    args=parser.parse_args(argv)
+    try:
+        from tkinter import TclError
+    except ImportError:
+        parser.exit(2,"Tk unavailable\n")
+    try:
+        from .music_lab_wav import load_setup_copy
+        setup=load_setup_copy(args.setup_copy) if args.setup_copy is not None else None
+        open_window(setup=setup)
+    except (OSError,ValueError,RuntimeError,RecursionError,TclError):
+        parser.exit(2,"Local virtual setup or display unavailable\n")
 
 
 if __name__ == "__main__":

@@ -224,6 +224,35 @@ class SetupDocument:
                                                if pose["target_zone"] not in self._zones)}
 
 
+def select_virtual_setup(setup):
+    """Validate a detached virtual setup for Music Lab and Virtual Venue."""
+    from .simulator import example_setup
+    from .room_editor_model import parse_room
+    from .fixtures import PROFILES
+    if setup is None:
+        patch, room = example_setup()
+        scope = "fictional_reference"
+    else:
+        if not isinstance(setup, dict) or set(setup) != {"patch", "room"}:
+            raise ValueError("expected detached patch and room")
+        document = SetupDocument(setup["patch"], setup["room"])
+        patch = document.validated_patches()
+        room = parse_room(setup["room"])
+        scope = "local_copy"
+    active = [p for p in patch if p.enabled]
+    lights = [p for p in active if not ({"haze", "fan"} & set(PROFILES[p.profile].capabilities))]
+    moving = [p for p in lights if {"position.pan", "position.tilt"} &
+              set(PROFILES[p.profile].capabilities)]
+    if not lights:
+        raise ValueError("no enabled light fixtures")
+    if any(p.name not in room.fixtures for p in moving):
+        raise ValueError("enabled moving fixture missing room pose")
+    # Hazer/fan is manual-only. Do not include those fixtures in virtual renders.
+    return lights, room, scope, dict(lights=len(lights), moving=len(moving),
+                                     manual_excluded=len(active)-len(lights),
+                                     disabled=len(patch)-len(active))
+
+
 def _unique_pairs(pairs):
     result = {}
     for key, value in pairs:

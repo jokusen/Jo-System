@@ -1,7 +1,7 @@
-"""Existing Music Lab audio-to-virtual-light analysis on a local PCM WAV.
+"""Existing Music Lab audio-to-virtual-light analysis on a supported local audio file.
 
 Uses the same public Brain, recipes, fixture renderer and scoring as the
-simulator. Only bundled fictional geometry is used; no audio playback,
+simulator. Bundled fictional geometry or an explicit detached setup is used; no audio playback,
 download, device, physical output, implicit learned configuration or user data export.
 """
 from __future__ import annotations
@@ -27,9 +27,7 @@ from .music_lab import _reference, evaluate_track
 from .offline_frames import OfflineFrameRenderer, decode_fixture_state
 from .recipe_learning import REFERENCE_ROOT
 from .recipes import RecipeEngine, RecipeLibrary
-from .simulator import example_setup
-from .setup_model import SetupDocument, _unique_pairs, _reject_constant
-from .room_editor_model import parse_room
+from .setup_model import select_virtual_setup as _select_virtual_setup, _unique_pairs, _reject_constant
 
 MAX_SECONDS = 1200
 MAX_BYTES = 192 * 1024 * 1024
@@ -93,32 +91,6 @@ def _audio_source(stream, blocksize, audio_format):
             rate,frames=source.samplerate,source.frames
             _validate_bounds(rate,frames,blocksize)
             yield rate,frames,_soundfile_features(source,blocksize)
-
-
-def _select_virtual_setup(setup):
-    """Reuse the original Music Lab's local patch/room choice, as a detached copy."""
-    if setup is None:
-        patch, room = example_setup()
-        scope = "fictional_reference"
-    else:
-        if not isinstance(setup, dict) or set(setup) != {"patch", "room"}:
-            raise ValueError("expected detached patch and room")
-        document = SetupDocument(setup["patch"], setup["room"])
-        patch = document.validated_patches()
-        room = parse_room(setup["room"])
-        scope = "local_copy"
-    active = [p for p in patch if p.enabled]
-    lights = [p for p in active if not ({"haze", "fan"} & set(PROFILES[p.profile].capabilities))]
-    moving = [p for p in lights if {"position.pan", "position.tilt"} &
-              set(PROFILES[p.profile].capabilities)]
-    if not lights:
-        raise ValueError("no enabled light fixtures")
-    if any(p.name not in room.fixtures for p in moving):
-        raise ValueError("enabled moving fixture missing room pose")
-    # Hazer/fan is manual-only. Do not include those fixtures in Music Lab renders.
-    return lights, room, scope, dict(lights=len(lights), moving=len(moving),
-                                     manual_excluded=len(active)-len(lights),
-                                     disabled=len(patch)-len(active))
 
 
 def load_setup_copy(path):
@@ -242,7 +214,7 @@ def _analyze_track(path, reference, blocksize, audio_format, *, library=None, se
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("wav",type=Path,help="Local lawfully held PCM WAV")
+    parser.add_argument("wav",type=Path,help="Local lawfully held supported audio file")
     parser.add_argument("--mode",choices=("Auto","Dinner","Rock","Party","Arbeitslicht"),default="Auto")
     parser.add_argument("--bpm",type=float)
     parser.add_argument("--section",action="append",default=[])
@@ -250,11 +222,13 @@ def main(argv=None):
     args=parser.parse_args(argv)
     try:
         setup=load_setup_copy(args.setup_copy) if args.setup_copy is not None else None
-        result=analyze_track(args.wav,dict(expected_mode=args.mode,expected_bpm=args.bpm,
-                             expected_sections=args.section,use_for_training=False),setup=setup)
+        reference=dict(expected_mode=args.mode,expected_bpm=args.bpm,
+                       expected_sections=args.section,use_for_training=False)
+        analyze=analyze_track if args.wav.suffix.lower()==".wav" else analyze_local_audio
+        result=analyze(args.wav,reference,setup=setup)
         print(json.dumps(result,ensure_ascii=False,allow_nan=False,indent=2))
     except (OSError,ValueError,TypeError,wave.Error,EOFError,RuntimeError,OverflowError,RecursionError):
-        parser.exit(2,"Local WAV analysis rejected or incomplete\n")
+        parser.exit(2,"Local audio analysis rejected or incomplete\n")
     return 0
 
 
