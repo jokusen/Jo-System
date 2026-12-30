@@ -1,0 +1,18 @@
+{
+  "schema": "joenergy.display-copy/v1",
+  "as_of": "2026-01-01T10:00:00Z",
+  "pv_rated_w": 1000,
+  "status": {
+    "readings": {
+      "house": {"available":true,"online":true,"fresh":true,"power_w":-250,"observed_at":"2026-01-01T10:00:00Z","age_seconds":0},
+      "ev": {"available":true,"online":true,"fresh":true,"power_w":0,"observed_at":"2026-01-01T10:00:00Z","age_seconds":0}
+    },
+    "solar": {"available":true,"online":true,"fresh":true,"ac_power_w":450,"observed_at":"2026-01-01T10:00:00Z","age_seconds":0},
+    "quality":{"warning_count":0},
+    "tariff_eur_per_kwh":0.25
+  },
+  "solar":{"generation_kwh":1.5,"coverage_percent":80},
+  "history":{"today":{"house":{"import_kwh":4,"export_kwh":0.5,"coverage_percent":90}},
+    "history":[{"time":"2026-01-01T09:50:00Z","house_w":100,"ev_w":0},{"time":"2026-01-01T09:55:00Z","house_w":null,"ev_w":0},{"time":"2026-01-01T10:00:00Z","house_w":-250,"ev_w":0}]},
+  "heating":{"meter":{"active_power_w":{"confirmed":true,"fresh":true,"value":600,"age_seconds":2}}}
+}

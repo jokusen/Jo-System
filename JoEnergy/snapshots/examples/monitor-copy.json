@@ -1,0 +1,15 @@
+{
+  "schema": "jostage.monitor-copy/v1",
+  "as_of": "2026-01-01T10:00:00Z",
+  "health":{
+    "available":true,
+    "stale":false,
+    "last_sample_ts":1767261600,
+    "latest":{"cpu_pct":30,"mem_pct":45,"cpu_temp_c":48,"gpu_temp_c":null,"nvme_temp_c":36,"gpu_power_w":null,"gpu_pct":null},
+    "drives":[{"model":"Example SSD","device":"Example drive","bad_sectors":0,"failing":false,"temperature_c":36,"smart_updated":1767261500}],
+    "storage":[{"name":"Example volume","used_pct":45,"free_bytes":10737418240}],
+    "services":[{"name":"example.service","state":"active"}],
+    "alerts":[{"level":"WARNING","ts":1767261500,"message":"Synthetic example only"}],
+    "points":[{"ts":1767258000,"cpu_pct":10,"mem_pct":40,"cpu_temp_c":40},{"ts":1767259800,"cpu_pct":null,"mem_pct":42,"cpu_temp_c":42},{"ts":1767261600,"cpu_pct":30,"mem_pct":45,"cpu_temp_c":48}]
+  }
+}

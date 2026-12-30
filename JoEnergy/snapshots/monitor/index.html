@@ -1,0 +1,68 @@
+<!-- SPDX-License-Identifier: EUPL-1.2 -->
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#101c2d">
+<meta name="description" content="JoStage Monitor – Zustand, Temperaturen und Warnungen deines JoStage-PCs.">
+<link rel="stylesheet" href="styles.css">
+<title>JoStage Monitor</title>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><div class="brandmark" aria-hidden="true">J<span>·</span></div><div><strong>JoStage</strong><small>MONITOR</small></div></div>
+  <span id="connect-state" class="state idle"><i></i>Keine lokale Kopie</span>
+</header>
+<main>
+  <section id="login" class="login panel hidden">
+    <div class="login-symbol">▣</div>
+    <h1>JoStage-Kopie öffnen</h1>
+    <p>Eine eigene JSON-Zustandskopie auswählen. Keine Geräteverbindung oder Speicherung im Browser.</p>
+    <label for="key">JSON-Datei</label>
+    <input type="file" id="key" accept=".json,application/json">
+    <button id="login-button" class="primary">Öffnen</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </section>
+  <div id="dashboard" class="hidden">
+    <div class="welcome">
+      <p class="eyebrow">SYSTEMZUSTAND</p>
+      <h1>Systemkopie <span id="health-light">●</span></h1>
+      <p id="age">Warte auf Messdaten …</p>
+    </div>
+    <section class="hero panel" aria-label="Systemzusammenfassung">
+      <div class="hero-label"><span id="overall-marker" class="status-dot"></span><span id="overall">Prüfung läuft</span></div>
+      <div class="hero-content"><div class="hero-value" id="critical-count">—</div><div class="hero-description">Warnmeldungen in 24 h vor Kopierstand</div></div>
+      <p id="health-summary">Wir laden die letzten Messwerte.</p>
+    </section>
+    <section class="section-head"><h2>Messwerte zum Kopierstand</h2><span>Keine Live-Aktualisierung</span></section>
+    <section class="metric-grid" aria-label="Messwerte zum Kopierstand">
+      <article class="metric"><div class="metric-icon cpu">▤</div><span>Prozessor</span><strong id="cpu">—</strong><small>CPU-Auslastung</small><div class="meter"><b id="cpu-bar"></b></div></article>
+      <article class="metric"><div class="metric-icon ram">▥</div><span>Arbeitsspeicher</span><strong id="ram">—</strong><small>RAM-Auslastung</small><div class="meter"><b id="ram-bar"></b></div></article>
+      <article class="metric"><div class="metric-icon heat">◉</div><span>CPU-Temperatur</span><strong id="cpu-temp">—</strong><small>Package</small></article>
+      <article class="metric"><div class="metric-icon gpu">⬡</div><span>Grafikkarte</span><strong id="gpu-temp">—</strong><small id="gpu-power">GPU</small></article>
+      <article class="metric"><div class="metric-icon nvme">▱</div><span>System-SSD</span><strong id="nvme-temp">—</strong><small>NVMe-Temperatur</small></article>
+      <article class="metric"><div class="metric-icon power">⌁</div><span>GPU-Leistung</span><strong id="gpu-watts">—</strong><small>Gemessene Aufnahme</small></article>
+    </section>
+    <section class="panel trends">
+      <div class="panel-heading"><div><h2>Messwertverlauf</h2><p>Last und Temperaturen im Zeitverlauf</p></div></div>
+      <div id="periods" class="periods" role="group" aria-label="Zeitraum">
+        <button data-hours="1">1 h</button><button data-hours="6">6 h</button><button data-hours="24" class="active">24 h</button><button data-hours="72">3 T</button><button data-hours="168">7 T</button>
+      </div>
+      <div class="chart"><canvas id="history" role="img" aria-label="Zeitlicher Verlauf für CPU, RAM, Temperaturen"></canvas></div>
+      <div class="legend"><span><i class="line-cpu"></i>CPU</span><span><i class="line-ram"></i>RAM</span><span><i class="line-cpu-temp"></i>CPU °C</span><span><i class="line-gpu-temp"></i>GPU °C</span><span><i class="line-nvme"></i>SSD °C</span></div>
+      <p class="hint">Prozent und °C nutzen eine gemeinsame Skala von 0 bis 100. Fehlende und außerhalb der Skala liegende Werte werden nicht ergänzt.</p>
+    </section>
+    <section class="panel"><div class="panel-heading"><div><h2>Festplatten</h2><p>SMART-Werte, soweit auslesbar</p></div></div><div id="drives" class="rows"></div></section>
+    <section class="panel"><div class="panel-heading"><div><h2>Speicherplatz</h2><p>Nur tatsächlich eingebundene Laufwerke</p></div></div><div id="storage" class="rows"></div></section>
+    <section class="panel"><div class="panel-heading"><div><h2>JoStage-Dienste</h2><p>Überlieferter Zustand der Hintergrundprozesse</p></div></div><div id="services" class="rows"></div></section>
+    <section class="panel"><div class="panel-heading"><div><h2>Warnungsprotokoll</h2><p>Die neuesten erkannten Ereignisse</p></div></div><div id="alerts" class="rows"></div></section>
+  </div>
+</main>
+<footer><span>JoStage Monitor · Lokale Kopie · kein Live-Zugriff</span><button id="refresh">Andere Kopie auswählen</button></footer>
+</div>
+<script src="../snapshot.js" defer></script><script src="app.js" defer></script>
+</body>
+</html>

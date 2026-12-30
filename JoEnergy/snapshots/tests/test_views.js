@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: EUPL-1.2
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+const base=path.join(__dirname,"..");
+function view(name){
+ const html=fs.readFileSync(path.join(base,name,"index.html"),"utf8");
+ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(new Set(ids).size,ids.length);
+ const operations=[];
+ class Element{
+   constructor(){this.textContent="";this.className="";this.style={};this.children=[];this.lastChild={textContent:""};this.handlers={};this.classes=new Set();
+     this.classList={add:(k)=>this.classes.add(k),remove:(k)=>this.classes.delete(k),toggle:(k,on)=>on?this.classes.add(k):this.classes.delete(k)};
+   }
+   append(...items){this.children.push(...items);}
+   replaceChildren(...items){this.children=items;}
+   addEventListener(name,fn){this.handlers[name]=fn;}
+   getBoundingClientRect(){return {width:650,height:250};}
+   getContext(){return new Proxy({}, {get(_,key){return (...args)=>operations.push([key,...args]);}});}
+   setAttribute(){}
+   querySelectorAll(){return [];}
+ }
+ const nodes=Object.fromEntries(ids.map(id=>[id,new Element()]));
+ const document={getElementById(id){assert.ok(nodes[id],id);return nodes[id];},querySelector(){return new Element();},createElement(){return new Element();}};
+ const context={document,window:{addEventListener(){},devicePixelRatio:1},devicePixelRatio:1,Intl,Date,console,
+   fetch(){throw new Error("network forbidden");},localStorage:{getItem(){throw new Error("storage forbidden");}}};
+ vm.createContext(context);
+ vm.runInContext(fs.readFileSync(path.join(base,"snapshot.js"),"utf8"),context);
+ vm.runInContext(fs.readFileSync(path.join(base,name,"app.js"),"utf8"),context);
+ const submit=name==="display"?nodes["login-form"].handlers.submit:nodes["login-button"].handlers.click;
+ return {nodes,operations,load:async (data)=>{
+   nodes.key.files=[{size:JSON.stringify(data).length,text:async()=>JSON.stringify(data)}];
+   await submit({preventDefault(){}});
+ }};
+}
+const fixture=name=>JSON.parse(fs.readFileSync(path.join(base,"examples",name)));
+(async()=>{
+ const d=view("display");
+ await d.load(fixture("energy-copy.json"));
+ assert.equal(d.nodes.dashboard.classes.has("hidden"),false);
+ assert.equal(d.nodes["grid-state"].textContent,"Netzeinspeisung");
+ assert.equal(d.nodes["ev-power"].textContent,"0 W");
+ assert.equal(d.nodes["home-power"].textContent,"—");
+ assert.equal(d.nodes["cost-today"].textContent,"1,00 €");
+ assert.ok(d.nodes.connection.textContent.includes("kein Live-Zugriff"));
+ const wrong=fixture("energy-copy.json");
+ delete wrong.status.tariff_eur_per_kwh;wrong.status.solar.ac_power_w=null;
+ await d.load(wrong);
+ assert.equal(d.nodes["cost-today"].textContent,"—");
+ assert.equal(d.nodes["solar-power"].textContent,"—");
+ wrong.history.history.reverse();
+ await d.load(wrong);
+ assert.ok(d.nodes.dashboard.classes.has("hidden"));
+ assert.ok(d.nodes["login-error"].textContent);
+ const m=view("monitor");
+ await m.load(fixture("monitor-copy.json"));
+ assert.equal(m.nodes.dashboard.classes.has("hidden"),false);
+ assert.equal(m.nodes["critical-count"].textContent,1);
+ assert.equal(m.nodes["gpu-temp"].textContent,"—");
+ assert.ok(m.nodes["connect-state"].lastChild.textContent.includes("kein Live-Zugriff"));
+ await m.load({schema:"jostage.monitor-copy/v1",as_of:"2026-01-01T10:00:00Z",health:{available:true}});
+ assert.equal(m.nodes.overall.textContent,"Unvollständige Zustandskopie");
+ assert.equal(m.nodes.cpu.textContent,"—");
+ const storageUnknown=fixture("monitor-copy.json");
+ storageUnknown.health.alerts=[];storageUnknown.health.storage=[{name:"Example volume",used_pct:null,free_bytes:null}];
+ await m.load(storageUnknown);
+ assert.equal(m.nodes.overall.textContent,"Unvollständige Zustandskopie");
+ storageUnknown.health.storage=[{name:"Example volume",used_pct:99,free_bytes:100}];
+ await m.load(storageUnknown);
+ assert.equal(m.nodes.overall.textContent,"Hinweise erkannt");
+ storageUnknown.health.storage[0].used_pct=45;
+ delete storageUnknown.health.drives[0].failing;
+ await m.load(storageUnknown);
+ assert.equal(m.nodes.drives.children[0].children[0].children[1].textContent,"SMART unbekannt");
+ assert.ok(m.nodes.drives.children[0].children[0].children[1].className.includes("warn"));
+ await m.load({schema:"wrong"});
+ assert.ok(m.nodes.dashboard.classes.has("hidden"));
+ assert.ok(m.nodes["login-error"].textContent);
+ console.log("Both original local-copy views, valid/unknown/error paths and no network/storage: PASS");
+})().catch(err=>{console.error(err);process.exitCode=1;});

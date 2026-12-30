@@ -1,0 +1,49 @@
+<!-- SPDX-License-Identifier: EUPL-1.2 -->
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><meta name="theme-color" content="#0a111d"><meta name="description" content="JoEnergy – Energieübersicht für Tablet und Wohnzimmer, ausschließlich lesend">
+<title>JoEnergy · Zuhause</title><link rel="stylesheet" href="styles.css">
+<script src="../snapshot.js" defer></script><script src="app.js" defer></script></head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><div class="brand-icon"><span></span><span></span><span></span></div><div><strong>Jo<span>Energy</span></strong><small>ENERGIE ZUHAUSE</small></div></div>
+    <div class="topright"><div class="live-dot" id="live-dot"></div><span id="connection">Keine lokale Kopie</span><span class="head-separator"></span><span id="clock" aria-label="Uhrzeit">–</span><button id="fullscreen" class="icon-button" type="button" title="Vollbild ein/aus" aria-label="Vollbild ein/aus">⛶</button></div>
+  </header>
+  <section id="login" class="login panel hidden"><div class="eyebrow">LOKALE KOPIE · KEIN LIVE-ZUGRIFF</div><h1>JoEnergy-Kopie öffnen</h1><p>Eine eigene JSON-Zustandskopie auswählen. Die Datei bleibt im Browser; keine Datenübertragung oder Steuerung.</p><form id="login-form"><label for="key">JSON-Datei</label><div class="login-controls"><input id="key" type="file" accept=".json,application/json" required><button type="submit">Öffnen</button></div></form><p id="login-error" class="error" role="alert"></p></section>
+  <main id="dashboard" class="hidden">
+    <section class="intro"><div><span class="eyebrow">ENERGIE IM BLICK</span><h1>Guten <span id="greeting">Tag</span><span class="title-dot">.</span></h1><p>Dein Zuhause – auf einen Blick. Historischer Kopierstand, keine Live-Werte.</p></div><div class="dayinfo"><span id="date">–</span><small id="last-update">Messwerte werden geladen</small></div></section>
+    <section class="main-grid">
+      <article class="panel power-panel">
+        <div class="panel-head"><div><span class="eyebrow">KOPIE · ENERGIEFLUSS</span><h2>Woher kommt dein Strom?</h2></div><span id="flow-status" class="chip">Prüfe Daten</span></div>
+        <div class="flow">
+          <div class="flow-node solar-node"><div class="node-icon sun" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="9"/><path d="M24 3v8M24 37v8M3 24h8M37 24h8M9 9l6 6M33 33l6 6M39 9l-6 6M15 33l-6 6"/></svg></div><span class="node-label">SOLAR</span><strong id="solar-power">—</strong><small id="solar-state">PV-Anlage</small></div>
+          <div class="flow-connector"><div id="solar-flow" class="flow-path"></div><small>PV → Haus</small></div>
+          <div class="flow-node home-node"><div class="node-icon home" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M7 23 24 9l17 14M12 21v19h24V21M21 40V28h6v12"/></svg></div><span class="node-label">HAUSVERBRAUCH</span><strong id="home-power">—</strong><small id="home-state">PV-Messung abwarten</small></div>
+          <div class="flow-connector"><div id="grid-flow" class="flow-path"></div><small id="grid-direction">Netz ↔ Haus</small></div>
+          <div class="flow-node grid-node"><div class="node-icon grid" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M19 6h10l7 35H12L19 6ZM10 16h28M15 28h18M24 6v35"/></svg></div><span class="node-label">STROMNETZ</span><strong id="grid-power">—</strong><small id="grid-state">Netzsaldo</small></div>
+        </div>
+        <div class="flow-footer"><span class="status-point" id="pv-dot"></span><span id="pv-note">PV-Erzeugung noch nicht angebunden</span><span class="foot-spacer"></span><span id="measure-age">—</span></div>
+      </article>
+      <article class="panel pv-panel"><div class="panel-head"><div><span class="eyebrow">PV-ANLAGE</span><h2>PV-Anlage</h2></div><span class="chip outlined">AC</span></div>
+       <div class="pv-visual"><div class="pv-disc"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="disc-track" cx="60" cy="60" r="48"/><circle class="disc-accent" cx="60" cy="60" r="48" stroke-dasharray="0 302"/></svg><div><strong id="pv-disc-number">—</strong><small>AC-Erzeugung</small></div></div><div><span class="eyebrow">HEUTE ERZEUGT</span><div class="big-number" id="pv-today">—</div><p id="pv-quality">Noch keine unabhängige AC-Messung</p></div></div>
+       <div class="pv-bottom"><div><span>Angegebene Bezugsleistung</span><strong><span id="pv-capacity">—</span></strong></div><div><span>PV-Messabdeckung heute</span><strong id="pv-coverage">—</strong></div></div>
+      </article>
+    </section>
+    <section class="metric-grid" aria-label="Energiekennzahlen">
+      <article class="metric panel"><span class="eyebrow">HEUTE AUS DEM NETZ</span><strong id="import-today">—</strong><small id="import-note">Gemessener Bezug</small><span class="metric-accent blue"></span></article>
+      <article class="metric panel"><span class="eyebrow">HEUTE EINGESPEIST</span><strong id="export-today">—</strong><small>Gemessene Netzeinspeisung</small><span class="metric-accent green"></span></article>
+      <article class="metric panel"><span class="eyebrow">NETZKOSTEN HEUTE</span><strong id="cost-today">—</strong><small><span id="tariff">Kein Tarif angegeben</span></small><span class="metric-accent yellow"></span></article>
+      <article class="metric panel"><span class="eyebrow">E-AUTO LADELEISTUNG</span><strong id="ev-power">—</strong><small id="ev-state">Separater Ladezähler</small><span class="metric-accent violet"></span></article>
+    </section>
+    <section class="lower-grid">
+     <article class="panel chart-panel"><div class="panel-head"><div><span class="eyebrow">ZEITVERLAUF</span><h2>Netzleistung · letzte 24 Stunden</h2></div><div class="chart-legend"><span><i class="line-blue"></i>Netzsaldo</span><span><i class="line-violet"></i>E-Auto</span></div></div><canvas id="chart" height="265" role="img" aria-label="Verlauf Netzsaldo und E-Auto über 24 Stunden"></canvas><p class="subnote">Positive Werte = Bezug, negative Werte = Einspeisung. Fehlende Messungen bleiben Lücken. 5-Minuten-Mittelwerte.</p></article>
+     <div class="side-stack">
+       <article class="panel heating-panel"><div class="panel-head"><div><span class="eyebrow">WÄRMEPUMPE · PASSIV</span><h2>Heizung</h2></div><span class="chip outlined">NUR ANZEIGE</span></div><div class="side-reading"><div><strong id="heating-power">—</strong><span>Gemessene elektrische Leistung</span></div><div class="heat-circle">°</div></div><p id="heating-note">Warte auf bestätigten Eastron-Messwert.</p></article>
+       <article class="panel quality-panel"><div class="panel-head"><div><span class="eyebrow">DATENQUALITÄT</span><h2>Alles im Blick</h2></div><div class="quality-led" id="quality-led"></div></div><p id="quality-text">Prüfe den Empfang aller Messstellen.</p><div class="source-list"><div><span>Hauszähler</span><b id="src-house">–</b></div><div><span>PV</span><b id="src-solar">–</b></div><div><span>E-Auto</span><b id="src-ev">–</b></div></div></article>
+     </div>
+    </section>
+    <footer class="footer"><span>JoEnergy · Nur Anzeige, keine Steuerung</span><span>Datenquelle: ausgewählte Kopie · kein Netz- oder Cloud-Zugriff</span></footer>
+  </main>
+</div></body></html>

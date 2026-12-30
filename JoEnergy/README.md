@@ -334,3 +334,7 @@ keine reale Anpassung der Heizung.
 ## Fahrzeugkosten und Kilometerstand
 
 Der [ursprüngliche lokale Fahrzeugkostenrechner](VEHICLE_COSTS.md) wertet vorhandene Ladezählerkopien, Volltank-Einträge und den monatlichen Kilometerstand aus. Keine Geräteverbindung oder Dateiänderung.
+
+## Lokale Energie- und Systemansichten
+
+[JoEnergy Display und JoStage Monitor](snapshots/README.md) zeigen die ursprünglichen Oberflächen mit ausdrücklich ausgewählten historischen JSON-Kopien. Kein Live- oder Cloud-Zugriff.

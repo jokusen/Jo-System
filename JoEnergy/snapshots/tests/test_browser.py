@@ -1,0 +1,148 @@
+# SPDX-License-Identifier: EUPL-1.2
+"""Real browser acceptance of the original views using only synthetic local copies."""
+import json
+import os
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = Path(__file__).resolve().parents[1]
+
+
+class SnapshotBrowserTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pw = sync_playwright().start()
+        cls.addClassCleanup(cls.pw.stop)
+        chrome = os.environ.get("JO_SNAPSHOT_CHROME") or shutil.which("google-chrome")
+        cls.browser = cls.pw.chromium.launch(executable_path=chrome, headless=True)
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.page = self.browser.new_page(viewport={"width": 1280, "height": 900})
+        self.addCleanup(self.page.close)
+        self.errors = []
+        self.network = []
+        self.page.on("pageerror", lambda err: self.errors.append(str(err)))
+        self.page.on("request", lambda req: self.network.append(req.url) if not req.url.startswith("file:") else None)
+        self.page.route("http://**/*", lambda route: route.abort())
+        self.page.route("https://**/*", lambda route: route.abort())
+
+    def open(self, name):
+        self.page.goto((BASE / name / "index.html").as_uri())
+        self.assertFalse(self.page.locator("#dashboard").is_visible())
+
+    def select(self, name, data):
+        file = Path(self.temp.name) / "copy.json"
+        file.write_text(json.dumps(data), encoding="utf-8")
+        self.page.locator("#key").set_input_files(file)
+        self.page.locator("button[type=submit]" if name == "display" else "#login-button").click()
+        return file
+
+    def fixture(self, name):
+        return json.loads((BASE / "examples" / name).read_text())
+
+    def shown(self):
+        self.page.locator("#dashboard").wait_for(state="visible")
+        self.assertEqual(self.errors, [])
+        self.assertEqual(self.network, [])
+
+    def text(self, key):
+        return self.page.locator("#" + key).inner_text()
+
+    def test_energy_copy_uses_existing_rendering_and_explicit_tariff(self):
+        self.open("display")
+        file = self.select("display", self.fixture("energy-copy.json"))
+        raw = file.read_bytes()
+        self.shown()
+        self.assertIn("250 W", self.text("grid-power"))
+        self.assertEqual(self.text("grid-state"), "Netzeinspeisung")
+        self.assertIn("450 W", self.text("solar-power"))
+        self.assertIn("0 W", self.text("ev-power"))
+        self.assertEqual(self.text("home-power"), "—")
+        self.assertIn("1,00 €", self.text("cost-today"))
+        self.assertIn("600 W", self.text("heating-power"))
+        self.assertIn("kein Live-Zugriff", self.text("connection"))
+        self.assertIn("2026-01-01", self.text("last-update"))
+        self.assertEqual(file.read_bytes(), raw)
+        self.assertGreater(self.page.locator("#chart").evaluate("c => c.width"), 0)
+
+    def test_unknown_energy_and_bad_replacement_clear_old_values(self):
+        self.open("display")
+        data = self.fixture("energy-copy.json")
+        data["status"]["readings"]["house"]["fresh"] = False
+        data["status"].pop("tariff_eur_per_kwh")
+        data["status"]["solar"]["ac_power_w"] = None
+        self.select("display", data)
+        self.shown()
+        self.assertEqual(self.text("grid-power"), "—")
+        self.assertEqual(self.text("solar-power"), "—")
+        self.assertEqual(self.text("cost-today"), "—")
+        self.select("display", {"schema":"invalid"})
+        expect(self.page.locator("#login-error")).not_to_have_text("")
+        self.assertFalse(self.page.locator("#dashboard").is_visible())
+        self.assertTrue(self.text("login-error"))
+        self.assertEqual(self.network, [])
+
+    def test_monitor_uses_snapshot_time_and_no_live_label(self):
+        self.open("monitor")
+        self.select("monitor", self.fixture("monitor-copy.json"))
+        self.shown()
+        self.assertIn("30", self.text("cpu"))
+        self.assertEqual(self.text("gpu-temp"), "—")
+        self.assertEqual(self.text("critical-count"), "1")
+        self.assertIn("2026-01-01", self.text("age"))
+        self.assertIn("kein Live-Zugriff", self.text("connect-state"))
+        self.assertIn("Example SSD", self.text("drives"))
+        self.assertIn("Lief zum Stand", self.text("services"))
+        self.page.locator('button[data-hours="1"]').click()
+        self.assertEqual(self.errors, [])
+        self.assertEqual(self.network, [])
+
+    def test_monitor_missing_health_does_not_claim_healthy(self):
+        self.open("monitor")
+        data = {"schema": "jostage.monitor-copy/v1", "as_of": "2026-01-01T10:00:00Z",
+                "health": {"available": True}}
+        self.select("monitor", data)
+        self.shown()
+        self.assertEqual(self.text("overall"), "Unvollständige Zustandskopie")
+        self.assertEqual(self.text("cpu"), "—")
+        data["health"]["points"] = [{"ts":1767261600},{"ts":1767261500}]
+        self.select("monitor", data)
+        expect(self.page.locator("#login-error")).not_to_have_text("")
+        self.assertFalse(self.page.locator("#dashboard").is_visible())
+
+    def test_storage_and_smart_unknown_never_green(self):
+        self.open("monitor")
+        data=self.fixture("monitor-copy.json")
+        data["health"]["alerts"]=[]
+        data["health"]["storage"]=[{"name":"Example volume","used_pct":None,"free_bytes":None}]
+        self.select("monitor",data)
+        expect(self.page.locator("#overall")).to_have_text("Unvollständige Zustandskopie")
+        data["health"]["storage"]=[{"name":"Example volume","used_pct":99,"free_bytes":100}]
+        self.select("monitor",data)
+        expect(self.page.locator("#overall")).to_have_text("Hinweise erkannt")
+        data["health"]["storage"][0]["used_pct"]=45
+        del data["health"]["drives"][0]["failing"]
+        self.select("monitor",data)
+        expect(self.page.locator("#drives .item-value")).to_have_text("SMART unbekannt")
+        expect(self.page.locator("#drives .item-value")).to_have_class("item-value warn")
+        self.assertEqual(self.network, [])
+
+    def test_mobile_layout_and_no_remote_requests(self):
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.open("monitor")
+        self.select("monitor", self.fixture("monitor-copy.json"))
+        self.shown()
+        self.assertEqual(self.page.locator("#history").count(),1)
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), 391)
+        self.assertEqual(self.network, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
