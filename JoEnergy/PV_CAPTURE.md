@@ -82,3 +82,47 @@ The existing host scheduler, not this library, owns the single read interval.
 The original systemd timer schedules after completion, with at least 15 minutes
 between runs. No units are installed, enabled or modified here. Any operational
 adapter and schedule must be verified separately.
+
+## Firmware-change resilience (offline candidate)
+
+Each transport exception now carries a fixed, non-sensitive failure stage
+(manager, proxy, discovery, backend, client, connect, nonce, login or read).
+Unknown exceptions, authorization failures, PIN/registration requirements and
+unknown replies still stop. No secret, raw packet or exception text is emitted.
+
+The optional trusted `verify_proxy_slots` callback enables one narrowly defined
+recovery case: a typed connection/timeout exception during connect, nonce
+extraction or authenticated read; the original link must already be down
+before local cleanup. A read also requires the existing matching link-loss
+classification, not an unexplained or invalid reply. A fresh authenticated
+proxy slot snapshot after GATT cleanup must show all slots free and no allocated
+slots. Proxy and manager cleanup and the existing postcheck must all succeed.
+The supplied `audit_proxy_slots` helper only subscribes to the slot snapshot
+on the existing authenticated proxy API; it does not initiate a BLE operation.
+Without this callback or complete evidence, the old stop behavior remains.
+The admitted tick writes a **null gap** durably, then the existing journal
+clears its own marker. The next ordinary scheduler slot may read again;
+there is no immediate retry or extra radio session. A pre-existing crash hold
+is never cleared automatically by this code.
+
+Firmware-update research: the upstream hiflow-ble documentation describes
+encRand rotation after updates and the read-only app-information-data request.
+Keep the stable device identity, freshly obtain the session nonce, and treat
+firmware/version and registration as separate evidence. Firmware metadata
+acquisition requires its own verified adapter/approval; this change adds no
+extra device request. No supported inverter OTA transport has been established
+for the exact HMS-800-2WB. The manufacturer manual, section 5.4.4 (Europe
+REV 1.1 202510), describes the supported update via S-Miles Home, not an
+ESP-proxy API. Do not send guessed upgrade commands, replace grid
+settings, or install unofficial firmware. ESP32-C3 OTA is a separate capability:
+verify the existing partition layout, authenticated signed image, first-boot
+health and rollback path before a real update; no flash in this package.
+
+References:
+- https://github.com/TheTiEr/hiflow-ble
+- https://www.hoymiles.com/uploadfile/1/202510/bdf425f687.pdf (section 5.4.4)
+- https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/ota.html
+
+The public source and synthetic tests are not a live installation or device
+acceptance. The host adapter must be separately reviewed and bound to its
+approved configuration before activating the optional recovery behavior.

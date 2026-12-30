@@ -47,6 +47,11 @@ def _format(report, now):
         (result=="TARGET_NOT_VISIBLE" and gatt=="not_created")
         or (result in ("LINK_NOT_CONNECTED","AUTHENTICATED_LINK_LOST")
             and gatt in ("CLIENT_DISCONNECTED","not_created"))
+        or (result=="PV_TRANSIENT_LINK_LOST" and gatt=="CLIENT_DISCONNECTED"
+            and report.get("proxy_slots_verified") is True
+            and ((report.get("failure_stage") in ("connect","nonce") and classification is None)
+                 or (report.get("failure_stage")=="read" and classification in (
+                     "LINK_DOWN_BEFORE_LOCAL_CLEANUP","LINK_DOWN_BEFORE_REQUEST"))))
         or (result=="INVALID_AC_SAMPLE" and gatt=="CLIENT_DISCONNECTED"
             and classification=="UNUSABLE_REPLY_STOP")
     ):

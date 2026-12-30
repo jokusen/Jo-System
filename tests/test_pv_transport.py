@@ -3,10 +3,10 @@ import unittest
 import asyncio
 from unittest.mock import patch
 from types import SimpleNamespace
-from JoEnergy.pv_transport import acquire
+from JoEnergy.pv_transport import acquire, audit_proxy_slots
 
 class TestTransport(unittest.IsolatedAsyncioTestCase):
-    async def drive(self,*,allow=True,seen=True,address='02:00:00:00:00:01',clean=True,backend=True,nonce_cleanup=True,allow_checks=None,target='02:00:00:00:00:01',rmi='RMI-000000000001',read_wait=None,close_wait=None,close_entered=None,read_entered=None,connect_fail=False):
+    async def drive(self,*,allow=True,seen=True,address='02:00:00:00:00:01',clean=True,backend=True,nonce_cleanup=True,allow_checks=None,target='02:00:00:00:00:01',rmi='RMI-000000000001',read_wait=None,close_wait=None,close_entered=None,read_entered=None,connect_fail=False, fail_stage=None, fail_type=ConnectionError, disconnected=True, slots=None, classification="VALID_REPLY", observation=True):
         self.events=[]
         ev=self.events
         class Manager:
@@ -30,20 +30,31 @@ class TestTransport(unittest.IsolatedAsyncioTestCase):
                 if not nonce_cleanup:raise RuntimeError('fixture cleanup')
 
             _client=SimpleNamespace(is_connected=True)
+            def fail(self, stage):
+                if fail_stage==stage:
+                    if disconnected:
+                        self.is_connected=False
+                        self._client.is_connected=False
+                    raise fail_type("synthetic private detail")
             async def connect(self):
                 ev.append('connect')
+                self.fail("connect")
                 if connect_fail:raise RuntimeError('fixture link')
             async def disconnect(self):
                 ev.append('disconnect')
                 self._client.is_connected=False
-            async def async_extract_enc_rand(self):ev.append('nonce')
+            async def async_extract_enc_rand(self):
+                ev.append('nonce'); self.fail('nonce')
         class Session:
-            first_read={}
+            first_read={} if observation else None
             def __init__(self,client,**kw):
+                self.client=client
                 ev.append(('session',kw['read_limit'],kw['request_time_fields']))
-            async def login(self):ev.append('login');return 'LOGIN_CONFIRMED'
+            async def login(self):
+                ev.append('login');self.client.fail('login');return 'LOGIN_CONFIRMED'
             async def read_once(self):
                 ev.append('read')
+                self.client.fail('read')
                 if read_entered:read_entered.set()
                 if read_wait:await read_wait.wait()
                 return 'AC_SAMPLE_NOT_PERSISTED',{'ac_power_w':0,'observed_at_utc':'2026-12-10T12:00:00+00:00'}
@@ -55,12 +66,14 @@ class TestTransport(unittest.IsolatedAsyncioTestCase):
         checks=iter(allow_checks) if allow_checks is not None else None
         async def consent():return next(checks) if checks is not None else allow
         async def sleep(_):pass
+        async def audit(api):
+            ev.append('audit'); return slots
         manager=Manager()
         return await acquire(authorized=consent, manager_factory=lambda:manager,
             activate_manager=lambda m:None,proxy_factory=Proxy,
             client_factory=lambda *a,**k:Client(),session_factory=Session,
-            require_backend=lambda *a:object() if backend else None,classify=lambda *a,**k:'VALID_REPLY',
-            target_mac=target,target_rmi=rmi,client_id='123',sleep=sleep)
+            require_backend=lambda *a:object() if backend else None,classify=lambda *a,**k:classification,
+            target_mac=target,target_rmi=rmi,client_id='123',sleep=sleep,verify_proxy_slots=audit if slots is not None else None)
     async def test_unapproved_touch_nothing(self):
         r=await self.drive(allow=False)
         self.assertEqual(self.events,[])
@@ -142,3 +155,51 @@ class TestTransport(unittest.IsolatedAsyncioTestCase):
         self.assertIn("disconnect",self.events)
         self.assertEqual(r["gatt_cleanup"],"CLIENT_DISCONNECTED")
         self.assertEqual(r["samples"],[])
+
+    async def test_prelogin_link_loss_with_slot_proof_is_recoverable(self):
+        for stage in ("connect","nonce"):
+            with self.subTest(stage=stage):
+                r=await self.drive(fail_stage=stage,slots=True,observation=False)
+                self.assertEqual(r["result"],"PV_TRANSIENT_LINK_LOST")
+                self.assertEqual(r["failure_stage"],stage)
+                self.assertEqual(r["samples"],[])
+                self.assertNotIn("login",self.events)
+                self.assertLess(self.events.index("audit"),self.events.index("stop_proxy"))
+                self.assertNotIn("synthetic private detail",repr(r))
+
+    async def test_uncertain_errors_never_recover(self):
+        cases=[
+            dict(fail_stage="nonce",slots=False,observation=False),
+            dict(fail_stage="nonce",slots=None,observation=False),
+            dict(fail_stage="nonce",slots=True,disconnected=False,observation=False),
+            dict(fail_stage="nonce",slots=True,fail_type=RuntimeError,observation=False),
+            dict(fail_stage="login",slots=True,observation=False),
+            dict(fail_stage="read",slots=True,classification="UNUSABLE_REPLY_STOP"),
+            dict(fail_stage="read",slots=True,observation=False),
+            dict(fail_stage="read",slots=True,classification="LINK_DOWN_BEFORE_REQUEST",clean=False),
+        ]
+        for options in cases:
+            with self.subTest(options=options):
+                r=await self.drive(**options)
+                self.assertNotEqual(r["result"],"PV_TRANSIENT_LINK_LOST")
+                self.assertEqual(r["samples"],[])
+
+    async def test_authenticated_read_loss_needs_matching_evidence(self):
+        for c in ("LINK_DOWN_BEFORE_LOCAL_CLEANUP","LINK_DOWN_BEFORE_REQUEST"):
+            r=await self.drive(fail_stage="read",slots=True,classification=c)
+            self.assertEqual(r["result"],"PV_TRANSIENT_LINK_LOST")
+            self.assertEqual(r["failure_stage"],"read")
+
+class SlotAudit(unittest.IsolatedAsyncioTestCase):
+    async def test_exact_snapshot_and_unsubscribe(self):
+        for free,limit,allocated,expected in [(2,2,[],True),(1,2,[],False),(2,2,[1],False),(True,1,[],False),(0,0,[],False),(2,2,None,False)]:
+            stopped=[]
+            def subscribe(callback):
+                callback(free,limit,allocated)
+                return lambda:stopped.append(True)
+            api=SimpleNamespace(is_connected=True,subscribe_bluetooth_connections_free=subscribe)
+            self.assertIs(await audit_proxy_slots(api),expected)
+            self.assertEqual(stopped,[True])
+
+    async def test_disconnected_proxy_denied(self):
+        self.assertIs(await audit_proxy_slots(SimpleNamespace(is_connected=False)),False)
