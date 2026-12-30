@@ -1,0 +1,50 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-06T14:14:36+0100",
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "9.0.8",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/664135a8-723e-43a9-be7a-c76b0cd828c9",
+            "violations": [
+                {
+                    "description": "Input Power pin not driven by any Output Power pins",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 5 [VCC, Power input, Line]",
+                            "pos": {
+                                "x": 0.6858,
+                                "y": 0.9525
+                            },
+                            "uuid": "28093b24-03ac-4b6d-a91d-bd7f4defa8be"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "power_pin_not_driven"
+                },
+                {
+                    "description": "Input Power pin not driven by any Output Power pins",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 3 [VEE, Power input, Line]",
+                            "pos": {
+                                "x": 0.6858,
+                                "y": 1.1557
+                            },
+                            "uuid": "ac77734c-33f0-412b-beb4-cc6b7fbdfb0a"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "power_pin_not_driven"
+                }
+            ]
+        }
+    ],
+    "source": "PCB03_V55.kicad_sch"
+}

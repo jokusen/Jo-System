@@ -1,0 +1,20 @@
+[
+  {
+    "board": "PCB02_V55",
+    "positions": 137,
+    "connected_pins": 337,
+    "net_mismatches": 0,
+    "erc": {
+      "power_pin_not_driven": 3
+    }
+  },
+  {
+    "board": "PCB03_V55",
+    "positions": 57,
+    "connected_pins": 140,
+    "net_mismatches": 0,
+    "erc": {
+      "power_pin_not_driven": 2
+    }
+  }
+]
