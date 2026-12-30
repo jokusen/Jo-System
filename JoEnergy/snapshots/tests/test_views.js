@@ -125,5 +125,21 @@ const fixture=name=>JSON.parse(fs.readFileSync(path.join(base,"examples",name)))
  await vv.load(empty);assert.equal(vv.nodes["vehicle-ev-price"].textContent,"— €/100 km");assert.equal(vv.nodes["vehicle-clio-price"].textContent,"— €/100 km");
  const badVehicle=JSON.parse(JSON.stringify(vc));badVehicle.report.ev.odometer_reminder.status="complete";badVehicle.report.ev.odometer_reminder.due=false;
  await vv.load(badVehicle);assert.ok(vv.nodes.dashboard.classes.has("hidden"));assert.ok(vv.nodes["login-error"].textContent);
+ const av=view("analytics"),ac=fixture("analytics-copy.json");
+ await av.load(ac);assert.equal(av.nodes.dashboard.classes.has("hidden"),false);
+ assert.equal(av.nodes["month-title"].textContent,"Monatsübersicht 2026-02");
+ assert.equal(av.nodes["month-import"].textContent,"0,427 kWh");
+ assert.equal(av.nodes["month-export"].textContent,"0,00 kWh");
+ assert.equal(av.nodes["month-cost"].textContent,"≈ 0,11 €");
+ assert.equal(av.nodes["week-days"].children.length,7);
+ assert.equal(av.nodes["week-days"].children[0].children[1].textContent,"Keine Messintervalle");
+ assert.equal(av.nodes["load-max"].textContent,"2.800 W");
+ assert.equal(av.nodes["load-peaks"].children.length,2);
+ const badAnalytics=JSON.parse(JSON.stringify(ac));badAnalytics.week.days[6].import_kwh=0;
+ await av.load(badAnalytics);assert.ok(av.nodes.dashboard.classes.has("hidden"));assert.ok(av.nodes["login-error"].textContent);
+ const badTime=JSON.parse(JSON.stringify(ac));badTime.load.to="2026-01-31T23:49:00Z";
+ await av.load(badTime);assert.ok(av.nodes.dashboard.classes.has("hidden"));
+ const zeroTariff=JSON.parse(JSON.stringify(ac));for(const c of [zeroTariff.month,zeroTariff.week]){c.tariff_eur_per_kwh=0;c.estimated_import_cost_eur=0;for(const d of c.days)if(d.import_kwh!==null)d.tariff_cost_eur=0;}
+ await av.load(zeroTariff);assert.equal(av.nodes["month-cost"].textContent,"≈ 0,00 €");
  console.log("Original local-copy views, valid/unknown/error paths and no network/storage: PASS");
 })().catch(err=>{console.error(err);process.exitCode=1;});

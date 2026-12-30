@@ -1,0 +1,11 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "source": "Own original JoEnergy dashboard month, week and 24-hour load profile",
+  "originals_sha256": {
+    "static/app.js": "4cd3726fde3a54895c4236887dbdd1d1bb5e74c59d26929f7b1dd185a4c9afcf",
+    "static/index.html": "b7878de99c919a351d384e483152214742eb8618b899a520376e5bcd09b8a2c8",
+    "static/styles.css": "403bd2d02e2292b9ccfd622b048438c0d48c5b6f5c090a1b2ce7d741f6f81379",
+    "server.py": "1b61755066c7e9de0dfd4e64f160dfbf18167fbc2ae84e1b661881af1c03314d"
+  },
+  "adaptation": "Original drawMonth, drawWeek and drawLoadProfile cards with their existing calendar and 24-hour analysis window. Reuse public grid_calendar, load_insights and calibrated archive reader; no live server code, private inputs, tariff default, authentication, browser storage, device calls or network. Existing grid_calendar CLI provides the monthly CSV."
+}

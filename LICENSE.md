@@ -357,3 +357,9 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   the new version of `JoEnergy/vehicle_costs.py` and corresponding tests:
   [EUPL-1.2](LICENSES/EUPL-1.2.txt). New guide sections, source manifest
   and synthetic example CC-BY-SA-4.0. Earlier grants remain effective.
+
+- Own original JoEnergy month, week and load profile views adapted in
+  `JoEnergy/snapshots/analytics/`, `JoEnergy/snapshots/analytics_copy.py`
+  and corresponding tests: [EUPL-1.2](LICENSES/EUPL-1.2.txt). New guide,
+  source manifest and synthetic example CC-BY-SA-4.0. Original calendar
+  and load evaluator license grants remain effective.
