@@ -97,6 +97,7 @@ class MusicSetupTests(unittest.TestCase):
         self.assertEqual(result["setup_scope"],"local_copy")
         self.assertFalse(result["tracks"][0]["analysis"]["virtual_reference_setup"])
         self.assertIn("lokale Aufbaukopie",render_html(result))
+        self.assertIn("1 Leuchten · 0 beweglich · 1 manuell ausgeschlossen · 1 deaktiviert",render_html(result))
         self.assertNotIn("Private", render_html(result))
         self.assertIn("fiktive Referenz",render_html(run_music_lab(self.root,training_only=False)))
 

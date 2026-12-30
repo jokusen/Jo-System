@@ -92,10 +92,17 @@ def render_html(report):
     artistic="bestanden" if report["artistic_ok"] else "nicht bestätigt"
     setup_label = ("Explizite lokale Aufbaukopie" if report.get("setup_scope") == "local_copy"
                    else "Nur fiktive Referenz-Patchung")
+    counts = report.get("fixture_counts")
+    labels = (("lights","Leuchten"),("moving","beweglich"),
+              ("manual_excluded","manuell ausgeschlossen"),("disabled","deaktiviert"))
+    if isinstance(counts,dict) and all(type(counts.get(k)) is int and counts[k]>=0 for k,_ in labels):
+        counts_text = " · ".join(f"{counts[k]} {label}" for k,label in labels)
+    else:
+        counts_text = "Fixture-Anzahlen nicht verfügbar"
     return f'''<!doctype html><html lang="de"><meta charset="utf-8"><title>JoLight Music Lab</title>
 <style>body{{font:14px Segoe UI,Arial;background:#111;color:#eee;margin:28px}}section{{background:#1b1b1b;padding:16px;border-radius:12px;margin:14px 0}}table{{border-collapse:collapse;width:100%}}th,td{{padding:9px;border-bottom:1px solid #333;text-align:left;vertical-align:top}}</style>
 <body><h1>JoLight – Music Lab</h1><section><b>{split}: {status}</b><p>Bewertet: {report["scored"]}/{report["listed"]} · Durchschnitt der bewerteten Dateien: {avg}</p><p>Virtuelle Softwarekriterien: {check} · Künstlerische Kriterien: {artistic}</p></section>
-<section><p>{setup_label}; keine physische Lichtausgabe, keine Rechte- oder unabhängige Validierungsprüfung.</p><table><thead><tr><th>Lokale ID</th><th>Status</th><th>Score</th><th>Analyse</th></tr></thead><tbody>{"".join(rows)}</tbody></table></section></body></html>'''
+<section><p>{setup_label}; keine physische Lichtausgabe, keine Rechte- oder unabhängige Validierungsprüfung.</p><p>{counts_text}</p><table><thead><tr><th>Lokale ID</th><th>Status</th><th>Score</th><th>Analyse</th></tr></thead><tbody>{"".join(rows)}</tbody></table></section></body></html>'''
 
 
 def main(argv=None):
