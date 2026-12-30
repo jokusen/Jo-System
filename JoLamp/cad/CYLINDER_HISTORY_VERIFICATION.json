@@ -1,0 +1,82 @@
+{
+  "schema": "jolamp-cylinder-history-verification/v1",
+  "verified_original_files": 30,
+  "original_generators_byte_exact": 6,
+  "generated_files_byte_exact": 24,
+  "mesh_checks": [
+    {
+      "path": "v1.13/ledzylinder.stl",
+      "triangles": 2260,
+      "height_mm": 128,
+      "volume_mm3": 38516.427106285526,
+      "closed_oriented": true,
+      "nondegenerate": true,
+      "components": 1
+    },
+    {
+      "path": "v1.14/passprobe.stl",
+      "triangles": 7776,
+      "height_mm": 25,
+      "volume_mm3": 8894.059756150245,
+      "closed_oriented": true,
+      "nondegenerate": true,
+      "components": 1
+    },
+    {
+      "path": "v1.14/segment/nutprobe.stl",
+      "triangles": 676,
+      "height_mm": 10,
+      "volume_mm3": 1037.370228331742,
+      "closed_oriented": true,
+      "nondegenerate": true,
+      "components": 1
+    },
+    {
+      "path": "v1.14/zylinder_133_nut10p6_ENTWURF.stl",
+      "triangles": 7776,
+      "height_mm": 133,
+      "volume_mm3": 52789.900804301,
+      "closed_oriented": true,
+      "nondegenerate": true,
+      "components": 1
+    },
+    {
+      "path": "v1.14/zylinder_133_nut12p6_ENTWURF.stl",
+      "triangles": 7776,
+      "height_mm": 133,
+      "volume_mm3": 56503.117631960435,
+      "closed_oriented": true,
+      "nondegenerate": true,
+      "components": 1
+    },
+    {
+      "path": "v1.15/kabelprobe.stl",
+      "triangles": 404,
+      "height_mm": 24,
+      "volume_mm3": 666.487422190789,
+      "closed_oriented": true,
+      "nondegenerate": true,
+      "components": 1
+    },
+    {
+      "path": "v1.16/loettaschenprobe.stl",
+      "triangles": 1332,
+      "height_mm": 24,
+      "volume_mm3": 602.0239688949814,
+      "closed_oriented": true,
+      "nondegenerate": true,
+      "components": 1
+    },
+    {
+      "path": "v1.17/ledzylinder.stl",
+      "triangles": 22728,
+      "height_mm": 133,
+      "volume_mm3": 51821.86119326533,
+      "closed_oriented": true,
+      "nondegenerate": true,
+      "components": 1
+    }
+  ],
+  "physical_test_performed_in_publication": false,
+  "production_release": false
+}

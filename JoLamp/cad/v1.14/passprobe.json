@@ -1,0 +1,26 @@
+{
+  "name": "passprobe",
+  "height_mm": 25,
+  "bore_mm": 46,
+  "end_od_mm": 50,
+  "end_socket_depth_mm": 5,
+  "floor_widths_mm": [
+    10.6,
+    12.6,
+    10.6,
+    12.6,
+    10.6,
+    12.6
+  ],
+  "depth_mm": 0.65,
+  "floor_radius_mm": 25,
+  "min_nominal_floor_wall_mm": 2,
+  "max_envelope_diameter_mm": 53.61949272419499,
+  "groove_straight_length_mm": 7,
+  "transition_height_mm": 4,
+  "max_radial_overhang_per_layer_mm": 0.09048731810487479,
+  "volume_mm3": 8894.059908243167,
+  "closed_consistently_wound_mesh": true,
+  "cable_openings": "not yet implemented; separate routing design pending",
+  "status": "coupon"
+}

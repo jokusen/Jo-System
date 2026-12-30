@@ -25,6 +25,8 @@ Erfolgreicher Referenzdruck auf Anycubic Mega S: PETG, 0,4-mm-Düse, 0,28 mm Sch
 
 [Bodenring V1.12](../MECHANICAL_FIT.md), [obere Auflage V1.20](../v1.20/README.md), Deckel und Elektronik sind nicht Teil dieses Pakets. Dauerfestigkeit und Temperatur bei voller LED-Leistung sind nicht geprüft.
 
+Die [originale Zylinderentwicklung V1.13–V1.17](../CYLINDER_HISTORY.md) ist separat dokumentiert; sie ersetzt nicht diesen erprobten Stand.
+
 ## Modell neu erzeugen
 
 `make_tube.py` in einem **leeren Arbeitsordner** mit Python 3 ausführen. Das Skript schreibt `ledzylinder.stl`, `ledzylinder.scad` und `geometry.json` in diesen Ordner. Der Generierungslauf für diese Veröffentlichung ergab dieselben STL- und SCAD-Dateien wie im erprobten Stand.
