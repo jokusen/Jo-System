@@ -1,0 +1,46 @@
+{
+  "schema": "jolamp-cad-v120/v1",
+  "version": "1.20",
+  "production_release": false,
+  "source_description": "Original V1.20 prototype upper support, exact files verified against local original and previously restored backup content objects.",
+  "reference_ring_sha256": "8172a0631fe74c5faee62ea0a2e8ec1bd242f9ded7c68c75760ece4e1d2ccabb",
+  "sources": [
+    {
+      "path": "auflage.scad",
+      "sha256": "a32fcdada9f03a417240a8546563fec0d6d243d26ebb7ec83ddc15e804a401c3",
+      "bytes": 1247,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "auflage.stl",
+      "sha256": "ab5af7623555f8a1b3141cb58065ed05086a7bf3069690f3e42f9a00b0a390aa",
+      "bytes": 1191284,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "make_support.py",
+      "sha256": "203d506d135d5d305b83a78d380486bb39408419eb40a4c1009fcce6ac4d3e41",
+      "bytes": 4226,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "geometry.json",
+      "sha256": "94ee0cf7167a748c4109dc0b500254e8d864ac4ff936be696af3b46f7d9e3447",
+      "bytes": 2826,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "DIMENSION_AUDIT.json",
+      "sha256": "034cf1643d0b71f77cef92abac2054d2ddc0627dd15be213b8246a0943c82b62",
+      "bytes": 506,
+      "license": "CERN-OHL-S-2.0"
+    }
+  ],
+  "excluded": [
+    "G-code",
+    "printer configuration",
+    "upload receipt",
+    "private photos",
+    "electrical operating records"
+  ]
+}

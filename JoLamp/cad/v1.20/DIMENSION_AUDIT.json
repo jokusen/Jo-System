@@ -1,0 +1,11 @@
+{
+  "stl_sha256": "ab5af7623555f8a1b3141cb58065ed05086a7bf3069690f3e42f9a00b0a390aa",
+  "dimensions": "passed",
+  "original_meridian_192_stations": "matched every reconstructed groove level within 0.00001 mm nominal mesh precision; original source rounding error <0.000084 mm",
+  "glass_seat_z_mm": 0,
+  "tube_shoulder_z_mm": 0,
+  "spigot_lower_end_z_mm": -5,
+  "plate_top_z_mm": 4,
+  "rail_mount_holes_verified": 4,
+  "actual_glass_seat_and_tube_fit": "pending physical check; do not carry glass by lid"
+}

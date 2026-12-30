@@ -23,7 +23,7 @@ Im Prototyp wurden Bodenring, Sitz im Glas, LED-Streifen und Lage der Lötpads p
 
 Erfolgreicher Referenzdruck auf Anycubic Mega S: PETG, 0,4-mm-Düse, 0,28 mm Schichthöhe, drei Wandlinien, kein Stützmaterial. Beim Referenzdruck wurde der Materialfluss ab der zweiten Schicht auf 98 % gesetzt. Das sind Referenzwerte; im eigenen Slicer ein zum Drucker und Filament passendes Profil wählen. Dieses Paket enthält keinen G-Code.
 
-Bodenring, obere Auflage V1.20, Deckel und Elektronik sind nicht Teil dieses Pakets. Dauerfestigkeit und Temperatur bei voller LED-Leistung sind nicht geprüft.
+Bodenring, [obere Auflage V1.20](../v1.20/README.md), Deckel und Elektronik sind nicht Teil dieses Pakets. Dauerfestigkeit und Temperatur bei voller LED-Leistung sind nicht geprüft.
 
 ## Modell neu erzeugen
 
