@@ -1,0 +1,34 @@
+"""Analytical candidate contract. Does not prove physical protection or release."""
+import sys,json,re,math
+from pathlib import Path
+src=Path(sys.argv[1])
+m,a=json.loads((src/'board_data.json').read_text())
+def ohms(v):
+ s=v.split()[0].replace('R','')
+ if 'k' in s:
+  q=s.split('k');return float(q[0]+'.'+q[1])*1000
+ if 'M' in s:
+  q=s.split('M');return float(q[0]+'.'+q[1])*1000000
+ return float(s)
+results=[]
+def check(name,ok,details):
+ results.append(dict(name=name,pass_check=bool(ok),details=details))
+check('orderable_LM339B_SO14',a['U3']['value']=='LM339BIDR',a['U3']['value'])
+r25=ohms(a['R25']['value'])
+sink_upper=5.25/(ohms(a['R24']['value'])*.95)+5.25/(ohms(a['R22']['value'])*.95)+5.25/(r25*.99)
+check('UV_OK_sink_bound_below_4mA',sink_upper<.004,{'upper_A':sink_upper,'diode_drop_assumed':0,'VOL_assumed':0})
+if a['U2']['pins']['3']=='V24':
+ check('L78L05_input_characterized',False,{'direct_input_V':[22.8,25.2],'characterized_V':[7,20]})
+else:
+ r=ohms(a['R27']['value']);load_max=.0048+.006+.0015+.0001
+ vin_min=19.46-r*1.01*load_max
+ minimum_load=4.75/(2200*1.05)
+ current_at20=(25.2-20)/(r*.99)
+ upper_proved=current_at20 < .005+minimum_load
+ check('L78L05_input_characterized',vin_min>=8 and upper_proved and a['U2']['pins']['3']=='VIN5' and a['R27']['pins']=={'1':'V24','2':'VIN5'} and a['D8']['pins']=={'1':'VIN5','2':'AGND'},{'vin_lower_V':vin_min,'vin_upper_below_V':20 if upper_proved else None,'load_bound_A':load_max,'zener_upper_12V7_at_A':.005,'assumed_V24_max':25.2})
+ rating=float(re.search(r'(\d+(?:\.\d+)?)W',a['R27']['value']).group(1))
+ check('R27_short_loss_below_candidate_rating',25.2**2/(r*.99)<rating,{'short_loss_W':25.2**2/(r*.99),'candidate_rating_W':rating,'ambient_derating_still_required':True})
+ check('L78L05_reverse_protection_local',a['D7']['pins']=={'1':'VIN5','2':'V5'} and a['C8']['pins']=={'1':'VIN5','2':'AGND'}, {'D7':a['D7']['pins'],'C8':a['C8']['pins']})
+check('P48_feedback_precision',m['R72']['value']=='1M 0.1% low TCR HOLD' and m['R73']['value']=='34k 0.1% low TCR HOLD',{'R72':m['R72']['value'],'R73':m['R73']['value']})
+print(json.dumps(results,indent=2))
+sys.exit(0 if all(r['pass_check'] for r in results) else 1)

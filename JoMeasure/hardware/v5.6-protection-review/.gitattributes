@@ -1,0 +1,7 @@
+native/** -text whitespace=-blank-at-eol,cr-at-eol
+source/** -text whitespace=-blank-at-eol,cr-at-eol
+evidence/** -text whitespace=cr-at-eol
+BOM*.csv -text whitespace=cr-at-eol
+*.py.txt -text whitespace=cr-at-eol
+board_data.json -text
+verification.json -text

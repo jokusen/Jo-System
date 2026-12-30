@@ -1,0 +1,38 @@
+[
+  {
+    "name": "orderable_LM339B_SO14",
+    "pass_check": false,
+    "details": "LM339BDR"
+  },
+  {
+    "name": "UV_OK_sink_bound_below_4mA",
+    "pass_check": false,
+    "details": {
+      "upper_A": 0.007031473752078456,
+      "diode_drop_assumed": 0,
+      "VOL_assumed": 0
+    }
+  },
+  {
+    "name": "L78L05_input_characterized",
+    "pass_check": false,
+    "details": {
+      "direct_input_V": [
+        22.8,
+        25.2
+      ],
+      "characterized_V": [
+        7,
+        20
+      ]
+    }
+  },
+  {
+    "name": "P48_feedback_precision",
+    "pass_check": false,
+    "details": {
+      "R72": "1M 1%",
+      "R73": "34k 1%"
+    }
+  }
+]

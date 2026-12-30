@@ -1,0 +1,57 @@
+"""Targeted V5.6 candidate; no PCB or physical release. V5.5 remains immutable."""
+from pathlib import Path
+import json,sys,copy,csv,subprocess,xml.etree.ElementTree as ET,collections,hashlib
+P=Path(__file__).resolve().parent
+S=P.parent/'V5_5_active_schematics'
+sys.path.insert(0,str(P.parent/'KiCad_V0_10_input'))
+ns={'__file__':str(P/'build_candidate.py')}
+exec((P.parent/'KiCad_V0_10_input/build.py').read_text().split('b1,l1,n1=read(1)')[0],ns)
+m,a=copy.deepcopy(json.loads((S/'board_data.json').read_text()))
+a['U3']['value']='LM339BIDR'
+a['R25']['value']='4k7 1%'
+a['R27']={'symbol':'R','value':'820R 1% 2W flameproof Cu PR02 HOLD','pins':{'1':'V24','2':'VIN5'}}
+a['D8']={'symbol':'D','value':'BZX55C12 Vishay 0.5W candidate','pins':{'1':'VIN5','2':'AGND'}}
+a['U2']['pins']['3']='VIN5'
+a['C8']['pins']['1']='VIN5'
+a['D7']['pins']['1']='VIN5'
+a['K1']['value']='G2RL-2 DC24 pinout verified contact load HOLD'
+m['R72']['value']='1M 0.1% low TCR HOLD'
+m['R73']['value']='34k 0.1% low TCR HOLD'
+m['K2']['value']='G2RL-2 DC24 discharge pinout verified load HOLD'
+m['K3']['value']='G2RL-2 DC24 hold pinout verified load HOLD'
+m['U4']['value']='TEC 3-2422 pinout verified remote open ON'
+m['Q3']['value']='SBCP56-16T1G pinout verified SOA HOLD'
+boards=[m,a]
+(P/'board_data.json').write_text(json.dumps(boards,indent=2))
+out=[]
+for oldname,newname,b in zip(['PCB02_V55','PCB03_V55'],['PCB02_V56','PCB03_V56'],boards):
+ lib=next((S/'source'/oldname).glob('*.lib')).read_text()
+ if oldname.startswith('PCB02'):lib=lib.replace('REMOTE_NC','REMOTE_ON_OFF')
+ ns['generate'](newname,b,lib,'JoMeasure_'+newname)
+ d=P/'native'/newname
+ subprocess.run(['kicad-cli','sch','export','netlist','--format','kicadxml','-o',str(d/'netlist.xml'),str(d/(newname+'.kicad_sch'))],check=True)
+ root=ET.parse(d/'netlist.xml').getroot()
+ got={(n.attrib['ref'],n.attrib['pin']):net.attrib['name'].lstrip('/') for net in root.findall('./nets/net') for n in net.findall('node')}
+ expected={(r,pin):net for r,c in b.items() for pin,net in c['pins'].items()}
+ bad=[(k,v,got.get(k)) for k,v in expected.items() if (got.get(k)!=v if v is not None else not got.get(k,'').startswith('unconnected-'))]
+ extra=[(k,v) for k,v in got.items() if k not in expected]
+ assert not bad and not extra,(bad,extra)
+ subprocess.run(['kicad-cli','sch','erc','--format','json','--severity-all','-o',str(d/'erc.json'),str(d/(newname+'.kicad_sch'))],check=True)
+ erc=json.loads((d/'erc.json').read_text())
+ violations=[v for sh in erc['sheets'] for v in sh['violations']]
+ out.append(dict(board=newname,positions=len(b),connected_pins=sum(v is not None for v in expected.values()),no_connect_pins=sum(v is None for v in expected.values()),net_mismatches=len(bad),extra_pins=len(extra),erc=dict(collections.Counter(v['type'] for v in violations))))
+(P/'verification.json').write_text(json.dumps(out,indent=2))
+rows=list(csv.DictReader((S/'BOM_GESAMT_POSITIONEN.csv').open(encoding='utf-8-sig'),delimiter=';'))
+rows=[r for r in rows if r['PCB']=='PCB01']
+for board,b in zip(['PCB02','PCB03'],boards):
+ for ref,c in b.items():rows.append(dict(PCB=board,Ref=ref,Wert_MPN_Kandidat=c['value'],Symbol=c['symbol'],Status='HOLD'))
+with (P/'BOM_GESAMT_POSITIONEN.csv').open('w',encoding='utf-8-sig',newline='') as f:
+ w=csv.DictWriter(f,fieldnames=['PCB','Ref','Wert_MPN_Kandidat','Symbol','Status'],delimiter=';');w.writeheader();w.writerows(rows)
+groups=collections.defaultdict(list)
+for r in rows:groups[(r['Wert_MPN_Kandidat'],r['Symbol'],r['Status'])].append(r['PCB']+':'+r['Ref'])
+with (P/'BOM_GESAMT_GRUPPIERT.csv').open('w',encoding='utf-8-sig',newline='') as f:
+ w=csv.writer(f,delimiter=';');w.writerow(['Wert_MPN_Kandidat','Symbol','Status','Menge','Positionen'])
+ for key,refs in groups.items():w.writerow([*key,len(refs),' '.join(refs)])
+manifest=json.loads((P/'evidence/source_manifest.json').read_text())
+assert all(hashlib.sha256((S/p).read_bytes()).hexdigest()==h for p,h in manifest.items())
+print(json.dumps({'verification':out,'bom_positions':len(rows),'groups':len(groups),'V55_unchanged_files':len(manifest)},indent=2))

@@ -30,3 +30,12 @@ Die [ursprünglichen idealisierten SPICE-Teilmodelle](spice/README.md) für
 PCB01–PCB05 lassen sich mit ngspice offline reproduzieren (75 Lastfälle
 plus 15 Leerlauf-Kalibrierungen und vier separate Teilmodelle).
 Keine realen Mess- oder elektrischen Sicherheitsnachweise.
+
+## Historische V5.6-Schutzprüfungsentwürfe
+
+Die [V5.6-Folgeentwürfe](hardware/v5.6-protection-review/README.md)
+enthalten die ursprünglichen bearbeitbaren PCB02-/PCB03-Schaltpläne,
+technischen Daten und die reproduzierbare analytische Prüfung
+auf Basis der schon veröffentlichten V5.5-Quellen. Der Entwurfsstand
+bleibt ausdrücklich **NO_GO**; weder elektrische Qualifikation noch
+Layout-, Fertigungs- oder Anschlussfreigabe.

@@ -302,3 +302,11 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   for the existing integration/PV analysis code remain effective; no prior
   notices or rights removed. New standalone exporter instructions are
   CC-BY-SA-4.0.
+
+- Own historical JoMeasure V5.6 protection-review hardware source and
+  associated technical proof under
+  `JoMeasure/hardware/v5.6-protection-review/`: CERN-OHL-S-2.0.
+  Own archived generators/checkers, new verifier and software tests:
+  EUPL-1.2. New standalone instructions: CC-BY-SA-4.0. Historical
+  V5.5 and earlier source rights remain unchanged. No external
+  datasheet, private procurement source, or manufacturing release.
