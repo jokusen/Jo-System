@@ -113,5 +113,17 @@ const fixture=name=>JSON.parse(fs.readFileSync(path.join(base,"examples",name)))
  assert.equal(hv.nodes["heating-register-rows"].children.length,2);
  const badHeating=JSON.parse(JSON.stringify(hc));badHeating.report.provenance_verified=true;
  await hv.load(badHeating);assert.ok(hv.nodes.dashboard.classes.has("hidden"));assert.ok(hv.nodes["login-error"].textContent);
+ const vv=view("vehicles"),vc=fixture("vehicle-copy.json");
+ await vv.load(vc);assert.equal(vv.nodes.dashboard.classes.has("hidden"),false);
+ assert.equal(vv.nodes["vehicle-ev-price"].textContent,"1,25 €/100 km");
+ assert.equal(vv.nodes["vehicle-clio-price"].textContent,"11,25 €/100 km");
+ assert.ok(vv.nodes["vehicle-ev-coverage"].textContent.includes("1 mit Lücken"));
+ assert.ok(vv.nodes["vehicle-difference"].textContent.includes("10,00 €"));
+ assert.ok(vv.nodes["vehicle-odo-reminder-title"].textContent.includes("Februar 2026"));
+ assert.equal(vv.nodes["ev-odo-list"].children.length,2);
+ const empty={schema:"joenergy.vehicle-copy/v1",as_of:"2026-02-01T00:00:00Z",timezone:"Europe/Berlin",report:{read_only_meter:true,manual_records_local:true,ev:{entries:[],intervals:[],rated_intervals:0,unrated_intervals:0,gapped_intervals:0,all_recorded_intervals_rated:false,odometer_reminder:{due:true,status:"first_entry",current_month:"2026-02",last_recorded_at:null,months_since_last:null}},clio:{entries:[],full_tank_periods:0}}};
+ await vv.load(empty);assert.equal(vv.nodes["vehicle-ev-price"].textContent,"— €/100 km");assert.equal(vv.nodes["vehicle-clio-price"].textContent,"— €/100 km");
+ const badVehicle=JSON.parse(JSON.stringify(vc));badVehicle.report.ev.odometer_reminder.status="complete";badVehicle.report.ev.odometer_reminder.due=false;
+ await vv.load(badVehicle);assert.ok(vv.nodes.dashboard.classes.has("hidden"));assert.ok(vv.nodes["login-error"].textContent);
  console.log("Original local-copy views, valid/unknown/error paths and no network/storage: PASS");
 })().catch(err=>{console.error(err);process.exitCode=1;});

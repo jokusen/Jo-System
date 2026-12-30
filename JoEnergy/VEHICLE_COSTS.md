@@ -78,3 +78,14 @@ Eingabedatei umleiten.
 
 Quelle: [Originaldateien und Prüfsummen](VEHICLE_COSTS_ORIGINS.json).
 Neuer öffentlicher Code EUPL-1.2, Dokumentation CC-BY-SA-4.0.
+
+## Historische Browseransicht
+
+Mit `--view-copy`, ausdrücklich gesetztem `--as-of` und `--timezone`
+erstellt die CLI einen lokalen Bericht für die
+[Fahrzeugkostenansicht](snapshots/README.md#fahrzeugkostenansicht).
+Zukünftige Einträge relativ zum Berichtszeitpunkt bzw. lokalen Tankdatum
+werden abgelehnt. Die bestehende Auswertung und das Standardformat ohne
+diese Option bleiben unverändert. Die Ansicht zeigt die bewerteten und
+nicht bewertbaren Intervalle, den Monatsstatus und überlieferte Einträge;
+keine Schreibfunktion, kein Live-Zugriff und keine Benachrichtigung.

@@ -1,0 +1,16 @@
+<!-- SPDX-License-Identifier: EUPL-1.2 -->
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>JoEnergy · Fahrzeugkostenkopie</title><link rel="stylesheet" href="../monitor/styles.css"><link rel="stylesheet" href="styles.css"></head>
+<body><div class="app"><header class="topbar"><div class="brand"><div class="brandmark" aria-hidden="true">J<span>·</span></div><div><strong>JoEnergy</strong><small>FAHRZEUGKOSTEN</small></div></div></header>
+<main><section class="panel login"><h1>Fahrzeugkostenkopie öffnen</h1><p>Lokaler historischer Bericht mit expliziter Zeit und Zeitzone. Keine Verbindung oder Bearbeitung der Fahrzeugdaten.</p><label for="key">JSON-Datei</label><input id="key" type="file" accept=".json,application/json"><button class="primary" id="login-button">Öffnen</button><p class="error" id="login-error" role="alert"></p></section>
+<div id="dashboard" class="hidden"><section class="panel" id="vehicles-panel"><h2>Fahrzeugkosten · E-Auto vs. Clio</h2><p id="vehicle-message" class="hint" role="status">Lokale Kopie · kein Live-Zugriff</p>
+<div class="vehicle-compare">
+<article class="vehicle-result"><div class="vehicle-heading">E-Auto <span>Heimladung am ausgewählten Ladezähler</span></div><strong id="vehicle-ev-price">— €/100 km</strong><p id="vehicle-ev-details" class="hint"></p><p id="vehicle-ev-coverage" class="hint"></p></article>
+<article class="vehicle-result"><div class="vehicle-heading">Clio <span>Verbrenner · Volltankmethode</span></div><strong id="vehicle-clio-price">— €/100 km</strong><p id="vehicle-clio-details" class="hint"></p><p id="vehicle-clio-coverage" class="hint"></p></article></div>
+<p class="hint" id="vehicle-difference"></p><p class="hint" id="vehicle-tariff"></p><p class="hint">Nur berichtete Energiekosten, keine Gesamtbetriebskosten oder bestätigter tatsächlicher Fahrzeugverbrauch. Externe Ladungen und Akkustandsänderungen fehlen.</p>
+<div id="vehicle-odo-reminder" class="vehicle-odo-reminder" role="status" hidden><div class="vehicle-odo-reminder-copy"><strong id="vehicle-odo-reminder-title"></strong><p id="vehicle-odo-reminder-info"></p></div></div>
+<p id="vehicle-odo-month-status" class="hint"></p></section>
+<section class="panel"><h2>Bewertete und fehlende Ladeintervalle</h2><p class="hint">Ein Zählerabstand über 90 Sekunden kann eine Lücke enthalten. Nicht bewertbare Intervalle bleiben ohne Kostenwert.</p><div id="vehicle-intervals" class="vehicle-records"></div></section>
+<section class="panel"><h2>Überlieferte Fahrzeugdaten</h2><div class="vehicle-entry-grid"><div class="vehicle-entry"><h3>E-Auto-Kilometerstände</h3><div id="ev-odo-list" class="vehicle-records"></div></div><div class="vehicle-entry"><h3>Clio-Tankbuch</h3><div id="clio-fuel-list" class="vehicle-records"></div></div></div><p class="hint">Nur Anzeige der bereits erfassten Einträge. Keine Eingabe, Löschung oder Erinnerungsnachricht.</p></section></div></main>
+<footer><span>JoEnergy Fahrzeugkosten · private historische Kopie</span></footer></div><script src="../snapshot.js" defer></script><script src="app.js" defer></script></body></html>

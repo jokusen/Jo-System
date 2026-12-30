@@ -236,3 +236,31 @@ JSON-Format der Auswerter unverändert.
 [Originalquellen](HEATING_VIEW_ORIGINS.json); neue Software/Tests EUPL-1.2,
 Dokumentation und synthetisches Beispiel CC-BY-SA-4.0. Vorherige MIT-Freigaben
 für den Registerauswerter bleiben wirksam.
+
+## Fahrzeugkostenansicht
+
+Die ursprüngliche Vergleichskarte, Monatserinnerung und Eintragslisten sind
+in `vehicles/index.html` für eine ausdrückliche historische Kopie verfügbar.
+`examples/vehicle-copy.json` enthält ausschließlich synthetische Daten.
+
+```sh
+python3 -B -m JoEnergy.vehicle_costs eigene-fahrzeugkopie.json eigene-zaehlerkopie \
+  --tariff 0.25 --timezone Europe/Berlin --as-of 2026-02-01T01:00:00Z \
+  --view-copy > neuer-fahrzeugbericht.json
+```
+
+Wähle die erzeugte Datei in der Ansicht. Ohne `--view-copy` bleibt das
+bisherige Berichtsformat unverändert. Der Tarif oben ist ein Beispiel.
+Zeitpunkt und IANA-Zeitzone müssen ausdrücklich angegeben sein;
+Kilometerstände nach dem Zeitpunkt und Tanktage nach dem lokalen Datum
+werden abgelehnt, bevor der Zähler gelesen wird. Die bestehende Berechnung
+bleibt unverändert. Fehlende und lückenhafte Intervalle bleiben erkennbar;
+Null ist nur ein tatsächlich ausgewerteter Nullwert. Kosten sind keine
+Gesamtbetriebskosten; externe Ladungen sowie Änderungen des Akkustands
+sind nicht erfasst. Der Erinnerungsstatus gilt zum Kopierzeitpunkt, ohne
+Benachrichtigung. Keine Bearbeitung, Löschung oder Netzwerkverbindung.
+Private Berichte und Eingabedateien nicht veröffentlichen; Ausgabe niemals
+in die Eingabedatei umleiten. Größe höchstens 2 MiB.
+
+[Originalquellen](VEHICLE_VIEW_ORIGINS.json); Software/Tests EUPL-1.2,
+Dokumentation und synthetisches Beispiel CC-BY-SA-4.0.
