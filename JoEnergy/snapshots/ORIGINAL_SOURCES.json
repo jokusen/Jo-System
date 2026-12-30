@@ -1,0 +1,16 @@
+{
+  "component": "Original JoEnergy tablet display and JoStage monitor",
+  "original_sources_sha256": {
+    "display/app.js": "3cd5eb8a03b2d1becf8f2ac6c05136984bd15652807caaab992980969994f863",
+    "display/index.html": "728184494339be73ca5bd2a318af547c235dab725a97825c247048cbe385fff5",
+    "display/styles.css": "8ad47d7b5eb76fd9c406484fac9d393221108aff330d1c5c77f6ddef607bdabb",
+    "monitor/app.js": "5f92b02150ae332607218bb43a3640c43066998e8c123935e3b2249f7add356e",
+    "monitor/index.html": "f9564dc6ce6f5252a171b5e6b7115bfdcbbda8f3ad243c329fbe10b504e05b9b",
+    "monitor/styles.css": "cd672d33ca86b5e3d3da950eda3e8312b4f11d55a669ce68cc8b91ff4dd2a34d"
+  },
+  "adaptation": "Original view layout, styles, data rendering and charts; explicit local historical JSON copies instead of token/API, no live or PWA claims; private host, tariff, array and model settings removed.",
+  "license": {
+    "software": "EUPL-1.2",
+    "documentation_examples": "CC-BY-SA-4.0"
+  }
+}
