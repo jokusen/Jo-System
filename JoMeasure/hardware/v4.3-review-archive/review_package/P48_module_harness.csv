@@ -1,0 +1,7 @@
+DTE physical terminal;Function;PCB04 J5 pin;Net / instruction
+1;Remote on/off;J95.1;"DTE_REMOTE; NC K91 to PGND inhibits; open wire enables source"
+2;-VIN;2;PGND
+3;+VIN;1;P48_VIN_FUSED
+4;-VOUT;4;AGND
+5;NC;;"OPEN; no connection"
+6;+VOUT;3;P48_SOURCE

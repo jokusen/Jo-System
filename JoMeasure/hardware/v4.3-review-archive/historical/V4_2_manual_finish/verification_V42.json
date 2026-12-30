@@ -1,0 +1,85 @@
+{
+  "PCB01": {
+    "path": "../V4_1_manual_layout/PCB01_placement.kicad_pcb",
+    "sha256": "29c6fe1807c5958188ea2f37580ce6b92fcc55d5eb7b6a74a7a903e51d5ff758",
+    "positions": 40,
+    "pads": 91,
+    "layers": 2,
+    "vias": 18,
+    "tracks": 454,
+    "DRC_violations": 0,
+    "unconnected": 0
+  },
+  "PCB02": {
+    "path": "../V4_1_manual_layout/PCB02_manual_route.kicad_pcb",
+    "sha256": "63c96ebc5c420300ebaca78c1401d01125b5d29249942bf9dccc2780dc7a7a2c",
+    "positions": 86,
+    "pads": 219,
+    "layers": 2,
+    "vias": 105,
+    "tracks": 1494,
+    "DRC_violations": 0,
+    "unconnected": 0
+  },
+  "PCB03": {
+    "path": "../V4_1_manual_layout/PCB03_placement.kicad_pcb",
+    "sha256": "5f9620b443fdb20f18cd82aceac83244979adb1b41215a80df608142f1ac82d5",
+    "positions": 20,
+    "pads": 48,
+    "layers": 2,
+    "vias": 4,
+    "tracks": 163,
+    "DRC_violations": 0,
+    "unconnected": 0
+  },
+  "PCB04": {
+    "path": "../V4_1_manual_layout/PCB04_manual_route.kicad_pcb",
+    "sha256": "066bfe8dd892d9a95b48cb4d7b3c6f54101c9be74ebe4af98d69258eb6e20967",
+    "positions": 38,
+    "pads": 93,
+    "layers": 2,
+    "vias": 11,
+    "tracks": 373,
+    "DRC_violations": 0,
+    "unconnected": 0
+  },
+  "PCB05": {
+    "path": "PCB05_V42_final.kicad_pcb",
+    "sha256": "179d595d81354df827a26c6d6015824bd3857c6736872f31a7d7d2ee8e4f486d",
+    "positions": 102,
+    "pads": 282,
+    "layers": 4,
+    "vias": 79,
+    "tracks": 1450,
+    "DRC_violations": 0,
+    "unconnected": 0
+  },
+  "PCB05_delta": {
+    "footprints_unchanged": true,
+    "existing_copper_items_retained": 1416,
+    "modified_geometry_items": [
+      [
+        "08e0edb8-e3d2-4bcb-b0ea-f4f5f1d36aeb",
+        "/N_LO"
+      ],
+      [
+        "189bec2a-b535-46c3-b70d-8756cfd372d7",
+        "/P_SENSE"
+      ],
+      [
+        "5fb88903-cd78-4a93-aa83-c10550b7ae9c",
+        "/P_SENSE"
+      ],
+      [
+        "cbaca263-826c-4d72-89ae-52f6a990bded",
+        "/P_SENSE"
+      ],
+      [
+        "a94f9140-0274-4d97-9a53-12c56ef565c9",
+        "/REF25"
+      ]
+    ],
+    "added_copper_items": 113
+  },
+  "release": "NO_GO"
+}

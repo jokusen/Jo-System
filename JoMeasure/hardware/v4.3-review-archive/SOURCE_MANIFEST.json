@@ -1,0 +1,285 @@
+{
+  "archive": "V4_3_preflight",
+  "omitted_v43_sources": {
+    "README.md": "e266153730671715bfc82f5b276810666f3215f162592e3d2ac4dd62118a20bb",
+    "reports/JoMeasure.xml": "7f0f20c1a90ec3bf5da735338e33101e00d2cd4f506fb15beee7af8f497924ff",
+    "reports/layout_preflight.log": "16d3581646fd8739373f5050b2cd58d7eab40ea4ca2c93cbe60a59e7ac9d9a5d",
+    "review_package/BOM_preflight_candidates.csv": "9de381d23930304dd9081a222b82992ef2576a33e773f5c5fec913c22c06c9a4",
+    "review_package/assembly_pads_DRAFT.csv": "22fc65b3cee2c2c18fe0a84ce7a84c48c88cdb2be5333feb7087fa46668dc4ad",
+    "review_package/assembly_positions_DRAFT.csv": "6ea7f4729fb251c07b310701f1fcf8cbbe3bed34e1858920dfc959f320b88936"
+  },
+  "original_manifest_sha256": "54c2a68ffc1fbbd38684ce8e84e5428e7e2d63084f3ea258f8105055a863b3ba",
+  "originals": {
+    "historical/V4_2_manual_finish/verification_V42.json": {
+      "bytes": 2089,
+      "sha256": "165a6a605324a0c7fc43086f1f656a3ada215e4d0ea9170b4b6df4cee53d047f",
+      "source": "V4_2_manual_finish/verification_V42.json"
+    },
+    "historical/annotate_power.py.txt": {
+      "bytes": 4400,
+      "sha256": "ebd7eeb975919fc0d21aad3088ad263720d5689a5c8dd0b90fa8d6fecbf364f6",
+      "source": "V4_3_preflight/annotate_power.py"
+    },
+    "historical/check_layouts.py.txt": {
+      "bytes": 4816,
+      "sha256": "6cc347625c12aa99a7162b2984e7b46296ec7d562583fe1a44a06b665dbb559a",
+      "source": "V4_3_preflight/check_layouts.py"
+    },
+    "historical/layout_preflight.json": {
+      "bytes": 8417,
+      "sha256": "3a408b95e56140c5b6ba9c74a3afcd11e984fba8e979642b153eb9933dfb3e6b",
+      "source": "V4_3_preflight/layout_preflight.json"
+    },
+    "historical/power_annotations.json": {
+      "bytes": 679,
+      "sha256": "0b9ce2d6d108253562f4871420763d22987371efb5f94287d204837715340860",
+      "source": "V4_3_preflight/power_annotations.json"
+    },
+    "historical/reports/PCB01_drc.json": {
+      "bytes": 342,
+      "sha256": "6694cd60b7b0396643a391cf5138eada98867de58d54a3216203654525bdaecf",
+      "source": "V4_3_preflight/reports/PCB01_drc.json"
+    },
+    "historical/reports/PCB02_drc.json": {
+      "bytes": 342,
+      "sha256": "907fb06b74046cf4022d9c9969370c4f4b1fde3435a08834271032cff86a45ee",
+      "source": "V4_3_preflight/reports/PCB02_drc.json"
+    },
+    "historical/reports/PCB03_drc.json": {
+      "bytes": 342,
+      "sha256": "45316b856c7552dac2daec98f5665a87d07f0753ad8593601155a9eb535dd6d6",
+      "source": "V4_3_preflight/reports/PCB03_drc.json"
+    },
+    "historical/reports/PCB04_drc.json": {
+      "bytes": 342,
+      "sha256": "ae08e9ac1170e7b353fdf51be7b95b42905410943d96c184634d5218f4283d96",
+      "source": "V4_3_preflight/reports/PCB04_drc.json"
+    },
+    "historical/reports/PCB05_drc.json": {
+      "bytes": 342,
+      "sha256": "d9b475b59419a150cc98a943930e39fb0ae2d6385f30f2120667afb8e5479224",
+      "source": "V4_3_preflight/reports/PCB05_drc.json"
+    },
+    "historical/reports/erc.json": {
+      "bytes": 1371,
+      "sha256": "1bf66277f5f1958035d2fb11f50119402b12769a1c16f4f1f9d643a3cd3b7db6",
+      "source": "V4_3_preflight/reports/erc.json"
+    },
+    "review_package/BOM_V41_DRAFT.csv": {
+      "bytes": 24127,
+      "sha256": "ad0c546ff0753b5f6921354fc3572ba13fb822c40c13c0e72e5d72b1032e460f",
+      "source": "V4_3_preflight/review_package/BOM_V41_DRAFT.csv"
+    },
+    "review_package/BOM_V41_grouped_DRAFT.csv": {
+      "bytes": 17426,
+      "sha256": "fa80314ce573167d2b63e6286172f4ae40de8a6150c53ccf3e5b12ad9657a089",
+      "source": "V4_3_preflight/review_package/BOM_V41_grouped_DRAFT.csv"
+    },
+    "review_package/BOM_panel_and_mechanics_DRAFT.csv": {
+      "bytes": 3497,
+      "sha256": "7c08488ce8ad1295735dae8dcf16925162b79278e983c72d50a0e4c26cacdcf0",
+      "source": "V4_3_preflight/review_package/BOM_panel_and_mechanics_DRAFT.csv"
+    },
+    "review_package/JoMeasure.pretty/AQY232S_SOP4_CANDIDATE.kicad_mod": {
+      "bytes": 1908,
+      "sha256": "5f4d590814903ce89931d6d58b69ee152e50fec480c225d739dce6a505dc814d",
+      "source": "V4_3_preflight/review_package/JoMeasure.pretty/AQY232S_SOP4_CANDIDATE.kicad_mod"
+    },
+    "review_package/JoMeasure.pretty/ECAP100_47_Axial_P43.kicad_mod": {
+      "bytes": 1118,
+      "sha256": "f5973442845d91808e0baa3feb04746de805420846412daf8ef41b8c3bb19df7",
+      "source": "V4_3_preflight/review_package/JoMeasure.pretty/ECAP100_47_Axial_P43.kicad_mod"
+    },
+    "review_package/JoMeasure.pretty/G2RL-1A-E_PhysicalPins.kicad_mod": {
+      "bytes": 5939,
+      "sha256": "5d54a51778aa54616b47f6f97f5ad4e157bd46f21b997a545422dacf45749ae0",
+      "source": "V4_3_preflight/review_package/JoMeasure.pretty/G2RL-1A-E_PhysicalPins.kicad_mod"
+    },
+    "review_package/JoMeasure.pretty/LM1875_TO220_5_Restring.kicad_mod": {
+      "bytes": 4465,
+      "sha256": "851b137a6a6545b39ff02bf5eec4576e9f804db56e24a404e127b9cc22443750",
+      "source": "V4_3_preflight/review_package/JoMeasure.pretty/LM1875_TO220_5_Restring.kicad_mod"
+    },
+    "review_package/JoMeasure.pretty/RESERVE_G7SA_42x15_NO_PADS.kicad_mod": {
+      "bytes": 1236,
+      "sha256": "4692e193d4382bc2718d3ad9957271afaa3d66ebcec9ca5c01b4e6a7dbf17d1f",
+      "source": "V4_3_preflight/review_package/JoMeasure.pretty/RESERVE_G7SA_42x15_NO_PADS.kicad_mod"
+    },
+    "review_package/JoMeasure.pretty/RESERVE_TSR1WI_14x11_NO_PADS.kicad_mod": {
+      "bytes": 1234,
+      "sha256": "b91da3753fe4bebf1ad47d68d20ffa05ac38660ac063e2be785bc36202335a14",
+      "source": "V4_3_preflight/review_package/JoMeasure.pretty/RESERVE_TSR1WI_14x11_NO_PADS.kicad_mod"
+    },
+    "review_package/JoMeasure.pretty/Relay_Omron_G7SA_2A2B_PCB_CANDIDATE.kicad_mod": {
+      "bytes": 1743,
+      "sha256": "3424ad6f75a77845c81350fdf3c0fa315420a0e9c5e4d3418505159dcc5c83af",
+      "source": "V4_3_preflight/review_package/JoMeasure.pretty/Relay_Omron_G7SA_2A2B_PCB_CANDIDATE.kicad_mod"
+    },
+    "review_package/JoMeasure.pretty/THL40WI_Dual_25.4x25.4.kicad_mod": {
+      "bytes": 1433,
+      "sha256": "a4d9e9170504817a3bbf8f33b148dc5c2b643389098278132bbf59dadc3bf0b9",
+      "source": "V4_3_preflight/review_package/JoMeasure.pretty/THL40WI_Dual_25.4x25.4.kicad_mod"
+    },
+    "review_package/JoMeasure.pretty/TMR3WI_SIP7_CANDIDATE.kicad_mod": {
+      "bytes": 2556,
+      "sha256": "1d0f1114be780d0a607267e82ebb67a0d6bcde3ed8a856458bf2b8cf7a336062",
+      "source": "V4_3_preflight/review_package/JoMeasure.pretty/TMR3WI_SIP7_CANDIDATE.kicad_mod"
+    },
+    "review_package/P48_module_harness.csv": {
+      "bytes": 256,
+      "sha256": "637d56f17de7c38e1d2b987213df96a434e7cbb11dddd3db37674a5b7b12ee6b",
+      "source": "V4_3_preflight/review_package/P48_module_harness.csv"
+    },
+    "review_package/PCB01.kicad_pcb": {
+      "bytes": 260767,
+      "sha256": "29c6fe1807c5958188ea2f37580ce6b92fcc55d5eb7b6a74a7a903e51d5ff758",
+      "source": "V4_3_preflight/review_package/PCB01.kicad_pcb"
+    },
+    "review_package/PCB01.kicad_pro": {
+      "bytes": 8365,
+      "sha256": "a07dff0685486832173205f6ff0a00e6ce1ec04fe2cfa96b63c49eef7cb592ba",
+      "source": "V4_3_preflight/review_package/PCB01.kicad_pro"
+    },
+    "review_package/PCB02.kicad_pcb": {
+      "bytes": 681372,
+      "sha256": "63c96ebc5c420300ebaca78c1401d01125b5d29249942bf9dccc2780dc7a7a2c",
+      "source": "V4_3_preflight/review_package/PCB02.kicad_pcb"
+    },
+    "review_package/PCB02.kicad_pro": {
+      "bytes": 8365,
+      "sha256": "dae8b89f5b9e110fc1111023a058ad0788d8096b38f38c930fa7991f4f42a70b",
+      "source": "V4_3_preflight/review_package/PCB02.kicad_pro"
+    },
+    "review_package/PCB03.kicad_pcb": {
+      "bytes": 193523,
+      "sha256": "5f9620b443fdb20f18cd82aceac83244979adb1b41215a80df608142f1ac82d5",
+      "source": "V4_3_preflight/review_package/PCB03.kicad_pcb"
+    },
+    "review_package/PCB03.kicad_pro": {
+      "bytes": 8365,
+      "sha256": "aef69f8e649daa29a4e7c2979d4db1a6dd3c21b64f65c0e0b18861bec1bbbfe1",
+      "source": "V4_3_preflight/review_package/PCB03.kicad_pro"
+    },
+    "review_package/PCB04.kicad_pcb": {
+      "bytes": 499752,
+      "sha256": "066bfe8dd892d9a95b48cb4d7b3c6f54101c9be74ebe4af98d69258eb6e20967",
+      "source": "V4_3_preflight/review_package/PCB04.kicad_pcb"
+    },
+    "review_package/PCB04.kicad_pro": {
+      "bytes": 8367,
+      "sha256": "82cb1492f31e835088406d934aa074d5535461ff672b4047ce9599d8c0f148e9",
+      "source": "V4_3_preflight/review_package/PCB04.kicad_pro"
+    },
+    "review_package/PCB05.kicad_pcb": {
+      "bytes": 1156504,
+      "sha256": "179d595d81354df827a26c6d6015824bd3857c6736872f31a7d7d2ee8e4f486d",
+      "source": "V4_3_preflight/review_package/PCB05.kicad_pcb"
+    },
+    "review_package/PCB05.kicad_pro": {
+      "bytes": 8365,
+      "sha256": "c8265692871431f85ccae531525f4018a7b23e04acc8b43a1300ebb42b4e89d3",
+      "source": "V4_3_preflight/review_package/PCB05.kicad_pro"
+    },
+    "review_package/README.md": {
+      "bytes": 730,
+      "sha256": "50d77a10661d7a485f7af312273dd3740b4a3fe14c71d5a5e148bcdcffebf651",
+      "source": "V4_3_preflight/review_package/README.md"
+    },
+    "review_package/Schematic/JoMeasure.kicad_pro": {
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "source": "V4_3_preflight/review_package/Schematic/JoMeasure.kicad_pro"
+    },
+    "review_package/Schematic/JoMeasure.kicad_sch": {
+      "bytes": 2653,
+      "sha256": "096cf97d7623c44e5fefd7d013d13acc836a8f414d8f49fc5e7b58179e6140dc",
+      "source": "V4_3_preflight/review_package/Schematic/JoMeasure.kicad_sch"
+    },
+    "review_package/Schematic/JoMeasureManual_PCB02.kicad_sym": {
+      "bytes": 30706,
+      "sha256": "31cfccbd26f2ae8ae4ca4f6f18979181a2b63004c50e90086e9357e1c2758398",
+      "source": "V4_3_preflight/review_package/Schematic/JoMeasureManual_PCB02.kicad_sym"
+    },
+    "review_package/Schematic/JoMeasureManual_PCB04.kicad_sym": {
+      "bytes": 54380,
+      "sha256": "09f01746a435715ad1a184b99508b4945298382e8044725b8665fa84c3d5164a",
+      "source": "V4_3_preflight/review_package/Schematic/JoMeasureManual_PCB04.kicad_sym"
+    },
+    "review_package/Schematic/JoMeasureManual_PCB05.kicad_sym": {
+      "bytes": 84039,
+      "sha256": "b58aa2c792a98555bb527ea18bc73c66f7ce79908db9e1a9c444e746378c8307",
+      "source": "V4_3_preflight/review_package/Schematic/JoMeasureManual_PCB05.kicad_sym"
+    },
+    "review_package/Schematic/JoMeasureV23_PCB01.kicad_sym": {
+      "bytes": 6533,
+      "sha256": "fc2075168e55407e7a358b42d49cbe21010fb6a0fd2a35eb9dba0dbba5e40d94",
+      "source": "V4_3_preflight/review_package/Schematic/JoMeasureV23_PCB01.kicad_sym"
+    },
+    "review_package/Schematic/JoMeasureV23_PCB03.kicad_sym": {
+      "bytes": 5811,
+      "sha256": "4442f30b9bc2a08ec869ff01ef09c4bff65c03f98f32ab5c356f814ecd62bbeb",
+      "source": "V4_3_preflight/review_package/Schematic/JoMeasureV23_PCB03.kicad_sym"
+    },
+    "review_package/Schematic/PCB01.kicad_sch": {
+      "bytes": 55356,
+      "sha256": "75b013b928a8b1604764bdaf4e736367a709255249b23935e8244e278d49dc87",
+      "source": "V4_3_preflight/review_package/Schematic/PCB01.kicad_sch"
+    },
+    "review_package/Schematic/PCB02.kicad_sch": {
+      "bytes": 142544,
+      "sha256": "79bfd34333d61a9fdf58d817a190978e26403927d0e4b42b528e59b19eb220d4",
+      "source": "V4_3_preflight/review_package/Schematic/PCB02.kicad_sch"
+    },
+    "review_package/Schematic/PCB03.kicad_sch": {
+      "bytes": 31433,
+      "sha256": "b84867c11a552fef81b0ae24a73f435622de234da7bdfbae49dc2872a356430a",
+      "source": "V4_3_preflight/review_package/Schematic/PCB03.kicad_sch"
+    },
+    "review_package/Schematic/PCB04.kicad_sch": {
+      "bytes": 109725,
+      "sha256": "620e65127fee2b0b6eaffdafc641e65f7715f311add26a115c317e7b264c87bb",
+      "source": "V4_3_preflight/review_package/Schematic/PCB04.kicad_sch"
+    },
+    "review_package/Schematic/PCB05.kicad_sch": {
+      "bytes": 230383,
+      "sha256": "08b355ca001c5220dbc313c96e04582c057553a679ade04048dd04f15a5567f4",
+      "source": "V4_3_preflight/review_package/Schematic/PCB05.kicad_sch"
+    },
+    "review_package/Schematic/sym-lib-table": {
+      "bytes": 731,
+      "sha256": "dc3e0251cf3bfe31c22b7e4f79e74486dbc80ac6f5c33583409bce0c482bef84",
+      "source": "V4_3_preflight/review_package/Schematic/sym-lib-table"
+    },
+    "review_package/board_data.json": {
+      "bytes": 46283,
+      "sha256": "3736b0d9c8af76e3c50efb5b665c66cba82d7d8488304a1f0daed714cb454518",
+      "source": "V4_3_preflight/review_package/board_data.json"
+    },
+    "review_package/fp-lib-table": {
+      "bytes": 152,
+      "sha256": "565fdd658367903aa6ed37b18fc3fae11ca8c0fde7d337d76ea9d0a399c33cdb",
+      "source": "V4_3_preflight/review_package/fp-lib-table"
+    },
+    "review_package/hierarchy_map.json": {
+      "bytes": 15874,
+      "sha256": "b2044f45a3f91f6dc211c1399dcae2ca5e562aeb6eef0b93cd2923b1d2cdeef8",
+      "source": "V4_3_preflight/review_package/hierarchy_map.json"
+    },
+    "review_package/interboard_harness.csv": {
+      "bytes": 2220,
+      "sha256": "e68140201b71357db730ead111dea7367c2a90adca838c8c959e61223cefa4c2",
+      "source": "V4_3_preflight/review_package/interboard_harness.csv"
+    },
+    "review_package/mechanical.json": {
+      "bytes": 919,
+      "sha256": "6eafa1324b4e501cb0f8d38c11d7fd3aba20a317ab4a1f72e2b795c8c48e1898",
+      "source": "V4_3_preflight/review_package/mechanical.json"
+    },
+    "review_package/panel_connections.csv": {
+      "bytes": 1100,
+      "sha256": "28bed6456897be68381edbcebe4bc7202cf022f1b2665ff25012152a8f71c328",
+      "source": "V4_3_preflight/review_package/panel_connections.csv"
+    }
+  },
+  "status": "NO_GO"
+}

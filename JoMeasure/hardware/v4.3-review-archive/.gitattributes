@@ -1,0 +1,2 @@
+review_package/** -text whitespace=cr-at-eol
+historical/** -text whitespace=cr-at-eol

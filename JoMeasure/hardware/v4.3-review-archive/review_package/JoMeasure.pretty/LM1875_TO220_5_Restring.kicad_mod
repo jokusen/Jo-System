@@ -1,0 +1,240 @@
+(footprint "LM1875_TO220_5_Restring"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "TO-220-5, Vertical, RM 1.7mm, Pentawatt, see http://www.analog.com/media/en/package-pcb-resources/package/pkg_pdf/ltc-legacy-to-220/to-220_5_05-08-1421_straight_lead.pdf, generated with kicad-footprint-generator TO_SOT_THT_generate.py")
+	(tags "TO-220-5 Vertical RM 1.7mm Pentawatt")
+	(property "Reference" "REF**"
+		(at 3.4 -4.1 0)
+		(layer "F.SilkS")
+		(uuid "3619d5d8-8015-4462-aae4-25f51aa877be")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "TO-220-5_Vertical"
+		(at 3.4 2.2 0)
+		(layer "F.Fab")
+		(uuid "674c96a2-f494-457a-80ac-6d65c737e2ec")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "2c1f8f8a-ca0f-4fe3-bd5b-23b354d37f8f")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "72ed1577-7e68-4736-8570-1518774d724c")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(fp_line
+		(start -1.71 -3.26)
+		(end 8.51 -3.26)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "b5168b98-8874-4665-8e3c-5bf53aaca222")
+	)
+	(fp_line
+		(start -1.71 -1.88)
+		(end 8.51 -1.88)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "031fd0b1-0c5f-4990-9e9f-b0572c29cb5a")
+	)
+	(fp_line
+		(start -1.71 1.36)
+		(end -1.71 -3.26)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "212408a7-2e79-4f55-9ce9-1d5f709fbe80")
+	)
+	(fp_line
+		(start 1.55 -3.26)
+		(end 1.55 -1.88)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "3353c663-2282-494d-8b96-096cb43e6a92")
+	)
+	(fp_line
+		(start 5.25 -3.26)
+		(end 5.25 -1.88)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "e2efc8f2-1858-4d79-8fa6-9a6fe671e93c")
+	)
+	(fp_line
+		(start 8.51 -3.26)
+		(end 8.51 1.36)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "8252ee2f-1457-4999-9d27-7bfe8ff45605")
+	)
+	(fp_line
+		(start 8.51 1.36)
+		(end -1.71 1.36)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "036a5d75-4b7c-4827-b8f6-8726562b0f83")
+	)
+	(fp_rect
+		(start -1.85 -3.4)
+		(end 8.65 1.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "a7ff26bb-7b75-42a3-adae-91f85f5aac0e")
+	)
+	(fp_line
+		(start -1.6 -1.88)
+		(end 8.4 -1.88)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "fba41787-d398-4a69-9a22-84a1d9c7d720")
+	)
+	(fp_line
+		(start 1.55 -3.15)
+		(end 1.55 -1.88)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "f56b559d-c27f-4e24-a4e4-e400565a751d")
+	)
+	(fp_line
+		(start 5.25 -3.15)
+		(end 5.25 -1.88)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "d73f0ecb-ec63-48b1-812a-94a768cf6dd3")
+	)
+	(fp_rect
+		(start -1.6 -3.15)
+		(end 8.4 1.25)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "7dad643f-3cba-47f5-b22b-92fc6dc1bd73")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 3.4 -0.95 0)
+		(layer "F.Fab")
+		(uuid "2a6208a0-8b81-46c8-94cf-6e229ff48ff7")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole rect
+		(at 0 0)
+		(size 1.35 1.8)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "f74f9639-0d6a-4bd7-a39a-2c4ba5a88358")
+	)
+	(pad "2" thru_hole oval
+		(at 1.7 0)
+		(size 1.35 1.8)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "50339d86-4b5c-408d-ab36-3b17845941e3")
+	)
+	(pad "3" thru_hole oval
+		(at 3.4 0)
+		(size 1.35 1.8)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "9dd8ab0e-50da-4353-9d40-1cae415aace3")
+	)
+	(pad "4" thru_hole oval
+		(at 5.1 0)
+		(size 1.35 1.8)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "e26db168-b687-40ed-a3b8-e72abb96799e")
+	)
+	(pad "5" thru_hole oval
+		(at 6.8 0)
+		(size 1.35 1.8)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "15f07d23-a1e5-4172-bbc1-0c1073cdce1d")
+	)
+	(embedded_fonts no)
+	(model "${KICAD9_3DMODEL_DIR}/Package_TO_SOT_THT.3dshapes/TO-220-5_Vertical.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

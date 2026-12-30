@@ -1,0 +1,466 @@
+{
+  "PCB01": {
+    "sha256": "29c6fe1807c5958188ea2f37580ce6b92fcc55d5eb7b6a74a7a903e51d5ff758",
+    "positions": 40,
+    "pins": 91,
+    "outline_mm": [
+      110.05,
+      100.05
+    ],
+    "mounting_holes": [
+      [
+        "H2",
+        [
+          126.0,
+          37.0
+        ]
+      ],
+      [
+        "H1",
+        [
+          24.0,
+          24.0
+        ]
+      ],
+      [
+        "H3",
+        [
+          24.0,
+          102.0
+        ]
+      ],
+      [
+        "H4",
+        [
+          126.0,
+          116.0
+        ]
+      ]
+    ],
+    "pattern_checks": []
+  },
+  "PCB02": {
+    "sha256": "63c96ebc5c420300ebaca78c1401d01125b5d29249942bf9dccc2780dc7a7a2c",
+    "positions": 86,
+    "pins": 219,
+    "outline_mm": [
+      160.05,
+      115.05
+    ],
+    "mounting_holes": [
+      [
+        "H4",
+        [
+          175.0,
+          130.0
+        ]
+      ],
+      [
+        "H3",
+        [
+          25.0,
+          130.0
+        ]
+      ],
+      [
+        "H2",
+        [
+          175.0,
+          25.0
+        ]
+      ],
+      [
+        "H1",
+        [
+          25.0,
+          25.0
+        ]
+      ]
+    ],
+    "pattern_checks": [
+      {
+        "ref": "K1",
+        "value": "G5V-1-T90 DC24 candidate",
+        "pad_centers_match": true,
+        "max_error_mm": 6.466036496704424e-15,
+        "note": "relative pad centers only, not qualified body/lead fit; TMR text only"
+      },
+      {
+        "ref": "K2",
+        "value": "G7SA-2A2B DC12 candidate - replace PCB02 K2",
+        "pad_centers_match": true,
+        "max_error_mm": 5.153154256515011e-15,
+        "note": "relative pad centers only, not qualified body/lead fit; TMR text only"
+      }
+    ]
+  },
+  "PCB03": {
+    "sha256": "5f9620b443fdb20f18cd82aceac83244979adb1b41215a80df608142f1ac82d5",
+    "positions": 20,
+    "pins": 48,
+    "outline_mm": [
+      90.05,
+      70.05
+    ],
+    "mounting_holes": [
+      [
+        "H1",
+        [
+          24.0,
+          24.0
+        ]
+      ],
+      [
+        "H3",
+        [
+          24.0,
+          86.0
+        ]
+      ],
+      [
+        "H4",
+        [
+          106.0,
+          86.0
+        ]
+      ],
+      [
+        "H2",
+        [
+          106.0,
+          24.0
+        ]
+      ]
+    ],
+    "pattern_checks": [
+      {
+        "ref": "U1",
+        "value": "LM1875T/NOPB",
+        "pad_centers_match": true,
+        "max_error_mm": 5.329070518200751e-15,
+        "note": "relative pad centers only, not qualified body/lead fit; TMR text only"
+      }
+    ]
+  },
+  "PCB04": {
+    "sha256": "066bfe8dd892d9a95b48cb4d7b3c6f54101c9be74ebe4af98d69258eb6e20967",
+    "positions": 38,
+    "pins": 93,
+    "outline_mm": [
+      160.05,
+      110.05
+    ],
+    "mounting_holes": [
+      [
+        "H1",
+        [
+          25.0,
+          25.0
+        ]
+      ],
+      [
+        "H4",
+        [
+          175.0,
+          125.0
+        ]
+      ],
+      [
+        "H2",
+        [
+          175.0,
+          25.0
+        ]
+      ],
+      [
+        "H3",
+        [
+          25.0,
+          125.0
+        ]
+      ]
+    ],
+    "pattern_checks": [
+      {
+        "ref": "U1",
+        "value": "THL 40-2423WI candidate",
+        "pad_centers_match": true,
+        "max_error_mm": 9.441466109136565e-15,
+        "note": "relative pad centers only, not qualified body/lead fit; TMR text only"
+      },
+      {
+        "ref": "K91",
+        "value": "G5V-1-T90 DC24 candidate",
+        "pad_centers_match": true,
+        "max_error_mm": 1.390219125818473e-14,
+        "note": "relative pad centers only, not qualified body/lead fit; TMR text only"
+      }
+    ]
+  },
+  "THL_underbody": {
+    "body_mm": [
+      57.88,
+      45.5,
+      83.28,
+      70.9
+    ],
+    "segment_count": 16,
+    "segments": [
+      {
+        "net": "/AGND",
+        "layer": "F.Cu",
+        "start_mm": [
+          70.5,
+          81.0
+        ],
+        "end_mm": [
+          70.5,
+          68.375
+        ]
+      },
+      {
+        "net": "/AGND",
+        "layer": "F.Cu",
+        "start_mm": [
+          70.5,
+          68.375
+        ],
+        "end_mm": [
+          70.54,
+          68.32
+        ]
+      },
+      {
+        "net": "/BUS24",
+        "layer": "B.Cu",
+        "start_mm": [
+          68.0,
+          48.0
+        ],
+        "end_mm": [
+          29.0,
+          48.0
+        ]
+      },
+      {
+        "net": "/BUS24",
+        "layer": "B.Cu",
+        "start_mm": [
+          68.0,
+          30.0
+        ],
+        "end_mm": [
+          68.0,
+          48.0
+        ]
+      },
+      {
+        "net": "/PGND",
+        "layer": "F.Cu",
+        "start_mm": [
+          73.125,
+          48.0
+        ],
+        "end_mm": [
+          73.08,
+          48.0
+        ]
+      },
+      {
+        "net": "/PGND",
+        "layer": "F.Cu",
+        "start_mm": [
+          79.0,
+          46.25
+        ],
+        "end_mm": [
+          95.0,
+          46.25
+        ]
+      },
+      {
+        "net": "/PGND",
+        "layer": "F.Cu",
+        "start_mm": [
+          79.0,
+          48.0
+        ],
+        "end_mm": [
+          79.0,
+          46.25
+        ]
+      },
+      {
+        "net": "/PGND",
+        "layer": "F.Cu",
+        "start_mm": [
+          73.125,
+          48.0
+        ],
+        "end_mm": [
+          79.0,
+          48.0
+        ]
+      },
+      {
+        "net": "/PGND",
+        "layer": "F.Cu",
+        "start_mm": [
+          73.08,
+          48.0
+        ],
+        "end_mm": [
+          73.125,
+          48.0
+        ]
+      },
+      {
+        "net": "/PGND",
+        "layer": "F.Cu",
+        "start_mm": [
+          73.125,
+          43.0
+        ],
+        "end_mm": [
+          73.125,
+          48.0
+        ]
+      },
+      {
+        "net": "/VN15",
+        "layer": "F.Cu",
+        "start_mm": [
+          80.75,
+          68.375
+        ],
+        "end_mm": [
+          80.7,
+          68.32
+        ]
+      },
+      {
+        "net": "/VN15",
+        "layer": "F.Cu",
+        "start_mm": [
+          80.75,
+          81.0
+        ],
+        "end_mm": [
+          80.75,
+          68.375
+        ]
+      },
+      {
+        "net": "/VP15",
+        "layer": "F.Cu",
+        "start_mm": [
+          60.375,
+          68.375
+        ],
+        "end_mm": [
+          60.38,
+          68.32
+        ]
+      },
+      {
+        "net": "/VP15",
+        "layer": "F.Cu",
+        "start_mm": [
+          60.375,
+          79.375
+        ],
+        "end_mm": [
+          60.375,
+          68.375
+        ]
+      },
+      {
+        "net": "/VP15",
+        "layer": "B.Cu",
+        "start_mm": [
+          60.38,
+          68.32
+        ],
+        "end_mm": [
+          60.375,
+          68.375
+        ]
+      },
+      {
+        "net": "/VP15",
+        "layer": "B.Cu",
+        "start_mm": [
+          60.375,
+          68.375
+        ],
+        "end_mm": [
+          40.125,
+          68.375
+        ]
+      }
+    ],
+    "note": "Centerline sampled; not clearance or EMI proof. Some traces necessary to reach through-hole pins; other nets especially review."
+  },
+  "PCB05": {
+    "sha256": "179d595d81354df827a26c6d6015824bd3857c6736872f31a7d7d2ee8e4f486d",
+    "positions": 102,
+    "pins": 282,
+    "outline_mm": [
+      160.05,
+      130.05
+    ],
+    "mounting_holes": [
+      [
+        "H4",
+        [
+          175.0,
+          145.0
+        ]
+      ],
+      [
+        "H2",
+        [
+          175.0,
+          25.0
+        ]
+      ],
+      [
+        "H1",
+        [
+          25.0,
+          25.0
+        ]
+      ],
+      [
+        "H3",
+        [
+          25.0,
+          145.0
+        ]
+      ]
+    ],
+    "pattern_checks": [
+      {
+        "ref": "K404",
+        "value": "G7SA-2A2B DC12 candidate - analog fault mute",
+        "pad_centers_match": true,
+        "max_error_mm": 1.1234667099445444e-14,
+        "note": "relative pad centers only, not qualified body/lead fit; TMR text only"
+      },
+      {
+        "ref": "K405",
+        "value": "G5V-1-T90 DC24 manual P48 hold candidate",
+        "pad_centers_match": true,
+        "max_error_mm": 6.466036496704424e-15,
+        "note": "relative pad centers only, not qualified body/lead fit; TMR text only"
+      },
+      {
+        "ref": "U421",
+        "value": "TMR 3-2412WI removable prototype module; not qualified",
+        "pad_centers_match": true,
+        "max_error_mm": 1.0000000010279564e-06,
+        "note": "relative pad centers only, not qualified body/lead fit; TMR text only"
+      }
+    ]
+  }
+}

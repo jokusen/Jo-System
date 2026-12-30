@@ -1,0 +1,60 @@
+from pathlib import Path
+import re,uuid,subprocess,json,xml.etree.ElementTree as ET
+P=Path(__file__).resolve().parent
+S=P/'review_package/Schematic'
+B=P.parent/'V4_0_manual_prototype'
+uid=lambda:str(uuid.uuid4())
+# Source conditions verified in board_data and exact old XML.
+d=json.loads((B/'board_data.json').read_text())
+def pins(i,r,p):
+ for k,v in p.items():assert d[i-1][r]['pins'][k]==v,(i,r,k,v)
+pins(4,'J1',{'1':'VIN24','2':'PGND'})
+pins(4,'F1',{'1':'VIN24','2':'VIN_FUSED'})
+pins(4,'D1',{'1':'BUS24','2':'VIN_FUSED'})
+pins(4,'U1',{'1':'BUS24','2':'PGND','3':'VP15','4':'AGND','5':'VN15'})
+pins(4,'R5',{'1':'VP15','2':'VP15_F'})
+pins(4,'R6',{'1':'VN15','2':'VN15_F'})
+pins(4,'J4',{'1':'PGND','2':'AGND'})
+pins(5,'F201',{'1':'BUS24','2':'AUX24'})
+pins(5,'F421',{'1':'AUX24','2':'CTL_FUSED_21'})
+pins(5,'R621',{'1':'CTL_FUSED_21','2':'CTL_VIN_21'})
+assert any(r[:4]==['PCB04','J10','1','BUS24'] or r[4:8]==['PCB04','J10','1','BUS24'] for r in json.loads((B/'harness.json').read_text()))
+# Native KiCad power flags describe external or passive-fed power;
+# never replace pin types or disable ERC rules. Separate labelled stubs
+# on the existing sheet, below its current content.
+lib=Path('/usr/share/kicad/symbols/power.kicad_sym').read_text()
+start=lib.index('\t(symbol "PWR_FLAG"')
+block=lib[start:lib.index('\n\t(symbol "',start+10)].strip().replace('(symbol "PWR_FLAG"','(symbol "power:PWR_FLAG"',1)
+flags={4:[('VP15_F','THL +15V via R4005'),('VN15_F','THL -15V via R4006'),('SYS_BUS24','External 24V via F4001 and D4001'),('PGND','External 24V return')],5:[('SYS_AUX24','BUS24 via F5201'),('CTL_VIN_21','AUX24 via F5421 and R5621'),('SYS_AGND','THL output common; required physical star strap J4004')]}
+for i,entries in flags.items():
+ f=S/f'PCB{i:02}.kicad_sch';raw=f.read_text()
+ assert 'lib_id "power:PWR_FLAG"' not in raw
+ path=re.search(r'\(instances \(project "JoMeasure" \(path "([^"]+)"',raw)[1]
+ raw=raw.replace('(lib_symbols ','(lib_symbols '+block+' ',1)
+ insert=[]
+ for j,(n,why) in enumerate(entries,1):
+  assert re.search(r'\((?:global_label|label) "'+n+r'" ',raw)
+  x=50.8+101.6*(j-1);y=558.8 if i==5 else 254
+  ref=f'#FLG{i}{j:02}'
+  insert.append(f'(symbol (lib_id "power:PWR_FLAG") (at {x} {y} 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid {uid()}) (property "Reference" "{ref}" (at {x} {y-2.54} 0) (effects (font (size 1.27 1.27)) (hide yes))) (property "Value" "PWR_FLAG" (at {x} {y-5.08} 0) (effects (font (size 1.27 1.27)))) (pin "1" (uuid {uid()})) (instances (project "JoMeasure" (path "{path}" (reference "{ref}") (unit 1)))))')
+  lx=x+15.24
+  insert.append(f'(wire (pts (xy {x} {y}) (xy {lx} {y})) (stroke (width 0) (type default)) (uuid {uid()}))')
+  if n.startswith('SYS_'):insert.append(f'(global_label "{n}" (shape passive) (at {lx} {y} 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid {uid()}))')
+  else:insert.append(f'(label "{n}" (at {lx} {y} 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid {uid()}))')
+  insert.append(f'(text "{why}" (at {x} {y+7.62} 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid {uid()}))')
+ f.write_text(raw.rstrip()[:-1]+'\n'+'\n'.join(insert)+'\n)\n')
+master=S/'JoMeasure.kicad_sch'
+master.write_text(master.read_text().replace('V4.0 MANUAL PROTOTYPE','V4.3 MANUAL PREFLIGHT'))
+r=P/'reports'
+subprocess.run(['kicad-cli','sch','export','netlist','--format','kicadxml','-o',str(r/'JoMeasure.xml'),str(master)],check=True)
+def netlist(p):
+ t=ET.parse(p)
+ a={(n.get('ref'),n.get('pin')):net.get('name') for net in t.findall('./nets/net') for n in net.findall('node') if not n.get('ref').startswith('#')}
+ c={x.get('ref'):x.findtext('value') for x in t.findall('./components/comp') if not x.get('ref').startswith('#')}
+ return a,c
+assert netlist(r/'JoMeasure.xml')==netlist(B/'reports/JoMeasure.xml'),'physical net/value difference'
+p=subprocess.run(['kicad-cli','sch','erc','--format','json','--severity-all','--exit-code-violations','-o',str(r/'erc.json'),str(master)])
+v=[x for s in json.loads((r/'erc.json').read_text())['sheets'] for x in s['violations']]
+print('ERC',len(v),'exit',p.returncode,'physical components unchanged',len(netlist(r/'JoMeasure.xml')[1]))
+for x in v:print(x['type'],x['description'])
+(P/'power_annotations.json').write_text(json.dumps({'flags':flags,'physical_netlist_unchanged':True,'erc':v,'conditional_on_correct_external_power_and_star_link':True},indent=2))
