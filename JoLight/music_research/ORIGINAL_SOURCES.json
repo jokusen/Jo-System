@@ -1,0 +1,33 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "music_source_date": "2026-12-19",
+  "originals_sha256": {
+    "music-research/base_track.py": "94fab654807965ec9b238ff7d26197cc560c87bfa085b861c2202b6c8c2b707b",
+    "music-research/budget.py": "16423e7dff88d3116e6eef9ec1cc4bf87c781633a8d4dca825796f6111096a3d",
+    "music-research/core_policy.py": "1bed3edf0858f3a0be0226795f88663cc0fdf0476e0f9e932b3116d372a049d7",
+    "music-research/flex.py": "a5f006131908782452a6152611c462afc15aed1f5a5e7ffcde2ee4ec0360c727",
+    "music-research/fusion.py": "aa319dc4f65d3bbdefdf1cf02393890dbd67e6262471b9b6a8d220e83d5acc31",
+    "music-research/health_policy.py": "33e6e8a87a941c7bf3bab8abd295beeb420f9dd12589e418f8b92b7daaa2cadc",
+    "music-research/palette_smooth_v2.py": "a0c5be4ca6e113bedadeb235eda223e2e0feecf2feaee5e68f6e21a1b6a1fe43",
+    "music-research/session_protocol.py": "e8686cc79aa7651645cbb2cafe09044ec4dc9947960273d64b736d7dd87e8ab4",
+    "music-research/stream_v2.py": "f2c8e6c1ff22edb8d6b70eadb87dff2490a7f1677730d95ace2689d8ec117bce",
+    "music-research/telemetry.py": "8c56e73e30c5bd6fadc75fd36aae3ee16c56de3a17dfb4f84d1229348bd54b53",
+    "music-research/tests/test_bound.py": "580857efccb4efb3354fea65458e169dde9bb30382dfd2201cd3691566dadb0d",
+    "music-research/tests/test_budget.py": "b4ffa250970184e782cf25d2b661cd9401adc3305a0294fbead12e1a8b18802d",
+    "music-research/tests/test_core.py": "a5367b01c7445e8411e97062a202779f5584fe124d83ae7b670bbaaeb538b570",
+    "music-research/tests/test_session.py": "6a8a53b17b0c4f6389888f2797e9abcac3b94b04d5ea376275878847e7d38bc7",
+    "music-research/tests/test_telemetry.py": "aa3acc7f81f54c1edadca6fdc11b7eac8f07911abf77d1f41ddfce223c390539",
+    "rhythm-recovery/jolight/brain.py": "6a636d0a475eaf6fdb9a87aa28d5d2856df840f511702f0692e82746ff406a33",
+    "rhythm-recovery/jolight/models.py": "dee93c2fa8c2467b5465543d64a9ba378823822b38dd15cd22766a73dd1f9d0e",
+    "rhythm-recovery/jolight/rhythm_bridge.py": "5f34eb639e2a1eaf685c24974c5880e360db953c71ce9791d80455cc836ac22a",
+    "rhythm-recovery/jolight/rhythm_continuity.py": "19ac0ed0d900880b24ef26c13d6227453d7f3ea2b403d64efe6a456d63fd8f42",
+    "rhythm-recovery/jolight/rhythm_recovery.py": "25dd043526959e6c01a95fd476342a1623252755d80d3cf4f617fa3df6f5c778",
+    "rhythm-recovery/jolight/rhythm_restart.py": "7371e47297f72894dcd1597721f6334e53f111cc0253fc76f14146c272de1d72",
+    "rhythm-recovery/jolight/rhythm_trust.py": "b5119f812f09e7f731ca3566cbaed35d52d277e9e37a8bffdd55d3c1f27550ad",
+    "rhythm-recovery/tests/test_rhythm_continuity.py": "197a46548029b13efc52b1eba0bff1d376900693d054fe0ba3d5ac2a9a63d9f1",
+    "rhythm-recovery/tests/test_rhythm_recovery.py": "f3496cd2469a79b23c634470eef4cc8929c159288d4f6774c2aa209928e75139",
+    "rhythm-recovery/tests/test_rhythm_restart.py": "cc1124c6e4c9f9de2092191ebc69e5fcf6bf39043efd7165105cda3a0744a46d",
+    "rhythm-recovery/tests/test_rhythm_trust.py": "2373e8931bf0905f56172e74a3c001b8a16e9ab0f0178cdbb8cc1bc9b7ec4ae7"
+  },
+  "rhythm_source_date": "2026-12-12"
+}

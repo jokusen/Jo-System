@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: EUPL-1.2
 from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Tuple
@@ -21,6 +22,10 @@ class AudioFeatures:
     structure_confidence: float = 0.0
     bar_index: int = 0
     beat_in_bar: int = 0
+    # Explicit rhythm source: None means no trusted downbeat decision.
+    rhythm_observed: bool = False
+    downbeat: bool | None = None
+    rhythm_degraded: bool = False  # Fresh audio, unavailable rhythm source.
 
 @dataclass(slots=True)
 class ShowIntent:
