@@ -1,0 +1,12 @@
+[
+  {
+    "net": "/BUS24",
+    "width": 0.65,
+    "routed": true
+  },
+  {
+    "net": "/PGND",
+    "width": 0.25,
+    "routed": true
+  }
+]

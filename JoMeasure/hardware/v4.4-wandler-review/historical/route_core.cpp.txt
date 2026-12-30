@@ -1,0 +1,28 @@
+#include <vector>
+#include <queue>
+#include <algorithm>
+#include <cstdint>
+#include <cmath>
+#include <limits>
+#include <cstdlib>
+struct Item{int f,g,s;bool operator<(const Item&o)const{return f>o.f||(f==o.f&&g<o.g);}};
+extern "C" int astar(const uint8_t*mask,const uint8_t*vm,int nx,int ny,int ax,int ay,int al,int zx,int zy,int zl,int*out,int maxout){
+ const int N=nx*ny,M=2*N,INF=1<<29;
+ std::vector<int>d(M,INF),prev(M,-1); std::priority_queue<Item>q;
+ auto heur=[&](int x,int y,int l){return abs(x-zx)+abs(y-zy)+((zl&(1<<l))?0:20);};
+ for(int l=0;l<2;l++)if(al&(1<<l)){int s=l*N+ay*nx+ax;if(!mask[s]){d[s]=0;q.push({heur(ax,ay,l),0,s});}}
+ int goal=-1;
+ while(!q.empty()){
+  auto t=q.top();q.pop();int s=t.s;if(d[s]!=t.g)continue;
+  int l=s/N,xy=s%N,y=xy/nx,x=xy%nx;
+  if(x==zx&&y==zy&&(zl&(1<<l))){goal=s;break;}
+  int nb[5]={x+1<nx?s+1:-1,x>0?s-1:-1,y+1<ny?s+nx:-1,y>0?s-nx:-1,!vm[xy]?(1-l)*N+xy:-1};
+  for(int j=0;j<5;j++){int u=nb[j];if(u<0||mask[u])continue;
+   int ng=t.g+(j==4?25:1);if(ng>=d[u])continue;
+   d[u]=ng;prev[u]=s;int ll=u/N,xx=u%N%nx,yy=(u%N)/nx;
+   q.push({ng+heur(xx,yy,ll),ng,u});
+  }
+ }
+ if(goal<0)return 0;int n=0;for(int s=goal;s>=0;s=prev[s]){if(n>=maxout)return -1;out[n++]=s;}
+ std::reverse(out,out+n);return n;
+}

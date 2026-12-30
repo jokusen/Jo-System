@@ -1,0 +1,291 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-06T11:41:10+0100",
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "9.0.8",
+    "schematic_parity": [],
+    "source": "PCB04_wandler_return_width.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "Track [/BUS24] on F.Cu, length 0.3750 mm",
+                    "pos": {
+                        "x": 73.875,
+                        "y": 43.0
+                    },
+                    "uuid": "06670c04-b525-4a8a-a9ca-3ff209206c82"
+                },
+                {
+                    "description": "Track [/PGND] on F.Cu, length 21.7500 mm",
+                    "pos": {
+                        "x": 51.375,
+                        "y": 43.0
+                    },
+                    "uuid": "fb9d2a63-8e15-48c1-9979-7ead288bfd22"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "Track [/BUS24] on F.Cu, length 0.3750 mm",
+                    "pos": {
+                        "x": 73.875,
+                        "y": 43.0
+                    },
+                    "uuid": "06670c04-b525-4a8a-a9ca-3ff209206c82"
+                },
+                {
+                    "description": "Track [/PGND] on F.Cu, length 5.0000 mm",
+                    "pos": {
+                        "x": 73.125,
+                        "y": 43.0
+                    },
+                    "uuid": "b3082019-4b8a-40e8-9000-dd53c4de74ec"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.0789 mm)",
+            "items": [
+                {
+                    "description": "Track [/BUS24] on F.Cu, length 0.2500 mm",
+                    "pos": {
+                        "x": 73.75,
+                        "y": 42.625
+                    },
+                    "uuid": "12364405-527d-44fc-b024-de44acd1528b"
+                },
+                {
+                    "description": "Track [/PGND] on F.Cu, length 5.0000 mm",
+                    "pos": {
+                        "x": 73.125,
+                        "y": 43.0
+                    },
+                    "uuid": "b3082019-4b8a-40e8-9000-dd53c4de74ec"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.1750 mm)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [/VIN24] of F1",
+                    "pos": {
+                        "x": 44.0,
+                        "y": 30.0
+                    },
+                    "uuid": "408a9f3b-8912-48a6-be0e-e24bd8cf16d2"
+                },
+                {
+                    "description": "Track [/PGND] on F.Cu, length 8.8750 mm",
+                    "pos": {
+                        "x": 42.5,
+                        "y": 31.5
+                    },
+                    "uuid": "6cf0d61b-5479-4f80-b5b5-2f42baa4609a"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.0789 mm)",
+            "items": [
+                {
+                    "description": "Track [/BUS24] on F.Cu, length 0.2500 mm",
+                    "pos": {
+                        "x": 73.75,
+                        "y": 42.375
+                    },
+                    "uuid": "2a6d770c-0619-401d-b373-a05923dfe05c"
+                },
+                {
+                    "description": "Track [/PGND] on F.Cu, length 5.0000 mm",
+                    "pos": {
+                        "x": 73.125,
+                        "y": 43.0
+                    },
+                    "uuid": "b3082019-4b8a-40e8-9000-dd53c4de74ec"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "Track [/BUS24] on F.Cu, length 12.2500 mm",
+                    "pos": {
+                        "x": 72.0,
+                        "y": 42.25
+                    },
+                    "uuid": "388ccfcd-75ce-4ceb-8aa8-8dc872839c21"
+                },
+                {
+                    "description": "Track [/PGND] on F.Cu, length 21.7500 mm",
+                    "pos": {
+                        "x": 51.375,
+                        "y": 43.0
+                    },
+                    "uuid": "fb9d2a63-8e15-48c1-9979-7ead288bfd22"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.0789 mm)",
+            "items": [
+                {
+                    "description": "Track [/BUS24] on F.Cu, length 0.1250 mm",
+                    "pos": {
+                        "x": 73.875,
+                        "y": 42.625
+                    },
+                    "uuid": "aee1317f-4dda-4f51-a201-7d765bd28746"
+                },
+                {
+                    "description": "Track [/PGND] on F.Cu, length 5.0000 mm",
+                    "pos": {
+                        "x": 73.125,
+                        "y": 43.0
+                    },
+                    "uuid": "b3082019-4b8a-40e8-9000-dd53c4de74ec"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "Track [/BUS24] on F.Cu, length 1.5000 mm",
+                    "pos": {
+                        "x": 73.5,
+                        "y": 42.25
+                    },
+                    "uuid": "402df00f-2768-4c22-8eab-30054decc421"
+                },
+                {
+                    "description": "Track [/PGND] on F.Cu, length 5.0000 mm",
+                    "pos": {
+                        "x": 73.125,
+                        "y": 43.0
+                    },
+                    "uuid": "b3082019-4b8a-40e8-9000-dd53c4de74ec"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.1750 mm)",
+            "items": [
+                {
+                    "description": "PTH pad 1 [/VIN24] of F1",
+                    "pos": {
+                        "x": 44.0,
+                        "y": 30.0
+                    },
+                    "uuid": "408a9f3b-8912-48a6-be0e-e24bd8cf16d2"
+                },
+                {
+                    "description": "Track [/PGND] on F.Cu, length 2.5000 mm",
+                    "pos": {
+                        "x": 42.5,
+                        "y": 29.0
+                    },
+                    "uuid": "f7fa2080-8667-4078-b9fe-fcd4c333b29e"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.0789 mm)",
+            "items": [
+                {
+                    "description": "Track [/BUS24] on F.Cu, length 0.1250 mm",
+                    "pos": {
+                        "x": 73.5,
+                        "y": 42.375
+                    },
+                    "uuid": "7f7aff89-ddb0-4fbb-91af-937cee71308c"
+                },
+                {
+                    "description": "Track [/PGND] on F.Cu, length 5.0000 mm",
+                    "pos": {
+                        "x": 73.125,
+                        "y": 43.0
+                    },
+                    "uuid": "b3082019-4b8a-40e8-9000-dd53c4de74ec"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.0789 mm)",
+            "items": [
+                {
+                    "description": "Track [/BUS24] on F.Cu, length 0.1250 mm",
+                    "pos": {
+                        "x": 73.875,
+                        "y": 42.625
+                    },
+                    "uuid": "aee1317f-4dda-4f51-a201-7d765bd28746"
+                },
+                {
+                    "description": "Track [/PGND] on F.Cu, length 21.7500 mm",
+                    "pos": {
+                        "x": 51.375,
+                        "y": 43.0
+                    },
+                    "uuid": "fb9d2a63-8e15-48c1-9979-7ead288bfd22"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation ( clearance 0.2000 mm; actual 0.1000 mm)",
+            "items": [
+                {
+                    "description": "Track [/PGND] on F.Cu, length 5.0000 mm",
+                    "pos": {
+                        "x": 73.125,
+                        "y": 43.0
+                    },
+                    "uuid": "b3082019-4b8a-40e8-9000-dd53c4de74ec"
+                },
+                {
+                    "description": "Track [/BUS24] on F.Cu, length 16.1250 mm",
+                    "pos": {
+                        "x": 90.0,
+                        "y": 43.0
+                    },
+                    "uuid": "c2795fe5-9d9a-4dcc-b282-d8e6ce900a83"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        }
+    ]
+}

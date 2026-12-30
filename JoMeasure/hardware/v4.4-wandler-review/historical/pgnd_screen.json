@@ -1,0 +1,8 @@
+{
+  "assumed_copper_um": 35,
+  "trace_width_mm": 0.25,
+  "shortest_trace_graph_R_ohm": 0.10657275428571426,
+  "note": "Approximate shortest trace path only. Pad connectivity at non-center junctions may not be captured. Parallel copper, pad/via resistance, thermal and actual current distribution not modeled.",
+  "voltage_drop_at_1_889A_V": 0.20131593284571425,
+  "path_I2R_W": 0.3802857971455542
+}
