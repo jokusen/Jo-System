@@ -136,3 +136,11 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   `tests/test_pv_journal.py`): [EUPL-1.2](LICENSES/EUPL-1.2.txt). Additions to
   [PV capture documentation](JoEnergy/PV_CAPTURE.md):
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+
+- New own JoLight synthetic optical-response/stress benchmark and tests
+  (`JoLight/optical_regions.py`, `JoLight/optical/`, `tests/test_synthetic_optical_sources.py`,
+   `tests/test_optical_stress_benchmark.py`, `tests/test_optical_provenance.py`):
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). New standalone
+  [optical benchmark guide](JoLight/OPTICAL_BENCHMARK.md):
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). Existing locator and dependencies
+  retain their previous licenses; generated datasets are not included.
