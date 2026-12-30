@@ -338,3 +338,9 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [EUPL-1.2](LICENSES/EUPL-1.2.txt). New guide section, source manifest and
   synthetic example: [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt).
   Existing JoHealth sampler and other views retain their assignments.
+
+- Own original JoHealth dashboard current-state projection in
+  `JoHealth/monitor_copy.py`, the new version of `JoHealth/history.py`,
+  Monitor view changes and corresponding tests: [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+  The earlier MIT license grants to the original history reader remain valid.
+  New documentation and source manifest: [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt).

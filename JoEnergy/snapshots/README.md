@@ -179,3 +179,10 @@ neu, keine Änderung der Quellen. Die Oberfläche arbeitet ausschließlich
 mit der ausgewählten lokalen Kopie, ohne Internet, Geräte oder Authentisierung.
 [Originalquellen](PC_ORIGINS.json). Neue Software/Tests EUPL-1.2,
 Dokumentation und synthetisches Beispiel CC-BY-SA-4.0.
+
+Die Monitor-Kopie kann auch direkt aus einer konsistenten, abgeschlossenen
+JoHealth-SQLite-Sicherung erstellt werden: siehe
+[JoHealth – Monitor-Kopie](../../JoHealth/README.md#jostage-monitor-kopie-direkt-aus-dem-vorhandenen-verlauf).
+Die ursprüngliche aktuelle Laufwerks-/Speicher-/Dienst-/Warnungsprojektion
+wird aus derselben historischen Lesung erzeugt. Veraltete oder nicht
+zeitlich belegte unauffällige SMART-Werte gelten nicht als Entwarnung.
