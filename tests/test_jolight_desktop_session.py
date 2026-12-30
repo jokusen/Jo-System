@@ -271,6 +271,29 @@ class DesktopSessionTests(unittest.TestCase):
         self.assertEqual(len(patches),1)
         self.assertEqual(set(room.fixtures),{patches[0].name})
 
+    def test_detached_room_apply_preserves_patch_and_rejects_stale_editor(self):
+        from JoLight.patch_editor import EditableSetup
+        s=self.make()
+        baseline=s.setup_snapshot()
+        room=RoomEditorModel(s.engine.room)
+        room.resize(9,7,3)
+        doc=EditableSetup(baseline["patch"],room.snapshot())
+        self.assertEqual(s.setup_snapshot(),baseline)
+        s.apply_document(doc,expected_snapshot=baseline)
+        changed=s.setup_snapshot()
+        self.assertEqual(changed["patch"],baseline["patch"])
+        self.assertEqual(changed["room"]["room"]["width"],9)
+        stale=EditableSetup(baseline["patch"],baseline["room"])
+        stale.delete_fixture(self.patches[0].name)
+        with self.assertRaisesRegex(ValueError,"changed"):
+            s.apply_document(stale,expected_snapshot=baseline)
+        self.assertEqual(s.setup_snapshot(),changed)
+        self.assertFalse(s.engine.state.output_enabled)
+        self.assertEqual(self.output.frames,[])
+        # A fresh baseline enables subsequent edits.
+        s.apply_document(EditableSetup(changed["patch"],changed["room"]),expected_snapshot=changed)
+        self.assertEqual(s.setup_snapshot(),changed)
+
     def test_close_releases_source_and_route(self):
         s=self.make(live=True)
         s.start_audio("sc:test")

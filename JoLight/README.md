@@ -724,6 +724,19 @@ tatsächliche Lampen-/Sicherheitsprüfung sind separate Arbeitsschritte.
 Es erfolgt keine Registrierung, Steuerung oder automatische Freigabe.
 Eigene Herstellerdateien und Vorschauen privat und lokal halten.
 
+Im öffentlichen Patch-Fenster öffnet **Profil importieren (Vorschau)**
+denselben vorhandenen Importer. Der Modus lässt sich wählen und Kanäle,
+Rückfallwerte, nicht zugeordnete Felder und Warnungen erscheinen als
+lokale ungeprüfte JSON-Vorschau. Einzelne Modi können ausschließlich
+als neue deaktivierte JSON-Dateien exportiert werden; alternativ ein
+neuer HTML-Gesamtbericht. Die bestehende Profilbibliothek und der Patch
+bleiben unverändert. Damit steht die ursprüngliche Import-/Modusauswahl
+wieder im Desktop zur Verfügung, ohne die ursprüngliche automatische
+Registrierung oder das Überschreiben aktiver Geräteprofile.
+Original `jolight/patch_editor.py` (bb7b10a2), SHA256
+`fbdd9aa2e1604b35b0a1c03d8de9e3d3200079c85545ade9058deb242ba1f8d5`.
+
+
 ### Eigenen Music-Lab-Korpus vorbereiten
 
 Die lokale Korpusverwaltung aus JoLight prüft die vorhandene
@@ -956,9 +969,9 @@ entsteht ausschließlich ein neuer JSON-Prüfbericht (kein
 wiederimportierbares Konfigurationspaket). Bestehende Dateien werden
 nicht überschrieben. Eigene Raumdaten und Vorschauen privat halten.
 Keine Live-Konfiguration, keine Profilinstallation, kein DMX-Senden,
-keine physische Abnahme. QXF/GDTF können unverändert separat mit den
-bestehenden Import-Vorschauen untersucht werden. Modell und Export
-sind offline getestet; eine grafische Desktopabnahme steht noch aus.
+keine physische Abnahme. QXF/GDTF/JSON können im Patch-Fenster oder mit den
+vorhandenen CLI-Import-Vorschauen untersucht werden. Modell und Export
+sind offline getestet; die Desktop-CI prüft die tatsächlichen Tk-Dialoge.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_patch_editor.py -v`.
 
@@ -1863,6 +1876,26 @@ python3 -B -m JoLight.room_editor room-demo.json
   drehen oder auf den Boden setzen. Der Rasterfang ist optional.
 - Ein neuer JSON-Snapshot kann exportiert werden. Vorhandene Dateien werden
   nicht überschrieben; nicht exportierte Änderungen bleiben im Arbeitsspeicher.
+- Im JoLight-Desktop kann der Entwurf ausdrücklich in die vollständig
+  inaktive aktuelle Sitzung übernommen werden; so verwenden die dahinter
+  geöffneten Music-Lab-/Virtual-Venue-Fenster die neue Geometrie.
+  „Setup-Kopie exportieren“ speichert Patch und Raum gemeinsam in einer
+  neuen Datei, ohne die Sitzung zu verändern. Auch der alte Raumexport
+  bleibt erhalten. Der Export benutzt die zu diesem Entwurf gehörende
+  Patch-Kopie; eine fremde zwischenzeitliche Sitzungsänderung wird nicht
+  stillschweigend mit ihr vermischt.
+- Patch- und Raumeditor vergleichen vor der Sitzungsübernahme den
+  Öffnungsstand (bzw. den letzten selbst übernommenen Stand) mit dem
+  aktuellen vollständigen Setup. Ein veralteter Entwurf überschreibt
+  keine neueren Änderungen. Bei Konflikt exportieren oder neu öffnen.
+  Keine aktive Konfiguration oder Sicherung wird überschrieben.
+
+Die originale Raumübernahme ist aus `jolight/room_editor.py` (bb7b10a2,
+SHA256 `4cc16fadbd6b7ffa96f72c6276054151d5fbe1b5993644cd996b9f8ec20677b9`)
+über den vorhandenen Sitzungs-Owner wieder angebunden, ohne das private
+Speichern/Wiederherstellen produktiver Dateien. Original-AppUI SHA256
+`e415e42107e20800f5c049364dc65fdf68750dd39252915e750d0101117c2a29`.
+Software/Tests EUPL-1.2, Dokumentation CC-BY-SA-4.0.
 
 Die gespeicherte Datei ist ein virtueller Geometrie-Snapshot (kein produktiver
 Patch, keine Freigabe). Es gibt keine Geräteausgabe und keine physische

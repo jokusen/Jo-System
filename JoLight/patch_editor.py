@@ -85,6 +85,71 @@ def write_preview(doc, path):
 
 
 
+class ProfileImportWindow(tk.Toplevel if tk is not None else object):
+    """Review imported modes; no access to the active fixture registry."""
+    def __init__(self,parent,profiles):
+        super().__init__(parent)
+        self.profiles=tuple(profiles)
+        self.title("JoLight – Profilimport (ungeprüfte Vorschau)")
+        self.geometry("760x580")
+        self.minsize(540,360)
+        top=ttk.Frame(self,padding=10)
+        top.pack(fill="x")
+        ttk.Label(top,text="Lokale, ungeprüfte Geräteprofile · deaktiviert · keine Registrierung",
+                  wraplength=680).pack(anchor="w")
+        self.mode_box=ttk.Combobox(top,state="readonly",
+            values=tuple(f"{p.name} · {p.mode or 'Standard'} · {p.channels} Ch" for p in self.profiles))
+        self.mode_box.pack(fill="x",pady=6)
+        self.mode_box.bind("<<ComboboxSelected>>",self._show)
+        body=ttk.Frame(self,padding=(10,0,10,6));body.pack(fill="both",expand=True)
+        self.preview=tk.Text(body,wrap="word",state="disabled")
+        scroll=ttk.Scrollbar(body,orient="vertical",command=self.preview.yview)
+        self.preview.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right",fill="y");self.preview.pack(side="left",fill="both",expand=True)
+        buttons=ttk.Frame(self,padding=10);buttons.pack(fill="x")
+        self.export_button=ttk.Button(buttons,text="Gewählten Modus exportieren",command=self.export_mode)
+        self.export_button.pack(side="left")
+        ttk.Button(buttons,text="Alle Modi als HTML-Bericht",command=self.export_report).pack(side="left",padx=6)
+        ttk.Button(buttons,text="Schließen",command=self.destroy).pack(side="right")
+        self.status=ttk.Label(self,text="",padding=6,wraplength=680);self.status.pack(fill="x")
+        self.mode_box.current(0)
+        self._show()
+
+    def _show(self,_event=None):
+        p=self.profiles[self.mode_box.current()]
+        # Display the original parsed mapping, defaults and warnings as unverified.
+        self.preview.configure(state="normal");self.preview.delete("1.0","end")
+        self.preview.insert("1.0",json.dumps(p.as_json(),ensure_ascii=False,allow_nan=False,indent=2))
+        self.preview.configure(state="disabled")
+
+    def export_mode(self):
+        from .fixture_import import write_imported_profile
+        directory=filedialog.askdirectory(parent=self,title="Vorhandener Ordner für deaktivierte Profilvorschau")
+        if not directory:
+            return False
+        try:
+            write_imported_profile(self.profiles[self.mode_box.current()],directory)
+            self.status.configure(text="Neue deaktivierte Profilvorschau gespeichert. Nicht registriert.")
+            return True
+        except (OSError,ValueError,TypeError) as exc:
+            messagebox.showerror("Profilvorschau",str(exc),parent=self)
+            return False
+
+    def export_report(self):
+        from .fixture_import import write_import_report
+        path=filedialog.asksaveasfilename(parent=self,title="Neuer lokaler Bericht",
+            defaultextension=".html",filetypes=[("HTML","*.html")])
+        if not path:
+            return False
+        try:
+            write_import_report(self.profiles,path)
+            self.status.configure(text="Neuer lokaler HTML-Bericht gespeichert.")
+            return True
+        except (OSError,ValueError,TypeError) as exc:
+            messagebox.showerror("Profilvorschau",str(exc),parent=self)
+            return False
+
+
 class PatchEditor(tk.Toplevel if tk is not None else object):
     def __init__(self, parent, document):
         if tk is None:
@@ -92,6 +157,7 @@ class PatchEditor(tk.Toplevel if tk is not None else object):
         super().__init__(parent)
         self.title('JoLight – Patch & Geräte (Offline-Vorschau)'); self.geometry('1180x720'); self.minsize(980,620)
         self.doc = document
+        self.import_window=None
         self.profile_map = {r["key"]: r for r in self.doc.profile_rows()}
         self._build(); self.refresh_all()
 
@@ -107,6 +173,7 @@ class PatchEditor(tk.Toplevel if tk is not None else object):
         for c,t,w in [('name','Profil',220),('ch','Ch',45),('caps','Capabilities',260)]: self.profiles.heading(c,text=t); self.profiles.column(c,width=w,anchor='w')
         self.profiles.pack(fill='both',expand=True)
         self.profile_info=tk.Text(left,height=8,wrap='word',state='disabled',font=('Consolas',9)); self.profile_info.pack(fill='x',pady=(7,0)); self.profiles.bind('<<TreeviewSelect>>',self._profile_selected)
+        ttk.Button(left,text="Profil importieren (Vorschau)",command=self.import_profile).pack(anchor="w",pady=(4,0))
         cols=('name','profile','roles','dmx','zone')
         self.patch=ttk.Treeview(right,columns=cols,show='headings',height=18)
         for c,t,w in [('name','Fixture',180),('profile','Profil',135),('roles','Rollen',220),('dmx','DMX',75),('zone','Zielzone',90)]: self.patch.heading(c,text=t); self.patch.column(c,width=w,anchor='w')
@@ -120,6 +187,26 @@ class PatchEditor(tk.Toplevel if tk is not None else object):
         self.status=ttk.Label(bottom,text=''); self.status.pack(side='left')
         ttk.Button(bottom,text='Schließen',command=self.destroy).pack(side='right')
         ttk.Button(bottom,text='Vorschau exportieren',command=self.save).pack(side='right',padx=6)
+
+    def import_profile(self,path=None):
+        from .fixture_import import import_fixture_file
+        if path is None:
+            path=filedialog.askopenfilename(parent=self,title="Lokales Fixture-Profil prüfen",
+                filetypes=[("Fixture-Profile",("*.qxf","*.gdtf","*.json")),("Alle Dateien","*")])
+        if not path:
+            return None
+        try:
+            profiles=import_fixture_file(path)
+            if not 1<=len(profiles)<=32:
+                raise ValueError("Keine oder zu viele importierbare Modi")
+            # Validate the chosen content before replacing the prior review window.
+            if self.import_window is not None and self.import_window.winfo_exists():
+                self.import_window.destroy()
+            self.import_window=ProfileImportWindow(self,profiles)
+            return self.import_window
+        except (ValueError,OSError,TypeError,RuntimeError,RecursionError) as exc:
+            messagebox.showerror("Profilimport",str(exc),parent=self)
+            return None
 
     def refresh_all(self):
         for t in (self.profiles,self.patch): t.delete(*t.get_children())
