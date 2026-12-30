@@ -315,3 +315,11 @@ von Messdaten. Eigene Mitschnitte und Berichte bleiben privat.
 ## EOS: historischer synthetischer Wärmepumpen-Wintertest
 
 Der [Original-Wintertest](eos_wintertest/README.md) für Akkudoktor-EOS v0.4.0rc4 wurde erneut gegen den exakten Upstream-Commit ausgeführt. Er demonstriert, dass ein formal akzeptierter Plan bei einer künstlichen Wärmeunterbrechung trotzdem die modellierte Komfortgrenze unterschreiten kann. Keine realen Messdaten, keine Anlagensteuerung, kein Nachweis der Eignung für wasserbasierte Heizkörper.
+
+## Bestehende passive Modbus-TCP-Erfassung
+
+Die [ursprüngliche receive-only Erfassung und Offline-Zeit-/Transportauswertung](MODBUS_PASSIVE.md)
+ist als eigenständig nutzbarer bereinigter Quellstand verfügbar.
+Kein automatischer Start, kein zweiter Modbus-Master, keine rohe
+Mitschnittdatei im Repository. Loopback-Regressionen überprüfen
+die tatsächliche TCP-Empfangslogik, nicht den Anlagenbetrieb.
