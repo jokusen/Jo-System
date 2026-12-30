@@ -43,6 +43,27 @@ class AppImport(unittest.TestCase):
             with self.assertRaises(ReachedTk):
                 MusicLabWindow(None,bad)
 
+    def test_patch_import_entry_parses_without_loading_active_library(self):
+        if tk is None:
+            self.skipTest("Tk module unavailable")
+        from JoLight.patch_editor import PatchEditor
+        from JoLight.fixtures import PROFILES
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as folder:
+            source=Path(folder)/"fixture.json"
+            source.write_text(json.dumps({"key":"fictional_test","name":"Fictional test","channels":1,
+                "enabled":True,"mapping":[{"number":1,"kind":"dimmer","safe_value":7}]}),encoding="utf-8")
+            parent=SimpleNamespace(import_window=None)
+            before=set(PROFILES)
+            with patch("JoLight.patch_editor.ProfileImportWindow",create=True) as window:
+                result=PatchEditor.import_profile(parent,source)
+                self.assertIs(result,window.return_value)
+                profile=window.call_args.args[1][0].as_json()
+                self.assertEqual(profile["mapping"][0]["unverified_default"],7)
+                self.assertFalse(profile["enabled"])
+                self.assertFalse(profile["hardware_verified"])
+            self.assertEqual(before,set(PROFILES))
+
 
 @unittest.skipUnless(tk is not None and (os.name=="nt" or os.environ.get("DISPLAY")),
                      "desktop display required")
@@ -106,6 +127,94 @@ class DesktopTkSmoke(unittest.TestCase):
         self.app.update_idletasks()
         venue.destroy()
         self.app.update()
+
+    def _button(self,window,label):
+        from tkinter import ttk
+        def descend(widget):
+            yield widget
+            for child in widget.winfo_children():
+                yield from descend(child)
+        return next(w for w in descend(window) if isinstance(w,ttk.Button) and w.cget("text")==label)
+
+    def test_room_editor_applies_geometry_to_current_session_and_refuses_stale_patch(self):
+        patch_window=self.app.open_patch_editor()
+        room=self.app.open_room_editor()
+        self.assertIsNotNone(room)
+        before=self.session.setup_snapshot()
+        room.room_model.resize(9,7,3)
+        self.assertEqual(self.session.setup_snapshot(),before)
+        self._button(room,"In diese Sitzung übernehmen").invoke()
+        changed=self.session.setup_snapshot()
+        self.assertEqual(changed["patch"],before["patch"])
+        self.assertEqual(changed["room"]["room"]["width"],9)
+        with patch("JoLight.app_ui.messagebox.showerror") as warning:
+            self._button(patch_window,"In diese Sitzung übernehmen").invoke()
+            warning.assert_called_once()
+        self.assertEqual(self.session.setup_snapshot(),changed)
+        # Repeated changes from the same room editor can be accepted.
+        room.room_model.resize(10,7,3)
+        self._button(room,"In diese Sitzung übernehmen").invoke()
+        self.assertEqual(self.session.engine.room.width,10)
+        room.room_model.resize(11,7,3)
+        dest=Path(self.tmp.name)/"room-and-patch.json"
+        with patch("JoLight.room_editor.filedialog.asksaveasfilename",return_value=str(dest)):
+            self._button(room,"Setup-Kopie exportieren").invoke()
+        from JoLight.desktop_session import load_desktop_setup
+        copy_patch,copy_room=load_desktop_setup(dest)
+        self.assertEqual(copy_room.width,11)
+        self.assertEqual([p.name for p in copy_patch],[p.name for p in self.session.engine.patches])
+        self.assertEqual(self.session.engine.room.width,10)
+        lab=self.app.open_music_lab()
+        self.assertEqual(lab._setup["room"]["room"]["width"],10)
+        lab.close()
+        self.assertFalse(self.session.engine.state.output_enabled)
+        room.destroy()
+        patch_window.destroy()
+
+    def test_profile_import_previews_modes_without_registering_or_overwriting(self):
+        from JoLight.fixtures import PROFILES
+        from JoLight.generic_profiles import load_generic_profiles
+        before=set(PROFILES)
+        src=Path(self.tmp.name)/"fixture.qxf"
+        src.write_text("""<FixtureDefinition><Manufacturer>Example</Manufacturer>
+        <Model>Fictional</Model><Channel Name="Dimmer" Preset="IntensityDimmer">
+        <Group>Intensity</Group><Capability Min="0" Max="255">Dimmer</Capability></Channel>
+        <Mode Name="One"><Channel Number="0">Dimmer</Channel></Mode>
+        <Mode Name="Two"><Channel Number="0">Dimmer</Channel></Mode></FixtureDefinition>""",encoding="utf-8")
+        editor=self.app.open_patch_editor()
+        with patch("JoLight.patch_editor.filedialog.askopenfilename",return_value=str(src)):
+            self._button(editor,"Profil importieren (Vorschau)").invoke()
+        win=editor.import_window
+        self.assertEqual(len(win.profiles),2)
+        win.mode_box.current(1)
+        win.mode_box.event_generate("<<ComboboxSelected>>")
+        self.app.update()
+        self.assertIn("Two",win.preview.get("1.0","end"))
+        dest=Path(self.tmp.name)/"review";dest.mkdir()
+        with patch("JoLight.patch_editor.filedialog.askdirectory",return_value=str(dest)):
+            win.export_button.invoke()
+        files=list(dest.glob("*.json"))
+        self.assertEqual(len(files),1)
+        row=json.loads(files[0].read_text())
+        self.assertEqual(row["mode"],"Two")
+        self.assertFalse(row["enabled"])
+        self.assertFalse(row["hardware_verified"])
+        self.assertEqual(set(PROFILES),before)
+        self.assertEqual(load_generic_profiles(str(dest)),{})
+        original=files[0].read_bytes()
+        with patch("JoLight.patch_editor.filedialog.askdirectory",return_value=str(dest)), \
+             patch("JoLight.patch_editor.messagebox.showerror") as warning:
+            win.export_button.invoke()
+            warning.assert_called_once()
+        self.assertEqual(files[0].read_bytes(),original)
+        report=dest/"all-modes.html"
+        with patch("JoLight.patch_editor.filedialog.asksaveasfilename",return_value=str(report)):
+            self._button(win,"Alle Modi als HTML-Bericht").invoke()
+        self.assertIn("One",report.read_text())
+        self.assertIn("Two",report.read_text())
+        self.assertEqual(set(PROFILES),before)
+        self.assertFalse(self.session.engine.state.output_enabled)
+        editor.destroy()
 
     def _custom_setup(self):
         from JoLight.patch_editor import EditableSetup

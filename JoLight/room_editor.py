@@ -153,11 +153,12 @@ def render_editor(renderer, controller):
     return room
 
 
-def open_editor(model, parent=None):
+def open_editor(model, parent=None, *, on_apply=None, on_export_setup=None):
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox, simpledialog
 
     root=tk.Tk() if parent is None else tk.Toplevel(parent)
+    root.room_model=model
     root.title("JoLight – Virtueller Raumeditor")
     root.geometry("1000x720")
     toolbar=ttk.Frame(root,padding=6)
@@ -189,7 +190,7 @@ def open_editor(model, parent=None):
             zone.set("room")
         label.configure(text=(f"Auswahl: {selected[1]}" if selected else "Keine Auswahl")
                         +" · virtuell, keine Geräteausgabe"
-                        +(" · nicht exportiert" if model.snapshot()!=saved_snapshot else ""))
+                        +(" · nicht übernommen/exportiert" if model.snapshot()!=saved_snapshot else ""))
 
     def operation(action):
         controller.cancel()
@@ -424,9 +425,34 @@ def open_editor(model, parent=None):
                 messagebox.showerror("Raumeditor",str(exc),parent=root)
         draw()
 
+    def apply():
+        nonlocal saved_snapshot
+        controller.cancel()
+        snapshot=model.snapshot()
+        try:
+            if on_apply(snapshot):
+                saved_snapshot=snapshot
+        except (ValueError,OSError) as exc:
+            messagebox.showerror("Raumeditor",str(exc),parent=root)
+        draw()
+
+    def export_setup():
+        nonlocal saved_snapshot
+        controller.cancel()
+        path=filedialog.asksaveasfilename(parent=root,title="Neue kombinierte Raum-/Patch-Kopie",
+            defaultextension=".json",filetypes=[("Setup-Kopie","*.json")])
+        if path:
+            try:
+                snapshot=model.snapshot()
+                on_export_setup(snapshot,path)
+                saved_snapshot=snapshot
+            except (ValueError,OSError) as exc:
+                messagebox.showerror("Setup-Kopie",str(exc),parent=root)
+        draw()
+
     def close():
         if model.snapshot()==saved_snapshot or messagebox.askyesno(
-                "Nicht exportiert","Änderungen ohne Export verwerfen?",parent=root):
+                "Nicht übernommen/exportiert","Änderungen ohne Übernahme oder Export verwerfen?",parent=root):
             root.destroy()
 
     def center():
@@ -443,6 +469,10 @@ def open_editor(model, parent=None):
                         ("Snapshot exportieren",export)):
         ttk.Button(toolbar,text=text,command=action).pack(side="left",padx=2)
     ttk.Checkbutton(toolbar,text="Rasterfang",variable=snap).pack(side="left",padx=4)
+    if on_apply is not None:
+        ttk.Button(tools_row,text="In diese Sitzung übernehmen",command=apply).pack(side="left",padx=2)
+    if on_export_setup is not None:
+        ttk.Button(tools_row,text="Setup-Kopie exportieren",command=export_setup).pack(side="left",padx=2)
     for text,action in (("+ Zone",lambda:operation(model.add_zone)),
                         ("Zone löschen",lambda:operation(lambda:model.delete_zone(zone.get()))),
                         ("Lampe zentrieren",center)):

@@ -30,14 +30,24 @@ sein. Der Zustandsordner darf nicht in Git gelangen.
 Die Oberfläche enthält die vorhandenen Betriebsarten, Audioanzeige,
 Master/Blackout, echtes Patch-/Raummodell und semantisches lokales Feedback.
 Die virtuelle 3D-Ansicht verwendet die dokumentierten **synthetischen**
-Szenarien, nicht die tatsächliche Anlage. Das Patch-Fenster bearbeitet eine
-getrennte Kopie: „In diese Sitzung übernehmen“ ist nur bei vollständig
-beendeter Show und Ausgabe möglich. „Setup-Kopie exportieren“ erzeugt eine
-neue JSON-Datei ohne Überschreiben des Originals; diese ist für den nächsten
-Start über `--setup` verwendbar. Raumeditor und Labore schreiben nur nach
-ausdrücklicher Auswahl neue lokale Ausgaben. Das Music Lab liest vorhandene
-Auswertungs-JSONs, Taste/Recipe Lab nutzen die veröffentlichten Berichts-
-bzw. Vergleichsfunktionen. Keine aktive Rezeptpromotion durch diese Labore.
+Szenarien mit einer abgetrennten Kopie des aktuellen virtuellen Aufbaus,
+nicht die tatsächliche Anlage. Das Patch- und das Raumfenster bearbeiten
+jeweils einen getrennten Entwurf. „In diese Sitzung übernehmen“ ist nur
+bei vollständig beendeter Show und Ausgabe möglich. Wurde die Sitzung
+seit dem Öffnen anderswo geändert, wird der ältere Entwurf nicht
+übernommen: exportieren oder das Fenster aus dem aktuellen Stand neu öffnen.
+„Setup-Kopie exportieren“ erzeugt neue JSON-Dateien mit Patch und Raum
+ohne Überschreiben des Originals; diese sind für den nächsten Start über
+`--setup` verwendbar. Der Raumeditor bietet weiterhin den reinen Raumexport.
+Im Patch-Fenster lassen sich lokale QXF/GDTF/JSON-Dateien pro Modus als
+ungeprüfte Vorschau prüfen und deaktiviert exportieren. Keine Registrierung
+in der aktiven Bibliothek und keine Gerätefreigabe.
+
+Music Lab analysiert explizit gewählte lokale Audio-Dateien oder Korpora
+mit dem beim Öffnen abgetrennten virtuellen Aufbau und kann bestehende
+Auswertungs-JSONs lesen. Es spielt nichts ab und erzeugt keine Geräteausgabe.
+Taste/Recipe Lab nutzen die veröffentlichten Berichts- bzw.
+Vergleichsfunktionen. Keine aktive Rezeptpromotion durch diese Labore.
 
 ## Optionale Art-Net-Ausgabe
 

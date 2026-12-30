@@ -6,7 +6,7 @@ report upload or model promotion occurs merely by constructing this session.
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import dataclass, fields, replace
+from dataclasses import asdict, dataclass, fields, replace
 import ipaddress
 import json
 import math
@@ -24,7 +24,7 @@ from .fixtures import FixturePatch, validate_patch
 from .models import AudioFeatures
 from .outputs import NullOutput
 from .patch_editor import EditableSetup
-from .room_editor_model import parse_room
+from .room_editor_model import RoomEditorModel, parse_room
 from .setup_model import _unique_pairs, _reject_constant
 from .taste import TasteStore
 
@@ -384,8 +384,16 @@ class DesktopSession:
                 self._reset_audio()
                 self.status="Keine aktuellen Audiodaten – Show AUS, Ausgabe deaktiviert"
 
-    def apply_document(self,document):
+    def setup_snapshot(self):
+        """Detached current in-memory setup for editor handoff."""
         self._open()
+        return {"patch":{"fixtures":[asdict(p)|{"roles":list(p.roles)} for p in self.engine.patches]},
+                "room":RoomEditorModel(self.engine.room).snapshot()}
+
+    def apply_document(self,document,*,expected_snapshot=None):
+        self._open()
+        if expected_snapshot is not None and self.setup_snapshot()!=expected_snapshot:
+            raise ValueError("setup changed since editor opened; reopen from the current session")
         if (self.engine.state.output_enabled or self.engine.state.show_active or
                 self.engine.test_override_active or self.engine.state.blackout):
             raise PermissionError("setup changes require fully idle output")

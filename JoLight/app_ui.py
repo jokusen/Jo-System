@@ -5,7 +5,6 @@ physical Art-Net requires a copied setup, fixed local route and explicit arming.
 """
 from __future__ import annotations
 import argparse
-from dataclasses import asdict
 import json
 from pathlib import Path
 import subprocess
@@ -17,7 +16,7 @@ from tkinter import ttk, messagebox, filedialog
 from .desktop_session import DesktopSession, ArtNetRoute, load_desktop_setup, write_setup_copy
 from .patch_editor import PatchEditor, EditableSetup
 from .setup_model import role_label
-from .room_editor_model import RoomEditorModel
+from .room_editor_model import RoomEditorModel, parse_room
 from .simulator import example_setup
 
 class JoLightApp(tk.Tk):
@@ -209,9 +208,9 @@ class JoLightApp(tk.Tk):
         for p in self.patches:
             self.tree.insert("", "end", values=(p.name,p.profile,", ".join(role_label(r) for r in p.roles),f"U{p.universe} {p.address:03d}"))
 
-    def reload_setup(self, doc):
+    def reload_setup(self, doc, *, expected_snapshot=None):
         try:
-            self.session.apply_document(doc)
+            self.session.apply_document(doc,expected_snapshot=expected_snapshot)
             self.patches=self.engine.patches
             self.room=self.engine.room
             self._refresh_patch_tree()
@@ -228,13 +227,17 @@ class JoLightApp(tk.Tk):
         if not self._lab_idle():
             return None
         try:
-            rows=[asdict(p)|{"roles":list(p.roles)} for p in self.patches]
-            document=EditableSetup({"fixtures":rows},RoomEditorModel(self.room).snapshot())
+            baseline=self.session.setup_snapshot()
+            document=EditableSetup(baseline["patch"],baseline["room"])
             win=PatchEditor(self,document)
             actions=ttk.Frame(win,padding=6)
             actions.pack(fill="x")
-            ttk.Button(actions,text="In diese Sitzung übernehmen",
-                       command=lambda:self.reload_setup(document)).pack(side="left")
+            def apply():
+                nonlocal baseline
+                if self.reload_setup(document,expected_snapshot=baseline):
+                    baseline=self.session.setup_snapshot()
+                    win.status.configure(text="In diese Sitzung übernommen; keine Datei überschrieben")
+            ttk.Button(actions,text="In diese Sitzung übernehmen",command=apply).pack(side="left")
             def export():
                 path=filedialog.asksaveasfilename(parent=win,title="Neue Setup-Kopie",
                                                     defaultextension=".json",filetypes=[("JSON","*.json")])
@@ -416,8 +419,7 @@ class JoLightApp(tk.Tk):
             return None
 
     def _offline_setup_copy(self):
-        return {"patch":{"fixtures":[asdict(p)|{"roles":list(p.roles)} for p in self.patches]},
-                "room":RoomEditorModel(self.room).snapshot()}
+        return self.session.setup_snapshot()
 
     def open_music_lab(self):
         if not self._lab_idle():
@@ -448,7 +450,18 @@ class JoLightApp(tk.Tk):
             return
         try:
             from .room_editor import open_editor
-            return open_editor(RoomEditorModel(self.room),parent=self)
+            baseline=self.session.setup_snapshot()
+            def apply(snapshot):
+                nonlocal baseline
+                document=EditableSetup(baseline["patch"],snapshot)
+                if not self.reload_setup(document,expected_snapshot=baseline):
+                    return False
+                baseline=self.session.setup_snapshot()
+                return True
+            def export(snapshot,path):
+                write_setup_copy(EditableSetup(baseline["patch"],snapshot),path)
+                self.log("Neue getrennte Raum-/Patch-Kopie gespeichert")
+            return open_editor(RoomEditorModel(parse_room(baseline["room"])),parent=self,on_apply=apply,on_export_setup=export)
         except Exception as exc:
             messagebox.showerror("Raumeditor",str(exc),parent=self)
 
