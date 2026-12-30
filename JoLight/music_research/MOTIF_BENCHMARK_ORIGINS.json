@@ -1,0 +1,15 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "source_date": "2026-12-14",
+  "originals_sha256": {
+    "benchmark.py": "5022e5f7e103c437fab3436c2d012d6e571773b88da549033d6e496aca3dd3b2",
+    "compare.py": "7e98e3a699c1af4302a0a8405b0b1ed6a871758a8fd95630e76c14b4fedee678",
+    "check_v2.py": "50afe0a004f82c3fb82ef375ce50eb00b189868eef9577c1b465b4c967c60a5f"
+  },
+  "reused_public_originals_sha256": {
+    "base_track.py": "94fab654807965ec9b238ff7d26197cc560c87bfa085b861c2202b6c8c2b707b",
+    "flex.py": "a5f006131908782452a6152611c462afc15aed1f5a5e7ffcde2ee4ec0360c727",
+    "stream_v2.py": "f2c8e6c1ff22edb8d6b70eadb87dff2490a7f1677730d95ace2689d8ec117bce"
+  },
+  "adaptation": "One import-safe module with explicit seeded diagnostic tone sequences and reports; no exec of sibling source, original V1 scanner replaced by already-public V2, no automatic file writes, no actual recordings, no model or hardware actions. Original V2 floating-point gate checks integrated in tests."
+}

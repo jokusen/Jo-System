@@ -326,3 +326,9 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   offline dramaturgy comparison, and synthetic tests: EUPL-1.2.
   New standalone instructions CC-BY-SA-4.0. Existing EUPL-1.2-or-later
   MusicFire and all other prior notices/rights remain effective.
+
+- Own original synthetic JoLight motif benchmark adapted in
+  `JoLight/music_research/motif_benchmark.py` and corresponding tests:
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). New benchmark guide and source manifest:
+  [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt). Existing matcher and scanner
+  retain their assignments. No recordings or external audio are distributed.
