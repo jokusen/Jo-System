@@ -297,3 +297,8 @@ ursprünglichen portierten Mountinfo-, Prozessstatus-, Cgroup- und
 Identitätsparser. Kein Prozessabruf, keine Freigabe und kein neuer Runner.
 
 - [Aktueller Entwicklungsauftrag in der privaten lesenden Auftragsübersicht](DEVELOPMENT_FOCUS.md), unabhängig von Historienfilter und Seite.
+
+Der [ursprüngliche Work-Pilot-Auswahl- und Diagnosebaustein](WORK_PILOT_OBSERVATION.md)
+wertet übergebene V1-Vorschläge, Drafts, Ereignisse und strukturierte
+Abbruchmeldungen lesend aus. Kein zweiter Owner und kein Start- oder
+Wiederholungsrecht.
