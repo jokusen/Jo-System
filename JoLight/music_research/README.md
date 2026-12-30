@@ -111,3 +111,8 @@ Rechenzeitgruppen mit bereits vorhandenen, vom Aufrufer übergebenen Daten.
 [Akustische Kontext-, Motiv- und Arrangement-Beobachtung](acoustic_context/README.md):
 zusammenhängende ursprüngliche experimentelle Analyse mit begrenztem
 Palettengedächtnis. Nur Offline-Merkmale und Vorschläge, keine Show-Steuerung.
+
+Der ursprüngliche [zeitbasierte Struktur-Kandidat](../TIMED_STRUCTURE.md)
+steht als getrennte Offline-Heuristik einschließlich der sechs
+synthetischen Vergleichsszenarien zur Verfügung. Er ersetzt nicht die
+bestehende Show-Struktursteuerung und erhält keine Ausgangsfreigabe.
