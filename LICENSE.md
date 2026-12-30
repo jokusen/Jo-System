@@ -152,3 +152,11 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [EUPL-1.2](LICENSES/EUPL-1.2.txt). Additions to
   [optical benchmark guide](JoLight/OPTICAL_BENCHMARK.md):
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+
+- New own revision of the original passive USB identity module
+  (`JoLight/lab_passive_dmx_usb.py`) and new tests
+  (`tests/test_usb_sysfs_identity.py`): [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+  Its previously published MIT revision remains available under MIT;
+  earlier license grants and third-party rights are unchanged. New standalone
+  [USB identity guide](JoLight/LAB_USB_IDENTITY.md):
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
