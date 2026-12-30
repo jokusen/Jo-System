@@ -18,24 +18,22 @@ class MusicFireV02(musicfire.MusicFire):
     def stop(self):
         super().stop()
         self.params=FireParameters(125,45,165)
-        self.had_positive=False
+        self._height,self._wind,self._spread=125.,45.,165.
     def update_extended(self, f, now, **gates):
         previous=self.last_time
         command=self.update(f,now,**gates)
         if not self.armed:
             return command,self.params
-        if command.dimmer==0 and self.had_positive:
-            self.stop()
-            return musicfire.FireCommand(),self.params
-        self.had_positive |= command.dimmer>0
         dt=min(.25,max(0,now-previous))
         height=65+95*self.energy+60*self.bass+35*self.pulse
         wind=15+140*self.mid+50*self.high
         spread=90+90*self.energy+65*self.bass
         # Smooth wind and spread; quick height response to beats.
         alpha=1-exp(-dt/.22)
-        p=self.params
-        self.params=FireParameters(u8(p.height+alpha*(height-p.height)),u8(p.wind+alpha*(wind-p.wind)),u8(p.spread+alpha*(spread-p.spread)))
+        self._height+=alpha*(height-self._height)
+        self._wind+=alpha*(wind-self._wind)
+        self._spread+=alpha*(spread-self._spread)
+        self.params=FireParameters(u8(self._height),u8(self._wind),u8(self._spread))
         return command,self.params
 
 def encode_extended(command, params, *, protocol_verified=False):

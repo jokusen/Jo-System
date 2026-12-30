@@ -34,6 +34,7 @@ class MusicFire:
         self.started=self.last_time=self.last_sample=self.last_beat=None
         self.energy=self.bass=self.mid=self.high=self.pulse=0.
         self.speed=95.; self.intensity=55.; self.dim=0.
+        self.had_positive=False
     def start(self, now):
         if not isfinite(now): raise ValueError("clock")
         self.stop()
@@ -84,7 +85,15 @@ class MusicFire:
         self.speed=approach(self.speed,speed,dt,.16,.5)
         self.intensity=approach(self.intensity,intensity,dt,.12,.55)
         self.dim=approach(self.dim,dim,dt,.7,1.3)
-        return FireCommand(128,min(round(self.dim),round(28*master)),self.preset,round(self.speed),round(self.intensity),self.palette)
+        brightness=min(round(self.dim),round(28*master))
+        if brightness==0 and self.had_positive:
+            self.stop()
+            return FireCommand()
+        self.had_positive |= brightness>0
+        return FireCommand(128,brightness,self.preset,round(self.speed),round(self.intensity),self.palette)
     @staticmethod
     def encode(command, encoder):
+        # A rounded-zero ramp is not a request to latch a managed receiver dark.
+        if command.mode==128 and command.dimmer==0:
+            return None
         return encoder.frame(mode=command.mode,dimmer=command.dimmer,color=command.color if command.dimmer else (0,0,0,0),preset=command.preset,speed=command.speed,intensity=command.intensity,palette=command.palette,transition=command.transition)

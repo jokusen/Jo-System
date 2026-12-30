@@ -55,6 +55,32 @@ class HybridBoundaries(unittest.TestCase):
         with self.assertRaises(ValueError):
             artnet_frame.pixel_channels(True,0)
 
+    def test_v01_ramp_never_encodes_accidental_dark(self):
+        m=MusicFire();m.start(0)
+        c=m.update(sample(.001),.001,**ACTIVE)
+        self.assertEqual((c.mode,c.dimmer),(128,0))
+        self.assertIsNone(m.encode(c,artnet_frame))
+        for i in range(1,51):
+            t=i/25
+            c=m.update(sample(t),t,**ACTIVE)
+        self.assertGreater(m.encode(c,artnet_frame)[0],0)
+        c=m.update(sample(2.04),2.04,master=.00001,**ACTIVE)
+        self.assertEqual(m.encode(c,artnet_frame)[:2],b'\x00\x40')
+        self.assertFalse(m.armed)
+
+    def test_extended_filter_cadence(self):
+        def run(rate):
+            m=MusicFireV02();m.start(0)
+            for i in range(1,rate*10+1):
+                t=i/rate
+                f=AudioFeatures(timestamp=t,rms=.2,energy=1,bass=1,mid=1,
+                                high=1,bpm=120,beat=False)
+                c,p=m.update_extended(f,t,**ACTIVE)
+            return p
+        slow,fast=run(25),run(375)
+        for k in ("height","wind","spread"):
+            self.assertLessEqual(abs(getattr(slow,k)-getattr(fast,k)),2,k)
+
     def test_native_contract_exhaustive(self):
         compiler=shutil.which("g++")
         if compiler is None:

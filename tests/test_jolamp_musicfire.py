@@ -64,13 +64,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.dimmer,0)
     def test_frames(self):
         rng=random.Random(137);m=MusicFire();m.start(0)
+        count=0
         for i in range(1,5001):
             c=step(m,i/25,energy=rng.random(),bass=rng.random(),mid=rng.random(),high=rng.random(),beat=i%12==0)
             d=MusicFire.encode(c,artnet_frame)
+            if d is None:continue
+            count+=1
             self.assertEqual(len(d),179);self.assertEqual(d[1],128);self.assertLessEqual(d[0],28);self.assertEqual(sum(d[11:]),0)
             self.assertIn(d[6],range(8,13));self.assertEqual(d[9],11)
             p=artnet_frame.artdmx(d,universe=11)
             self.assertEqual(p[14:16],b"\x0b\x00")
+        self.assertGreater(count,4990)
     def test_presets(self):
         for p,pal in [(8,35),(9,36),(10,36),(11,11),(12,6)]:
             m=MusicFire(p);m.start(0);c=step(m,.04);self.assertEqual((c.preset,c.palette),(p,pal))

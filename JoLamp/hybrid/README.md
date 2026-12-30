@@ -61,6 +61,9 @@ SHA256 und Zuordnung siehe [SOURCE_MANIFEST.json](SOURCE_MANIFEST.json).
 Bei Regressionstests wurden vier Fehlerbereiche korrigiert:
 nicht eindeutig aktivierte Gates, ungültige Beat-/Section-Werte,
 Null-Master vor positivem Rampenstart sowie boolesche Adresswerte
-im Encoder. Der ursprüngliche EUPL-1.2(-or-later)-Hinweis bleibt
+im Encoder. Zusätzlich werden gerundete Nullwerte beim Anlauf nicht
+als Dunkelbefehl codiert; nach positiver Ausgabe wird Null explizit
+verriegelt. Die erweiterten Filter speichern ungerundete Zwischenwerte,
+damit die Audio-Abtastrate das Filterziel nicht verfälscht. Der ursprüngliche EUPL-1.2(-or-later)-Hinweis bleibt
 erhalten; neue eigene Änderungen EUPL-1.2. Kein externer WLED-Code,
 private Gerätekonfiguration oder Produktionsdaten enthalten.
