@@ -47,7 +47,7 @@ def _identity(s):
     return s.st_dev,s.st_ino,s.st_mode,s.st_size,s.st_mtime_ns,s.st_ctime_ns
 
 
-def _capture_rows(source):
+def _capture_rows(source, *, preserve_boundary_time=False):
     source = Path(source).absolute()
     if not source.is_dir() or source.resolve(strict=True) != source:
         raise ValueError("Explicit local capture copy required")
@@ -69,13 +69,15 @@ def _capture_rows(source):
                 total+=len(line)
                 if len(line)>MAX_LINE_BYTES or total>MAX_FILE_BYTES:
                     raise ValueError("Capture line or file exceeds limit")
+                when=None
                 try:
                     row=json.loads(line.decode("utf-8"),object_pairs_hook=unique,parse_constant=_constant)
                     if type(row) is not dict:
                         raise ValueError("Invalid capture row")
-                    when=datetime.fromisoformat(row["timestamp"])
-                    if when.utcoffset() is None or when.astimezone(timezone.utc).strftime("rx_%Y-%m-%d.jsonl")!=path.name:
+                    candidate_time=datetime.fromisoformat(row["timestamp"])
+                    if candidate_time.utcoffset() is None or candidate_time.astimezone(timezone.utc).strftime("rx_%Y-%m-%d.jsonl")!=path.name:
                         raise ValueError("Invalid capture timestamp")
+                    when=candidate_time
                     raw=row["hex"]
                     if (type(raw) is not str or len(raw)>2*MAX_CHUNK or
                             not re.fullmatch(r"(?:[a-fA-F0-9]{2})+",raw)):
@@ -91,34 +93,87 @@ def _capture_rows(source):
                 except (KeyError,ValueError,TypeError,OverflowError,RecursionError):
                     # An invalid record breaks continuity; never glue bytes
                     # from opposite sides of a lost/malformed chunk.
-                    yield None,None,None,path.name
+                    yield (when if preserve_boundary_time else None),None,None,path.name
             if _identity(os.fstat(handle.fileno()))!=_identity(before) or _identity(path.lstat())!=_identity(before):
                 raise ValueError("Capture changed; analyze a stable copy")
 
 
-def parse_messages(source, *, with_session=True):
+def parse_messages(source, *, with_session=True, fragment_gap=MAX_GAP, with_boundaries=False, cutoff=None):
     """Decode bounded MBAP candidates, preserving receive timestamps.
 
     Older captures lack a connection identity. On a new day, malformed
     chunk or long/backward gap we conservatively break that continuity.
     The default triples preserve the session epoch for pairing; the legacy
-    two-field view is suitable only for display.
+    two-field view is suitable only for display. A stricter fragment gap
+    may be selected by the register reconstruction. The opt-in boundary
+    markers (timestamp or None, None, epoch) for damaged input and
+    (timestamp, b"", epoch) for a clean stream boundary are for stateful
+    analyses that must invalidate observations before the next complete
+    frame becomes available. With an explicit historical cutoff, future
+    chunks never enter the historical MBAP buffer; an unfinished frame
+    at the reference time is marked exactly as at physical EOF. Future
+    boundaries are ignored by historical reconstruction unless a past
+    chunk subsequently follows one. The default audit is unchanged.
     """
+    if (type(fragment_gap) not in (int,float) or not math.isfinite(fragment_gap)
+            or not 0<fragment_gap<=MAX_GAP
+            or type(with_boundaries) is not bool or (with_boundaries and not with_session)):
+        raise ValueError("Invalid fragment gap/boundary options")
+    if cutoff is not None and (not with_boundaries or not isinstance(cutoff,datetime)
+                               or cutoff.utcoffset() is None):
+        raise ValueError("Historical cutoff requires timestamped boundaries")
     pending=bytearray()
     last_time=last_conn=last_file=None
+    last_known_time=None
     epoch=0
     count=0
-    for when,raw,conn,file in _capture_rows(source):
+    in_future=False
+    for when,raw,conn,file in _capture_rows(source,preserve_boundary_time=with_boundaries):
+        if when is not None:
+            last_known_time=when
+        if cutoff is not None and last_known_time is not None and last_known_time>cutoff:
+            # Apply the cutoff BEFORE assembling bytes. A prefix received
+            # within the historical window remains incomplete there even
+            # if its suffix subsequently appears in the file.
+            if pending:
+                epoch+=1
+                yield last_time,None,epoch
+                pending.clear()
+            last_time=last_conn=last_file=None
+            # One marker per excluded future region is enough for the
+            # retrospective continuity guard, without consuming its
+            # historical event budget for a long later capture.
+            if not in_future:
+                epoch+=1
+                yield last_known_time,b"",epoch
+            in_future=True
+            continue
+        in_future=False
         if raw is None:
             pending.clear()
-            last_time=last_conn=last_file=None
             epoch+=1
+            if with_boundaries:
+                yield last_known_time,None,epoch
+            last_time=last_conn=last_file=None
             continue
-        if (last_time is None or conn!=last_conn or
-                (conn is None and file!=last_file) or
-                not 0 <= (when-last_time).total_seconds() <= MAX_GAP):
+        # For an explicitly stricter fragment deadline, a delayed chunk
+        # on the same connection may still be the tail of an abandoned
+        # message. Discard that entire chunk, even after a long idle gap.
+        same_stream=(last_time is not None and conn==last_conn and
+                     (conn is not None or file==last_file))
+        if (fragment_gap<MAX_GAP and pending and same_stream and
+                (when-last_time).total_seconds()>fragment_gap):
             pending.clear()
             epoch+=1
+            if with_boundaries:
+                yield when,None,epoch
+            last_time,last_conn,last_file=when,conn,file
+            continue
+        if (not same_stream or not 0 <= (when-last_time).total_seconds() <= MAX_GAP):
+            pending.clear()
+            epoch+=1
+            if with_boundaries and last_time is not None:
+                yield when,b"",epoch
         last_time,last_conn,last_file=when,conn,file
         pending.extend(raw)
         while len(pending)>=8:
@@ -145,6 +200,8 @@ def parse_messages(source, *, with_session=True):
             if count>MAX_FRAMES:
                 raise ValueError("Choose a shorter capture interval")
             yield (when,msg,epoch) if with_session else (when,msg)
+    if pending and with_boundaries:
+        yield last_time,None,epoch+1
 
 
 def is_read_request(fc, payload):

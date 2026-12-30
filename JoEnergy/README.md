@@ -112,6 +112,67 @@ Verbrauchs-/Einsparnachweise**. Keine Steuerung, kein Netzwerkzugriff;
 Eingabe bleibt unverändert. Ausgabe auf Standardausgabe privat halten,
 niemals in die Eingabedatei umleiten, keine echten Messdaten veröffentlichen.
 
+## Vollständige passive Heizungsregister-Auswertung aus einem Mitschnitt
+
+Der ursprüngliche JoEnergy-Heizungsparser aus `heating.py` ist wieder mit
+der bereits öffentlichen receive-only MBAP-Rahmenlesung und der bestehenden
+LG-/Eastron-Registerdekodierung verbunden. Dafür eine **stabile Kopie** der
+Tagesdateien `rx_YYYY-MM-DD.jsonl` aus dem vorhandenen passiven Mitschnitt
+verwenden, keine aktuell beschriebene Betriebsdatei. Bewusst einen
+historischen Referenzzeitpunkt und die Geräteadressen der eigenen Anlage
+angeben (hier rein erfundene Werte):
+
+```sh
+python3 -B -m JoEnergy.heating_capture --source private-mitschnittkopie \
+  --as-of 2020-01-01T10:00:20Z --heating-unit 7 --meter-unit 8 \
+  --output neuer-privater-heizungsbericht.json
+```
+
+Der vollständige lokale JSON-Bericht enthält die aus den beobachteten
+MBAP-Leseanfragen tatsächlich zugeordneten Registerwörter bzw. Bits,
+die vorhandene Decoder-/Altersprüfung, Zähler-/Leistungskandidaten und
+die ausdrücklich nur näherungsweise COP-Auswertung. Er kann mit dem
+bereits dokumentierten Registerleser weiterverwendet werden. Es werden
+nur eindeutig zuordenbare Antworten innerhalb des ursprünglichen
+2-Sekunden-Zeitfensters desselben beobachteten Streams übernommen,
+jede Antwort erhält eine eigene Sample-Kennung. Anfragen mit
+überlappender Transaktionskennung oder doppeldeutiger Frameform,
+Antwortlängenfehler, Exceptions, Zeitüberschreitungen und unvollständige
+Anfragen am Referenzzeitpunkt werden sichtbar. Nach Lücken/Streamwechseln
+und beobachteten Schreibrahmen werden betroffene bisherige Werte als
+nicht mehr bestätigt markiert, bis sie erneut gelesen beobachtet wurden.
+Es wird **kein** Schreibrahmen ausgeführt. Eine neue Antwort kann keine
+Messwerte aus einem anderen Stream oder nach dem gewählten Referenzzeitpunkt
+als aktuelle Register ausgeben; die Empfangszeit allein ist kein
+physischer Messzeitnachweis.
+
+`capture_status` trennt leere Mitschnitte, fehlende zuordenbare Antworten
+und vorläufig zuordenbare Lesepaare. `capture_quality` enthält die
+konkreten Zähler, `queries` die beobachteten Leseanforderungen und
+`capture_state` je Register die Korrelation bzw. den Fehlergrund
+vor der Alters-/Plausibilitätsprüfung. Ein früherer Rohwert kann für
+Diagnostik enthalten sein, bleibt bei fehlender Frische unverifiziert.
+Die Auswertung kann wegen der ungekennzeichneten Flussrichtung
+konservativ manche Antworten verwerfen. Ein errechneter COP ist kein
+Nachweis von Betriebsart, Kalibrierung, Zählerzuordnung oder Einsparung.
+
+Die bereits veröffentlichte MBAP-Rahmenlesung behält ihre Standardregeln
+für die Timing-Auswertung. Der Heizungsleser nutzt zusätzlich die
+striktere Fragmentfrist und explizite Unterbrechungsmarkierungen. Der
+historische Stichtag gilt bereits für einzelne empfangene Byte-Blöcke: ein
+zu diesem Zeitpunkt unvollständiger Rahmen bleibt unvollständig, auch
+wenn spätere Bytes in der Kopie enthalten sind. Spätere Zeilen können
+keinen älteren Registerwert erneuern.
+Der Originalstand ist `heating.py`, SHA256
+`c9c5474099c9502b9675b17c8d182f577c5d915d6c9f55a390c7b3d67931e724`.
+Die ursprüngliche feste lokale Geräte-/Pfadkonfiguration wurde nicht
+übernommen. Kein Socket, kein weiterer Modbus-Master, keine Steuerung,
+keine Verbindung zur produktiven Anlage und keine privaten Messdaten
+im Repository. Die Tests erzeugen vollständige synthetische MBAP-Mitschnitte,
+darunter den reproduzierbaren COP-Näherungsfall 2,32.
+Der neue JSON-Ausgabepfad wird exklusiv erstellt. Software und Tests
+EUPL-1.2, Dokumentation CC-BY-SA-4.0.
+
 ## Heizungsregister und COP-Näherung aus einer Kopie auswerten
 
 Die vorhandene LG-/Eastron-Registerdekodierung und die wasserbasierte
