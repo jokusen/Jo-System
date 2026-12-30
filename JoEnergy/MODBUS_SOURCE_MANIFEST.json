@@ -1,0 +1,31 @@
+{
+  "source": "Existing JoEnergy passive capture and offline audit source",
+  "source_verification": "Original SHA-256 readback 2026-12-30; exact source bytes checked",
+  "originals": {
+    "joenergy_modbus_sniffer.py": {
+      "sha256": "d2236286cc73c23bf6c9c4d6df736c4808477818e8024b1fad848cd3ac8fde39",
+      "public_path": "JoEnergy/modbus_capture.py",
+      "adaptation": "Explicit local endpoint/directory/duration, receive-only TCP, connection ID, private one-writer journal, atomic status, no private defaults, storage failures stop, arriving bytes preserved"
+    },
+    "joenergy_modbus_timing_audit.py": {
+      "sha256": "a92595ebc8e76c976a8e06bc681ba27cc61b66f968d3c9e57ec145879786cae6",
+      "public_path": "JoEnergy/modbus_timing.py",
+      "adaptation": "Original MBAP frame and timing analysis; bounded input, session-aware parser, unique transaction matching, ambiguous data rejected, no raw command payloads or private mapping"
+    },
+    "joenergy_modbus_transport_audit.py": {
+      "sha256": "19a0aec80b6f823b871a0f25997ea3fef44f1ceac498a16f83345f42c9e5f500",
+      "public_path": "JoEnergy/modbus_transport.py",
+      "adaptation": "Same conservative pairing; optional explicit local binary snapshots; metadata only, no private config paths, no false proof from empty input"
+    },
+    "test_joenergy_modbus_timing_audit.py": {
+      "sha256": "b6fd7351834f25cc7398d2afc5bac69b79686b1bd154d9dcbb904cc91517abe7",
+      "public_path": "tests/test_joenergy_modbus_timing.py"
+    },
+    "test_joenergy_modbus_transport_audit.py": {
+      "sha256": "06ba87d640b85f6fff42789864ed6dadf0d3f863e37f607f347b4a2e7e981401",
+      "public_path": "tests/test_joenergy_modbus_transport.py"
+    }
+  },
+  "production_changed": false,
+  "hardware_test_performed": false
+}
