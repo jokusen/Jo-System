@@ -63,6 +63,10 @@ class VisualSetupCopyTests(unittest.TestCase):
 import sys
 sys.modules['numpy']=None
 sys.modules['soundfile']=None
+# This is an argument/setup CLI regression, not a Tk implementation test.
+# The separate desktop CI opens real Tk windows under Xvfb.
+from types import SimpleNamespace
+sys.modules['tkinter']=SimpleNamespace(TclError=type('TclError',(Exception,),{}))
 from unittest.mock import patch
 from JoLight import visual_simulator
 with patch.object(visual_simulator, 'open_window') as window:
