@@ -32,6 +32,8 @@ Je Version ein gedruckter Bodenring und eine kurze Zylinderprobe. Das verwendete
 
 Der [historische V0.5/E0-Entwurf](hardware/v0.5-e0-archive/README.md) enthält eigene native KiCad-Quellen und die dokumentierten Fehler der erneuten Netzlistenprüfung. Er ist nachweislich fehlerhaft und weder fertigungs- noch anschlussbereit.
 
+Der [spätere V0.5/E7-Entwurf](hardware/v0.5-e7/README.md) enthält den gerouteten Originalstand einschließlich lokaler Bibliotheken. ERC, DRC und Netzzuordnung wurden erneut geprüft; E7 bleibt ausdrücklich nicht fertigungs- oder anschlussfreigegeben.
+
 ## Frühe Firmware
 
 Die [historischen ESP32-C3-Sketches V0.1/V0.1a/V0.1b und WLED-Vergleichsdaten](firmware/early-archive/README.md) sind als reine Kompilierarchivfassung mit deaktivierten Programmeinstiegspunkten verfügbar. Kein Flashen oder aktueller Hybrid-Firmware-Nachweis.
