@@ -1,0 +1,11 @@
+{
+  "original_component": "JoEnergy dashboard vehicle cost calculation",
+  "original_sources_sha256": {
+    "vehicles.py": "06694c0999c23b3f1ea9d38ab43a1143d036a709f012675b8b70674a27a3e967",
+    "test_vehicles.py": "6fed5fff9892a03c6251a9256cfe2992aabde5d9cd13ae428152221a03fc5f57",
+    "test_vehicle_reminder.py": "b36c1d30a3d5eae42363f39cbb194ff701e46d0ef7c491df1f9b650834a121e3"
+  },
+  "original_suite": "18 passing tests, private source locally copied and verified against original SHA-256",
+  "adaptation": "Explicit meter directory, tariff and timezone; original report and in-memory edit functions; no dashboard persistence or authentication; validated input and boundary/error semantics; synthetic tests only.",
+  "license": "EUPL-1.2"
+}

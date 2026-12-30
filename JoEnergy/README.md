@@ -330,3 +330,7 @@ Das [ursprüngliche Schattenmodell](CLIMATE_SHADOW.md) vergleicht
 übergebene synthetische Raumtemperatur- und Zielwerte mit der früheren
 hypothetischen Offsetlogik. Kein Steuerpfad, kein Sensorabruf und
 keine reale Anpassung der Heizung.
+
+## Fahrzeugkosten und Kilometerstand
+
+Der [ursprüngliche lokale Fahrzeugkostenrechner](VEHICLE_COSTS.md) wertet vorhandene Ladezählerkopien, Volltank-Einträge und den monatlichen Kilometerstand aus. Keine Geräteverbindung oder Dateiänderung.
