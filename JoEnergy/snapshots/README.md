@@ -123,3 +123,59 @@ PV-Nennleistung (`--pv-rated-w`) sind rein optional.
 
 [Herkunft der Exportfunktionen](EXPORT_ORIGINS.json). Neue Software
 und Tests EUPL-1.2; neue standalone Anleitung CC BY-SA 4.0.
+
+## PC-Status und dokumentierte Ubuntu-Paketupdates
+
+Die ursprüngliche PC-Registerkarte (`pc/index.html`) zeigt CPU, RAM,
+Laufzeit, Temperaturen, Dateisysteme, Netzwerkzähler, Dienstzustände und
+Update-/Neustarthinweise aus einer **lokalen Zustandskopie** an. Sie ergänzt
+den Monitor um die ursprüngliche Paketupdate-Ansicht und verwendet denselben
+Dateileser; es gibt keinen weiteren Erfassungsdienst. `examples/pc-copy.json`
+zeigt ausschließlich erfundene Werte.
+
+Aus einer vorhandenen, abgeschlossenen Kopie der früheren PC-Status-JSON
+(`as_of`, `cpu_percent`, `memory`, `temperatures`, `volumes`, `interfaces`,
+`services`, `updates`) oder der bereits öffentlichen JoHealth-Einzelaufnahme:
+
+```sh
+python3 -B -m JoEnergy.pc_status vorhandene-pc-kopie.json --output pc-neu.json
+python3 -B -m JoEnergy.pc_status vorhandene-johealth-kopie.json --source johealth \
+  --update-evidence eigene-update-kopie.json --output pc-neu.json
+```
+
+Die zweite Variante verwendet die vorhandenen `JoHealth.host_telemetry`-
+Felder und `extra`-Beobachtungen statt neue Sensor-, Mount-, Netzwerk- oder
+Dienstabfragen auszuführen. Ein optionaler Updatebeleg ist ein eigenes JSON
+mit folgenden Feldern (alle optional):
+
+```json
+{
+  "settings": "APT::Periodic::Unattended-Upgrade \"1\";",
+  "config": "Unattended-Upgrade::Automatic-Reboot \"false\";",
+  "log": "2026-01-01 06:00:00 INFO Starting unattended upgrades script\n2026-01-01 06:01:00 INFO All upgrades installed\n",
+  "reboot_required": false
+}
+```
+
+Die Werte sind rein synthetisch. Es werden nur eindeutige wörtliche
+`0`/`1`- und `true`/`false`-Zuweisungen interpretiert; fehlende oder
+widersprüchliche Belege bleiben unbekannt. Die bekannten deutschen und
+englischen Logmeldungen werden getrennt nach Start und Ergebnis ausgegeben,
+in ihrer ursprünglichen lokalen Protokollzeit, ohne erfundenen Zeitbezug
+zur Messkopie. Eine frühere Ergebnismeldung bestätigt keinen späteren Start.
+Legacy-Werte werden als früher gemeldet gekennzeichnet, ohne den
+ursprünglichen Null-/False-Status als unabhängig geprüfte Konfiguration zu
+interpretieren. Keine Aussage zur effektiven APT-Konfiguration, zu
+installierten Aktualisierungen oder zu einem aktuell erforderlichen Neustart.
+
+Die Original-Warnschwellen (CPU 90 %, CPU-Temperatur 85 °C, RAM 92 %, belegtes
+Dateisystem 90 %) werden nur bei tatsächlichen numerischen Beobachtungen
+angewandt. Unbekannte Zustände und leere Listen bleiben unbekannt; es wird
+kein Gesamt-Gesundheitsnachweis erzeugt. Hostname und ursprüngliche separate
+Pfad-/Dienst-ID-Felder werden nicht exportiert. Ausgewählte Mountnamen und
+andere lokale Bezeichnungen können dennoch persönliche Informationen
+enthalten: Kopien privat halten. JSON-Eingaben bis 2 MiB, Ausgabe exklusiv
+neu, keine Änderung der Quellen. Die Oberfläche arbeitet ausschließlich
+mit der ausgewählten lokalen Kopie, ohne Internet, Geräte oder Authentisierung.
+[Originalquellen](PC_ORIGINS.json). Neue Software/Tests EUPL-1.2,
+Dokumentation und synthetisches Beispiel CC-BY-SA-4.0.

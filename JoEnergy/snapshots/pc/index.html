@@ -1,0 +1,18 @@
+<!-- SPDX-License-Identifier: EUPL-1.2 -->
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>JoEnergy · PC-Zustandskopie</title><link rel="stylesheet" href="../monitor/styles.css"><link rel="stylesheet" href="styles.css"></head>
+<body><div class="app"><header class="topbar"><div class="brand"><div class="brandmark" aria-hidden="true">J<span>·</span></div><div><strong>JoEnergy</strong><small>PC-STATUS</small></div></div></header>
+<main><section class="panel login"><h1>PC-Zustandskopie öffnen</h1><p>Lokale JSON-Datei. Kein Abruf, keine Aktualisierung oder Speicherung im Browser.</p><label for="key">JSON-Datei</label><input id="key" type="file" accept=".json,application/json"><button class="primary" id="login-button">Öffnen</button><p class="error" id="login-error" role="alert"></p></section>
+<div id="dashboard" class="hidden"><section class="panel"><h2 id="pc-heading">PC-Systemzustand</h2><p id="pc-live" class="hint">Lokale Kopie · kein Live-Zugriff</p><p id="pc-updated" class="hint"></p><p id="pc-alerts" class="hint" role="status"></p></section>
+<div class="metric-grid pc-tilegrid">
+<article class="metric"><span>CPU-Auslastung</span><strong id="pc-cpu">—</strong><small id="pc-load">Systemlast —</small></article>
+<article class="metric"><span>CPU / SSD Temperatur</span><strong id="pc-temp">—</strong><small id="pc-ssd-temp">SSD: —</small></article>
+<article class="metric"><span>Arbeitsspeicher</span><strong id="pc-mem">—</strong><small id="pc-mem-detail">RAM —</small></article>
+<article class="metric"><span>Laufzeit</span><strong id="pc-uptime">—</strong><small>Zum Kopierstand</small></article></div>
+<section class="panel"><div class="panel-heading"><div><h2>Festplatten &amp; Speicherplatz</h2><p>Gemeldete Einbindung und Belegung</p></div></div><div class="pc-list" id="pc-volumes"></div></section>
+<section class="panel"><div class="panel-heading"><div><h2>Netzwerk und Hintergrunddienste</h2><p>Überlieferte Zustände, keine aktive Abfrage</p></div></div><div class="pc-list" id="pc-network"></div><div class="pc-list" id="pc-services"></div></section>
+<section class="panel"><div class="panel-heading"><div><h2>Ubuntu · automatische Updates</h2><p id="pc-update-source">Konfigurationsbelege fehlen.</p></div></div><div class="pc-list" id="pc-updates"></div><p class="hint">Kein Nachweis effektiver Systemeinstellungen oder einer aktuellen Ausführung. Keine Update- oder Neustartaktion möglich.</p></section>
+</div></main><footer><span>JoEnergy PC-Status · private lokale Kopie</span></footer></div>
+<script src="../snapshot.js" defer></script><script src="app.js" defer></script></body></html>

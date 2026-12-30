@@ -332,3 +332,9 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [EUPL-1.2](LICENSES/EUPL-1.2.txt). New benchmark guide and source manifest:
   [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt). Existing matcher and scanner
   retain their assignments. No recordings or external audio are distributed.
+
+- Own original JoEnergy PC status report and local-copy view adapted in
+  `JoEnergy/pc_status.py`, `JoEnergy/snapshots/pc/` and corresponding tests:
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). New guide section, source manifest and
+  synthetic example: [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt).
+  Existing JoHealth sampler and other views retain their assignments.

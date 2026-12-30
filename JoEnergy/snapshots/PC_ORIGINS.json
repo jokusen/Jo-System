@@ -1,0 +1,12 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "source": "Original JoEnergy dashboard PC status and update view",
+  "originals_sha256": {
+    "pc_status.py": "01e088bbc6422cf164cadc2b6f6a539b366138243cceb766397104f86e862a5e",
+    "test_pc_status.py": "fbbc97f2d35c6b98d1ca744122471350b9accafff31e00a51360ab0625530c09",
+    "static/pc-status.js": "42d383e773fa0287cff1d7b8047b2512f9e1b707c7be8583f16bb931a7dff06c",
+    "static/index.html": "b7878de99c919a351d384e483152214742eb8618b899a520376e5bcd09b8a2c8",
+    "static/styles.css": "403bd2d02e2292b9ccfd622b048438c0d48c5b6f5c090a1b2ce7d741f6f81379"
+  },
+  "adaptation": "Original PC card and update-view layout, original update settings/log interpretation and warning thresholds. Existing public JoHealth sample or explicit older PC report instead of a duplicate live collector. No host configuration, private paths, service allowlist, token, fetch, daemon, admin commands or hardware actions; copy evidence and unknown values explicit."
+}

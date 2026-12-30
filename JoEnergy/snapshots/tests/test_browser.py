@@ -157,6 +157,34 @@ class SnapshotBrowserTests(unittest.TestCase):
         expect(self.page.locator("#drives .item-value")).to_have_class("item-value warn")
         self.assertEqual(self.network, [])
 
+    def test_pc_copy_from_original_view_and_update_evidence(self):
+        self.open("pc")
+        file=self.select("pc",self.fixture("pc-copy.json"));raw=file.read_bytes()
+        self.shown()
+        self.assertEqual(self.text("pc-cpu"),"0 %")
+        self.assertIn("kein Live-Zugriff",self.text("pc-live"))
+        self.assertIn("Example System SSD",self.text("pc-volumes"))
+        self.assertIn("Aktiv gemeldet",self.text("pc-updates"))
+        self.assertIn("Ausgeschaltet gemeldet",self.text("pc-updates"))
+        self.assertIn("ohne Zeitbindung",self.text("pc-update-source"))
+        self.assertEqual(file.read_bytes(),raw)
+        self.assertEqual(self.network,[])
+
+    def test_pc_unknown_copy_and_bad_replacement(self):
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.open("pc")
+        self.select("pc",{"schema":"joenergy.pc-copy/v1","as_of":"2026-01-01T10:00:00Z","pc":{"updates":{},"volumes":[{"name":"Example volume","mounted":None}]}})
+        self.shown()
+        self.assertEqual(self.text("pc-cpu"),"—")
+        self.assertIn("Unbekannt",self.text("pc-volumes"))
+        self.assertNotIn("Nicht eingebunden",self.text("pc-volumes"))
+        self.assertIn("Unbekannt",self.text("pc-updates"))
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"),391)
+        self.select("pc",{"schema":"joenergy.pc-copy/v1","as_of":"2026-01-01T10:00:00Z","pc":{"services":[null]}})
+        expect(self.page.locator("#login-error")).not_to_have_text("")
+        self.assertFalse(self.page.locator("#dashboard").is_visible())
+        self.assertEqual(self.errors,[]);self.assertEqual(self.network,[])
+
     def test_mobile_layout_and_no_remote_requests(self):
         self.page.set_viewport_size({"width":390,"height":844})
         self.open("monitor")
