@@ -108,3 +108,62 @@ keine automatischen Wiederholungen und keine Geräteänderung.
 RX11 bleibt unterstützt, gemischte RX11/RX12-Dateien in einem
 Snapshot werden zurückgewiesen. Keine Aussage über die reale
 Fahrzeug-/Radzuordnung oder Vollständigkeit des Funkempfangs.
+
+## Originaler Empfänger-Snapshot-Sammler und Protokollübersicht
+
+Der vorhandene JoZoe-RDKS-Snapshot-Sammler und die Auswertung **aller**
+beobachteten Decoder-Protokolle (nicht nur Renault-0435R) sind gemeinsam
+als portable lokale Werkzeuge verfügbar. Sie ergänzen den Binärarchivexport
+und JoDiags Renault-spezifische Verlaufsauswertung.
+
+```sh
+# Nur ausdrücklich gewählter eigener Empfänger; Beispieladresse ersetzen.
+python3 JoZoe-RDKS/receiver_archive.py capture --url http://receiver.example.invalid \
+  --output neuer-privater-empfang.jsonl --polls 20 --interval 2
+python3 JoZoe-RDKS/receiver_archive.py analyze neuer-privater-empfang.jsonl \
+  --csv neue-private-protokolluebersicht.csv
+```
+
+Der Sammler verwendet nur GET auf den drei vorhandenen RX-Endpunkten
+/status, /rx und /signals, prüft zuerst die deklarierte Empfängeridentität,
+folgt keinen Weiterleitungen und nutzt keine impliziten Proxys oder
+Zugangsdaten. Standardmäßig eine Abfrage, mehrere ausdrücklich gewählte
+Abfragen mindestens im Zweiersekundenabstand. Keine Hintergrundinstallation,
+kein Flashen, keine Geräte- oder Konfigurationsänderung. JSON-Antworten,
+Zeilen und Archivgröße sind begrenzt; eine neue lokale Datei wird mit
+privaten POSIX-Rechten exklusiv erstellt. Bei Fehler bleibt die Teilaufzeichnung
+erhalten; keine Daten werden gelöscht oder überschrieben. Nach einem
+fehlgeschlagenen Poll, Zähler-/Uptime-Reset oder Kennungswechsel ist das
+Zählerdelta zunächst unbekannt. Die drei Endpunkte sind keine atomare
+Messung. Bei mehr als fünf neuen Decodes kann der Ring rotiert sein.
+Auch unveränderte Zähler beweisen keine vollständige Funkaufzeichnung.
+
+Der Sammler schreibt die vorhandenen `rx_snapshot`, `signal_snapshot`
+und `status_snapshot`-Ereignisse als JSONL und bewahrt die letzten fünf
+dekodierten Nachrichten bzw. zwölf Diagnoseereignisse. Er exportiert
+keine private Basis-URL. Die Auswertung liest auch bereits vorhandene
+ausdrücklich gewählte Kopien solcher JSONL-Archive, zählt byteidentische
+Quelldateien nur einmal, trennt Ring-Vorkommen von Snapshots, und gibt pro
+Decoder-Modell/ID erste und letzte Beobachtung, letzten Messwert und
+ursprüngliche vorsichtige Plausibilitätskategorie als CSV aus. Numerische
+Decoder-IDs bleiben erhalten; unbekannte oder unprüfbare Angaben werden
+nicht als gültige Messung erfunden. Die CSV ist gegen Formelpräfixe
+geschützt und überschreibt keine bestehende Datei.
+
+Die Katalogzuordnung ist nur eine Decoder-Protokollfamilie und **kein**
+Nachweis eines Herstellers, Fahrzeugs, Rads oder einer eindeutigen
+RF-Sendung. Die allgemeinen Druck-/Temperaturgrenzen sind nur die
+ursprüngliche Datenplausibilitätsprüfung und ersetzen weder die
+Fahrzeug-Sollwerte noch eine Sicherheitsprüfung. Die JSONL-/CSV-Dateien
+enthalten lokale Sensorbeobachtungen und sollen privat bleiben. Keine
+echten Empfängerdaten, Sensor-IDs oder IP-Adressen sind im Repository
+enthalten. Tests verwenden synthetische Nachrichten und einen echten
+lokalen HTTP-Testserver, nicht das Fahrzeug oder den produktiven Empfänger.
+
+Originale lokale Quellstände (SHA256): `collector.py`
+`cc1bd0289f2ba77be96c126582a19c3eaba44a64b5499734c5942efe57762770`,
+`analyse.py` `3b2066441c4ebc226e6b55f9d2b8313db86f04c703cc6ff7c28b251ba2fe3f46`.
+Vorhandene öffentliche HTTP-Transportfunktionen werden wiederverwendet;
+private Standardpfade, implizite Dauerläufe und überschreibendes CSV
+wurden durch ausdrückliche lokale Eingaben ersetzt. Software und Tests
+EUPL-1.2, Dokumentation CC-BY-SA-4.0.
