@@ -1,0 +1,7 @@
+native/** -text whitespace=cr-at-eol
+source/** -text whitespace=cr-at-eol
+dependencies/** -text whitespace=cr-at-eol
+BOM*.csv -text whitespace=cr-at-eol
+native/** whitespace=-blank-at-eol,cr-at-eol
+source/** whitespace=-blank-at-eol,cr-at-eol
+dependencies/** whitespace=-blank-at-eol,cr-at-eol

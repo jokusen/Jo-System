@@ -1,0 +1,288 @@
+"""Generate concrete partial revisions with original legacy importer; no production release."""
+import pathlib,json,re,shlex,sys,subprocess,xml.etree.ElementTree as ET,collections,csv,copy
+P=pathlib.Path(__file__).resolve().parent
+ROOT=P.parent.parent
+sys.path.insert(0,str(ROOT))
+from convert_v6 import parse_lib,convert
+def read(n):
+ d=next((ROOT/'original').glob(f'JoMeasure_PCB{n:02}_*'))
+ sch=next(d.glob('PCB*.sch')); lib=next(d.glob('JoMeasure*.lib'))
+ original=json.loads((d/'Netze.json').read_text())
+ data={}
+ for b in re.findall(r'^\$Comp\n.*?^\$EndComp',sch.read_text(),re.M|re.S):
+  s=b.splitlines(); _,lid,ref=s[1].split()
+  v=original[ref]; data[ref]={'symbol':lid.split(':')[-1],'value':shlex.split(s[5])[2],'pins':v.get('pins',v)}
+ return data,lib.read_text(),lib.stem
+def extra_block(name,ref,pins):
+ # pin list (physical pin number, name, electrical type); split left/right to make it readable.
+ n=(len(pins)+1)//2; h=max(400,n*100+100); lines=[f'DEF {name} {ref} 0 40 Y Y 1 F N',f'F0 "{ref}" 0 150 50 H V C CNN',f'F1 "{name}" 0 -150 50 H V C CNN','DRAW',f'S -400 100 400 {-h} 0 1 10 N']
+ for i,(num,pn,typ) in enumerate(pins):
+  left=i<n; x=-600 if left else 600; y=-(i if left else i-n)*100; ori='R' if left else 'L'
+  lines.append(f'X {pn} {num} {x} {y} 200 {ori} 40 40 1 1 {typ}')
+ return '\n'.join(lines+['ENDDRAW','ENDDEF'])+'\n'
+def add(lib,block):return lib.replace('#End Library',block+'#End Library')
+def comp(symbol,value,a,b):return dict(symbol=symbol,value=value,pins={'1':a,'2':b})
+def generate(stem,data,lib,libname):
+ src=P/'source'/stem; dst=P/'native'/stem;src.mkdir(parents=True,exist_ok=True)
+ lp=src/(libname+'.lib');lp.write_text(lib);syms=parse_lib(lp)
+ raw=['EESchema Schematic File Version 4','LIBS:'+stem+'-cache','EELAYER 29 0','EELAYER END','$Descr A0 46811 33110','encoding utf-8','Sheet 1 1','$EndDescr','Text Notes 1000 550 0 100 ~ 12','JoMeasure '+stem+' / NICHT ZUR FERTIGUNG','Text Notes 1000 850 0 70 ~ 0','Netzbeschriftungen verbinden gleichnamige Signale; Steckverbinder und Schutzprofile nicht freigegeben.']
+ items=list(data.items()); ys=[]; y=1650
+ for start in range(0,len(items),7):
+  ys.append(y); row=items[start:start+7]; y+=max(1250, max(max(abs(py) for px,py in syms[b['symbol']][3].values()) for ref,b in row)+650)
+ for i,(ref,b) in enumerate(items):
+  x=2700+(i%7)*5800;y=ys[i//7]
+  # all pin coordinates derived from actual symbol, preserve polarity/number.
+  value=b['value'];sym=b['symbol'];pm=syms[sym][3]
+  assert set(pm)==set(b['pins']),(ref,pm,b['pins'])
+  raw+=['$Comp',f'L {libname}:{sym} {ref}',f'U 1 1 {60000000+i:X}',f'P {x} {y}',f'F 0 "{ref}" H {x} {y-250} 50  0000 C CNN',f'F 1 "{value}" H {x} {y-150} 50  0000 C CNN',f'F 2 "" H {x} {y} 50  0001 C CNN',f'F 3 "" H {x} {y} 50  0001 C CNN',f'\t1 {x} {y}','\t1 0 0 -1','$EndComp']
+  for n,(px,py) in pm.items():
+   a=x+px;bY=y-py; net=b['pins'][n]
+   if net is None:raw += [f'NoConn ~ {a} {bY}'];continue
+   # label at pin directly where vertical, otherwise extend out.
+   end=a+(-900 if px<0 else 200) if px else a
+   if end!=a:raw+=['Wire Wire Line',f'\t{a} {bY} {end} {bY}']
+   raw += [f'Text Label {end} {bY} 0 50 ~ 0',net]
+ (src/(stem+'.sch')).write_text('\n'.join(raw+['$EndSCHEMATC'])+'\n')
+ (src/'Netze.json').write_text(json.dumps(data,indent=2))
+ convert(src,dst)
+ return dst
+b1,l1,n1=read(1)
+b2,l2,n2=read(2)
+b3,l3,n3=read(3)
+b4,l4,n4=read(4)
+b5,l5,n5=read(5)
+originals=copy.deepcopy([b1,b2,b3,b4,b5])
+# PCB01: preserve old reference designators, use standard E96 halves, recalibration required.
+for ref,ohms in [('R2',4120),('R3',9090),('R4',19600),('R6',4120),('R7',9090),('R8',19600),('R10',2200)]:
+ a,b=b1[ref]['pins'].values();mid=ref+'_MID'; value=f'{ohms}R 0.1%' if ref!='R10' else '2k2 2W candidate'
+ b1[ref]=comp('R',value,a,mid)
+ b1['R'+str(12+['R2','R3','R4','R6','R7','R8','R10'].index(ref))]=comp('R',value,mid,b)
+b1['R11']=comp('R','1k 0.1% candidate','MIC_S','AGND')
+for ref in ('D1','D2','D3','D4'):del b1[ref]
+# Real diode pin K1 A2 copied from PCB02 library; DNP pending interface absolute limits.
+l1=add(l1,re.search(r'^DEF D D .*?^ENDDEF',l2,re.M|re.S)[0]+'\n')
+for ch,offset in [('ADC_R',20),('ADC_L',30)]:
+ for direction in (0,1):
+  nodes=[ch,f'{ch}_D{direction}_1',f'{ch}_D{direction}_2','AGND']
+  if direction:nodes.reverse()
+  for i,(a,k) in enumerate(zip(nodes,nodes[1:])):
+   b1[f'D{offset+direction*3+i}']=comp('D','BAV21 DNP',k,a)
+# PCB02 concrete resistor and diode candidate changes; preserve proven pin map.
+b2['R2']['value']='1k 5W candidate'
+for ref in ('D1','D2','D3','D4'):b2[ref]['value']='STPS2L60 candidate'
+for ref in ('R5','R6'):b2[ref]['value']='47R pulse qualified TBD'
+# PCB04: isolate unimplemented power cutoff explicitly; replace obsolete LM350 by named functional module ports.
+for ref in ('U1','U2','R1','R2','R3','R4','C3','C7','D1','D2','D3','D4'):del b4[ref]
+l4=add(l4,extra_block('BUCK_PORT','U',[('1','VIN','W'),('2','GND','P'),('3','VOUT','w'),('4','EN','I'),('5','PG','P'),('6','VRP','P')]))
+l4=add(l4,extra_block('CUT_PORT','J',[('1','SOURCE','P'),('2','LOAD','P'),('3','ALLOW','I'),('4','REF','P')]))
+# Source side and load side not shorted by schematic; no power flags. Enable default-off physical circuits open.
+b4['U1']={'symbol':'BUCK_PORT','value':'D42V55F18 functional ports','pins':dict(zip(map(str,range(1,7)),['BUS24','PGND','VP18_SRC','BUCK_EN_P',None,None]))}
+b4['U2']={'symbol':'BUCK_PORT','value':'D42V55F18 floating ports','pins':dict(zip(map(str,range(1,7)),['ISO_P','VN18_SRC','AGND','BUCK_EN_N',None,None]))}
+b4['J3']['pins']['4']='VN18_SRC'
+b4['C6']['pins']['2']='VN18_SRC'
+b4['J13']={'symbol':'CUT_PORT','value':'POS CUT module TBD','pins':{'1':'VP18_SRC','2':'VP18','3':'RAIL_ALLOW_P','4':'PGND'}}
+b4['J14']={'symbol':'CUT_PORT','value':'NEG CUT module TBD','pins':{'1':'VN18_SRC','2':'VN18','3':'RAIL_ALLOW_N','4':'AGND'}}
+# explicitly named interface for unresolved drive signals; functional ports not physical pinout.
+l4=add(l4,extra_block('CTRL4','J',[(str(i),f'CTRL{i}','P') for i in range(1,5)]))
+b4['J15']={'symbol':'CTRL4','value':'UNIMPLEMENTED gate drivers','pins':{'1':'BUCK_EN_P','2':'BUCK_EN_N','3':'RAIL_ALLOW_P','4':'RAIL_ALLOW_N'}}
+# verified actual LDO pins and ERC electrical types, no source claim for cut load.
+for symbol in ('LM2940','LM2990'):
+ m=re.search(r'^DEF '+symbol+r' .*?^ENDDEF',l4,re.M|re.S)
+ block=m[0]
+ block=re.sub(r'^(X IN .* )P$',r'\1W',block,flags=re.M)
+ block=re.sub(r'^(X OUT .* )P$',r'\1w',block,flags=re.M)
+ l4=l4[:m.start()]+block+l4[m.end():]
+# Actual latch subcircuit, not full supervisor. External qualified signals & power source are intentionally open.
+l5=add(l5,extra_block('CD4013BE','U',[(str(i),nm,tp) for i,(nm,tp) in enumerate([('Q1','O'),('NQ1','O'),('CLK1','I'),('RST1','I'),('D1','I'),('SET1','I'),('VSS','W'),('SET2','I'),('D2','I'),('RST2','I'),('CLK2','I'),('NQ2','O'),('Q2','O'),('VDD','W')],1)]))
+l5=add(l5,extra_block('CD4093BE','U',[(str(i),nm,tp) for i,(nm,tp) in enumerate([('A','I'),('B','I'),('J','O'),('K','O'),('C','I'),('D','I'),('VSS','W'),('E','I'),('F','I'),('L','O'),('M','O'),('G','I'),('H','I'),('VDD','W')],1)]))
+# Test header separate from old supervisor; outputs NOT connected to real CUT_ALLOW or relays.
+l5=add(l5,extra_block('TEST6','J',[(str(i),f'P{i}','P') for i in range(1,7)]))
+b5['J14']={'symbol':'TEST6','value':'ARM CELL TEST ONLY','pins':{'1':'V5_CELL','2':'PGND_CELL','3':'CELL_OK','4':'CELL_ARM_EDGE','5':'CELL_ARM_Q','6':'CELL_PERMIT'}}
+b5['U3']={'symbol':'CD4013BE','value':'CD4013BE','pins':dict(zip(map(str,range(1,15)),['CELL_ARM_Q',None,'CELL_ARM_EDGE','CELL_RESET','V5_CELL','PGND_CELL','PGND_CELL','PGND_CELL','PGND_CELL','V5_CELL','PGND_CELL',None,None,'V5_CELL']))}
+# NAND1 inverter OK -> RESET; NAND2 Q and OK; NAND3 inverter result; NAND4 inputs grounded.
+b5['U4']={'symbol':'CD4093BE','value':'CD4093BE','pins':dict(zip(map(str,range(1,15)),['CELL_OK','CELL_OK','CELL_RESET','CELL_DENY','CELL_ARM_Q','CELL_OK','PGND_CELL','CELL_DENY','CELL_DENY','CELL_PERMIT',None,'PGND_CELL','PGND_CELL','V5_CELL']))}
+for ref,net in [('R20','CELL_OK'),('R21','CELL_ARM_EDGE'),('R22','CELL_PERMIT')]:b5[ref]=comp('R','100k',net,'PGND_CELL')
+for ref in ('C3','C4'):b5[ref]=comp('C','100n','V5_CELL','PGND_CELL')
+
+# Actual auxiliary regulator pinout (Traco TSR1 datasheet, pins VIN/GND/VOUT).
+l4=add(l4,extra_block('TSR1','U',[('1','VIN','W'),('2','GND','P'),('3','VOUT','w')]))
+# Retain J7 legacy port as an unpopulated option? Remove it; no duplicate external source.
+del b4['J7']
+b4['U5']={'symbol':'TSR1','value':'TSR 1-24120','pins':{'1':'BUS24','2':'PGND','3':'V12_CTRL'}}
+b4['U6']={'symbol':'TSR1','value':'TSR 1-2450','pins':{'1':'BUS24','2':'PGND','3':'V5_CTRL'}}
+for ref,net,value in [('C17','V5_CTRL','47u 16V'),('C18','V12_CTRL','47u 25V'),('C19','BUS24','100n 50V'),('C20','V5_CTRL','100n'),('C21','V12_CTRL','100n')]:
+ b4[ref]=comp('C',value,net,'PGND')
+b4['J16']={'symbol':'J2','value':'TO PCB05 J15 AUX5','pins':{'1':'V5_CTRL','2':'PGND'}}
+# TPSI3050 three-wire mode. Enable test inputs remain separate, not wired to
+# unimplemented supervisor. The source-side cutoff is not a complete safety circuit.
+l4=add(l4,extra_block('TPSI3050','U',[('1','EN','I'),('2','PXFR','I'),('3','VDDP','W'),('4','VSSP','P'),('5','VSSS','P'),('6','VDDM','w'),('7','VDDH','w'),('8','VDRV','O')]))
+l4=add(l4,extra_block('STP55NF06','Q',[('1','G','I'),('2','D','P'),('3','S','P')]))
+for side,u,q,rs,cs,source,load in [('P',7,1,20,22,'VP18_SRC','VP18'),('N',8,3,26,26,'VN18_SRC','VN18')]:
+ del b4['J13' if side=='P' else 'J14']
+ com='SW_COM_'+side;drv='DRV_'+side;vm='VDDM_'+side;vh='VDDH_'+side;px='PXFR_'+side
+ b4['U'+str(u)]={'symbol':'TPSI3050','value':'TPSI3050DWZR','pins':dict(zip(map(str,range(1,9)),['RAIL_ALLOW_'+side,px,'V5_CTRL','PGND',com,vm,vh,drv]))}
+ b4['R'+str(rs)]=comp('R','20k 1%',px,'PGND')
+ b4['R'+str(rs+1)]=comp('R','10k','RAIL_ALLOW_'+side,'PGND')
+ for j,drain in enumerate((source,load)):
+  gate='G_'+side+str(j+1)
+  b4['Q'+str(q+j)]={'symbol':'STP55NF06','value':'STP55NF06','pins':{'1':gate,'2':drain,'3':com}}
+  b4['R'+str(rs+2+j)]=comp('R','10R',drv,gate)
+  # individual passive discharge, not a proof of 50us on total supply loss
+  b4['R'+str(rs+4+j)]=comp('R','100k',gate,com)
+ for j,(a,b,v) in enumerate([(vh,vm,'2u2 16V X7R'),(vm,com,'2u2 16V X7R'),('V5_CTRL','PGND','4u7 16V X7R')]):
+  b4['C'+str(cs+j)]=comp('C',v,a,b)
+# Gate command source deliberately unresolved and no load or ground bypass.
+b4['J15']['value']='TEST ONLY / qualified enable driver TBD'
+# 5V reset cell. External OK input must be actively high; brownout clamps
+# CELL_OK through an open-drain reset output. No path to CUT_ALLOW.
+l5=add(l5,extra_block('TPS3808G50_DBV','U',[('1','RESET_N','P'),('2','GND','P'),('3','MR_N','I'),('4','CT','I'),('5','SENSE','I'),('6','VDD','W')]))
+for ref,info in b5.items():
+ if ref in ('J14','U3','U4','R20','R21','R22','C3','C4'):
+  info['pins']={k:{'V5_CELL':'V5_CTRL','PGND_CELL':'PGND'}.get(v,v) for k,v in info['pins'].items()}
+b5['J14']['pins']['3']='CELL_OK_REQ'
+b5['J14']['value']='ARM CELL TEST ONLY V5 OUT'
+b5['R23']=comp('R','4k7','CELL_OK_REQ','CELL_OK')
+b5['U5']={'symbol':'TPS3808G50_DBV','value':'TPS3808G50DBVR','pins':{'1':'CELL_OK','2':'PGND','3':'V5_CTRL','4':None,'5':'V5_CTRL','6':'V5_CTRL'}}
+b5['C5']=comp('C','100n','V5_CTRL','PGND')
+b5['C6']=comp('C','10u 16V','V5_CTRL','PGND')
+b5['J15']={'symbol':'PORT2','value':'PCB04 J16 AUX5','pins':{'1':'V5_CTRL','2':'PGND'}}
+
+
+# Four-channel rail detector, separate 12V supply and reference.
+# Diagnostic outputs only. Not a complete or connected hard latch.
+l4=add(l4,extra_block('TLV1704PW','U',[(str(i),nm,tp) for i,(nm,tp) in enumerate([('OUT2','C'),('OUT1','C'),('VPLUS','W'),('IN1M','I'),('IN1P','I'),('IN2M','I'),('IN2P','I'),('IN3M','I'),('IN3P','I'),('IN4M','I'),('IN4P','I'),('VMINUS','W'),('OUT4','C'),('OUT3','C')],1)]))
+l4=add(l4,extra_block('LM4040DBZ','U',[('1','K','P'),('2','A','P'),('3','STAR','P')]))
+# AGND reference is required for measurement of rail magnitudes. Local 12V
+# return remains PGND; star bond must be present and checked. Use PGND for cell
+# to keep diagnostic logic reference defined, and qualify PGND/AGND delta.
+b4['U9']={'symbol':'TLV1704PW','value':'TLV1704AIPW diagnostic only','pins':dict(zip(map(str,range(1,15)),['OV_OK_PL','OV_OK_PS','V12_CTRL','OV_PS','OV_REF','OV_PL','OV_REF','OV_NEG_REF','OV_NS','OV_NEG_REF','OV_NL','PGND','OV_OK_NL','OV_OK_NS']))}
+b4['U10']={'symbol':'LM4040DBZ','value':'LM4040A25IDBZR','pins':{'1':'OV_REF','2':'PGND','3':'PGND'}}
+b4['R40']=comp('R','2k2 1%','V12_CTRL','OV_REF')
+b4['R41']=comp('R','4k12 0.1%','OV_REF','OV_NEG_REF')
+b4['R42']=comp('R','1k 0.1%','OV_NEG_REF','PGND')
+for i,(rail,sense,ret,rt,rb,out) in enumerate([('VP18_SRC','OV_PS','PGND','68k1','10k','OV_OK_PS'),('VP18','OV_PL','PGND','68k1','10k','OV_OK_PL'),('VN18_SRC','OV_NS','OV_REF','100k','10k','OV_OK_NS'),('VN18','OV_NL','OV_REF','100k','10k','OV_OK_NL')]):
+ r=43+3*i
+ b4['R'+str(r)]=comp('R',rt+' 0.1%',rail,sense)
+ b4['R'+str(r+1)]=comp('R',rb+' 0.1%',sense,ret)
+ b4['R'+str(r+2)]=comp('R','4k7', 'V5_CTRL',out)
+ # 100p deliberate filter, plus unknown real input capacitance.
+ b4['C'+str(30+i)]=comp('C','100p C0G',sense,'PGND')
+b4['C34']=comp('C','100n','V12_CTRL','PGND')
+b4['C35']=comp('C','100n','OV_REF','PGND')
+l4=add(l4,extra_block('OVTEST6','J',[(str(i),f'P{i}','P') for i in range(1,7)]))
+b4['J17']={'symbol':'OVTEST6','value':'OV DETECTOR TEST ONLY','pins':{'1':'OV_OK_PS','2':'OV_OK_PL','3':'OV_OK_NS','4':'OV_OK_NL','5':'OV_REF','6':'PGND'}}
+# no unqualified connection of diagnostic open collectors to actual enables
+
+
+# Precision detector revision; reference from 12V, comparators from 5V.
+l4=l4.replace('TLV1704PW','TLV9024D')
+b4['U9']['symbol']='TLV9024D';b4['U9']['value']='TLV9024IDR candidate';b4['U9']['pins']['3']='V5_CTRL'
+l4=add(l4,extra_block('REF5025EIDR','U',[(str(i),nm,tp) for i,(nm,tp) in enumerate([('EN','I'),('VIN','W'),('TEMP','O'),('GND','P'),('NR','P'),('VOUT','w'),('NC','P'),('DNC','P')],1)]))
+b4['U10']={'symbol':'REF5025EIDR','value':'REF5025EIDR','pins':{'1':'V12_CTRL','2':'V12_CTRL','3':None,'4':'PGND','5':None,'6':'OV_REF','7':None,'8':None}}
+del b4['R40']
+b4['C34']['pins']['1']='V5_CTRL'
+b4['C35']['value']='2u2 X7R effective >=1u'
+b4['C36']=comp('C','100n','V12_CTRL','PGND')
+for ref,val in [('R41','4k096 ratio target 0.05%'),('R42','1k 0.05%'),('R43','68k4 0.05%'),('R44','10k 0.05%'),('R46','68k4 0.05%'),('R47','10k 0.05%'),('R49','100k 0.05%'),('R50','10k 0.05%'),('R52','100k 0.05%'),('R53','10k 0.05%')]:b4[ref]['value']=val
+# Real logic latch: reset dominant; QUAL_REQ must be actively supplied by
+# qualified independent supply/ref/stop monitor. No such monitor yet; input pulled down.
+l4=add(l4,extra_block('CD4013BE','U',[(str(i),nm,tp) for i,(nm,tp) in enumerate([('Q1','O'),('NQ1','O'),('CLK1','I'),('RST1','I'),('D1','I'),('SET1','I'),('VSS','W'),('SET2','I'),('D2','I'),('RST2','I'),('CLK2','I'),('NQ2','O'),('Q2','O'),('VDD','W')],1)]))
+l4=add(l4,extra_block('CD4093BE','U',[(str(i),nm,tp) for i,(nm,tp) in enumerate([('A','I'),('B','I'),('J','O'),('K','O'),('C','I'),('D','I'),('VSS','W'),('E','I'),('F','I'),('L','O'),('M','O'),('G','I'),('H','I'),('VDD','W')],1)]))
+l4=add(l4,extra_block('74HC21','U',[(str(i),nm,tp) for i,(nm,tp) in enumerate([('1A','I'),('1B','I'),('NC','P'),('1C','I'),('1D','I'),('1Y','O'),('GND','W'),('2Y','O'),('2A','I'),('2B','I'),('NC','P'),('2C','I'),('2D','I'),('VCC','W')],1)]))
+l4=add(l4,extra_block('TPS3808G50_DBV','U',[('1','RESET_N','C'),('2','GND','P'),('3','MR_N','I'),('4','CT','I'),('5','SENSE','I'),('6','VDD','W')]))
+def chip(ref,symbol,value,nets):b4[ref]={'symbol':symbol,'value':value,'pins':dict(zip(map(str,range(1,len(nets)+1)),nets))}
+chip('U11','CD4013BE','CD4013BE',['HARD_Q',None,'HARD_ARM_EDGE','HARD_RESET','V5_CTRL','PGND','PGND','PGND','PGND','V5_CTRL','PGND',None,None,'V5_CTRL'])
+chip('U12','CD4093BE','CD4093BE',['OV_ALL','QUAL_OK','HARD_RESET','RAIL_DENY','HARD_Q','HARD_OK','PGND','HARD_RESET','HARD_RESET','HARD_OK','RAIL_PERMIT','RAIL_DENY','RAIL_DENY','V5_CTRL'])
+chip('U13','74HC21','SN74HC21N candidate',['OV_OK_PS','OV_OK_PL',None,'OV_OK_NS','OV_OK_NL','OV_ALL','PGND','BUCK_PERMIT','RAIL_PERMIT','BUCK_REQ',None,'HARD_OK','HARD_Q','V5_CTRL'])
+chip('U14','TPS3808G50_DBV','TPS3808G50DBVR',['QUAL_OK','PGND','V5_CTRL',None,'V5_CTRL','V5_CTRL'])
+for ref,a,b,val in [('R60','QUAL_REQ','QUAL_OK','4k7'),('R61','QUAL_OK','PGND','100k'),('R62','QUAL_REQ','PGND','100k'),('R63','HARD_ARM_EDGE','PGND','100k'),('R64','BUCK_REQ','PGND','100k'),('R65','RAIL_PERMIT','RAIL_ALLOW_P','1k'),('R66','RAIL_PERMIT','RAIL_ALLOW_N','1k'),('R67','BUCK_PERMIT','BUCK_GATE','100R'),('R68','BUCK_GATE','PGND','100k')]:b4[ref]=comp('R',val,a,b)
+b4['R21']['value']=b4['R27']['value']='100k'
+for i in range(37,41):b4['C'+str(i)]=comp('C','100n','V5_CTRL','PGND')
+# Replace old raw EN test header with a DNP qualification interface.
+b4['J15']['value']='DNP QUALIFIED COMMANDS ONLY'
+b4['J15']['pins']={'1':'QUAL_REQ','2':'HARD_ARM_EDGE','3':'BUCK_REQ','4':'PGND'}
+# Isolated positive enable source; passive pulldown defeats internal 1M.
+l4=add(l4,extra_block('LTV817','U',[('1','A','P'),('2','K','P'),('3','E','P'),('4','C','P')]))
+l4=add(l4,extra_block('2N7000','Q',[('1','S','P'),('2','G','I'),('3','D','P')]))
+b4['Q5']={'symbol':'2N7000','value':'2N7000 candidate','pins':{'1':'PGND','2':'BUCK_GATE','3':'OPTO_LED_RET'}}
+for i,(side,vin,gnd) in enumerate([('P','BUS24','PGND'),('N','ISO_P','VN18_SRC')]):
+ n=70+i*3;led='OPTO_LED_'+side;col='OPTO_COL_'+side;en='BUCK_EN_'+side
+ chip('U'+str(15+i),'LTV817','LTV-817C candidate',[led,'OPTO_LED_RET',en,col])
+ b4['R'+str(n)]=comp('R','560R', 'V5_CTRL',led)
+ b4['R'+str(n+1)]=comp('R','47k 1%',vin,col)
+ b4['R'+str(n+2)]=comp('R','4k7 1%',en,gnd)
+# No qualified external commands or source/load-delta sensors exist.
+# Do not populate J15 or attach a test voltage to the permission pins on real hardware.
+
+
+# Independent auxiliary window detectors. Open collectors can remove existing QUAL_OK,
+# never create permission. BUS24 supply validity and actual 5V fault isolation remain open.
+l4=add(l4,extra_block('TLV1704_AUX','U',[(str(i),nm,tp) for i,(nm,tp) in enumerate([('OUT2','C'),('OUT1','C'),('VPLUS','W'),('IN1M','I'),('IN1P','I'),('IN2M','I'),('IN2P','I'),('IN3M','I'),('IN3P','I'),('IN4M','I'),('IN4P','I'),('VMINUS','W'),('OUT4','C'),('OUT3','C')],1)]))
+l4=add(l4,extra_block('TLV1702DGK','U',[(str(i),nm,tp) for i,(nm,tp) in enumerate([('OUT1','C'),('IN1M','I'),('IN1P','I'),('VSS','W'),('IN2P','I'),('IN2M','I'),('OUT2','C'),('VDD','W')],1)]))
+chip('U17','TLV1704_AUX','TLV1704AIPW',['QUAL_OK','QUAL_OK','BUS24','AUX_REF','AUX5_UV','AUX5_OV','AUX_REF','AUX_REF','AUX12_UV','AUX12_OV','AUX_REF','PGND','QUAL_OK','QUAL_OK'])
+chip('U18','LM4040DBZ','LM4040A25IDBZR',['AUX_REF','PGND','PGND'])
+chip('U19','TLV1702DGK','TLV1702AIDGK',['QUAL_OK','REF_LO','REF_HALF','PGND','REF_HI','REF_HALF','QUAL_OK','BUS24'])
+b4['R80']=comp('R','10k 1% 0.25W','BUS24','AUX_REF')
+for i,(node,source,rt,rb) in enumerate([('AUX5_UV','V5_CTRL','9k09','10k'),('AUX5_OV','V5_CTRL','11k','10k'),('AUX12_UV','V12_CTRL','33k2','10k'),('AUX12_OV','V12_CTRL','42k8','10k'),('REF_HALF','OV_REF','10k','10k'),('REF_LO','AUX_REF','10k8','10k'),('REF_HI','AUX_REF','9k24','10k')]):
+ n=81+2*i
+ b4['R'+str(n)]=comp('R',rt+' 0.1%',source,node)
+ b4['R'+str(n+1)]=comp('R',rb+' 0.1%',node,'PGND')
+for i in (41,42):b4['C'+str(i)]=comp('C','100n 50V','BUS24','PGND')
+# Rail-powered hysteretic shunts. No reliance on 5V, 12V, or shared logic.
+# Local low reference is AGND for P, VN18 for N. Comparator has open collector.
+l4=add(l4,extra_block('TLV1701DBV','U',[('1','INP','I'),('2','VSS','W'),('3','INM','I'),('4','OUT','C'),('5','VDD','W')]))
+for i,(side,hi,lo) in enumerate([('P','VP18','AGND'),('N','AGND','VN18')]):
+ r=100+10*i; gate='SH_GATE_'+side; drive='SH_DRV_'+side; ref='SH_REF_'+side; sense='SH_SENSE_'+side; drain='SH_DRAIN_'+side
+ chip('U'+str(20+2*i),'TLV1701DBV','TLV1701AIDBV candidate',[sense,lo,ref,drive,hi])
+ chip('U'+str(21+2*i),'LM4040DBZ','LM4040A25IDBZR',[ref,lo,lo])
+ for j,(a,b,v) in enumerate([(hi,ref,'10k 1%'),(hi,sense,'66k5 0.1%'),(sense,lo,'10k 0.1%'),(drive,sense,'3M3 0.1%'),(hi,drive,'4k7 1% 0.5W'),(drive,gate,'100R'),(gate,lo,'100k'),(hi,drain,'12R 50W chassis candidate')]):
+  b4['R'+str(r+j)]=comp('R',v,a,b)
+ b4['Q'+str(6+i)]={'symbol':'STP55NF06','value':'STP55NF06 shunt candidate','pins':{'1':gate,'2':drain,'3':lo}}
+ # Legacy PCB04 diode pin polarity verified below. 12V Zener, not ordinary diode.
+ b4['D'+str(10+i)]=comp('D','12V Zener BZX85C12 candidate',drive,lo)
+ b4['C'+str(43+2*i)]=comp('C','100n 50V',hi,lo)
+ b4['C'+str(44+2*i)]=comp('C','100p C0G',sense,lo)
+# Existing external qualification remains pulled down, independent physical 5V
+# overvoltage protection, wire diagnosis and shunt active feedback are unfinished.
+
+
+# Scope freeze: remove only the electrically isolated PCB05 test cell.
+# Keep the V0.8 test circuit as an archived independent fixture.
+# Shared V5_CTRL/PGND are the only intersection with functional PCB05.
+test_refs={'J14','U3','U4','U5','R20','R21','R22','R23','C3','C4','C5','C6'}
+test_nets={n for r in test_refs for n in b5[r]['pins'].values() if n is not None}
+other_nets={n for r,v in b5.items() if r not in test_refs for n in v['pins'].values() if n is not None}
+assert test_nets & other_nets=={'V5_CTRL','PGND'},test_nets & other_nets
+for r in sorted(test_refs): del b5[r]
+
+
+# Replace ONLY the original input-protection placeholder with a concrete draft.
+# TI SLVSE94G Fig 8-7 / 9-2. No downstream enable or safety bypass added.
+del b4['J2']
+l4=add(l4,extra_block('TPS26630_RGE','U',[(str(i),nm,tp) for i,(nm,tp) in enumerate([('IN1','P'),('IN2','P'),('B_GATE','O'),('DRV','O'),('IN_SYS','W'),('UVLO','I'),('OVP','I'),('GND','P'),('dVdT','P'),('ILIM','P'),('MODE','I'),('SHDN','I'),('IMON','O'),('FLT','C'),('PGTH','I'),('PGOOD','C'),('OUT1','w'),('OUT2','P'),('NC19','P'),('NC20','P'),('NC21','P'),('NC22','P'),('NC23','P'),('NC24','P'),('EP','P')],1)]))
+chip('U24','TPS26630_RGE','TPS26630RGER draft',['EF_IN','EF_IN','EF_BGATE','EF_DRV','VIN_FUSED','EF_UV','EF_OV','PGND','EF_SLEW','EF_ILIM',None,'EF_SHDN','EF_IMON','EF_FLT','EF_PGTH','EF_PGOOD','BUS24','BUS24',None,None,None,None,None,None,'PGND'])
+l4=add(l4,extra_block('CSD19537Q3','Q',[(str(i),nm,'I' if nm=='G' else 'P') for i,nm in enumerate(['D','D','D','D','G','S','S','S'],1)]))
+chip('Q8','CSD19537Q3','CSD19537Q3 draft',['EF_IN']*4+['EF_BGATE']+['VIN_FUSED']*3)
+l4=add(l4,extra_block('BSS138','Q',[('1','G','I'),('2','S','P'),('3','D','P')]))
+chip('Q9','BSS138','BSS138 draft',['EF_DRV','VIN_FUSED','EF_BGATE'])
+l4=add(l4,extra_block('TVS_BIDIR','D',[('1','A1','P'),('2','A2','P')]))
+b4['D12']=comp('TVS_BIDIR','SMCJ36CA candidate','VIN_FUSED','PGND')
+for r,a,b,v in [(120,'VIN_FUSED','EF_UV','475k 0.1%'),(121,'EF_UV','EF_OV','6k81 0.1%'),(122,'EF_OV','PGND','22k1 0.1%'),(123,'EF_ILIM','PGND','4k02 1%'),(124,'BUS24','EF_PGTH','316k 0.1%'),(125,'EF_PGTH','PGND','20k 0.1%'),(126,'BUS24','EF_PGOOD','47k'),(127,'BUS24','EF_FLT','47k'),(128,'EF_IMON','PGND','10k 1%')]:
+ b4['R'+str(r)]=comp('R',v,a,b)
+for r,a,b,v in [(47,'VIN_FUSED','PGND','1u 100V ceramic'),(48,'EF_IN','PGND','100n 100V ceramic'),(49,'EF_SLEW','PGND','220n 25V X7R candidate')]:
+ b4['C'+str(r)]=comp('C',v,a,b)
+b4['C1']['value']='470u 50V candidate'
+b4['F1']['value']='T5A DC rated candidate'
+l4=add(l4,extra_block('EF_TEST5','J',[(str(i),f'P{i}','P') for i in range(1,6)]))
+b4['J18']={'symbol':'EF_TEST5','value':'EF status / SHDN test only DNP','pins':{'1':'EF_SHDN','2':'EF_FLT','3':'EF_PGOOD','4':'EF_IMON','5':'PGND'}}
+# SHDN internal pull-up permits auxiliary bus startup. No automatic measurement permission.
+# PG/FLT are BUS24-level signals: do not connect directly to 5V logic.
+
+# CELL_ARM_Q feedback label externally visible, no automatic rearm from held level.
+boards=[b1,b2,b3,b4,b5];libs=[(l1,n1),(l2,n2),(l3,n3),(l4,n4),(l5,n5)]
+for i,(d,(lib,name)) in enumerate(zip(boards,libs),1):
+ for ref,b in originals[i-1].items():
+  if ref.startswith('J') and not (i==4 and ref in ('J2','J3','J7')):assert d[ref]['pins']==b['pins'],(i,ref)
+ generate(f'PCB{i:02}',d,lib,name)
+(P/'board_data.json').write_text(json.dumps(boards,indent=2))
+print('generated',len(boards),'native schematics')

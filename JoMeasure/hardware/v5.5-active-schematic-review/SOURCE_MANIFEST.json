@@ -1,0 +1,171 @@
+{
+  "archive": "V5_5_active_schematics",
+  "omitted_or_reused": {
+    "V4_0_manual_prototype/board_data.json": "3736b0d9c8af76e3c50efb5b665c66cba82d7d8488304a1f0daed714cb454518",
+    "V5_5_active_schematics/native/PCB02_V55/netlist.xml": "6025f95402365a2efc7f40a08b433e79c26603267a4bc78fbf16eaffa3bc3987",
+    "V5_5_active_schematics/native/PCB03_V55/netlist.xml": "54a917f32aa55d83c5ea0208afb365229e129d2d34a4a8cff7dd10363389a1e4"
+  },
+  "originals": {
+    "BOM_ENTWURF.csv": {
+      "bytes": 6730,
+      "sha256": "97a72abc4fb4bdfeb276cadd59745e0883321cb7e8bf39681caff415a042520f",
+      "source": "V5_5_active_schematics/BOM_ENTWURF.csv"
+    },
+    "BOM_GESAMT_GRUPPIERT.csv": {
+      "bytes": 6196,
+      "sha256": "140aac3cfafc545d822ba164b0c2af3ff57865f8aeffa233810302d5bbdacab2",
+      "source": "V5_5_active_schematics/BOM_GESAMT_GRUPPIERT.csv"
+    },
+    "BOM_GESAMT_POSITIONEN.csv": {
+      "bytes": 7851,
+      "sha256": "df0e044a9cd2db3ea41eb99008cb009c6c8da40c71d366ef73c57630eccbd800",
+      "source": "V5_5_active_schematics/BOM_GESAMT_POSITIONEN.csv"
+    },
+    "board_data.json": {
+      "bytes": 30402,
+      "sha256": "0668d76f771657215e150f4c822b91aecdddc28dd2a1f504aeadb4961b3816b5",
+      "source": "V5_5_active_schematics/board_data.json"
+    },
+    "build.py.txt": {
+      "bytes": 10640,
+      "sha256": "36b1548bc3052a400ddbe311e39412eb1c9d1405ab6728d011db7c2f16a911fb",
+      "source": "V5_5_active_schematics/build.py"
+    },
+    "dependencies/KiCad_V0_10_input/build.py.txt": {
+      "bytes": 24285,
+      "sha256": "0e5b143daf01053feecc3ff711caddcf7285254fba62b7cb5a3e763f76d33635",
+      "source": "KiCad_V0_10_input/build.py"
+    },
+    "dependencies/V4_0_manual_prototype/convert_v6.py.txt": {
+      "bytes": 8358,
+      "sha256": "0457ce0f2801a274c1ebee8e27dfe27f30803d23d7337eb3f35a0bfd9575df85",
+      "source": "V4_0_manual_prototype/convert_v6.py"
+    },
+    "dependencies/V4_0_manual_prototype/source/PCB02/JoMeasureManual_PCB02.lib": {
+      "bytes": 8537,
+      "sha256": "838525a1cdcc0d7e5a879a18f2b6f0f7b0658a91eb4dd161c5e6e41226ed620e",
+      "source": "V4_0_manual_prototype/source/PCB02/JoMeasureManual_PCB02.lib"
+    },
+    "dependencies/V4_0_manual_prototype/source/PCB03/JoMeasureV23_PCB03.lib": {
+      "bytes": 1689,
+      "sha256": "8203f470663172d928d16161ccf26ba5c660c7dd4956345c1f40be161a665026",
+      "source": "V4_0_manual_prototype/source/PCB03/JoMeasureV23_PCB03.lib"
+    },
+    "dependencies/V4_0_manual_prototype/source/PCB05/JoMeasureManual_PCB05.lib": {
+      "bytes": 22849,
+      "sha256": "20fe5bfeb846c50be69610514a3336ac487b25b4fc4e30a2cca68a2273ac4ff3",
+      "source": "V4_0_manual_prototype/source/PCB05/JoMeasureManual_PCB05.lib"
+    },
+    "dependencies/V5_2_reference_amp/AMP_REFERENZ_NETZE.csv": {
+      "bytes": 531,
+      "sha256": "9819f24f38931b71d42172f9e80fcb2d1acf83e6b526426d0b6e0d2ceb592a39",
+      "source": "V5_2_reference_amp/AMP_REFERENZ_NETZE.csv"
+    },
+    "native/PCB02_V55/JoMeasure_PCB02_V55.kicad_sym": {
+      "bytes": 40612,
+      "sha256": "ed4a59219835f6bf54dbb519854bc9b298fc0ee35e178774729605bcd7b4f81b",
+      "source": "V5_5_active_schematics/native/PCB02_V55/JoMeasure_PCB02_V55.kicad_sym"
+    },
+    "native/PCB02_V55/PCB02_V55.kicad_pro": {
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "source": "V5_5_active_schematics/native/PCB02_V55/PCB02_V55.kicad_pro"
+    },
+    "native/PCB02_V55/PCB02_V55.kicad_sch": {
+      "bytes": 211078,
+      "sha256": "9c1fb5634e9f05b9526a2532d2852c97cc584c6bb0159e70c6e63617c0ce0953",
+      "source": "V5_5_active_schematics/native/PCB02_V55/PCB02_V55.kicad_sch"
+    },
+    "native/PCB02_V55/erc.json": {
+      "bytes": 2396,
+      "sha256": "1cbc072c9b2bfb2c57cbefec8b20302086f0b34f0ce24c8237722661e574b383",
+      "source": "V5_5_active_schematics/native/PCB02_V55/erc.json"
+    },
+    "native/PCB02_V55/legacy_resolved.json": {
+      "bytes": 16767,
+      "sha256": "2eac697bf59f56121ef49ebcca58acfdb396bd394e1ede63f526fe1aea8e9ad8",
+      "source": "V5_5_active_schematics/native/PCB02_V55/legacy_resolved.json"
+    },
+    "native/PCB02_V55/sym-lib-table": {
+      "bytes": 174,
+      "sha256": "2819e7da245338245953eef7a21203d182d741c8e702195054704863fc451691",
+      "source": "V5_5_active_schematics/native/PCB02_V55/sym-lib-table"
+    },
+    "native/PCB03_V55/JoMeasure_PCB03_V55.kicad_sym": {
+      "bytes": 13466,
+      "sha256": "f16d287595177c9abf321c9f5f637a41de886269356165310d9fd53c3cbdcfce",
+      "source": "V5_5_active_schematics/native/PCB03_V55/JoMeasure_PCB03_V55.kicad_sym"
+    },
+    "native/PCB03_V55/PCB03_V55.kicad_pro": {
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "source": "V5_5_active_schematics/native/PCB03_V55/PCB03_V55.kicad_pro"
+    },
+    "native/PCB03_V55/PCB03_V55.kicad_sch": {
+      "bytes": 83051,
+      "sha256": "4e1f8340d523359bc85ae297f91f90cab2eef2ad44ad1bea7d87622249e2c56a",
+      "source": "V5_5_active_schematics/native/PCB03_V55/PCB03_V55.kicad_sch"
+    },
+    "native/PCB03_V55/erc.json": {
+      "bytes": 1751,
+      "sha256": "f87faf5ebd20dc9bcfe91223479ad65a1d13c2ebd57f130a10a66a52c953c1ac",
+      "source": "V5_5_active_schematics/native/PCB03_V55/erc.json"
+    },
+    "native/PCB03_V55/legacy_resolved.json": {
+      "bytes": 6282,
+      "sha256": "dd0026257f436286753d2bfdecb9a943c052f920d5642fbf4c0c938ddf2878d7",
+      "source": "V5_5_active_schematics/native/PCB03_V55/legacy_resolved.json"
+    },
+    "native/PCB03_V55/sym-lib-table": {
+      "bytes": 174,
+      "sha256": "d81c6d331de7c3e9346c1c061cab4488fcf9d08b75b6fba0bb104e816c78cc96",
+      "source": "V5_5_active_schematics/native/PCB03_V55/sym-lib-table"
+    },
+    "source/PCB02_V55/JoMeasure_PCB02_V55.lib": {
+      "bytes": 11259,
+      "sha256": "6f3f85b0954b0ddc83859edc46592ea97f5c1361b2074da4a1dc58e86e3f63bd",
+      "source": "V5_5_active_schematics/source/PCB02_V55/JoMeasure_PCB02_V55.lib"
+    },
+    "source/PCB02_V55/Netze.json": {
+      "bytes": 19648,
+      "sha256": "b077028710b75ca08b64d0d3ac0fdc7de2c4fb5e0adb402462a7ded70c7a1797",
+      "source": "V5_5_active_schematics/source/PCB02_V55/Netze.json"
+    },
+    "source/PCB02_V55/PCB02_V55.sch": {
+      "bytes": 61965,
+      "sha256": "0549ffb2030a61d6f6aad4a92a38cf28124ffc5d40cbdcbbc5ecbf9530f89f1d",
+      "source": "V5_5_active_schematics/source/PCB02_V55/PCB02_V55.sch"
+    },
+    "source/PCB03_V55/JoMeasure_PCB03_V55.lib": {
+      "bytes": 3765,
+      "sha256": "00756592337fceb2c2a5dd2a989087e519a7b64998440727c94f9b4911d593cd",
+      "source": "V5_5_active_schematics/source/PCB03_V55/JoMeasure_PCB03_V55.lib"
+    },
+    "source/PCB03_V55/Netze.json": {
+      "bytes": 7418,
+      "sha256": "035cb025a17752cd82858b53e5e5a9c052c2b687c04c56839bda54c073a7b81c",
+      "source": "V5_5_active_schematics/source/PCB03_V55/Netze.json"
+    },
+    "source/PCB03_V55/PCB03_V55.sch": {
+      "bytes": 24669,
+      "sha256": "aa3249097c2d89b7ada56eef60084b17ef18047ccb0cbf81121be29829b82124",
+      "source": "V5_5_active_schematics/source/PCB03_V55/PCB03_V55.sch"
+    },
+    "verification.json": {
+      "bytes": 321,
+      "sha256": "5158c40fcfa73e1b7d957f765064eacb52d4fbaacfe3f44d41333ceaea9c29e9",
+      "source": "V5_5_active_schematics/verification.json"
+    }
+  },
+  "private_omitted": {
+    "KOSTEN_TEILNACHWEIS.csv": "8eed981d2c27572121a2fe4551fbabe6c0b8538fb07cfd3ab97c49eaaa306fd5",
+    "README.md": "f384f95efb2d8ae37c49a4cf800f56a1383e0822dcce68d7ac45ba2231938b5a"
+  },
+  "source_manifests": {
+    "KiCad_V0_10_input": "516887b52396904e92d70385cf25effc10aec4f94f8d9d7ff2f0ca811c13d43c",
+    "V4_0_manual_prototype": "cd5b7dce8327b1de7409e95ed66cc34f57ce2d49668908d7572ba95318d9efb0",
+    "V5_2_reference_amp": "54eab2d55755d3f00d5fd9552addae8b7bed61978366bbf37595897b25332368",
+    "V5_5_active_schematics": "06acf371e243cd94c9b8e9dcae381bb19710c490fb7212e9ed86cb3158817a77"
+  },
+  "status": "NO_GO"
+}

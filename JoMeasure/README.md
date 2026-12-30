@@ -23,3 +23,5 @@ Die separate [historische PCB01-V1.3-Layoutvorbereitung](hardware/pcb01-v1.3-pla
 Der [vollständige historische V4.3-KiCad-Entwurf](hardware/v4.3-review-archive/README.md) ergänzt fünf tatsächliche Layouts und den Master-Schaltplan mit Original-Prüfbelegen und reproduzierbarem Offline-Abgleich. Er bleibt ausdrücklich NO_GO; dies ist nicht der spätere passive ARTA-Entwurf.
 
 Der darauf aufbauende [historische V4.4-Wandler-Review](hardware/v4.4-wandler-review/README.md) enthält den gewählten PCB04-Routing-Kandidaten, zwei vorherige bzw. verworfene Varianten und die reproduzierbare ursprüngliche Routingsoftware. Auch dieser Stand bleibt NO_GO.
+
+Die [historischen V5.5-Schaltplanentwürfe](hardware/v5.5-active-schematic-review/README.md) erhalten die spätere aktive Vereinfachung mit zwei editierbaren Entwürfen und dem reproduzierten ursprünglichen Generator. 194 Positionen und 497 Pins stimmen überein; fünf ERC-Befunde bleiben ausdrücklich sichtbar. Kein Layout- oder Fertigungsstand.

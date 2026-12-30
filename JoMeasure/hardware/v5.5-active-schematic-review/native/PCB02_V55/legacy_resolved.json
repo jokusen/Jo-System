@@ -1,0 +1,1042 @@
+{
+  "J1": {
+    "value": "24V fused source",
+    "pins": {
+      "1": "V24",
+      "2": "AGND"
+    }
+  },
+  "R1": {
+    "value": "47R 2W 1% PR02 candidate",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "P48_F"
+    }
+  },
+  "C1": {
+    "value": "47u 63V",
+    "pins": {
+      "1": "P48_F",
+      "2": "AGND"
+    }
+  },
+  "R2": {
+    "value": "1k 5W candidate",
+    "pins": {
+      "1": "P48_OFF",
+      "2": "AGND"
+    }
+  },
+  "J3": {
+    "value": "XLR",
+    "pins": {
+      "1": "CHASSIS",
+      "2": "MIC_P",
+      "3": "MIC_N",
+      "4": "CHASSIS"
+    }
+  },
+  "R3": {
+    "value": "6k81 0.1% 0.6W",
+    "pins": {
+      "1": "P48_BUS",
+      "2": "MIC_P"
+    }
+  },
+  "R4": {
+    "value": "6k81 0.1% 0.6W",
+    "pins": {
+      "1": "P48_BUS",
+      "2": "MIC_N"
+    }
+  },
+  "C2": {
+    "value": "47u 100V bipolar ECAP100-47 candidate",
+    "pins": {
+      "1": "MIC_P",
+      "2": "AC_P"
+    }
+  },
+  "R5": {
+    "value": "47R pulse qualified TBD",
+    "pins": {
+      "1": "AC_P",
+      "2": "PRE_P"
+    }
+  },
+  "R7": {
+    "value": "2k2 0.1%",
+    "pins": {
+      "1": "PRE_P",
+      "2": "AGND"
+    }
+  },
+  "D1": {
+    "value": "STPS2L60A SMA candidate",
+    "pins": {
+      "1": "VP12",
+      "2": "PRE_P"
+    }
+  },
+  "D2": {
+    "value": "STPS2L60A SMA candidate",
+    "pins": {
+      "1": "PRE_P",
+      "2": "VN12"
+    }
+  },
+  "C3": {
+    "value": "47u 100V bipolar ECAP100-47 candidate",
+    "pins": {
+      "1": "MIC_N",
+      "2": "AC_N"
+    }
+  },
+  "R6": {
+    "value": "47R pulse qualified TBD",
+    "pins": {
+      "1": "AC_N",
+      "2": "PRE_N"
+    }
+  },
+  "R8": {
+    "value": "2k2 0.1%",
+    "pins": {
+      "1": "PRE_N",
+      "2": "AGND"
+    }
+  },
+  "D3": {
+    "value": "STPS2L60A SMA candidate",
+    "pins": {
+      "1": "VP12",
+      "2": "PRE_N"
+    }
+  },
+  "D4": {
+    "value": "STPS2L60A SMA candidate",
+    "pins": {
+      "1": "PRE_N",
+      "2": "VN12"
+    }
+  },
+  "U1": {
+    "value": "INA217AIDWR SOIC16 candidate",
+    "pins": {
+      "1": null,
+      "2": "RG1",
+      "3": null,
+      "4": "IN_N",
+      "5": "IN_P",
+      "6": null,
+      "7": "VN12",
+      "8": null,
+      "9": null,
+      "10": "AGND",
+      "11": "PRE_OUT",
+      "12": null,
+      "13": "VP12",
+      "14": null,
+      "15": "RG2",
+      "16": null
+    }
+  },
+  "J4": {
+    "value": "GAIN_SW",
+    "pins": {
+      "1": "RG1",
+      "2": null,
+      "3": "G10",
+      "4": "G20",
+      "5": "G30",
+      "6": "G40",
+      "7": "G50",
+      "8": "G60"
+    }
+  },
+  "R9": {
+    "value": "4k64 0.1%",
+    "pins": {
+      "1": "G10",
+      "2": "RG2"
+    }
+  },
+  "R10": {
+    "value": "1k11 0.1%",
+    "pins": {
+      "1": "G20",
+      "2": "RG2"
+    }
+  },
+  "R11": {
+    "value": "327R 0.1%",
+    "pins": {
+      "1": "G30",
+      "2": "RG2"
+    }
+  },
+  "R12": {
+    "value": "101R 0.1%",
+    "pins": {
+      "1": "G40",
+      "2": "RG2"
+    }
+  },
+  "R13": {
+    "value": "31R6 0.1%",
+    "pins": {
+      "1": "G50",
+      "2": "RG2"
+    }
+  },
+  "R14": {
+    "value": "10R 0.1%",
+    "pins": {
+      "1": "G60",
+      "2": "RG2"
+    }
+  },
+  "C4": {
+    "value": "100n",
+    "pins": {
+      "1": "VP12",
+      "2": "AGND"
+    }
+  },
+  "C5": {
+    "value": "100n",
+    "pins": {
+      "1": "VN12",
+      "2": "AGND"
+    }
+  },
+  "C6": {
+    "value": "100u 25V ESR qualified TBD",
+    "pins": {
+      "1": "VP12",
+      "2": "AGND"
+    }
+  },
+  "C7": {
+    "value": "100u 25V ESR qualified TBD",
+    "pins": {
+      "1": "AGND",
+      "2": "VN12"
+    }
+  },
+  "C8": {
+    "value": "47u 50V bipolar",
+    "pins": {
+      "1": "PRE_OUT",
+      "2": "AC_OUT"
+    }
+  },
+  "R15": {
+    "value": "100k",
+    "pins": {
+      "1": "AC_OUT",
+      "2": "AGND"
+    }
+  },
+  "R16": {
+    "value": "100R",
+    "pins": {
+      "1": "AC_OUT",
+      "2": "DIRECT"
+    }
+  },
+  "R17": {
+    "value": "9k1 0.1%",
+    "pins": {
+      "1": "AC_OUT",
+      "2": "PAD"
+    }
+  },
+  "R18": {
+    "value": "1k 0.1%",
+    "pins": {
+      "1": "PAD",
+      "2": "AGND"
+    }
+  },
+  "J5": {
+    "value": "PAD_SW",
+    "pins": {
+      "1": "LEVEL",
+      "2": "PAD",
+      "3": "DIRECT"
+    }
+  },
+  "J6": {
+    "value": "MANUAL MIC MUTE SPDT",
+    "pins": {
+      "1": "MIC_LINE",
+      "2": "AGND",
+      "3": "LEVEL"
+    }
+  },
+  "J7": {
+    "value": "TO_PCB01_J3",
+    "pins": {
+      "1": "MIC_LINE",
+      "2": "AGND"
+    }
+  },
+  "R19": {
+    "value": "100k",
+    "pins": {
+      "1": "MIC_LINE",
+      "2": "AGND"
+    }
+  },
+  "R30": {
+    "value": "100R 0.1% pulse candidate",
+    "pins": {
+      "1": "PRE_P",
+      "2": "IN_P"
+    }
+  },
+  "D30": {
+    "value": "BAT46W-7-F SOD123 candidate",
+    "pins": {
+      "1": "VP12",
+      "2": "IN_P"
+    }
+  },
+  "D31": {
+    "value": "BAT46W-7-F SOD123 candidate",
+    "pins": {
+      "1": "IN_P",
+      "2": "VN12"
+    }
+  },
+  "R31": {
+    "value": "0R47 pulse candidate",
+    "pins": {
+      "1": "DIS_P",
+      "2": "AGND"
+    }
+  },
+  "R40": {
+    "value": "100R 0.1% pulse candidate",
+    "pins": {
+      "1": "PRE_N",
+      "2": "IN_N"
+    }
+  },
+  "D40": {
+    "value": "BAT46W-7-F SOD123 candidate",
+    "pins": {
+      "1": "VP12",
+      "2": "IN_N"
+    }
+  },
+  "D41": {
+    "value": "BAT46W-7-F SOD123 candidate",
+    "pins": {
+      "1": "IN_N",
+      "2": "VN12"
+    }
+  },
+  "R41": {
+    "value": "0R47 pulse candidate",
+    "pins": {
+      "1": "DIS_N",
+      "2": "AGND"
+    }
+  },
+  "D50": {
+    "value": "1N4148W-7-F SOD123 candidate",
+    "pins": {
+      "1": "DIFF_0_0",
+      "2": "IN_P"
+    }
+  },
+  "D51": {
+    "value": "1N4148W-7-F SOD123 candidate",
+    "pins": {
+      "1": "DIFF_0_1",
+      "2": "DIFF_0_0"
+    }
+  },
+  "D52": {
+    "value": "1N4148W-7-F SOD123 candidate",
+    "pins": {
+      "1": "DIFF_0_2",
+      "2": "DIFF_0_1"
+    }
+  },
+  "D53": {
+    "value": "1N4148W-7-F SOD123 candidate",
+    "pins": {
+      "1": "IN_N",
+      "2": "DIFF_0_2"
+    }
+  },
+  "D60": {
+    "value": "1N4148W-7-F SOD123 candidate",
+    "pins": {
+      "1": "DIFF_1_0",
+      "2": "IN_N"
+    }
+  },
+  "D61": {
+    "value": "1N4148W-7-F SOD123 candidate",
+    "pins": {
+      "1": "DIFF_1_1",
+      "2": "DIFF_1_0"
+    }
+  },
+  "D62": {
+    "value": "1N4148W-7-F SOD123 candidate",
+    "pins": {
+      "1": "DIFF_1_2",
+      "2": "DIFF_1_1"
+    }
+  },
+  "D63": {
+    "value": "1N4148W-7-F SOD123 candidate",
+    "pins": {
+      "1": "IN_P",
+      "2": "DIFF_1_2"
+    }
+  },
+  "R20": {
+    "value": "22k 0.5W filter bleeder candidate",
+    "pins": {
+      "1": "P48_F",
+      "2": "AGND"
+    }
+  },
+  "U2": {
+    "value": "TL431BILP candidate",
+    "pins": {
+      "1": "SH_K_0",
+      "2": "AGND",
+      "3": "SH_REF_0"
+    }
+  },
+  "Q1": {
+    "value": "TIP127 candidate",
+    "pins": {
+      "1": "SH_BASE_0",
+      "2": "SH_DUMP_0",
+      "3": "VP12"
+    }
+  },
+  "R50": {
+    "value": "4k32 0.1%",
+    "pins": {
+      "1": "VP12",
+      "2": "SH_REF_0"
+    }
+  },
+  "R51": {
+    "value": "1k 0.1%",
+    "pins": {
+      "1": "SH_REF_0",
+      "2": "AGND"
+    }
+  },
+  "R52": {
+    "value": "10k",
+    "pins": {
+      "1": "VP12",
+      "2": "SH_BASE_0"
+    }
+  },
+  "R53": {
+    "value": "680R",
+    "pins": {
+      "1": "SH_BASE_0",
+      "2": "SH_K_0"
+    }
+  },
+  "R54": {
+    "value": "4k7",
+    "pins": {
+      "1": "VP12",
+      "2": "SH_K_0"
+    }
+  },
+  "R55": {
+    "value": "6R8 10W pulse candidate",
+    "pins": {
+      "1": "SH_DUMP_0",
+      "2": "AGND"
+    }
+  },
+  "U3": {
+    "value": "TL431BILP candidate",
+    "pins": {
+      "1": "SH_K_1",
+      "2": "VN12",
+      "3": "SH_REF_1"
+    }
+  },
+  "Q2": {
+    "value": "TIP127 candidate",
+    "pins": {
+      "1": "SH_BASE_1",
+      "2": "SH_DUMP_1",
+      "3": "AGND"
+    }
+  },
+  "R60": {
+    "value": "4k32 0.1%",
+    "pins": {
+      "1": "AGND",
+      "2": "SH_REF_1"
+    }
+  },
+  "R61": {
+    "value": "1k 0.1%",
+    "pins": {
+      "1": "SH_REF_1",
+      "2": "VN12"
+    }
+  },
+  "R62": {
+    "value": "10k",
+    "pins": {
+      "1": "AGND",
+      "2": "SH_BASE_1"
+    }
+  },
+  "R63": {
+    "value": "680R",
+    "pins": {
+      "1": "SH_BASE_1",
+      "2": "SH_K_1"
+    }
+  },
+  "R64": {
+    "value": "4k7",
+    "pins": {
+      "1": "AGND",
+      "2": "SH_K_1"
+    }
+  },
+  "R65": {
+    "value": "6R8 10W pulse candidate",
+    "pins": {
+      "1": "SH_DUMP_1",
+      "2": "VN12"
+    }
+  },
+  "D84": {
+    "value": "1N4007 flyback candidate",
+    "pins": {
+      "1": "FLY_GROUND_CMD",
+      "2": "COIL_GROUND_CMD"
+    }
+  },
+  "D104": {
+    "value": "BZX85C12 flyback Zener candidate",
+    "pins": {
+      "1": "FLY_GROUND_CMD",
+      "2": "V24"
+    }
+  },
+  "D85": {
+    "value": "1N4007 flyback candidate",
+    "pins": {
+      "1": "FLY_P48_CMD",
+      "2": "COIL_P48_CMD"
+    }
+  },
+  "D105": {
+    "value": "BZX85C12 flyback Zener candidate",
+    "pins": {
+      "1": "FLY_P48_CMD",
+      "2": "P48_ENABLE24"
+    }
+  },
+  "K1": {
+    "value": "G5V-1-T90 DC24 candidate",
+    "pins": {
+      "1": "P48_OFF",
+      "2": "P48_ENABLE24",
+      "5": "P48_BUS",
+      "6": "P48_BUS",
+      "9": "COIL_P48_CMD",
+      "10": "P48_F"
+    }
+  },
+  "K2": {
+    "value": "G2RL-2 DC24 discharge candidate pinmap HOLD",
+    "pins": {
+      "1": "V24",
+      "8": "COIL_GROUND_CMD",
+      "3": "PRE_P",
+      "2": "DIS_P",
+      "4": null,
+      "6": "PRE_N",
+      "7": "DIS_N",
+      "5": null
+    }
+  },
+  "U204": {
+    "value": "TLV1704AIPW window comparator candidate",
+    "pins": {
+      "1": "RAIL_OK",
+      "2": "RAIL_OK",
+      "3": "V24",
+      "4": "P_LO",
+      "5": "MIC_P12_SENSE",
+      "6": "MIC_P12_SENSE",
+      "7": "P_HI",
+      "8": "MIC_N12_SENSE",
+      "9": "N_HI",
+      "10": "N_LO",
+      "11": "MIC_N12_SENSE",
+      "12": "AGND",
+      "13": "RAIL_OK",
+      "14": "RAIL_OK"
+    }
+  },
+  "U205": {
+    "value": "LM4040A25IDBZR candidate",
+    "pins": {
+      "1": "REF25",
+      "2": "AGND",
+      "3": "AGND"
+    }
+  },
+  "U206": {
+    "value": "TLV1701AIDBV AUX UVLO candidate",
+    "pins": {
+      "1": "AUX_SENSE",
+      "2": "AGND",
+      "3": "REF25",
+      "4": "RAIL_OK",
+      "5": "V24"
+    }
+  },
+  "R270": {
+    "value": "4k7 0.5W",
+    "pins": {
+      "1": "V24",
+      "2": "REF25"
+    }
+  },
+  "R271": {
+    "value": "49k9 0.1%",
+    "pins": {
+      "1": "VP12",
+      "2": "MIC_P12_SENSE"
+    }
+  },
+  "R272": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "MIC_P12_SENSE",
+      "2": "AGND"
+    }
+  },
+  "R273": {
+    "value": "100k 0.1%",
+    "pins": {
+      "1": "VN12",
+      "2": "MIC_N12_SENSE"
+    }
+  },
+  "R274": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "REF25",
+      "2": "MIC_N12_SENSE"
+    }
+  },
+  "R275": {
+    "value": "3k92 0.1%",
+    "pins": {
+      "1": "REF25",
+      "2": "P_LO"
+    }
+  },
+  "R276": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "P_LO",
+      "2": "AGND"
+    }
+  },
+  "R277": {
+    "value": "1k37 0.1%",
+    "pins": {
+      "1": "REF25",
+      "2": "P_HI"
+    }
+  },
+  "R278": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "P_HI",
+      "2": "AGND"
+    }
+  },
+  "R279": {
+    "value": "9k31 0.1%",
+    "pins": {
+      "1": "REF25",
+      "2": "N_HI"
+    }
+  },
+  "R280": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "N_HI",
+      "2": "AGND"
+    }
+  },
+  "R281": {
+    "value": "13k3 0.1%",
+    "pins": {
+      "1": "REF25",
+      "2": "N_LO"
+    }
+  },
+  "R282": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "N_LO",
+      "2": "AGND"
+    }
+  },
+  "R284": {
+    "value": "15k",
+    "pins": {
+      "1": "VP12",
+      "2": "RAIL_OK"
+    }
+  },
+  "R286": {
+    "value": "64k9 0.1%",
+    "pins": {
+      "1": "V24",
+      "2": "AUX_SENSE"
+    }
+  },
+  "R287": {
+    "value": "10k 0.1%",
+    "pins": {
+      "1": "AUX_SENSE",
+      "2": "AGND"
+    }
+  },
+  "R298": {
+    "value": "10k",
+    "pins": {
+      "1": "VP12",
+      "2": "GATE_GROUND_CMD"
+    }
+  },
+  "R299": {
+    "value": "100k",
+    "pins": {
+      "1": "GATE_GROUND_CMD",
+      "2": "AGND"
+    }
+  },
+  "R300": {
+    "value": "10k",
+    "pins": {
+      "1": "VP12",
+      "2": "GATE_P48_CMD"
+    }
+  },
+  "R301": {
+    "value": "100k",
+    "pins": {
+      "1": "GATE_P48_CMD",
+      "2": "AGND"
+    }
+  },
+  "D294": {
+    "value": "BAT46 rail-fault gate clamp candidate",
+    "pins": {
+      "1": "RAIL_OK",
+      "2": "GATE_GROUND_CMD"
+    }
+  },
+  "D295": {
+    "value": "BAT46 rail-fault gate clamp candidate",
+    "pins": {
+      "1": "RAIL_OK",
+      "2": "GATE_P48_CMD"
+    }
+  },
+  "Q204": {
+    "value": "STP55NF06 gate drive candidate",
+    "pins": {
+      "1": "GATE_GROUND_CMD",
+      "2": "COIL_GROUND_CMD",
+      "3": "AGND"
+    }
+  },
+  "Q205": {
+    "value": "STP55NF06 gate drive candidate",
+    "pins": {
+      "1": "GATE_P48_CMD",
+      "2": "COIL_P48_CMD",
+      "3": "AGND"
+    }
+  },
+  "C209": {
+    "value": "100n 50V",
+    "pins": {
+      "1": "V24",
+      "2": "AGND"
+    }
+  },
+  "K3": {
+    "value": "G2RL-2 DC24 manual hold candidate pinmap HOLD",
+    "pins": {
+      "1": "P48_ENABLE24",
+      "8": "COIL_P48_CMD",
+      "3": "P48_AFTER_OFF",
+      "2": null,
+      "4": "P48_ENABLE24",
+      "6": null,
+      "7": null,
+      "5": null
+    }
+  },
+  "J8": {
+    "value": "P48 OFF NC 1-2 / ON NO 2-3",
+    "pins": {
+      "1": "V24",
+      "2": "P48_AFTER_OFF",
+      "3": "P48_ENABLE24"
+    }
+  },
+  "U4": {
+    "value": "TEC 3-2422 pinmap HOLD",
+    "pins": {
+      "1": "AGND",
+      "2": "V24",
+      "3": null,
+      "5": null,
+      "6": "VP12",
+      "7": "AGND",
+      "8": "VN12"
+    }
+  },
+  "C9": {
+    "value": "4u7 50V X7R",
+    "pins": {
+      "1": "V24",
+      "2": "AGND"
+    }
+  },
+  "U5": {
+    "value": "LT8362EMSE#PBF",
+    "pins": {
+      "1": "BOOST_UV",
+      "3": "BOOST_IN",
+      "5": "INTVCC",
+      "6": null,
+      "7": "AGND",
+      "8": "BOOST_VC",
+      "9": "BOOST_FB",
+      "10": "BOOST_RT",
+      "11": "BOOST_SS",
+      "12": "INTVCC",
+      "14": "BOOST_SW",
+      "16": "BOOST_SW",
+      "17": "AGND"
+    }
+  },
+  "L1": {
+    "value": "74479876147 0.47uH",
+    "pins": {
+      "1": "P48_INPUT",
+      "2": "BOOST_IN"
+    }
+  },
+  "L2": {
+    "value": "74437324068 6.8uH",
+    "pins": {
+      "1": "BOOST_IN",
+      "2": "BOOST_SW"
+    }
+  },
+  "F1": {
+    "value": "250mA T candidate coordination HOLD",
+    "pins": {
+      "1": "V24",
+      "2": "P48_INPUT"
+    }
+  },
+  "R70": {
+    "value": "1M 1%",
+    "pins": {
+      "1": "BOOST_IN",
+      "2": "BOOST_UV"
+    }
+  },
+  "R71": {
+    "value": "255k 1%",
+    "pins": {
+      "1": "BOOST_UV",
+      "2": "AGND"
+    }
+  },
+  "R72": {
+    "value": "1M 1%",
+    "pins": {
+      "1": "BOOST_RAW",
+      "2": "BOOST_FB"
+    }
+  },
+  "R73": {
+    "value": "34k 1%",
+    "pins": {
+      "1": "BOOST_FB",
+      "2": "AGND"
+    }
+  },
+  "R74": {
+    "value": "20k 1%",
+    "pins": {
+      "1": "BOOST_RT",
+      "2": "AGND"
+    }
+  },
+  "R75": {
+    "value": "22k 1%",
+    "pins": {
+      "1": "BOOST_VC",
+      "2": "BOOST_COMP"
+    }
+  },
+  "R76": {
+    "value": "500R 1%",
+    "pins": {
+      "1": "BOOST_RAW",
+      "2": "BOOST_BASE"
+    }
+  },
+  "C70": {
+    "value": "4u7 50V X7R",
+    "pins": {
+      "1": "P48_INPUT",
+      "2": "AGND"
+    }
+  },
+  "C72": {
+    "value": "10u 50V X7R",
+    "pins": {
+      "1": "BOOST_IN",
+      "2": "AGND"
+    }
+  },
+  "C73": {
+    "value": "1u 50V X7R",
+    "pins": {
+      "1": "BOOST_IN",
+      "2": "AGND"
+    }
+  },
+  "C74": {
+    "value": "100n 100V X7R",
+    "pins": {
+      "1": "BOOST_RAW",
+      "2": "AGND"
+    }
+  },
+  "C75": {
+    "value": "100n 100V X7R",
+    "pins": {
+      "1": "BOOST_RAW",
+      "2": "AGND"
+    }
+  },
+  "C76": {
+    "value": "10u 100V effective HOLD",
+    "pins": {
+      "1": "BOOST_RAW",
+      "2": "AGND"
+    }
+  },
+  "C77": {
+    "value": "4p7 C0G",
+    "pins": {
+      "1": "BOOST_RAW",
+      "2": "BOOST_FB"
+    }
+  },
+  "C78": {
+    "value": "1u 16V X7R",
+    "pins": {
+      "1": "INTVCC",
+      "2": "AGND"
+    }
+  },
+  "C79": {
+    "value": "1000p C0G",
+    "pins": {
+      "1": "BOOST_COMP",
+      "2": "AGND"
+    }
+  },
+  "C80": {
+    "value": "220n X7R",
+    "pins": {
+      "1": "BOOST_SS",
+      "2": "AGND"
+    }
+  },
+  "C82": {
+    "value": "1u 100V X7R",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "AGND"
+    }
+  },
+  "C83": {
+    "value": "5n6 100V",
+    "pins": {
+      "1": "P48_RAW",
+      "2": "AGND"
+    }
+  },
+  "C71": {
+    "value": "33u 50V",
+    "pins": {
+      "1": "BOOST_IN",
+      "2": "AGND"
+    }
+  },
+  "C81": {
+    "value": "100u 63V",
+    "pins": {
+      "1": "BOOST_BASE",
+      "2": "AGND"
+    }
+  },
+  "D70": {
+    "value": "DFLS260-7",
+    "pins": {
+      "1": "BOOST_RAW",
+      "2": "BOOST_SW"
+    }
+  },
+  "Q3": {
+    "value": "SBCP56-16T1G pinmap HOLD",
+    "pins": {
+      "1": "BOOST_BASE",
+      "2": "BOOST_RAW",
+      "3": "P48_RAW",
+      "4": "BOOST_RAW"
+    }
+  },
+  "D71": {
+    "value": "1N4148 reverse B-E protection candidate",
+    "pins": {
+      "1": "BOOST_BASE",
+      "2": "P48_RAW"
+    }
+  }
+}

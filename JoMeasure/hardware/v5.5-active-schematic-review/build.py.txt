@@ -1,0 +1,116 @@
+from pathlib import Path
+import sys,json,csv,copy,re,subprocess,xml.etree.ElementTree as ET,collections
+P=Path(__file__).resolve().parent
+B=P.parent
+sys.path.insert(0,str(B/'KiCad_V0_10_input'))
+exec((B/'KiCad_V0_10_input/build.py').read_text().split('b1,l1,n1=read(1)')[0])
+old=json.loads((B/'V4_0_manual_prototype/board_data.json').read_text())
+libs=[next((B/'V4_0_manual_prototype/source'/f'PCB{i:02}').glob('*.lib')).read_text() for i in [2,3,5]]
+m=copy.deepcopy(old[1]);a={};lm,la,lctl=libs
+def block(lib,name,ref,pins):
+ return add(lib,extra_block(name,ref,[(str(n),label,typ) for n,label,typ in pins]))
+def addchip(b,ref,sym,val,pins):
+ assert ref not in b,ref
+ b[ref]={'symbol':sym,'value':val,'pins':{str(k):v for k,v in pins.items()}}
+def two(b,r,s,v,x,y):addchip(b,r,s,v,{1:x,2:y})
+def cp(b,r,v,x,y):two(b,r,'CP',v,x,y)
+def rr(b,r,v,x,y):two(b,r,'R',v,x,y)
+def cap(b,r,v,x,y):two(b,r,'CAP' if b is m else 'C',v,x,y)
+def dd(b,r,v,k,an):two(b,r,'D',v,k,an)
+def transplant(lib,name,other):
+ if re.search(r'^DEF '+name+r' ',lib,re.M):return lib
+ return add(lib,re.search(r'^DEF '+name+r' .*?^ENDDEF',other,re.M|re.S)[0]+'\n')
+# AMP reference core from V5.2, preserve its values and physical pin assignment.
+with (B/'V5_2_reference_amp/AMP_REFERENZ_NETZE.csv').open(encoding='utf-8-sig') as f:
+ for row in csv.DictReader(f,delimiter=';'):
+  r=row['Ref'];v=row['Wert'];x=row['Pin1_bei_Elko_plus'];y=row['Pin2']
+  if r.startswith('U'):continue
+  two(a,r,'R' if r.startswith('R') else 'CP' if r in ['C2','C3','C6','C7'] else 'C',v,x,y)
+a['C1']['pins']['1']='MUTE_OUT';a['R4']['pins']['1']='MUTE_OUT'
+addchip(a,'U1','LM1875','LM1875T/NOPB',{1:'IN_PLUS',2:'IN_MINUS',3:'AGND',4:'AMP_RAW',5:'V24'})
+for r,v in [('J1',old[2]['J1']),('J2',old[2]['J2']),('J3',old[2]['J3']),('J5',old[2]['J5']),('J7',old[2]['J7'])]:a[r]=copy.deepcopy(v)
+addchip(a,'J6','J2','24V fused source',{1:'V24',2:'AGND'})
+la=transplant(la,'D',lm)
+la=transplant(la,'MOS_GDS',lm)
+la=block(la,'LM339B_SO14','U',[(1,'OUT1','C'),(2,'OUT2','C'),(3,'VCC','W'),(4,'IN2-','I'),(5,'IN2+','I'),(6,'IN1-','I'),(7,'IN1+','I'),(8,'IN3-','I'),(9,'IN3+','I'),(10,'IN4-','I'),(11,'IN4+','I'),(12,'GND','W'),(13,'OUT4','C'),(14,'OUT3','C')])
+la=block(la,'L78L05_TO92','U',[(1,'OUT','w'),(2,'GND','W'),(3,'IN','W')])
+la=block(la,'DPDT_FUNC','K',[(1,'COIL+','P'),(8,'COIL-','P'),(3,'COM1','P'),(2,'NC1','P'),(4,'NO1','P'),(6,'COM2','P'),(7,'NC2','P'),(5,'NO2','P')])
+la=block(la,'J5_A','J',[(i,'P'+str(i),'P') for i in range(1,6)])
+addchip(a,'U2','L78L05_TO92','L78L05ABZ',{1:'V5',2:'AGND',3:'V24'})
+addchip(a,'U3','LM339B_SO14','LM339BDR',{1:'ALLOW',2:'ALLOW',3:'V24',4:'SENSE',5:'HI',6:'LO',7:'SENSE',8:'HALF',9:'TIMER',10:'UVREF',11:'UVS',12:'AGND',13:'UV_OK',14:'ALLOW'})
+addchip(a,'K1','DPDT_FUNC','G2RL-2 DC24 candidate pinmap HOLD',{1:'COIL_PLUS',8:'COIL_LOW',3:'AMP_AC',2:None,4:'AMP_A',6:'AFTER_STOP',7:None,5:'HOLD'})
+addchip(a,'Q1','MOS_GDS','FQP30N06L candidate',{1:'ALLOW',2:'COIL_LOW',3:'AGND'})
+addchip(a,'J8','J5_A','STOP NC / START NO / thermostat NC external',{1:'V24',2:'AFTER_STOP',3:'HOLD',4:'TEMP_A',5:'TEMP_B'})
+# External: STOP J8.1-2, START J8.2-3, strap HOLD to TEMP_A, NC thermostat J7.1-2.
+# Same physical nodes across J7,J8; do not require duplicated thermostat wiring.
+a['J8']['pins']['4']='HOLD';a['J8']['pins']['5']='COIL_PLUS'
+a['J7']['pins']={'1':'HOLD','2':'COIL_PLUS'}
+for r,v,x,y in [('R8','150R 10W', 'AMP_AC','AGND'),('R9','100k 1%','AMP_AC','SENSE'),('R10','100k 1%','V5','SENSE'),('R11','100k 1%','SENSE','AGND'),('R12','61k9 1%','V5','HI'),('R13','11k 1%','HI','LO'),('R14','28k7 1%','LO','AGND'),('R15','330k 1%','V5','TIMER'),('R16','10k','V5','HALF'),('R17','10k','HALF','AGND'),('R18','100k 1%','V24','UVS'),('R19','20k 1%','UVS','AGND'),('R20','15k 1%','V5','UVREF'),('R21','35k 1%','UVREF','AGND'),('R22','4k7','V5','ALLOW'),('R23','100k','ALLOW','AGND'),('R24','10k','V5','UV_OK'),('R25','1k','TIMER','TIMER_DIS'),('R26','2k2','V5','AGND')]:rr(a,r,v,x,y)
+for r,v,x,y in [('C8','330n 50V','V24','AGND'),('C9','100n 16V','V5','AGND'),('C10','10u effective 25V X7R','SENSE','AGND'),('C12','100n 50V','V24','AGND')]:cap(a,r,v,x,y)
+cp(a,'C11','22u 16V','TIMER','AGND')
+for r,v,k,an in [('D1','BAT46','V5','SENSE'),('D2','BAT46','SENSE','AGND'),('D3','BAT46','UV_OK','ALLOW'),('D4','BAT46','UV_OK','TIMER_DIS'),('D5','1N4007','FLY_MID','COIL_LOW'),('D6','BZX85C12','FLY_MID','COIL_PLUS'),('D7','1N4148','V24','V5')]:dd(a,r,v,k,an)
+# MIC: retain all analog signal / rail-shunt paths exactly; re-use V4 analog
+# rail monitor, not its separate automatic supervisory board.
+for r in ['J90','J92','J93','R110','R111','R112','R502','R503','R504']:del m[r]
+for r in ['U204','U205','U206','R270','R271','R272','R273','R274','R275','R276','R277','R278','R279','R280','R281','R282','R284','R286','R287','R298','R299','R300','R301','D294','D295','Q204','Q205','C209']:
+ m[r]=copy.deepcopy(old[4][r]);lm=transplant(lm,m[r]['symbol'],lctl)
+ for n,v in m[r]['pins'].items():
+  if v=='AUX24':m[r]['pins'][n]='V24'
+  if v=='MIC_GATE12':m[r]['pins'][n]='VP12'
+# Ordinary DPDT for NC discharge. The old forced guidance is NOT equivalent.
+# Source relay independently normally off; no claim of timing or welded-contact protection.
+lm=block(lm,'DPDT_FUNC','K',[(1,'COIL+','P'),(8,'COIL-','P'),(3,'COM1','P'),(2,'NC1','P'),(4,'NO1','P'),(6,'COM2','P'),(7,'NC2','P'),(5,'NO2','P')])
+m['K2']={'symbol':'DPDT_FUNC','value':'G2RL-2 DC24 discharge candidate pinmap HOLD','pins':{'1':'V24','8':'COIL_GROUND_CMD','3':'PRE_P','2':'DIS_P','4':None,'6':'PRE_N','7':'DIS_N','5':None}}
+m['D104']['pins']['2']='V24'
+# Separate P48 ON/OFF source contact with discharge, controlled by rail monitor.
+# HOLD relay not an independent hardware interlock; source and discharge timing requires proof.
+addchip(m,'K3','DPDT_FUNC','G2RL-2 DC24 manual hold candidate pinmap HOLD',{1:'P48_ENABLE24',8:'COIL_P48_CMD',3:'P48_AFTER_OFF',2:None,4:'P48_ENABLE24',6:None,7:None,5:None})
+addchip(m,'J8','J3','P48 OFF NC 1-2 / ON NO 2-3',{1:'V24',2:'P48_AFTER_OFF',3:'P48_ENABLE24'})
+m['K1']['pins']['2']='P48_ENABLE24'
+m['D105']['pins']['2']='P48_ENABLE24'
+# One relay branch source control; old D85/D105 flyback also across hold coil.
+# V24 rail input and isolated low power dual DC/DC output; ground bond explicit.
+# TEC pin map remains candidate based on SIP8 dual convention; no PCB footprint assigned.
+lm=block(lm,'TEC3_DUAL','U',[(1,'VIN-','W'),(2,'VIN+','W'),(3,'REMOTE_NC','P'),(5,'NC','P'),(6,'VOUT+','w'),(7,'COM','P'),(8,'VOUT-','w')])
+# external source/test port J1 is replaced by local converter + V24 input.
+m['J1']={'symbol':'J2','value':'24V fused source','pins':{'1':'V24','2':'AGND'}}
+addchip(m,'U4','TEC3_DUAL','TEC 3-2422 pinmap HOLD',{1:'AGND',2:'V24',3:None,5:None,6:'VP12',7:'AGND',8:'VN12'})
+cap(m,'C9','4u7 50V X7R','V24','AGND')
+# LT8362 MSOP reference boost network; exposed pad physically numbered 17.
+lm=block(lm,'LT8362_MSE','U',[(1,'EN_UVLO','I'),(3,'VIN','W'),(5,'INTVCC','w'),(6,'NC','P'),(7,'BIAS','W'),(8,'VC','P'),(9,'FBX','I'),(10,'RT','P'),(11,'SS','P'),(12,'SYNC_MODE','I'),(14,'SW2','P'),(16,'SW1','P'),(17,'EP_GND','W')])
+lm=block(lm,'SBCP56','Q',[(1,'B','P'),(2,'C','P'),(3,'E','P'),(4,'TAB_C','P')])
+lm=block(lm,'L','L',[(1,'1','P'),(2,'2','P')])
+addchip(m,'U5','LT8362_MSE','LT8362EMSE#PBF',{1:'BOOST_UV',3:'BOOST_IN',5:'INTVCC',6:None,7:'AGND',8:'BOOST_VC',9:'BOOST_FB',10:'BOOST_RT',11:'BOOST_SS',12:'INTVCC',14:'BOOST_SW',16:'BOOST_SW',17:'AGND'})
+for r,v,x,y in [('L1','74479876147 0.47uH','P48_INPUT','BOOST_IN'),('L2','74437324068 6.8uH','BOOST_IN','BOOST_SW')]:two(m,r,'L',v,x,y)
+# Fused input port explicit, internal branch fuse candidate.
+lm=block(lm,'FUSE_V5','F',[(1,'IN','P'),(2,'OUT','P')])
+two(m,'F1','FUSE_V5','250mA T candidate coordination HOLD','V24','P48_INPUT')
+for r,v,x,y in [('R70','1M 1%','BOOST_IN','BOOST_UV'),('R71','255k 1%','BOOST_UV','AGND'),('R72','1M 1%','BOOST_RAW','BOOST_FB'),('R73','34k 1%','BOOST_FB','AGND'),('R74','20k 1%','BOOST_RT','AGND'),('R75','22k 1%','BOOST_VC','BOOST_COMP'),('R76','500R 1%','BOOST_RAW','BOOST_BASE')]:rr(m,r,v,x,y)
+for r,v,x,y in [('C70','4u7 50V X7R','P48_INPUT','AGND'),('C72','10u 50V X7R','BOOST_IN','AGND'),('C73','1u 50V X7R','BOOST_IN','AGND'),('C74','100n 100V X7R','BOOST_RAW','AGND'),('C75','100n 100V X7R','BOOST_RAW','AGND'),('C76','10u 100V effective HOLD','BOOST_RAW','AGND'),('C77','4p7 C0G','BOOST_RAW','BOOST_FB'),('C78','1u 16V X7R','INTVCC','AGND'),('C79','1000p C0G','BOOST_COMP','AGND'),('C80','220n X7R','BOOST_SS','AGND'),('C82','1u 100V X7R','P48_RAW','AGND'),('C83','5n6 100V','P48_RAW','AGND')]:cap(m,r,v,x,y)
+cp(m,'C71','33u 50V','BOOST_IN','AGND');cp(m,'C81','100u 63V','BOOST_BASE','AGND')
+dd(m,'D70','DFLS260-7','BOOST_RAW','BOOST_SW')
+addchip(m,'Q3','SBCP56','SBCP56-16T1G pinmap HOLD',{1:'BOOST_BASE',2:'BOOST_RAW',3:'P48_RAW',4:'BOOST_RAW'})
+dd(m,'D71','1N4148 reverse B-E protection candidate','BOOST_BASE','P48_RAW')
+# Do not invent independent P48 overvoltage cutoff: explicit unresolved gate.
+# Source bus contact is present; independent OVP and coordinated grounding timing are required.
+for name,b,lib in [('PCB02_V55',m,lm),('PCB03_V55',a,la)]:
+ generate(name,b,lib,'JoMeasure_'+name)
+(P/'board_data.json').write_text(json.dumps([m,a],indent=2))
+# Independent CLI netlist comparison, no ERC suppression.
+out=[]
+for name,b in [('PCB02_V55',m),('PCB03_V55',a)]:
+ d=P/'native'/name;sch=d/(name+'.kicad_sch')
+ subprocess.run(['kicad-cli','sch','export','netlist','--format','kicadxml','-o',str(d/'netlist.xml'),str(sch)],check=True)
+ root=ET.parse(d/'netlist.xml').getroot()
+ got={(n.attrib['ref'],n.attrib['pin']):net.attrib['name'].lstrip('/') for net in root.findall('./nets/net') for n in net.findall('node')}
+ expected={(r,n):v for r,z in b.items() for n,v in z['pins'].items() if v is not None}
+ mism=[(k,v,got.get(k)) for k,v in expected.items() if got.get(k)!=v]
+ assert not mism,mism[:20]
+ subprocess.run(['kicad-cli','sch','erc','--format','json','--severity-all','-o',str(d/'erc.json'),str(sch)],check=True)
+ erc=json.loads((d/'erc.json').read_text());v=[x for s in erc['sheets'] for x in s['violations']]
+ out.append({'board':name,'positions':len(b),'connected_pins':len(expected),'net_mismatches':len(mism),'erc':dict(collections.Counter(x['type'] for x in v))})
+with (P/'BOM_ENTWURF.csv').open('w',encoding='utf-8-sig',newline='') as f:
+ w=csv.writer(f,delimiter=';');w.writerow(['PCB','Ref','Wert_MPN_Kandidat','Symbol','Status'])
+ for name,b in [('PCB02',m),('PCB03',a)]:
+  for r,v in b.items():w.writerow([name,r,v['value'],v['symbol'],'HOLD'])
+(P/'verification.json').write_text(json.dumps(out,indent=2));print(json.dumps(out,indent=2))
