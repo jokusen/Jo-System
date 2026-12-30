@@ -75,7 +75,7 @@ def beat_diagnostics(reference, predictions, duration, *, expected=None):
                   reference_outside_audio=sum(t>=duration for t in reference),
                   reference_period=_period(ref))
     # Do not interpret invalid chronology as a regular beat period.
-    if baseline["out_of_order"]:
+    if baseline["out_of_order"] or any(a>=b for a,b in zip(predictions,predictions[1:])):
         return output
     d,dr=_period(pred),_period(ref)
     output.update(prediction_period=d,period_ratio=d/dr if d and dr else None)
@@ -84,7 +84,7 @@ def beat_diagnostics(reference, predictions, duration, *, expected=None):
         for frac in (-.5,-.25,0,.25,.5):
             shift=frac*d
             hypotheses.append(dict(fraction=frac,shift=shift,
-                              score=_score(ref,[t+shift for t in pred],hi)))
+                              score=_score(ref,[t+shift for t in predictions],hi)))
         output["best_phase"]=max(hypotheses,key=lambda x:x["score"]["f1"])
     if ref:
         hypotheses=[]

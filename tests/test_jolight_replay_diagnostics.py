@@ -12,6 +12,16 @@ class BeatDiagnostics(unittest.TestCase):
         self.assertEqual(r["best_phase"]["score"]["f1"],1)
         self.assertEqual(r["reference_period"],.5)
         self.assertTrue(r["diagnostic_only"])
+    def test_phase_shift_may_enter_fixed_interval(self):
+        r=diag.beat_diagnostics([4.2,4.7,5.2],[3.95,4.45,4.95],6)
+        self.assertEqual(r["baseline"]["pred"],2)
+        self.assertEqual(r["best_phase"]["shift"],.25)
+        self.assertEqual(r["best_phase"]["score"]["f1"],1)
+        self.assertEqual(r["best_phase"]["score"]["pred"],3)
+    def test_bad_chronology_outside_original_window_disables_hypotheses(self):
+        r=diag.beat_diagnostics([4.2,4.7],[3.95,3.8,4.45,4.95],6)
+        self.assertIsNone(r["best_phase"])
+        self.assertEqual(r["baseline"]["pred"],2)
     def test_reference_thinning_is_not_replacement_score(self):
         ref=[4.2,4.45,4.7,4.95,5.2]
         r=diag.beat_diagnostics(ref,ref[::2],6)

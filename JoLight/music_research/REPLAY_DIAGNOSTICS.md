@@ -23,7 +23,9 @@ print(aggregate_scores([result["baseline"]]))
 - Die ursprünglichen fünf Phasenverschiebungen (−½, −¼, 0, ¼, ½
   der beobachteten Periode) und Referenzausdünnung (Schritt 1–4, alle Phasen)
   stehen ausdrücklich **nur** als nachträgliche Hypothesen mit eigenem
-  Treffer-/Vorhersage-/Referenzzählwert zur Verfügung. Randverschiebungen
+  Treffer-/Vorhersage-/Referenzzählwert zur Verfügung. Die Hypothesen verschieben die gesamte übergebene Vorhersageliste
+  vor der Wertung im festen Fenster; auch ursprünglich außerhalb liegende
+  Ereignisse können so in das Fenster gelangen. Randverschiebungen
   können die Zahl der wertbaren Ereignisse ändern. Sie sind keine
   Modellverbesserung, keine automatische Tempoänderung und kein
   Freigabekriterium.
