@@ -107,3 +107,7 @@ Optionale tatsächliche lokale S-KEY-/MusicFM-Modelladapter mit getrennten Gewic
 [Rhythmus-Referenz und Operator-Replay diagnostizieren](REPLAY_DIAGNOSTICS.md):
 Originale Offline-Auswertung von Treffern, Phasenhypothesen und
 Rechenzeitgruppen mit bereits vorhandenen, vom Aufrufer übergebenen Daten.
+
+[Akustische Kontext-, Motiv- und Arrangement-Beobachtung](acoustic_context/README.md):
+zusammenhängende ursprüngliche experimentelle Analyse mit begrenztem
+Palettengedächtnis. Nur Offline-Merkmale und Vorschläge, keine Show-Steuerung.
