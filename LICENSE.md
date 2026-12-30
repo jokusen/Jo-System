@@ -316,3 +316,8 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   session/worker, including synthetic tests, EUPL-1.2. New standalone
   comparison instructions CC-BY-SA-4.0. No external model weights,
   protected recordings, private annotations or playback data included.
+
+- Own original JoLight timed structure candidate and diagnostic comparison
+  adapted in `JoLight/timed_structure.py`, `JoLight/timed_structure_benchmark.py`
+  and synthetic tests: EUPL-1.2. New standalone instructions CC-BY-SA-4.0.
+  Existing live tracker and previously granted rights unchanged.

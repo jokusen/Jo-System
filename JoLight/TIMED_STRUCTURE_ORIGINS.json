@@ -1,0 +1,10 @@
+{
+  "source_date": "2026-12-12",
+  "originals_sha256": {
+    "structure-v1.py": "e8ac58bf3d9b2a309ea7540b6859596b8f15313caf0da9964bcdd37452a78fef",
+    "legacy_timed.py": "3bf8d31a2724201dfa0f2dfbe16ac0e10d8788a44a94b8dc39e2c8d27f2805da",
+    "benchmark_structure.py": "4a0e96400ab7950820ee5209f4945040e1e0dc1d06e579546ae80647f756ff21"
+  },
+  "scope": "Original optional timed RMS-envelope candidate and six original synthetic test-envelope scenarios, existing legacy tracker and prior intermediate comparator. Stricter invalid timestamp/RMS handling, no device or show integration, no recordings or model weights.",
+  "license": "EUPL-1.2"
+}
