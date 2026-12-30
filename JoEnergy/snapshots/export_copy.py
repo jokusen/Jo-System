@@ -80,18 +80,26 @@ def _day_counters(rows, changes, now):
     selected=[r for r in rows if start<=r.stamp<=now]
     result={"sample_count":len(selected),"import_kwh":None,"export_kwh":None,
             "from":None,"to":None,"billing_grade":False,"method":"observed_counter_difference"}
-    good=lambda r: r.online is True and r.import_wh is not None and r.export_wh is not None
-    indices=[i for i,r in enumerate(selected) if good(r)]
-    if len(indices)<2:return result
-    series=selected[indices[0]:indices[-1]+1]
-    first,last=series[0],series[-1]
-    if (not all(good(r) for r in series) or any(first.stamp<t<=last.stamp for t in changes)):
-        return result
-    result.update({"from":first.stamp.isoformat(),"to":last.stamp.isoformat()})
+    windows=[]
     for field,counter in (("import_kwh","import_wh"),("export_kwh","export_wh")):
+        direction=field.removesuffix("_kwh")
+        result[direction+"_from"]=result[direction+"_to"]=None
+        def good(row):
+            return row.online is True and getattr(row,counter) is not None
+        indices=[i for i,r in enumerate(selected) if good(r)]
+        if len(indices)<2:continue
+        series=selected[indices[0]:indices[-1]+1]
+        first,last=series[0],series[-1]
+        if (not all(good(r) for r in series) or any(first.stamp<t<=last.stamp for t in changes)):
+            continue
         values=[getattr(r,counter) for r in series]
         if all(a<=b for a,b in zip(values,values[1:])):
             result[field]=round((values[-1]-values[0])/1000,3)
+            window=(first.stamp.isoformat(),last.stamp.isoformat())
+            result[direction+"_from"],result[direction+"_to"]=window
+            windows.append(window)
+    if windows and all(w==windows[0] for w in windows):
+        result["from"],result["to"]=windows[0]
     return result
 
 

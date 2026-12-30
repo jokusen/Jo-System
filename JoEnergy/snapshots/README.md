@@ -103,8 +103,9 @@ PV-Nennleistung (`--pv-rated-w`) sind rein optional.
   Hausnetzenergie folgt der vorhandenen saldierten Tagesintegration.
   Die getrennten EV-/Labor-Zählerdifferenzen sind nur zwischen
   mindestens zwei beobachteten gültigen, nicht rückwärts laufenden
-  Zählern verfügbar; widersprüchliche Zähler, Offline-Zeilen und
-  Konfigurationswechsel werden nicht übersprungen.
+  Zählerständen verfügbar. Bezugs- und Einspeisezähler werden unabhängig
+  ausgewertet, mit separatem Beobachtungszeitraum; widersprüchliche Zähler,
+  Offline-Zeilen und Konfigurationswechsel werden nicht übersprungen.
 - Optional `--heating-report` mit einem bereits erstellten
   [passiven Heizungsmitschnitt-Bericht](../MODBUS_PASSIVE.md) zum exakt
   gleichen Referenzzeitpunkt. Unbestätigte Eastron-Registerwerte bleiben

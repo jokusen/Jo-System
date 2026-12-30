@@ -50,6 +50,15 @@ class DisplayCopyTests(unittest.TestCase):
         self.assertIsNone(data["history"]["today"]["lab"]["import_kwh"])
         self.assertFalse(data["history"]["today"]["house"]["billing_grade"])
         self.assertEqual(data["status"]["tariff_eur_per_kwh"],.4)
+    def test_import_export_counter_validity_is_independent(self):
+        for role,rows,expected in (
+            ("ev",[row(0,"ev",imp=1000,exp=None),row(60,"ev",imp=1100,exp=None)],(.1,None)),
+            ("lab",[row(0,"lab",imp=None,exp=20),row(60,"lab",imp=None,exp=40)],(None,.02)),
+            ("ev",[row(0,"ev",imp=1000,exp=30),row(30,"ev",imp=1,exp=40),row(60,"ev",imp=1100,exp=50)],(None,.02))
+        ):
+            meters=self.read(role,rows)
+            total=build_copy({role:meters},at(60))["history"]["today"][role]
+            self.assertEqual((total["import_kwh"],total["export_kwh"]),expected)
     def test_no_counter_reset_hidden_by_endpoints_or_same_config(self):
         for rows in ([row(0,"ev",imp=1000),row(30,"ev",imp=1),row(60,"ev",imp=1100)],
                      [row(0,"ev",config="old"),row(60,"ev",config="new",imp=1100)],
