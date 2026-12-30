@@ -1,0 +1,66 @@
+{
+  "schema": "jolamp-mechanical-fit-verification/v1",
+  "source_backup_hashes_verified": 17,
+  "four_original_generators_byte_exact": true,
+  "mesh_checks": [
+    {
+      "version": "v1.10",
+      "faces": 3360,
+      "components": 1,
+      "closed_oriented": true,
+      "volume_mm3": 3042.4891738215815
+    },
+    {
+      "version": "v1.11",
+      "faces": 3360,
+      "components": 1,
+      "closed_oriented": true,
+      "volume_mm3": 3078.4028286625658
+    },
+    {
+      "version": "v1.12",
+      "faces": 4320,
+      "components": 1,
+      "closed_oriented": true,
+      "volume_mm3": 9660.485472670502
+    },
+    {
+      "version": "v1.21/passprobe",
+      "faces": 236,
+      "components": 5,
+      "closed_oriented": true,
+      "volume_mm3": 10933.280096740724,
+      "stored_normals_zero_original": true
+    }
+  ],
+  "v1.21_independent_scad_render": {
+    "openscad": "2021.01",
+    "outputs": [
+      {
+        "part": "tray",
+        "faces": 3120,
+        "components": 1,
+        "volume_mm3": 4145.766423352006,
+        "closed_oriented": true
+      },
+      {
+        "part": "rail",
+        "faces": 868,
+        "components": 1,
+        "volume_mm3": 6862.676511904025,
+        "closed_oriented": true
+      },
+      {
+        "part": "fit_coupon",
+        "faces": 60,
+        "components": 2,
+        "volume_mm3": 2717.0,
+        "closed_oriented": true
+      }
+    ],
+    "draft_rail_base_mm": 5.5,
+    "actual_probe_rail_base_mm": 6.5
+  },
+  "physical_test_performed_in_publication": false,
+  "production_release": false
+}

@@ -1,0 +1,75 @@
+{
+  "version": "1.21-passprobe",
+  "geometry_verified": true,
+  "closed_oriented_mesh": true,
+  "triangles": 236,
+  "volume_mm3": 10933.28,
+  "gauge_inner_width_mm": 46.5,
+  "slot_height_mm": 3.4,
+  "rail_base_h_mm": 6.5,
+  "rail_lip_mm": 2,
+  "gauge_length_mm": 12,
+  "tongues": [
+    {
+      "id": "A",
+      "width_mm": 46,
+      "thickness_mm": 3,
+      "side_clearance_mm": 0.25,
+      "vertical_clearance_mm": 0.4,
+      "tab_length_mm": 1.0
+    },
+    {
+      "id": "B",
+      "width_mm": 46.2,
+      "thickness_mm": 3,
+      "side_clearance_mm": 0.15,
+      "vertical_clearance_mm": 0.4,
+      "tab_length_mm": 1.6
+    },
+    {
+      "id": "C",
+      "width_mm": 45.8,
+      "thickness_mm": 3,
+      "side_clearance_mm": 0.35,
+      "vertical_clearance_mm": 0.4,
+      "tab_length_mm": 2.2
+    },
+    {
+      "id": "D",
+      "width_mm": 46,
+      "thickness_mm": 3.2,
+      "side_clearance_mm": 0.25,
+      "vertical_clearance_mm": 0.2,
+      "tab_length_mm": 2.8
+    }
+  ],
+  "parts": [
+    {
+      "part": "gauge",
+      "volume_mm3": 6256.799999999999,
+      "triangles": 92
+    },
+    {
+      "part": "A",
+      "volume_mm3": 1128.0,
+      "triangles": 36
+    },
+    {
+      "part": "B",
+      "volume_mm3": 1147.2000000000003,
+      "triangles": 36
+    },
+    {
+      "part": "C",
+      "volume_mm3": 1152.0,
+      "triangles": 36
+    },
+    {
+      "part": "D",
+      "volume_mm3": 1249.28,
+      "triangles": 36
+    }
+  ],
+  "sha256": "ec9a165a1838e3b58bcec6f3ea446f4519807a30b2765ba6c1cab6aebabd36f8",
+  "limitations": "Gauge printed on end; tabs flat. Screw and nut fit not included. No physical fit yet."
+}

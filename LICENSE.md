@@ -209,3 +209,12 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   New independent test code tests/test_jolamp_v120.py: EUPL-1.2.
   Original source and mesh bytes remain unchanged; the historical V0.3d
   CC0 reference and earlier MIT/other license grants are not relabeled.
+
+- Own recovered JoLamp V1.10/V1.11 fit coupons, V1.12 bottom ring, V1.21
+  original drawer draft and separate A/B/C/D gauge sources (JoLamp/cad/v1.10,
+  v1.11, v1.12, v1.21 and associated geometry documents):
+  [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt). Standalone
+  [mechanical fit guide](JoLamp/cad/MECHANICAL_FIT.md) and new link text
+  [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt), attribution Jo-System / jokusen.
+  New tests/test_jolamp_mechanical_fit.py EUPL-1.2. Unchanged historical
+  sources and previously granted rights retained.

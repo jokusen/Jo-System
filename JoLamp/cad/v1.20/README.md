@@ -57,7 +57,7 @@ Maßprüfung kennzeichnet die tatsächliche Glas- und Zapfenpassung
 als gesondert zu prüfen. Vor einer eigenen Montage zunächst ohne Glas
 und ohne Kraft den Sitz prüfen, anschließend geeignete, spannungsfreie
 Passung am Glas. Das Glas niemals am Deckel oder LED-Zylinder tragen.
-Führungsschienen, Platinenhalter, Steckkontakte, Stromversorgung
+[Führungsschienen und Platinenhalter V1.21 (unfertiger Entwurf)](../MECHANICAL_FIT.md), Steckkontakte, Stromversorgung
 und äußerer Deckel sind nicht Bestandteil dieses Entwurfs und
 nicht durch dessen Geometrieprüfung freigegeben. Keine G-Code-Dateien,
 Druckprofile oder produktiven Gerätebefehle enthalten.
