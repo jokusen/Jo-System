@@ -280,3 +280,12 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   and its new README link: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt),
   attribution Jo-System / jokusen. Earlier licenses remain unchanged;
   no third-party data or model weights are included.
+
+- Own JoData original music catalogue adaptations under
+  `JoData/music_catalog/` (Python files) and new
+  `tests/test_jodata_catalog_*.py`:
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). The
+  [music catalogue guide](JoData/music_catalog/README.md),
+  original source checksum mapping and new README link:
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt), attribution Jo-System / jokusen.
+  Earlier licenses preserved. No music, private catalogues or API data included.

@@ -63,3 +63,11 @@ Die Funktion liefert ausschließlich einen Metadatenbefund. Sie liest keine Nutz
 ## JoData weiterentwickeln
 
 Der [eigenständige JoData-Kern](https://github.com/jokusen/JoData) enthält portable Module und Tests mit synthetischen Daten. Für die Tests reichen Python 3.11 oder neuer und die Standardbibliothek. Die Tests sind keine Freigabe zur Installation oder Bereinigung produktiver Laufwerke. Der lesende Ordnervergleich oben bleibt der direkte Einstieg für eigene Daten.
+
+## Musikkatalog und Metadaten
+
+Der [Musikkatalog-Abgleich](music_catalog/README.md) enthält den vorhandenen
+Originalansatz zur lokalen Kandidatensuche, den privaten MusicBrainz-Cache
+und manuell prüfbare Community-Entwürfe. Er arbeitet auf ausdrücklich
+gewählten Katalogkopien und ändert keine Musikdatei, keinen produktiven
+JoData-Auftrag und keine Sicherungsfreigabe.
