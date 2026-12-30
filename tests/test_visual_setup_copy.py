@@ -2,6 +2,11 @@
 from copy import deepcopy
 from dataclasses import asdict
 import unittest
+import subprocess
+import sys
+import tempfile
+import json
+from pathlib import Path
 from unittest.mock import patch
 
 from JoLight.simulator import example_setup, SCENARIOS
@@ -48,3 +53,24 @@ class VisualSetupCopyTests(unittest.TestCase):
         with patch("JoLight.visual_simulator.MAX_TIMELINE_FIXTURE_FRAMES",1):
             with self.assertRaisesRegex(ValueError,"timeline"):
                 VisualTimeline(SCENARIOS[2].name,setup=setup_copy())
+
+
+    def test_standalone_entry_and_explicit_copy_without_audio_packages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target=Path(folder)/"setup.json"
+            target.write_text(json.dumps(setup_copy()),encoding="utf-8")
+            code="""
+import sys
+sys.modules['numpy']=None
+sys.modules['soundfile']=None
+from unittest.mock import patch
+from JoLight import visual_simulator
+with patch.object(visual_simulator, 'open_window') as window:
+    visual_simulator.main([])
+    window.assert_called_once_with(setup=None)
+    window.reset_mock()
+    visual_simulator.main(['--setup-copy', sys.argv[1]])
+    assert window.call_args.kwargs['setup']['patch']['fixtures'][0]['name']=='Custom spot'
+"""
+            run=subprocess.run([sys.executable,"-B","-c",code,str(target)],capture_output=True,text=True)
+            self.assertEqual(run.returncode,0,run.stderr)

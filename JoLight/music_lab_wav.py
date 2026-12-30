@@ -27,7 +27,7 @@ from .music_lab import _reference, evaluate_track
 from .offline_frames import OfflineFrameRenderer, decode_fixture_state
 from .recipe_learning import REFERENCE_ROOT
 from .recipes import RecipeEngine, RecipeLibrary
-from .setup_model import select_virtual_setup as _select_virtual_setup, _unique_pairs, _reject_constant
+from .setup_model import select_virtual_setup as _select_virtual_setup, load_setup_copy
 
 MAX_SECONDS = 1200
 MAX_BYTES = 192 * 1024 * 1024
@@ -92,25 +92,6 @@ def _audio_source(stream, blocksize, audio_format):
             _validate_bounds(rate,frames,blocksize)
             yield rate,frames,_soundfile_features(source,blocksize)
 
-
-def load_setup_copy(path):
-    """Read one explicitly specified regular setup snapshot, never active defaults."""
-    path = Path(path)
-    before = path.lstat()
-    limit = 1024*1024
-    if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= limit:
-        raise ValueError("regular bounded setup copy required")
-    with path.open("rb") as stream:
-        if _identity(os.fstat(stream.fileno())) != _identity(before):
-            raise ValueError("setup copy changed before read")
-        data = stream.read(limit+1)
-        if len(data) > limit or _identity(os.fstat(stream.fileno())) != _identity(before):
-            raise ValueError("setup copy changed during read")
-    raw = json.loads(data, object_pairs_hook=_unique_pairs, parse_constant=_reject_constant)
-    if not isinstance(raw,dict):
-        raise ValueError("explicit setup object required")
-    _select_virtual_setup(raw)
-    return raw
 
 
 def analyze_track(path, reference, blocksize=2048, *, setup=None):

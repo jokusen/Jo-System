@@ -30,10 +30,9 @@ MAX_SUMMARY_BYTES = 4*1024*1024
 
 class MusicLabWindow(tk.Toplevel):
     def __init__(self,parent,setup,*,can_start=None):
-        # Validate before constructing the window, and detach the current
-        # session once. Reopening explicitly creates a new copy.
+        # Detach the current session once. Summary scoring does not
+        # need a renderable setup; validate only before actual audio analysis.
         setup=deepcopy(setup)
-        select_virtual_setup(setup)
         super().__init__(parent)
         self._setup=setup
         self._can_start=can_start or (lambda:True)
@@ -123,6 +122,11 @@ class MusicLabWindow(tk.Toplevel):
             return False
         if kind not in {"audio","corpus"}:
             raise ValueError("unknown Music Lab operation")
+        try:
+            select_virtual_setup(self._setup)
+        except (ValueError,TypeError,KeyError):
+            self.status_var.set("Aufbaukopie nicht virtuell auswertbar. Zusammenfassungen bleiben verfügbar.")
+            return False
         self._drop_report()
         try:
             self._temp=tempfile.TemporaryDirectory(prefix="jolight-music-lab-")

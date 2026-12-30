@@ -29,6 +29,20 @@ class AppImport(unittest.TestCase):
             self.skipTest("Tk module unavailable")
         self.assertIsNotNone(JoLightApp,"public original desktop window missing")
 
+    def test_summary_window_creation_does_not_require_renderable_setup(self):
+        if tk is None:
+            self.skipTest("Tk module unavailable")
+        from JoLight.music_lab_ui import MusicLabWindow
+        class ReachedTk(Exception):
+            pass
+        from JoLight.room_editor_model import RoomEditorModel
+        patches,room=example_setup()
+        rows=[asdict(p)|{"roles":list(p.roles),"enabled":False} for p in patches]
+        bad={"patch":{"fixtures":rows},"room":RoomEditorModel(room).snapshot()}
+        with patch.object(tk.Toplevel,"__init__",side_effect=ReachedTk):
+            with self.assertRaises(ReachedTk):
+                MusicLabWindow(None,bad)
+
 
 @unittest.skipUnless(tk is not None and (os.name=="nt" or os.environ.get("DISPLAY")),
                      "desktop display required")
@@ -193,6 +207,26 @@ class DesktopTkSmoke(unittest.TestCase):
         self.assertIsNotNone(child.poll())
         self.assertFalse(folder.exists())
         self.assertFalse(self.session.engine.state.output_enabled)
+        self.assertTrue(win.close())
+
+    def test_summary_works_with_disabled_lights_and_audio_rejected(self):
+        from JoLight.patch_editor import EditableSetup
+        from JoLight.room_editor_model import RoomEditorModel
+        rows=[asdict(p)|{"roles":list(p.roles),"enabled":False} for p in self.app.patches]
+        self.assertTrue(self.app.reload_setup(EditableSetup({"fixtures":rows},RoomEditorModel(self.app.room).snapshot())))
+        wav=self._pulse_corpus()
+        with patch("JoLight.app_ui.messagebox.showerror") as warning:
+            win=self.app.open_music_lab()
+            warning.assert_not_called()
+        self.assertIsNotNone(win)
+        self.assertFalse(win.start_analysis("audio",wav))
+        self.assertIsNone(win._process)
+        self.assertIn("Aufbau",win.status_var.get())
+        p=Path(self.tmp.name)/"summary.json"
+        p.write_text(json.dumps({"tracks":[],"training_only":False}),encoding="utf-8")
+        with patch("JoLight.music_lab_ui.filedialog.askopenfilename",return_value=str(p)):
+            win.summary_button.invoke()
+        self.assertFalse(win.report["complete"])
         self.assertTrue(win.close())
 
     def test_music_lab_summary_action_is_retained(self):

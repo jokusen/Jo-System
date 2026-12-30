@@ -13,7 +13,7 @@ from .brain import LightingBrain
 from .offline_frames import OfflineFrameRenderer
 from .recipes import RecipeEngine, RecipeLibrary
 from .simulator import SCENARIOS, _audio_for, spatial_snapshot
-from .setup_model import select_virtual_setup
+from .setup_model import select_virtual_setup, load_setup_copy
 from .venue3d import Venue3DRenderer
 
 PATTERNS = ("Auto", "static", "slow_fan", "fan_out", "cross", "cross_sweep",
@@ -307,7 +307,6 @@ def main(argv=None):
     except ImportError:
         parser.exit(2,"Tk unavailable\n")
     try:
-        from .music_lab_wav import load_setup_copy
         setup=load_setup_copy(args.setup_copy) if args.setup_copy is not None else None
         open_window(setup=setup)
     except (OSError,ValueError,RuntimeError,RecursionError,TclError):
