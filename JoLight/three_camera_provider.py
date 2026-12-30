@@ -242,10 +242,9 @@ class ThreeCameraObservationProvider:
                 if source is None:
                     continue
                 try:
-                    if role=="calcam":
-                        source.release()
-                    else:
-                        source.close()
+                    result = source.release() if role=="calcam" else source.close()
+                    if result is False:  # Existing preview adapters return False on timeout.
+                        failed = True
                 except Exception:
                     failed = True
             self._release_calls_ok = not failed

@@ -290,6 +290,17 @@ class ThreeCameraTests(unittest.TestCase):
         self.assertFalse(provider.status()["release_calls_ok"])
         provider.close()
 
+    def test_explicit_false_release_is_unconfirmed(self):
+        provider,cal,left,right,_=self.make()
+        def fail():
+            cal.closed+=1
+            return False  # Actual CalCamStream.release() timeout contract.
+        cal.release=fail
+        with self.assertRaisesRegex(RuntimeError,"releases unconfirmed"):
+            provider.close()
+        self.assertEqual((cal.closed,left.closed,right.closed),(1,1,1))
+        self.assertFalse(provider.status()["release_calls_ok"])
+
     def test_concurrent_capture_and_close_are_not_interleaved(self):
         provider,cal,left,right,calls=self.make()
         entered,finish=threading.Event(),threading.Event()
