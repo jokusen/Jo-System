@@ -131,3 +131,8 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [PV capture documentation](JoEnergy/PV_CAPTURE.md):
   [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt). Existing reporting modules
   retain historical license assignments.
+
+- New own JoEnergy private PV journal and service handoff (`JoEnergy/pv_journal.py`,
+  `tests/test_pv_journal.py`): [EUPL-1.2](LICENSES/EUPL-1.2.txt). Additions to
+  [PV capture documentation](JoEnergy/PV_CAPTURE.md):
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
