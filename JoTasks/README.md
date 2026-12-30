@@ -268,3 +268,10 @@ Der Lock ist kooperativ, kein Sicherheits- oder Autorisierungsmechanismus.
 Nicht an einer laufenden Produktionswarteschlange ausprobieren. Der
 bestehende integrierte JoTasks-/JoData-Owner muss eine mögliche spätere
 Übernahme separat testen und freigeben. MIT-Lizenz.
+
+## JoDiag: bestehende Offline-Ergebnisprüfung
+
+[Quellengeprüfte synthetische JoDiag-Receipts](JODIAG_OFFLINE_REVIEW.md)
+aus dem tatsächlich gepinnten öffentlichen Quellstand prüfen; kein
+Start, keine DB-Übernahme und keine Produktionsfreigabe. Der echte
+JoDiag-Simulationstest mit 64 synthetischen Seeds läuft separat in CI.

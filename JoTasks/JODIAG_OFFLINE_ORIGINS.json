@@ -1,0 +1,27 @@
+{
+  "source_commit": "f11b9d1193840e32b00b058b033d21c2493bd826",
+  "source_project": "JoTasks",
+  "originals": {
+    "project_jodiag_profile.py": {
+      "git_blob": "55915c486d931cc644d4ba049849b23f93c923ed",
+      "sha256": "f5f36e5e0a5a97bade33ee90766f14036dfb2f62f1a6aa67ea09f8876c6093aa",
+      "public_path": "JoTasks/project_jodiag_profile.py",
+      "scope": "Actual plan, seed model, receipt and source snapshot review; distinct public read-only policy and CLI; protected launcher binding and executable argv omitted; source rechecked after review and reported-only result labels."
+    },
+    "project_regression.py": {
+      "git_blob": "96adaed806abc3dd6b0bcfa86915311d29e36ce2",
+      "sha256": "682d1e9f957ac318642ce98ed4ecc2d1715e3c077cf747b1f634a8bd7425b5a6",
+      "public_path": "JoTasks/project_source_tree.py",
+      "scope": "Original tree_digest portable source inventory, descriptor-relative traversal hardening. Historical protected executor, pinned private JoTasks profile, host probes and receipt paths not included."
+    }
+  },
+  "public_jodiag": {
+    "repository": "jokusen/JoDiag",
+    "commit": "5011e7216c88fb8cab56f7c2d2cf878d617a80ce",
+    "files": 253,
+    "tree_digest": "f19e79f0a4143a514c8829a023c66979b3cddfc9f84f12f32ba3fd66248d0de4",
+    "source_fingerprint": "ed9b43e40f384af82f2839078a7d5b1ffb53698a77ebe57fb5f89489d7c260d4",
+    "development_handoff_blob": "4167e6f046c24f822d8d128bdcced9c571a23856"
+  },
+  "production_authority": false
+}
