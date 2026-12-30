@@ -1,0 +1,16 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "originals_sha256": {
+    "local_model.py": "87baa7db071d7f6b04bf31521114697ad9832f3291040012c9de7f0337b118a3",
+    "probe_skey.py": "aad0ea549290c5da79c5e54bb53cee1e011772e204c04c4f60e9e6f23d22ab3e",
+    "probe_v2.py": "e888abd96a06742480d4b6b3ef143e6dc189f53f2b2d674b42bd600f4d4aee8a"
+  },
+  "upstream": {
+    "musicfm": "b83ebedb401bcef639b26b05c0c8bee1dc2dfe71",
+    "skey": "80d9590e150b836a341dfc6dbf05aa20bc81d10b"
+  },
+  "upstream_exact_sha256": {
+    "model/musicfm_25hz.py": "9645e51938e7a73689a0792ecb15ee957e0723582c8f040949eadd25036ec804",
+    "skey/key_detection.py": "d86cd1b4cd3e973db67eb253e5bf2d2201759298ad9147446cbf69d79c605f43"
+  }
+}

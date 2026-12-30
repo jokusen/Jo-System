@@ -101,3 +101,5 @@ eigenständigen synthetischen Modelltests verfügbar.
 Der ursprüngliche virtuelle Vergleich und der lokale langsamere Beobachtungs-Worker sind in [REPLAY.md](REPLAY.md) dokumentiert.
 
 Der getaktete lokale Dateiversuch mit tatsächlichem CPU-Worker und optionaler Motivbeobachtung ist in [SESSION.md](SESSION.md) beschrieben.
+
+Optionale tatsächliche lokale S-KEY-/MusicFM-Modelladapter mit getrennten Gewichtslizenzen: [context_models/README.md](context_models/README.md).

@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: EUPL-1.2
+name: Context models offline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'JoLight/music_research/context_models/**'
+      - 'JoLight/music_research/slow_worker.py'
+      - '.github/workflows/context-models-offline.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'JoLight/music_research/context_models/**'
+      - 'JoLight/music_research/slow_worker.py'
+      - '.github/workflows/context-models-offline.yml'
+permissions:
+  contents: read
+concurrency:
+  group: context-models-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  context-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      HF_HUB_OFFLINE: '1'
+      TRANSFORMERS_OFFLINE: '1'
+      TORCH_FORCE_WEIGHTS_ONLY_LOAD: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Pinned CPU inference dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/context-models"
+          "$RUNNER_TEMP/context-models/bin/python" -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1+cpu' 'torchaudio==2.7.1+cpu'
+          "$RUNNER_TEMP/context-models/bin/python" -m pip install --no-cache-dir numpy==2.3.5 einops==0.8.0 nnAudio==0.3.3 transformers==4.48.3 huggingface-hub==0.28.1 safetensors==0.5.2 tokenizers==0.21.0 soundfile==0.13.1 scipy==1.18.1 tqdm==4.70.2
+      - name: Pinned upstream code only
+        shell: bash
+        run: |
+          root="$RUNNER_TEMP/context-source"
+          mkdir -p "$root"
+          for spec in 'deezer/skey 80d9590e150b836a341dfc6dbf05aa20bc81d10b skeysrc' 'minzwon/musicfm b83ebedb401bcef639b26b05c0c8bee1dc2dfe71 musicfm'; do
+            set -- $spec
+            dest="$root/$3"
+            git init -q "$dest"
+            git -C "$dest" remote add origin "https://github.com/$1.git"
+            git -C "$dest" config remote.origin.promisor true
+            git -C "$dest" config remote.origin.partialclonefilter blob:none
+            git -C "$dest" sparse-checkout init --no-cone
+            if test "$3" = skeysrc; then
+              printf '/skey/*.py\n/LICENSE\n' | git -C "$dest" sparse-checkout set --no-cone --stdin
+            else
+              printf '/model/*.py\n/modules/*.py\n/LICENSE\n' | git -C "$dest" sparse-checkout set --no-cone --stdin
+            fi
+            git -C "$dest" -c protocol.version=2 fetch -q --depth=1 --filter=blob:none origin "$2"
+            git -C "$dest" checkout --detach -q FETCH_HEAD
+            test "$(git -C "$dest" rev-parse HEAD)" = "$2"
+          done
+          test ! -e "$root/skeysrc/skey/models/skey.pt"
+          test ! -d "$root/musicfm/data"
+          cmp "$root/skeysrc/LICENSE" JoLight/music_research/context_models/SKEY-LICENSE.txt
+          cmp "$root/musicfm/LICENSE" JoLight/music_research/context_models/MUSICFM-LICENSE.txt
+          echo "9645e51938e7a73689a0792ecb15ee957e0723582c8f040949eadd25036ec804  $root/musicfm/model/musicfm_25hz.py" | sha256sum -c -
+          echo "d86cd1b4cd3e973db67eb253e5bf2d2201759298ad9147446cbf69d79c605f43  $root/skeysrc/skey/key_detection.py" | sha256sum -c -
+          git -C "$root/musicfm" apply --unidiff-zero "$GITHUB_WORKSPACE/JoLight/music_research/context_models/musicfm-offline.patch"
+      - name: Actual CPU architecture on local synthetic checkpoints
+        run: |
+          PYTHONPATH="$RUNNER_TEMP/context-source/skeysrc:$RUNNER_TEMP/context-source" HF_HOME="$RUNNER_TEMP/context-hf" "$RUNNER_TEMP/context-models/bin/python" -m unittest discover -s JoLight/music_research/context_models/tests -v
