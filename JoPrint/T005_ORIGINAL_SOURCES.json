@@ -1,0 +1,12 @@
+{
+  "origin": "JoPrint original T005 experiment, exact bytes checked against original device source hashes",
+  "sources": {
+    "t005_flow.py": "53750d35316da72d8232714d517dbadc17c583bf1a418ed2654fbc04b8024555",
+    "finalize_t005.py": "55f33c7332daf6e257c8811b4e0a818885da0efa6ba8769e062f7eeafbf1fe04",
+    "test_t005_flow.py": "f3b37469f1f35b2ea62023b1c713f4d9cebcb78d06b0d8f6147e06b812584c7e",
+    "test_t005_finalize.py": "7451ff59851148081ae22dfed0fcf0d727be7f6f057cf4ffeeeabf126e0d6e31",
+    "test_t005_firmware.py": "5f0a34afed6ee045df28b65c00be8c68fadc01c9376e2ea0221edf534eda08b9",
+    "test_t005_gate.py": "0e5321e42742e51a5b6c4e2176dd006af26d38693b175210517fd96febcd9cf0"
+  },
+  "public_adaptation": "Two source modules; original flow tests and portable finalizer/firmware-derived tests; existing public static gate tests reused. No actual machine snapshots, slicer profiles or outputs copied."
+}
