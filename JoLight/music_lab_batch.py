@@ -2,7 +2,8 @@
 
 Select exactly one declared split. Missing or unscored recordings remain
 visible; file identity checks do not prove recording independence or rights.
-The reference renderer is fictional, and no training or device output occurs.
+The default reference renderer is fictional; an explicitly selected detached
+setup copy is optional. No training or device output occurs.
 """
 from __future__ import annotations
 
@@ -16,12 +17,13 @@ import statistics
 import wave
 
 from .music_corpus import load_manifest, _inspect_tracks
-from .music_lab_wav import AUDIO_FORMATS, analyze_local_audio
+from .music_lab_wav import AUDIO_FORMATS, analyze_local_audio, load_setup_copy, _select_virtual_setup
 
 
-def run_music_lab(root, *, training_only, library=None):
+def run_music_lab(root, *, training_only, library=None, setup=None):
     if type(training_only) is not bool:
         raise ValueError("explicit split required")
+    _, _, scope, fixture_counts = _select_virtual_setup(setup)
     tracks=load_manifest(root)
     # Check hardlink aliasing across both splits before decoding either one.
     inventory=_inspect_tracks(root,tracks)
@@ -41,7 +43,7 @@ def run_music_lab(root, *, training_only, library=None):
             path=track.local_path(root)
             if not stat.S_ISDIR(path.parent.lstat().st_mode):
                 raise ValueError("audio directory changed")
-            result=analyze_local_audio(path,track.reference(),library=library)
+            result=analyze_local_audio(path,track.reference(),library=library,setup=setup)
         except (OSError,ValueError,TypeError,wave.Error,EOFError,RuntimeError,OverflowError):
             # Private paths and decoder messages are intentionally not emitted.
             row["status"]="analysis_error"
@@ -57,7 +59,8 @@ def run_music_lab(root, *, training_only, library=None):
                 average_score=round(statistics.fmean(scores),1) if scores else None,
                 overall_ok=complete and all(r["analysis"]["evaluation"]["safety_ok"] is True for r in rows),
                 artistic_ok=complete and all(r["analysis"]["evaluation"]["criteria_ok"] is True for r in rows),
-                tracks=rows,hardware_verified=False,output_enabled=False,
+                tracks=rows,setup_scope=scope,fixture_counts=fixture_counts,
+                hardware_verified=False,output_enabled=False,
                 independent_validation=False,rights_verified=False)
 
 
@@ -87,10 +90,12 @@ def render_html(report):
     status="Vollständig bewertet" if report["complete"] else "Unvollständig (kein Gesamtnachweis)"
     check="bestanden" if report["overall_ok"] else "nicht bestätigt"
     artistic="bestanden" if report["artistic_ok"] else "nicht bestätigt"
+    setup_label = ("Explizite lokale Aufbaukopie" if report.get("setup_scope") == "local_copy"
+                   else "Nur fiktive Referenz-Patchung")
     return f'''<!doctype html><html lang="de"><meta charset="utf-8"><title>JoLight Music Lab</title>
 <style>body{{font:14px Segoe UI,Arial;background:#111;color:#eee;margin:28px}}section{{background:#1b1b1b;padding:16px;border-radius:12px;margin:14px 0}}table{{border-collapse:collapse;width:100%}}th,td{{padding:9px;border-bottom:1px solid #333;text-align:left;vertical-align:top}}</style>
 <body><h1>JoLight – Music Lab</h1><section><b>{split}: {status}</b><p>Bewertet: {report["scored"]}/{report["listed"]} · Durchschnitt der bewerteten Dateien: {avg}</p><p>Virtuelle Softwarekriterien: {check} · Künstlerische Kriterien: {artistic}</p></section>
-<section><p>Nur fiktive Referenz-Patchung; keine physische Lichtausgabe, keine Rechte- oder unabhängige Validierungsprüfung.</p><table><thead><tr><th>Lokale ID</th><th>Status</th><th>Score</th><th>Analyse</th></tr></thead><tbody>{"".join(rows)}</tbody></table></section></body></html>'''
+<section><p>{setup_label}; keine physische Lichtausgabe, keine Rechte- oder unabhängige Validierungsprüfung.</p><table><thead><tr><th>Lokale ID</th><th>Status</th><th>Score</th><th>Analyse</th></tr></thead><tbody>{"".join(rows)}</tbody></table></section></body></html>'''
 
 
 def main(argv=None):
@@ -98,9 +103,11 @@ def main(argv=None):
     parser.add_argument("root",type=Path,help="Local directory containing training_music")
     parser.add_argument("--split",required=True,choices=("training","comparison"))
     parser.add_argument("--html",action="store_true",help="Render a private static report to stdout")
+    parser.add_argument("--setup-copy",type=Path,help="Explicit detached patch/room JSON copy")
     args=parser.parse_args(argv)
     try:
-        result=run_music_lab(args.root,training_only=args.split=="training")
+        setup=load_setup_copy(args.setup_copy) if args.setup_copy is not None else None
+        result=run_music_lab(args.root,training_only=args.split=="training",setup=setup)
         print(render_html(result) if args.html else
               json.dumps(result,ensure_ascii=False,allow_nan=False,indent=2))
     except (OSError,ValueError,TypeError,OverflowError,RecursionError):

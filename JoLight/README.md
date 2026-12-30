@@ -508,7 +508,7 @@ BPM und Abschnittstypen sind optionale Referenzwerte. Der Bericht enthält
 echte aus der Datei berechnete Analyseblöcke, Beat-/BPM-Schätzungen,
 semantische Rezept-, Bewegungs-, Helligkeits- und Strobe-Anforderungen,
 virtuelle Reset/Auto/Sound-Treffer und die vorhandene Softwarebewertung.
-Er verwendet ausschließlich die fiktive Referenz-Patchung; keine aktive
+Standardmäßig verwendet er die fiktive Referenz-Patchung; keine aktive
 Lernkonfiguration, keine physischen Geräte, keine Netzverbindung. Die
 Prozentwerte sind blockbezogene Anforderungen, keine gemessenen realen
 Lichtzeiten. Ein nach Mono-Mischung exakt stummes Signal erhält keinen Score.
@@ -516,6 +516,40 @@ Zu kurze Analysen sind unbewertet, beschädigte Dateien werden abgewiesen.
 Grenzen: 20 Minuten, 192 MiB und 100.000 Analyseblöcke pro Datei.
 Keine Audiodateien, Pfade oder Titel werden in den Bericht übernommen.
 Der Test belegt weder tatsächliche Musiksynchronität noch physische Sicherheit.
+
+#### Eigene virtuelle Aufbaukopie
+
+Wie im ursprünglichen Music Lab kann die Auswertung den eigenen
+virtuellen Aufbau berücksichtigen, ohne eine aktive Konfiguration zu öffnen.
+Wähle explizit eine lokale JSON-Kopie mit den Feldern `patch` (Patch-Objekt)
+und `room` (Raum-Snapshot, wie beim öffentlichen Raumeditor).
+Das vollständig fiktive [Beispiel](examples/music_lab_setup_copy.json)
+zeigt das Format:
+
+```sh
+python3 -B -m JoLight.music_lab_wav eigene.wav --mode Rock --setup-copy aufbau.json
+python3 -B -m JoLight.music_lab_batch eigenes-arbeitsverzeichnis --split comparison --setup-copy aufbau.json
+```
+
+Die Kopie verwendet die vorhandenen geprüften Softwareprofile, eine
+virtuelle DMX-Universums-Patchung und gültige Raumgeometrie. Bewegliche
+Leuchten benötigen ihre passende Raumposition. Deaktivierte Geräte und
+Hazer/Lüfter (manuell) werden nicht ausgewertet; reine statische Aufbauten
+haben kein Bewegungsniveau. Kein aktiver Patch, Kamera, gelernter Override,
+fremde Profilbibliothek oder Gerät wird geladen. Bei ungültiger oder fehlender
+expliziter Kopie gibt es keinen stillen Rückfall auf die Referenz. JSON
+`setup_scope` und `fixture_counts` unterscheiden gewählten Aufbau und
+Referenz, ohne private Leuchten-/Raumnamen oder Quelldateipfade auszugeben.
+Das ist eine virtuelle Bewertung, keine Validierung eines realen Aufbaus.
+
+Herkunft dieser wiederhergestellten Originalfunktion: private
+JoLight-Entwicklungsquelle `jolight/music_lab.py`, Stand
+`bb7b10a2e935562137fdf4a150cdab294e90ebc0`, SHA256
+`5d7eec53f2028f40b37625cd9686a1508df44cbcfeae2bc7bdf03b4128bf582b`.
+Dort lud `analyze_track` die lokale Patchung und Raumgeometrie; die öffentliche
+Version nutzt dieselbe vorhandene interpretierte Semantik, aber nicht die
+impliziten privaten Pfade, den unbeschränkten Audio-Cache oder eine Live-Engine.
+Software und Tests dieser Ergänzung: EUPL-1.2; Beispiel/Dokumentation CC-BY-SA-4.0.
 
 ### Music Lab: ganzen lokalen Musikkorpus bewerten
 
@@ -531,6 +565,8 @@ python3 -B -m JoLight.music_lab_batch eigenes-arbeitsverzeichnis --split compari
 ```
 
 Mit --html entsteht statt JSON ein lokaler statischer HTML-Bericht.
+Die optionale --setup-copy gilt für sämtliche Titel dieses Durchlaufs;
+auch der HTML-Bericht kennzeichnet ausdrücklich die gewählte Aufbaukopie.
 Unterstützt werden PCM-WAV wie oben sowie FLAC, OGG, MP3 und AIFF, soweit
 der lokale SoundFile/libsndfile-Decoder das Format unterstützt. Maximal
 zwei Kanäle, 8–192 kHz; blockweise Mono-Mischung bei nativer Abtastrate,
