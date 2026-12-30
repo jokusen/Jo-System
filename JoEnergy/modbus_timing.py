@@ -104,9 +104,10 @@ def parse_messages(source, *, with_session=True, fragment_gap=MAX_GAP, with_boun
     The default triples preserve the session epoch for pairing; the legacy
     two-field view is suitable only for display. A stricter fragment gap
     may be selected by the register reconstruction. The opt-in boundary
-    markers (timestamp or None, None, epoch) are for stateful analyses
-    that must invalidate observations even when a damaged tail has no
-    following complete frame. The default audit contract is unchanged.
+    markers (timestamp or None, None, epoch) for damaged input and
+    (timestamp, b"", epoch) for a clean stream boundary are for stateful
+    analyses that must invalidate observations before the next complete
+    frame becomes available. The default audit contract is unchanged.
     """
     if (type(fragment_gap) not in (int,float) or not math.isfinite(fragment_gap)
             or not 0<fragment_gap<=MAX_GAP
@@ -140,6 +141,8 @@ def parse_messages(source, *, with_session=True, fragment_gap=MAX_GAP, with_boun
         if (not same_stream or not 0 <= (when-last_time).total_seconds() <= MAX_GAP):
             pending.clear()
             epoch+=1
+            if with_boundaries and last_time is not None:
+                yield when,b"",epoch
         last_time,last_conn,last_file=when,conn,file
         pending.extend(raw)
         while len(pending)>=8:

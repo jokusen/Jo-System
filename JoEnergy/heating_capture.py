@@ -56,7 +56,8 @@ def reconstruct(frames,as_of,*,heating_unit,meter_unit):
     now=_time(as_of)
     latest={};pending={};quarantine={};queries={}
     quality=Counter(dict.fromkeys(FIELDS,0))
-    epoch=None;sample=0;later_than_reference=False;previous=None
+    epoch=None;segment=0;sample=0;later_than_reference=False;previous=None
+    sample_segments={}
 
     def stale(unit,fc,addr,qty,when,reason):
         for i in range(qty):
@@ -80,15 +81,15 @@ def reconstruct(frames,as_of,*,heating_unit,meter_unit):
             if stamp>until:del quarantine[key]
 
     def break_continuity(next_epoch,when=None,*,malformed=False):
-        nonlocal epoch
+        nonlocal epoch,segment
+        segment+=1
         if epoch is not None:
             quality["continuity_breaks"]+=1
             for key,req in pending.items():invalidate(key,req,"capture_discontinuity")
             # A different stream/unknown boundary cannot be joined into a
             # contemporaneous COP estimate with earlier register samples.
-            boundary=when or now
             for item in latest.values():
-                if hs.timestamp(item["observed_at"])<=boundary and item["quality"]=="current":
+                if item["quality"]=="current":
                     item["quality"]="capture_discontinuity"
         pending.clear();quarantine.clear();epoch=next_epoch
         if malformed:quality["malformed_records"]+=1
@@ -105,20 +106,21 @@ def reconstruct(frames,as_of,*,heating_unit,meter_unit):
         if when is not None:
             when=_time(when)
             if when>now:
-                if msg is not None:quality["future_frames"]+=1
+                if msg not in (None,b""):quality["future_frames"]+=1
                 # Future records are not evidence about the historical
                 # reference. Pending requests expire at that reference.
                 later_than_reference=True
                 continue
-        if later_than_reference or (when is not None and previous is not None and when<previous):
+        clock_break=(later_than_reference or (when is not None and previous is not None and when<previous))
+        later_than_reference=False
+        if when is not None:previous=when
+        if msg is None or msg==b"":
+            break_continuity(stream,when,malformed=msg is None)
+            continue
+        if clock_break:
             # If a past record follows a future one (clock disorder), never
             # correlate a reply across that discontinuity.
             break_continuity(stream,when)
-            later_than_reference=False
-        if when is not None:previous=when
-        if msg is None:
-            break_continuity(stream,when,malformed=True)
-            continue
         if when is None or type(msg) is not bytes:
             raise ValueError("invalid timed frame")
         quality["frames"]+=1
@@ -196,7 +198,7 @@ def reconstruct(frames,as_of,*,heating_unit,meter_unit):
                     quality["blocked_registers"]+=1;continue
                 k=(unit,fc,address)
                 old=latest.get(k)
-                if old is not None and hs.timestamp(old["observed_at"])>when:
+                if old is not None and sample_segments[k]==segment and hs.timestamp(old["observed_at"])>when:
                     quality["out_of_order_replies"]+=1;continue
                 if old is None and len(latest)>=MAX_REGISTERS:
                     raise ValueError("register selection exceeds bounded evaluator")
@@ -204,6 +206,7 @@ def reconstruct(frames,as_of,*,heating_unit,meter_unit):
                     else int.from_bytes(body[1+2*i:3+2*i],"big"))
                 latest[k]=dict(unit=unit,fc=fc,address0=address,raw=value,
                     sample_id=sample,observed_at=when.isoformat(),quality="current")
+                sample_segments[k]=segment
             continue
         if is_req:
             addr,qty=struct.unpack(">HH",body)

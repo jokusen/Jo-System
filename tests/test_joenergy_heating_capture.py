@@ -140,6 +140,25 @@ class HeatingCapture(unittest.TestCase):
                                              for when,msg,_ in lines))
             self.assertEqual(h.analyze(self.directory,at(gap+1),heating_unit=7,meter_unit=8)["registers"],[])
 
+    def test_backward_clock_invalidates_all_previous_stream_values_and_accepts_new_reads(self):
+        frames=[event(1,request(0,7,4,3,1)),event(1.1,words(0,7,4,350)),
+            event(.5,request(1,7,4,2,1),2),event(.6,words(1,7,4,300),2)]
+        r=self.run_frames(frames,2)
+        self.assertFalse(reg(r,7,4,3)["fresh"])
+        self.assertTrue(reg(r,7,4,2)["fresh"])
+        r=self.run_frames(frames+[event(.7,request(2,7,4,3,1),2),event(.8,words(2,7,4,355),2)],2)
+        self.assertEqual(reg(r,7,4,3)["raw"],355)
+        self.assertTrue(reg(r,7,4,3)["fresh"])
+
+    def test_connection_change_before_historical_cutoff_even_if_frame_completes_later(self):
+        req=request(0,7,4,3,1);reply=words(0,7,4,350);new=request(1,7,4,2,1)
+        for t,expected in ((.2,False),(1.2,True)):
+            chunks=[(0,req,"a"),(.1,reply,"a"),(t,new[:6],"b"),(t+1,new[6:],"b")]
+            self.path.write_text("".join(json.dumps({"timestamp":at(s).isoformat(),"hex":raw.hex(),
+                    "connection_id":conn*32})+"\n" for s,raw,conn in chunks))
+            r=h.analyze(self.directory,at(1),heating_unit=7,meter_unit=8)
+            self.assertEqual(reg(r,7,4,3)["fresh"],expected)
+
     def test_fragment_gap_and_malformed_tail_invalidate_continuity(self):
         req=request(0,7,4,3,1);reply=words(0,7,4,350)
         for rows in ([event(0,req[:6]),event(3,req[6:]),event(3.1,reply)],
