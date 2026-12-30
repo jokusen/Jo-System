@@ -323,3 +323,10 @@ ist als eigenständig nutzbarer bereinigter Quellstand verfügbar.
 Kein automatischer Start, kein zweiter Modbus-Master, keine rohe
 Mitschnittdatei im Repository. Loopback-Regressionen überprüfen
 die tatsächliche TCP-Empfangslogik, nicht den Anlagenbetrieb.
+
+## Rein mathematisches Raumklima-Schattenmodell
+
+Das [ursprüngliche Schattenmodell](CLIMATE_SHADOW.md) vergleicht
+übergebene synthetische Raumtemperatur- und Zielwerte mit der früheren
+hypothetischen Offsetlogik. Kein Steuerpfad, kein Sensorabruf und
+keine reale Anpassung der Heizung.
