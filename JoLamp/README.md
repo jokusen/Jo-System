@@ -32,3 +32,7 @@ Der [historische V0.5/E0-Entwurf](hardware/v0.5-e0-archive/README.md) enthält e
 ## Frühe Firmware
 
 Die [historischen ESP32-C3-Sketches V0.1/V0.1a/V0.1b und WLED-Vergleichsdaten](firmware/early-archive/README.md) sind als reine Kompilierarchivfassung mit deaktivierten Programmeinstiegspunkten verfügbar. Kein Flashen oder aktueller Hybrid-Firmware-Nachweis.
+
+## Hybrid-Steuerung (Offline-Entwicklung)
+
+[MusicFire V0.1/V0.2, RGBW-Frame-Encoder und Lampengruppen](hybrid/README.md) mit originalem C++-Zustandsvertrag, synthetischer Audio-Pipeline und Gruppentests. Kein Netzwerktransport, keine Flash-Freigabe.

@@ -1,0 +1,53 @@
+{
+  "source": "JoLamp Hybrid 2026-12-11, original offline contract and group development",
+  "files": {
+    "JoLamp/hybrid/artnet_frame.py": {
+      "original": "commissioning-20261211/artnet_frame.py",
+      "sha256": "171c0ba3d08ad9d59f9bd516f7b1a05ee0f4bd631c97322ff1902bc901c42421"
+    },
+    "tests/test_jolamp_commissioning.py": {
+      "original": "commissioning-20261211/test_commissioning.py",
+      "sha256": "9d285c1fdc4326eac9b5e5c77529628cc917d104fa597ed54459b5d5ab1ff0ea"
+    },
+    "JoLamp/hybrid/musicfire.py": {
+      "original": "musicfire-20261211/musicfire.py",
+      "sha256": "3361a52a1f6f0ec583f900aa95200e5e32c9fe8dca7e644cbf5fcafdc1fde093"
+    },
+    "tests/test_jolamp_musicfire.py": {
+      "original": "musicfire-20261211/test_musicfire.py",
+      "sha256": "9cfdc67c9af5b962bda45c29857a31ee6d84b04e4f7fabb5b990bf351e4c2f16"
+    },
+    "tests/test_jolamp_audio_pipeline.py": {
+      "original": "musicfire-20261211/test_audio_pipeline.py",
+      "sha256": "a3fcafd3d126ec3e5869aafc6f930473a07251eab2c17bfb3417b9dc6b98292a"
+    },
+    "JoLamp/hybrid/jolamp_core.h": {
+      "original": "v02-offline-20261211/jolamp_core.h",
+      "sha256": "3c5804412f27ae2f3f94f946ab04086cda99d098bfe5eb07174a8db4abecd249"
+    },
+    "JoLamp/hybrid/jolamp_v02.h": {
+      "original": "v02-offline-20261211/jolamp_v02.h",
+      "sha256": "3828f64e72909bfcf9895e4965389c92400640cf292aba7a9f36f5a9eb67bd38"
+    },
+    "JoLamp/hybrid/musicfire_v02.py": {
+      "original": "v02-offline-20261211/musicfire_v02.py",
+      "sha256": "2ce8dc9d8595600be45b2fe4e835f50749dce3c830b54426926d9b820ea78002"
+    },
+    "tests/test_jolamp_musicfire_v02.py": {
+      "original": "v02-offline-20261211/test_musicfire_v02.py",
+      "sha256": "e1487769591e83497909851542894cc6fa5dc7fc17b8dcf837c8b57cf5ae363d"
+    },
+    "JoLamp/hybrid/test_v02.cpp": {
+      "original": "v02-offline-20261211/test_v02.cpp",
+      "sha256": "775425e13183803f9f640c75d17b00473db5d840ad4b451f9336b0eef46ee9c1"
+    },
+    "JoLamp/hybrid/group_fire.py": {
+      "original": "groups-v02-20261211/group_fire.py",
+      "sha256": "e68d791365e2b89b30ed353e0227d64eac2b0ca02b8a2047285813cbe1dce210"
+    },
+    "tests/test_jolamp_group_fire.py": {
+      "original": "groups-v02-20261211/test_group_fire.py",
+      "sha256": "eb6c2bb6d4cd9e97e3f760afbc1a4d774cefbc887fc969c5b8fac23cb4c9e28f"
+    }
+  }
+}
