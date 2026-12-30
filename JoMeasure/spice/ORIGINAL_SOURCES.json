@@ -1,0 +1,7 @@
+{
+  "scope": "Original JoMeasure fixed ideal circuit simulation sources; verified before CLI and shared-library error handling adaptation",
+  "sha256": {
+    "spice_partial.py": "52200a7c5e3329ba474bd92afcda29b667934572543cb3b60029f6c69c4f1d3d",
+    "spice_pcb01.py": "b3dde9d619f56ec29424f4ad892147827360f6d75c1accecc9e8b6741dc9b07b"
+  }
+}
