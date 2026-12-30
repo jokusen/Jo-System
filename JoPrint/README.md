@@ -11,3 +11,7 @@ offline und erteilen keine Druckfreigabe.
 Der [OctoPrint-Statusclient und Upload-Vorbereitung](OCTOPRINT_READONLY.md)
 enthält den ursprünglichen lesenden Client sowie die explizite Offline-
 Dateiprüfung. Kein automatischer Upload oder Druckstart.
+
+Der [beschränkte SSH-Dateiübergabeweg](SSH_FILE_HANDOFF.md) ist eine
+separate Quelle mit Create-only-Empfänger und Prüfsummenbeleg. Keine
+automatische Installation, keine Druckfreigabe.
