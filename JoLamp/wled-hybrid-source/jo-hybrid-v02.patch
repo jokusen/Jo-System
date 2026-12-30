@@ -1,0 +1,833 @@
+diff --git a/jolamp/README.md b/jolamp/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..87354064d83b4d2ae329c42bab895f4df22e87a2
+--- /dev/null
++++ b/jolamp/README.md
+@@ -0,0 +1,60 @@
++# JoLamp Hybrid v0.1 – Entwicklungsstand 11.12.2026
++
++**Nicht flashen:** isolierter Firmware-Kandidat für ESP32-C3, abgeleitet vom Tag v16.0.1
++(commit 29b389df1c1aaec6ff53aea742d17063b985906c) von WLED.
++Die laufende Referenzlampe wurde nicht geändert. EUPL-1.2-or-later wie WLED.
++
++## Protokoll
++179 DMX-Kanäle im neuen Modus 11. Ein vollständiger ArtDmx-Frame je Lampe,
++gerade Paketlänge nach Art-Net (180 bei Startadresse 1).
++Kanal 1 Dimmer, 2 Modus (0 lokal, 1–63 Preset, 64–127 statisch,
++128–191 Effektparameter, 192–255 RGBW-Pixel).
++3–6 Grundfarbe, 7 Preset, 8 Geschwindigkeit, 9 Intensität,
++10 Palette, 11 Übergang in 100ms, 12–179 RGBW-Pixel.
++Pixel in logischer Zeilenreihenfolge (x=0..5 rundum, y=0..6 oben nach unten).
++WLED-Matrix übersetzt in vertikale Schlangenverdrahtung.
++JoStage kann fixture.json und den reinen Paketencoder verwenden; noch keine produktive Integration.
++
++Netzwerk-Callback prüft Framegrenzen und kopiert vollständigen Frame in
++ein geschütztes Mailbox-Array. Verarbeitung im WLED-Loop.
++Presetwahl zunächst auf nachweislich vorhandene Matrixpresets 8–12 beschränkt.
++Preset-JSON wird vor dem Anwenden geprüft; Master-Dimmer wird bereits
++vor Deserialisierung gesetzt. Pixelsteuerung lässt lokalen Zustand
++unverändert, Rückkehr nach 2500ms ohne Pixelpaket über WLED-Realtime-Timeout.
++Bei Verlust der lokalen DMX-Effektsteuerung läuft der zuletzt gewählte
++lokale Effekt weiter. Mode 0 beendet eigene Pixelsteuerung.
++
++## Persistenz
++ESP32 Preferences/NVS, kleines versioniertes Zustandsobjekt mit Prüfsumme.
++Nur stabile Zustände (30 s), mindestens 60 s zwischen Schreibversuchen,
++keine redundanten Writes, keine Live-Pixelframes, kein Speichern während OTA.
++Ein Segment: Helligkeit/Aus-Zustand, Presetidentität soweit vorhanden, Effekt,
++Palette, drei RGBW-Farben, Geschwindigkeit, Intensität, drei FX-Parameter,
++Optionsbits, Deckkraft und Mapping. Nicht vollständige WLED-Konfiguration.
++Beim Boot erst reguläres WLED-Fallback-Preset; nach Initialisierung
++gespeicherten Zustand validieren und wiederherstellen, sofern der Nutzer
++zwischenzeitlich nicht umgeschaltet hat. Bei ungültigem/fehlendem Zustand
++bleibt das konfigurierte Bootpreset. NVS und echter Stromausfall müssen auf
++Hardware getestet werden; kurzes initiales Fallback-Licht noch möglich.
++Stromverlust während eines Schreibvorgangs noch nicht hardwareseitig geprüft.
++
++## Sicherheitsgrenzen / Freigabe
++Kandidat fordert exakte 42 physische LEDs, genau ein Segment 6×7, passendes
++vertikales Schlangenmapping, globales WLED-Stromlimit >0 und <=350 mA.
++Hybrid-Dimmer derzeit auf WLED-Wert 28 begrenzt (Werte darüber gekappt).
++Kein hardwareseitiger Kurzschluss- oder Übertemperaturschutz.
++Referenz hat 46 konfiguriert, obwohl 42 physisch vorhanden sind; vor
++Kandidatentest Anzahl korrigieren und Mapping einzeln prüfen.
++Netzteil, Strommessung, Wärmeprüfung und elektrische Absicherung noch offen.
++Presets 1–7 stammen aus altem 1D-Modell und sind nicht freigegeben.
++Weitere Presets, volle Palette, Mehrsegment, beliebige Matrizen und
++maximale Leistung sind spätere Erweiterungen. Kein Flashen/OTA vor
++geprüfter Rücksicherung und Testfreigabe. Kein Upload ausgeführt.
++
++## Build
++Kopiere jolamp/platformio_override.example.ini als platformio_override.ini.
++Build: pio run -e jolamp_c3 (kein -t upload).
++Hosttests: g++ -std=c++17 -Wall -Wextra -Werror -pedantic
++tests/jolamp/test_core.cpp -o test_core && ./test_core
++und python3 jolamp/artnet_frame.py.
++Hosttests sind keine Prüfung des ESP32-Netzwerks oder NVS auf Hardware.
+diff --git a/jolamp/artnet_frame.py b/jolamp/artnet_frame.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0e7c2fdff1f0560f87d45e158f88a10c1c03cd25
+--- /dev/null
++++ b/jolamp/artnet_frame.py
+@@ -0,0 +1,39 @@
++"""JoLamp 179-channel frame encoder. No network I/O; suitable for JoStage integration."""
++from struct import pack
++WIDTH=6
++HEIGHT=7
++CHANNELS=179
++def pixel_channels(x,y):
++    if not (0<=x<WIDTH and 0<=y<HEIGHT):raise ValueError("pixel outside cylinder")
++    return tuple(range(12+4*(y*WIDTH+x),16+4*(y*WIDTH+x)))
++def frame(*,mode=0,dimmer=0,color=(0,0,0,0),preset=11,speed=95,intensity=145,palette=11,transition=0,pixels=None):
++    if len(color)!=4:raise ValueError("RGBW needs four values")
++    d=bytearray((dimmer,mode,*color,preset,speed,intensity,palette,transition))
++    if pixels is None:pixels=[(0,0,0,0)]*42
++    if len(pixels)!=42 or any(len(p)!=4 for p in pixels):raise ValueError("expected 42 RGBW tuples")
++    for p in pixels:d.extend(p)
++    if 1<=mode<64 or 128<=mode<192:
++        if preset not in range(8,13):raise ValueError("preset not approved for matrix")
++    assert len(d)==CHANNELS
++    return bytes(d)
++def artdmx(data,universe=10,address=1,sequence=1):
++    if len(data)!=CHANNELS or not 1<=address<=334 or not 0<=universe<=32767 or not 0<=sequence<=255:raise ValueError("invalid Art-Net bounds")
++    d=bytes(address-1)+data
++    if len(d)%2:d+=b'\0'
++    return b'Art-Net\0'+pack('<H',0x5000)+pack('>H',14)+bytes((sequence,0))+pack('<H',universe)+pack('>H',len(d))+d
++if __name__=='__main__':
++    from struct import unpack
++    d=frame(mode=192,pixels=[(i,0,0,0) for i in range(42)],dimmer=28)
++    assert len(d)==179 and d[11]==0 and d[175]==41
++    assert pixel_channels(0,0)==(12,13,14,15)
++    assert pixel_channels(5,6)==(176,177,178,179)
++    assert len({c for y in range(7) for x in range(6) for c in pixel_channels(x,y)})==168
++    for a in range(1,335):
++        b=artdmx(d,address=a)
++        n=unpack('>H',b[16:18])[0]
++        assert n%2==0 and n<=512 and len(b)==18+n and b[18+a-1:18+a-1+179]==d
++    for a in (0,335,512):
++        try:artdmx(d,address=a)
++        except ValueError:pass
++        else:raise AssertionError(a)
++    print("Art-Net encoder: all 334 start addresses, 42 logical RGBW pixels and invalid boundaries passed. No packets sent.")
+diff --git a/jolamp/fixture.json b/jolamp/fixture.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..b81ffda47ce07f1467ff40053ed2af1d478eb3af
+--- /dev/null
++++ b/jolamp/fixture.json
+@@ -0,0 +1,22 @@
++{
++  "schema": 1,
++  "name": "JoLamp Hybrid 179",
++  "status": "development candidate - not deployed",
++  "protocol": "Art-Net ArtDmx",
++  "dmx_mode": 11,
++  "dmx_footprint": 179,
++  "max_start_address": 334,
++  "test_universe": 10,
++  "test_start_address": 1,
++  "channels": [
++    {"number":1,"name":"Master dimmer","test_cap_wled_bri":28},
++    {"number":2,"name":"Mode","ranges":[{"min":0,"max":0,"mode":"local"},{"min":1,"max":63,"mode":"preset"},{"min":64,"max":127,"mode":"solid"},{"min":128,"max":191,"mode":"effect"},{"min":192,"max":255,"mode":"pixel"}]},
++    {"number":3,"name":"Red"},{"number":4,"name":"Green"},{"number":5,"name":"Blue"},{"number":6,"name":"White"},
++    {"number":7,"name":"Preset","validated_ids":[8,9,10,11,12]},
++    {"number":8,"name":"Effect speed"},{"number":9,"name":"Effect intensity"},{"number":10,"name":"Palette"},
++    {"number":11,"name":"Transition","unit_ms":100}
++  ],
++  "pixel_channels":{"first":12,"last":179,"format":"RGBW","width":6,"height":7,"logical_order":"row-major, top-left","physical_order":"vertical serpentine, top-left"},
++  "fallback":{"pixel_timeout_ms":2500,"local_modes":"continue latest effect","realtime_frames_persisted":false},
++  "persistence":{"backend":"ESP32 NVS","settle_ms":30000,"minimum_write_interval_ms":60000,"boot_fallback":11,"scope":"single full matrix segment, main parameters"}
++}
+diff --git a/jolamp/platformio_override.example.ini b/jolamp/platformio_override.example.ini
+new file mode 100644
+index 0000000000000000000000000000000000000000..7ed38f570f51d23a86413cd044b884a993ccf91c
+--- /dev/null
++++ b/jolamp/platformio_override.example.ini
+@@ -0,0 +1,4 @@
++[env:jolamp_c3]
++extends = env:esp32c3dev
++build_flags = ${env:esp32c3dev.build_flags}
++  -D JOLAMP_HYBRID
+diff --git a/tests/jolamp/test_core.cpp b/tests/jolamp/test_core.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..1272a1958e94441694e5fd1ca407cec819eaca44
+--- /dev/null
++++ b/tests/jolamp/test_core.cpp
+@@ -0,0 +1,19 @@
++#include "../../wled00/jolamp_core.h"
++#include <cassert>
++#include <iostream>
++using namespace jolamp;
++int main() {
++ unsigned tests=0;
++ for(unsigned i=0;i<256;++i){assert(mode(i)==(i==0?Mode::Local:i<64?Mode::Preset:i<128?Mode::Solid:i<192?Mode::Effect:Mode::Pixel));assert(dim(i)<=28);++tests;}
++ uint8_t d[180]={};for(unsigned n=0;n<179;++n){assert(!frameValid(d,n));++tests;}assert(frameValid(d,179));assert(!frameValid(nullptr,180));
++ for(unsigned i=1;i<192;++i){d[1]=i;for(unsigned p=0;p<256;++p){d[6]=p;assert(frameValid(d,180)==((i>=64&&i<128)||(p>=8&&p<=12)));++tests;}}
++ d[1]=192;assert(frameValid(d,179));
++ bool seen[42]={};for(unsigned x=0;x<6;++x)for(unsigned y=0;y<7;++y){unsigned i=physicalIndex(x,y);assert(i<42&&!seen[i]);seen[i]=true;++tests;}
++ Snapshot a;a.program=11;a.brightness=28;a.fx=188;a.palette=11;seal(a);assert(valid(a,220,72));auto b=a;b.colors[1]=123;assert(!valid(b,220,72));seal(b);assert(valid(b,220,72));
++ auto c=a;c.brightness=29;seal(c);assert(!valid(c,220,72));
++ SaveGate g;assert(!g.ready(a,0));assert(!g.ready(a,29999));assert(g.ready(a,30000));g.result(a,30000,true);
++ assert(!g.ready(a,100000));assert(!g.ready(b,100000));assert(!g.ready(b,129999));assert(g.ready(b,130000));g.result(b,130000,false);assert(!g.ready(b,189999));assert(g.ready(b,190000));g.result(b,190000,true);assert(!g.ready(b,300000));
++ g.interrupt();assert(!g.ready(a,300000));assert(!g.ready(a,329999));assert(g.ready(a,330000));
++ SaveGate wrap;assert(!wrap.ready(a,0xfffffff0u));assert(wrap.ready(a,0xfffffff0u+30000u));
++ std::cout << tests << " exhaustive value/bounds/mapping assertions plus snapshot, checksum, delay, retry, dedup and rollover passed\n";
++}
+diff --git a/wled00/FX_fcn.cpp b/wled00/FX_fcn.cpp
+index 31c23f84dcd1daaad6f14f98147c353408ec146e..5ed4a8bdde268b2e3bbf9ae1363bafa74fe45ee0 100644
+--- a/wled00/FX_fcn.cpp
++++ b/wled00/FX_fcn.cpp
+@@ -1705,6 +1705,12 @@ void WS2812FX::show() {
+   show_callback callback = _callback;
+   if (callback) callback(); // will call setPixelColor or setRealtimePixelColor
+ 
++#ifdef JOLAMP_HYBRID
++  extern uint8_t jolampOutputLimit();
++  const uint8_t joLimit=jolampOutputLimit();
++  // Set brightness immediately before painting, bypassing cached strip brightness.
++  BusManager::setBrightness(min(joLimit,scaledBri(getBrightness())));
++#endif
+   // paint actual pixels
+   int oldCCT = Bus::getCCT(); // store original CCT value (since it is global)
+   // when cctFromRgb is true we implicitly calculate WW and CW from RGB values (cct==-1)
+@@ -1720,6 +1726,9 @@ void WS2812FX::show() {
+     }
+ 
+     uint32_t c = _pixels[i]; // need a copy, do not modify _pixels directly (no byte access allowed on ESP32)
++#ifdef JOLAMP_HYBRID
++    if(!joLimit)c=BLACK;
++#endif
+     if (c > 0 && useGammaCorrection)
+       c = gamma32(c); // apply gamma correction if enabled note: applying gamma after brightness has too much color loss
+     BusManager::setPixelColor(getMappedPixelIndex(i), c);
+@@ -1732,6 +1741,13 @@ void WS2812FX::show() {
+   // some buses send asynchronously and this method will return before
+   // all of the data has been sent.
+   // See https://github.com/Makuna/NeoPixelBus/wiki/ESP32-NeoMethods#neoesp32rmt-methods
++#ifdef JOLAMP_HYBRID
++  // Re-check after painting: the receive callback may have latched a dark frame.
++  if(!jolampOutputLimit()){
++    BusManager::setBrightness(0);
++    for(size_t i=0;i<totalLen;++i)BusManager::setPixelColor(getMappedPixelIndex(i),BLACK);
++  }
++#endif
+   BusManager::show();
+ 
+   if (diff > 0) { // skip calculation if no time has passed
+diff --git a/wled00/const.h b/wled00/const.h
+index 04ff8ded6141f32e5e07d62a1c8033db54683665..635122a3d29c5a995ae479998c96a581022928a1 100644
+--- a/wled00/const.h
++++ b/wled00/const.h
+@@ -300,6 +300,7 @@ static_assert(WLED_MAX_BUSSES <= 32, "WLED_MAX_BUSSES exceeds hard limit");
+ #define DMX_MODE_EFFECT_SEGMENT   8            //trigger standalone effects of WLED (15 channels per segment)
+ #define DMX_MODE_EFFECT_SEGMENT_W 9            //trigger standalone effects of WLED (18 channels per segment)
+ #define DMX_MODE_PRESET           10           //apply presets (1 channel)
++#define DMX_MODE_JOLAMP          11           // JoLamp 179-channel hybrid (optional build)
+ 
+ //Light capability byte (unused) 0bRCCCTTTT
+ //bits 0/1/2/3: specifies a type of LED driver. A single "driver" may have different chip models but must have the same protocol/behavior
+diff --git a/wled00/data/settings_sync.htm b/wled00/data/settings_sync.htm
+index 12eb3e8d07ef86223762b084ca4911239571d92d..f1ec48b6c8ca7c38f75768768bb23414eb4c9328 100644
+--- a/wled00/data/settings_sync.htm
++++ b/wled00/data/settings_sync.htm
+@@ -185,6 +185,7 @@ DMX mode:
+ <option value=5>Dimmer + Multi RGB</option>
+ <option value=6>Multi RGBW</option>
+ <option value=10>Preset</option>
++<option value=11>JoLamp Hybrid (179 channels)</option>
+ </select><br>
+ <a href="https://kno.wled.ge/interfaces/e1.31-dmx/" target="_blank">E1.31 info</a><br>
+ Timeout: <input name="ET" type="number" min="1" max="65000" required> ms<br>
+diff --git a/wled00/e131.cpp b/wled00/e131.cpp
+index 727800184da9cc7f858285898f39230649023477..74f73ce79a11ef5c20fae9b16018bdb9efdbf99c 100644
+--- a/wled00/e131.cpp
++++ b/wled00/e131.cpp
+@@ -1,5 +1,9 @@
+ #include "wled.h"
+ 
++#ifdef JOLAMP_HYBRID
++void handleJoLampDMX(const uint8_t*,unsigned,uint8_t);
++#endif
++
+ #define MAX_3_CH_LEDS_PER_UNIVERSE 170
+ #define MAX_4_CH_LEDS_PER_UNIVERSE 128
+ #define MAX_CHANNELS_PER_UNIVERSE 512
+@@ -95,6 +99,9 @@ static void handleDDPPacket(e131_packet_t* p, size_t packetLen) {
+ //E1.31 and Art-Net protocol support
+ void handleE131Packet(e131_packet_t* p, IPAddress clientIP, byte protocol, size_t packetLen){
+ 
++#ifdef JOLAMP_HYBRID
++  if(protocol!=P_ARTNET || DMXMode!=DMX_MODE_JOLAMP)return;
++#endif
+   int uni = 0, dmxChannels = 0;
+   uint8_t* e131_data = nullptr;
+   int seq = 0, mde = REALTIME_MODE_E131;
+@@ -106,6 +113,10 @@ void handleE131Packet(e131_packet_t* p, IPAddress clientIP, byte protocol, size_
+       handleArtnetPollReply(clientIP);
+       return;
+     }
++    // Validate ArtDmx header and declared payload before touching channel data.
++    if (packetLen < 18 || p->art_opcode != ARTNET_OPCODE_OPDMX) return;
++    const unsigned artLength = htons(p->art_length);
++    if (artLength < 2 || artLength > 512 || (artLength & 1) || packetLen < 18 + artLength) return;
+     uni = p->art_universe;
+     dmxChannels = htons(p->art_length);
+     e131_data = p->art_data;
+@@ -146,7 +157,7 @@ void handleE131Packet(e131_packet_t* p, IPAddress clientIP, byte protocol, size_
+ 
+   unsigned previousUniverses = uni - e131Universe;
+ 
+-  if (e131SkipOutOfSequence)
++  if (e131SkipOutOfSequence && DMXMode!=DMX_MODE_JOLAMP)
+     if (seq < e131LastSequenceNumber[previousUniverses] && seq > 20 && e131LastSequenceNumber[previousUniverses] < 250){
+       DEBUG_PRINTF_P(PSTR("skipping E1.31 frame (last seq=%d, current seq=%d, universe=%d)\n"), e131LastSequenceNumber[previousUniverses], seq, uni);
+       return;
+@@ -213,6 +224,11 @@ void handleDMXData(uint16_t uni, uint16_t dmxChannels, uint8_t* e131_data, uint8
+         setRealtimePixel(i, e131_data[dataOffset+1], e131_data[dataOffset+2], e131_data[dataOffset+3], wChannel);
+       break;
+ 
++#ifdef JOLAMP_HYBRID
++    case DMX_MODE_JOLAMP:
++      if (uni == e131Universe) handleJoLampDMX(e131_data+dataOffset,availDMXLen,mde);
++      return;
++#endif
+     case DMX_MODE_PRESET:       // 2 channel: [Dimmer,Preset]
+       {
+         if (uni != e131Universe || availDMXLen < 2) return;
+@@ -381,6 +397,9 @@ static void handleArtnetPollReply(IPAddress ipAddress) {
+ 
+     case DMX_MODE_SINGLE_RGB:
+     case DMX_MODE_SINGLE_DRGB:
++#ifdef JOLAMP_HYBRID
++    case DMX_MODE_JOLAMP:
++#endif
+     case DMX_MODE_PRESET:
+     case DMX_MODE_EFFECT:
+     case DMX_MODE_EFFECT_W:
+diff --git a/wled00/jolamp_core.h b/wled00/jolamp_core.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..a0d341a2d7261052d969003e26dea7fabac9d91a
+--- /dev/null
++++ b/wled00/jolamp_core.h
+@@ -0,0 +1,56 @@
++// SPDX-License-Identifier: EUPL-1.2
++#pragma once
++#include <stdint.h>
++#include <stddef.h>
++#include <string.h>
++
++namespace jolamp {
++constexpr unsigned width=6, height=7, pixels=width*height, channels=11+4*pixels;
++constexpr uint8_t testBrightnessCap=28;
++constexpr uint32_t settleMs=30000, minWriteMs=60000, pixelTimeoutMs=2500;
++enum class Mode : uint8_t { Local, Preset, Solid, Effect, Pixel };
++inline Mode mode(uint8_t v) {
++  return v==0 ? Mode::Local : v<64 ? Mode::Preset : v<128 ? Mode::Solid : v<192 ? Mode::Effect : Mode::Pixel;
++}
++inline uint8_t dim(uint8_t v) { return v>testBrightnessCap ? testBrightnessCap : v; }
++inline bool presetAllowed(uint8_t v) { return v>=8 && v<=12; } // validated matrix preset range for first prototype
++inline bool frameValid(const uint8_t* d, size_t n) {
++  if (!d || n<channels) return false;
++  const auto m=mode(d[1]);
++  return (m!=Mode::Preset && m!=Mode::Effect) || presetAllowed(d[6]);
++}
++inline unsigned physicalIndex(unsigned x,unsigned y) { return x*height + (x%2 ? height-1-y : y); }
++inline bool elapsed(uint32_t now,uint32_t since,uint32_t interval) {return uint32_t(now-since)>=interval;}
++struct __attribute__((packed)) Snapshot {
++  uint32_t magic=0x4a4c3031u;
++  uint8_t program=0,brightness=0,fx=0,speed=0,intensity=0,palette=0,c1=0,c2=0,c3=0,options=0,opacity=255,segmentOn=1,mapping=0,cct=127;
++  uint32_t colors[3]={0,0,0};
++  uint32_t checksum=0;
++};
++inline uint32_t checksum(const Snapshot& s) {
++  uint32_t h=2166136261u;
++  const uint8_t* b=reinterpret_cast<const uint8_t*>(&s);
++  for (size_t i=0;i<offsetof(Snapshot,checksum);++i) {h^=b[i];h*=16777619u;}
++  return h;
++}
++inline void seal(Snapshot& s) {s.checksum=checksum(s);}
++inline bool valid(const Snapshot& s,unsigned fxCount,unsigned palCount) {
++  return s.magic==0x4a4c3031u && s.checksum==checksum(s) && s.fx<fxCount && s.palette<palCount && s.c3<=31 && s.segmentOn<=1 && s.mapping<=4 && s.brightness<=testBrightnessCap && (s.program==0 || presetAllowed(s.program));
++}
++inline bool same(const Snapshot& a,const Snapshot& b) {return memcmp(&a,&b,sizeof(Snapshot))==0;}
++struct SaveGate {
++  Snapshot observed{}, persisted{};
++  bool seen=false, hasPersisted=false, written=false;
++  uint32_t changedAt=0,lastWrite=0;
++  void interrupt() {seen=false;}
++  bool ready(const Snapshot& s,uint32_t now) {
++    if (!seen || !same(observed,s)) {observed=s;seen=true;changedAt=now;return false;}
++    if (hasPersisted && same(s,persisted)) return false;
++    return elapsed(now,changedAt,settleMs) && (!written || elapsed(now,lastWrite,minWriteMs));
++  }
++  void result(const Snapshot& s,uint32_t now,bool ok) {
++    written=true;lastWrite=now;
++    if(ok){persisted=s;hasPersisted=true;}
++  }
++};
++}
+diff --git a/wled00/jolamp_hybrid.cpp b/wled00/jolamp_hybrid.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..64d5520ae9d78f9c01b1949088b92da23c1190a9
+--- /dev/null
++++ b/wled00/jolamp_hybrid.cpp
+@@ -0,0 +1,261 @@
++// SPDX-License-Identifier: EUPL-1.2
++#include "wled.h"
++#include "jolamp_core.h"
++#include "jolamp_v02.h"
++#ifdef JOLAMP_HYBRID
++#include <Preferences.h>
++void applyJoLampPreset(uint8_t);
++namespace {
++portMUX_TYPE frameMux = portMUX_INITIALIZER_UNLOCKED;
++jolamp_v02::Inbox inbox;
++jolamp_v02::Gate control;
++uint64_t receiveEpoch=1;
++uint64_t presetEpoch=0;
++uint8_t permittedDim=0;
++bool updatingFirmware=false;
++bool pendingDark() {
++  portENTER_CRITICAL(&frameMux);
++  bool dark=inbox.dark;
++  portEXIT_CRITICAL(&frameMux);
++  return dark;
++}
++void publishEpoch() {
++  portENTER_CRITICAL(&frameMux);
++  receiveEpoch=control.epoch;inbox.clear();
++  portEXIT_CRITICAL(&frameMux);
++}
++void applyFrame(const uint8_t* d);
++bool geometryOK() {
++  if (strip.getLengthPhysical()!=jolamp::pixels || !strip.isMatrix || Segment::maxWidth!=jolamp::width || Segment::maxHeight!=jolamp::height) return false;
++  auto &s=strip.getMainSegment();
++  if (s.start!=0 || s.stop!=6 || s.startY!=0 || s.stopY!=7 || s.grouping!=1 || s.spacing!=0 || s.offset!=0 || !s.isActive()) return false;
++  unsigned active=0;
++  for(unsigned k=0;k<strip.getSegmentsNum();++k) if(strip.getSegment(k).isActive()) ++active;
++  if(active!=1)return false;
++  for(unsigned y=0;y<jolamp::height;++y)for(unsigned x=0;x<jolamp::width;++x)
++    if(strip.getMappedPixelIndex(y*jolamp::width+x)!=jolamp::physicalIndex(x,y))return false;
++  return true;
++}
++bool limitsOK() {
++  return BusManager::ablMilliampsMax()>0 && BusManager::ablMilliampsMax()<=350;
++}
++uint8_t requested=0;
++uint32_t requestedAt=0;
++bool presetPending=false;
++uint8_t pendingDim=0,pendingTransition=0;
++jolamp::Mode previous=jolamp::Mode::Local;
++bool ownsPixels=false;
++void clearManaged() {
++  permittedDim=0;requested=0;presetPending=false;previous=jolamp::Mode::Local;
++  bri=0;nightlightActive=false;
++  strip.setTransition(0);stateUpdated(CALL_MODE_NOTIFICATION);
++  if(realtimeMode) exitRealtime();
++  ownsPixels=false;strip.trigger();
++}
++void lockDark() {
++  bool changed=control.state!=jolamp_v02::State::LockedDark || permittedDim || bri || realtimeMode || presetPending;
++  control.lock();
++  if(changed) {publishEpoch();clearManaged();}
++}
++void localAction(bool local) {
++  lockDark();
++  if(local)control.local();else control.arm(millis());
++  publishEpoch();
++}
++bool validConfig() {return DMXMode==DMX_MODE_JOLAMP && geometryOK() && limitsOK();}
++uint8_t outputLimit() {
++  if(updatingFirmware || pendingDark() || !validConfig() || control.state==jolamp_v02::State::LockedDark) return 0;
++  if(control.state==jolamp_v02::State::Armed) {
++    if(!control.haveFrame || jolamp::elapsed(millis(),control.last,jolamp_v02::leaseMs))return 0;
++    return permittedDim;
++  }
++  return jolamp::testBrightnessCap;
++}
++void applyDim(uint8_t v,uint8_t transition) {
++  v=jolamp::dim(v);
++  if(bri!=v) {
++    bri=v;strip.setTransition(v?uint16_t(transition)*100u:0);stateUpdated(CALL_MODE_NOTIFICATION);
++  }
++}
++jolamp::Snapshot capture() {
++  auto &s=strip.getMainSegment();
++  jolamp::Snapshot a;
++  a.program=jolamp::presetAllowed(currentPreset)?currentPreset:0;
++  a.brightness=bri;a.fx=s.mode;a.speed=s.speed;a.intensity=s.intensity;a.palette=s.palette;
++  a.c1=s.custom1;a.c2=s.custom2;a.c3=s.custom3;a.opacity=s.opacity;a.segmentOn=s.on;a.mapping=s.map1D2D;a.cct=s.cct;
++  a.options=(s.reverse?1:0)|(s.reverse_y?2:0)|(s.mirror?4:0)|(s.mirror_y?8:0)|(s.transpose?16:0)|(s.check1?32:0)|(s.check2?64:0)|(s.check3?128:0);
++  for(unsigned k=0;k<3;++k)a.colors[k]=s.colors[k];
++  jolamp::seal(a);return a;
++}
++void restore(const jolamp::Snapshot& a) {
++  auto &s=strip.getMainSegment();
++  s.setMode(a.fx);s.speed=a.speed;s.intensity=a.intensity;s.setPalette(a.palette);
++  s.custom1=a.c1;s.custom2=a.c2;s.custom3=a.c3;s.setOpacity(a.opacity);s.setOption(SEG_OPTION_ON,a.segmentOn);s.map1D2D=a.mapping;s.cct=a.cct;
++  s.reverse=a.options&1;s.reverse_y=a.options&2;s.mirror=a.options&4;s.mirror_y=a.options&8;s.transpose=a.options&16;
++  s.check1=a.options&32;s.check2=a.options&64;s.check3=a.options&128;
++  for(unsigned k=0;k<3;++k)s.setColor(k,a.colors[k]);
++  bri=a.brightness;strip.setTransition(700);stateUpdated(CALL_MODE_NOTIFICATION);
++  currentPreset=a.program;
++}
++class JoLampMemory : public Usermod {
++  Preferences nvs;
++  jolamp::SaveGate gate;
++  bool opened=false, initialized=false, updating=false, restored=false;
++  bool buttonReleased=false,buttonHeld=false;
++  uint32_t buttonAt=0;
++  uint32_t started=0,lastPoll=0;
++  public:
++  void setup() override {opened=nvs.begin("jolamp",false);started=millis();}
++  void onUpdateBegin(bool begin) override {updating=begin;updatingFirmware=begin;gate.interrupt();lockDark();}
++  // Only an already configured physical momentary button 0. No GPIO assumed.
++  bool handleButton(uint8_t b) override {
++    if(b!=0 || (buttons[b].type!=BTN_TYPE_PUSH && buttons[b].type!=BTN_TYPE_PUSH_ACT_HIGH))return false;
++    bool pressed=isButtonPressed(b);
++    uint32_t now=millis();
++    if(!buttonReleased) {if(!pressed)buttonReleased=true;return true;}
++    if(pressed&&!buttonHeld){buttonHeld=true;buttonAt=now;lockDark();}
++    if(!pressed&&buttonHeld){
++      buttonHeld=false;uint32_t duration=now-buttonAt;
++      if(!updating && validConfig()) {
++        if(duration>=2000 && duration<4000)localAction(false);
++        else if(duration>=5000 && duration<7000){
++          localAction(true);
++          if(gate.hasPersisted && jolamp::valid(gate.persisted,strip.getModeCount(),FIXED_PALETTE_COUNT)) {restore(gate.persisted);restored=true;}
++          else applyPreset(11,CALL_MODE_NOTIFICATION);
++        }
++      }
++    }
++    return true;
++  }
++  void addToJsonInfo(JsonObject& root) override {
++    JsonObject u=root["u"];if(u.isNull())u=root.createNestedObject("u");
++    JsonArray a=u.createNestedArray("JoLamp Hybrid");
++    a.add(opened?(restored?"State restored":(gate.hasPersisted?"State saved":"Waiting for stable state")):"NVS unavailable");
++    a.add(control.state==jolamp_v02::State::Armed?"Managed V0.2 armed":control.state==jolamp_v02::State::Local?"Standalone local":"Locked dark V0.2");
++  }
++  void loop() override {
++    uint8_t frame[jolamp::channels];uint64_t epoch=0;bool take=false;
++    uint32_t now=millis();
++    portENTER_CRITICAL(&frameMux);
++    take=inbox.take(frame,epoch);
++    portEXIT_CRITICAL(&frameMux);
++    if(updating || !validConfig() || (control.state==jolamp_v02::State::Armed && jolamp::elapsed(now,control.last,jolamp_v02::leaseMs))) lockDark();
++    if(take && !updating) {
++      auto result=control.receive(frame,sizeof(frame),now,epoch,validConfig());
++      if(result==jolamp_v02::Decision::Dark){publishEpoch();clearManaged();}
++      else if(result==jolamp_v02::Decision::Apply)applyFrame(frame);
++    }
++    if(control.state==jolamp_v02::State::LockedDark && (bri || realtimeMode || presetPending))lockDark();
++    if(!opened || updating || !jolamp::elapsed(now,lastPoll,250))return;
++    lastPoll=now;
++    if(!initialized) {
++      if(!jolamp::elapsed(now,started,2000))return;
++      initialized=true;
++      jolamp::Snapshot saved;
++      if(nvs.getBytesLength("state")==sizeof(saved) && nvs.getBytes("state",&saved,sizeof(saved))==sizeof(saved)
++         && jolamp::valid(saved,strip.getModeCount(),FIXED_PALETTE_COUNT)) {
++        gate.persisted=saved;gate.hasPersisted=true;
++        // Never restore brightness automatically at boot.
++      }
++    }
++    if(!control.mayPersist() || realtimeMode || presetPending || !geometryOK() || !limitsOK() || presetNeedsSaving() || bri>jolamp::testBrightnessCap || currentPlaylist>=0) {gate.interrupt();return;}
++    auto a=capture();
++    if(!jolamp::valid(a,strip.getModeCount(),FIXED_PALETTE_COUNT)){gate.interrupt();return;}
++    if(gate.ready(a,now) && !strip.isUpdating())gate.result(a,now,nvs.putBytes("state",&a,sizeof(a))==sizeof(a));
++  }
++};
++static JoLampMemory memory;
++REGISTER_USERMOD(memory);
++void applyFrame(const uint8_t* d) {
++  if(!validConfig()){lockDark();return;}
++  constexpr uint8_t transport=REALTIME_MODE_ARTNET;
++  auto mode=jolamp::mode(d[1]);
++  if(ownsPixels && !realtimeMode)ownsPixels=false;
++  if(mode!=jolamp::Mode::Pixel && ownsPixels) {permittedDim=0;bri=0;exitRealtime();ownsPixels=false;}
++  if(mode==jolamp::Mode::Local) {requested=0;presetPending=false;previous=mode;return;}
++  if(mode==jolamp::Mode::Pixel) {
++    if(useMainSegmentOnly || arlsForceMaxBri || arlsOffset!=0 || !realtimeRespectLedMaps || realtimeOverride) {lockDark();return;}
++    if(realtimeMode && !ownsPixels){lockDark();return;}
++    realtimeLock(jolamp::pixelTimeoutMs,transport);ownsPixels=true;permittedDim=jolamp::dim(d[0]);
++    strip.setBrightness(jolamp::dim(d[0]),true);
++    for(unsigned k=0;k<jolamp::pixels;++k) {
++      unsigned j=11+4*k;
++      if(d[0]==0)strip.setRealtimePixelColor(k,0);
++      else strip.setRealtimePixelColor(k,RGBW32(d[j],d[j+1],d[j+2],d[j+3]));
++    }
++    for(unsigned k=jolamp::pixels;k<strip.getLengthTotal();++k)strip.setRealtimePixelColor(k,0);
++    e131NewData=true;requested=0;presetPending=false;previous=mode;return;
++  }
++  if(realtimeMode){lockDark();return;}
++  auto &s=strip.getMainSegment();
++  // Extended MusicFire uses the known PS Fire directly, no async preset reload.
++  if(jolamp_v02::extendedFire(d,jolamp::channels)) {
++    if(FX_MODE_PARTICLEFIRE>=strip.getModeCount()){lockDark();return;}
++    requested=0;presetPending=false;previous=mode;
++    auto f=jolamp_v02::fireParameters(d);
++    if(s.mode!=FX_MODE_PARTICLEFIRE){s.setMode(FX_MODE_PARTICLEFIRE);}
++    s.setOption(SEG_OPTION_ON,true);
++    s.reverse=false;s.reverse_y=(d[6]==10);s.mirror=false;s.mirror_y=false;s.transpose=false;
++    s.setOpacity(255);s.check1=true;s.check2=true;s.check3=true;
++    s.speed=d[7];s.intensity=d[8];s.custom1=f.height;s.custom2=f.wind;s.custom3=f.spread;
++    s.setPalette(d[9]);s.setColor(0,RGBW32(d[2],d[3],d[4],d[5]));
++    permittedDim=jolamp::dim(d[0]);applyDim(d[0],d[10]);strip.trigger();return;
++  }
++  if(mode==jolamp::Mode::Preset || mode==jolamp::Mode::Effect) {
++    if(requested!=d[6] || previous!=mode) {
++      permittedDim=0;requested=d[6];requestedAt=millis();previous=mode;presetPending=true;presetEpoch=control.epoch;pendingDim=jolamp::dim(d[0]);pendingTransition=d[10];
++      applyJoLampPreset(requested);return;
++    }
++    if(presetPending) {
++      pendingDim=jolamp::dim(d[0]);pendingTransition=d[10];
++      if(jolamp::elapsed(millis(),requestedAt,2000)){lockDark();}
++      return;
++    }
++    // Do not repeatedly reload a preset while live parameters change.
++  } else {requested=0;presetPending=false;}
++  previous=mode;
++  bool changed=false;
++  if(mode==jolamp::Mode::Solid) {
++    if(s.mode!=0){s.setMode(0);changed=true;}
++    s.setOption(SEG_OPTION_ON,true);s.setOpacity(255);
++  }
++  if(mode==jolamp::Mode::Solid || mode==jolamp::Mode::Effect) {
++    uint32_t color=RGBW32(d[2],d[3],d[4],d[5]);
++    if(s.colors[0]!=color){s.setColor(0,color);changed=true;}
++  }
++  if(mode==jolamp::Mode::Effect) {
++    if(s.speed!=d[7]){s.speed=d[7];changed=true;}
++    if(s.intensity!=d[8]){s.intensity=d[8];changed=true;}
++    if(d[9]<72 && s.palette!=d[9]){s.setPalette(d[9]);changed=true;}
++  }
++  if(changed){stateChanged=true;strip.setTransition(d[0]?uint16_t(d[10])*100u:0);stateUpdated(CALL_MODE_NOTIFICATION);}
++  permittedDim=jolamp::dim(d[0]);applyDim(d[0],d[10]);
++}
++} // namespace
++void handleJoLampDMX(const uint8_t* d,unsigned n,uint8_t transport) {
++  if(transport!=REALTIME_MODE_ARTNET)return;
++  portENTER_CRITICAL(&frameMux);
++  inbox.offer(d,n,receiveEpoch);
++  portEXIT_CRITICAL(&frameMux);
++}
++// Called in handlePresets before deserializeState. Prevents a full-brightness
++// flash when selecting a new preset with the master dimmer at zero.
++bool jolampPreparePreset(uint8_t id,JsonObject root) {
++  if(DMXMode!=DMX_MODE_JOLAMP || !presetPending || id!=requested || pendingDark() || !control.permitPendingPreset(presetEpoch) || !validConfig() || jolamp::elapsed(millis(),control.last,jolamp_v02::leaseMs))return false;
++  presetPending=false;
++  JsonArray a=root["seg"].as<JsonArray>();
++  if(a.isNull() || root.containsKey("win") || root.containsKey("playlist") || root.containsKey("live") || root.containsKey("rb")){lockDark();return false;}
++  unsigned active=0;
++  for(JsonObject s:a) {
++    unsigned stop=s["stop"]|0;
++    if(!stop)continue;
++    if((s["start"]|0)!=0 || stop!=6 || (s["startY"]|0)!=0 || (s["stopY"]|0)!=7 || (s["grp"]|1)!=1 || (s["spc"]|0)!=0 || (s["of"]|0)!=0){lockDark();return false;}
++    ++active;
++  }
++  if(active!=1){lockDark();return false;}
++  permittedDim=pendingDim;root["bri"]=pendingDim;root["on"]=pendingDim>0;root["transition"]=pendingDim?pendingTransition:0;root.remove("tt");
++  return true;
++}
++uint8_t jolampOutputLimit(){return outputLimit();}
++bool jolampLocalStateAllowed(){return control.state==jolamp_v02::State::Local && !updatingFirmware && !pendingDark();}
++#endif
+diff --git a/wled00/jolamp_v02.h b/wled00/jolamp_v02.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..d32762e1edadc4b49bbfc3f81d6e1c35940e830d
+--- /dev/null
++++ b/wled00/jolamp_v02.h
+@@ -0,0 +1,67 @@
++// SPDX-License-Identifier: EUPL-1.2-or-later
++#pragma once
++#include "jolamp_core.h"
++
++namespace jolamp_v02 {
++constexpr uint32_t leaseMs=2500;
++constexpr uint8_t fireMode=160, fireMarker=0xa2;
++enum class Decision { Ignore, Dark, Apply };
++enum class State { Local, LockedDark, Armed };
++struct FireParameters {uint8_t height,wind,spread;};
++inline bool extendedFire(const uint8_t* d,size_t n) {
++  return d && n>=jolamp::channels && d[1]==fireMode && d[14]==fireMarker &&
++    jolamp::presetAllowed(d[6]) && d[9]<72;
++}
++inline FireParameters fireParameters(const uint8_t* d) {
++  return {d[11],d[12],uint8_t((uint16_t(d[13])*31u+127u)/255u)};
++}
++// Pure state machine. Operator calls are LOCAL, never inferred from Art-Net.
++// The production adapter must invalidate the receive queue and cancel pending
++// preset requests on epoch change. Epoch is a local metadata tag, not wire auth.
++struct Gate {
++  State state=State::LockedDark;
++  uint64_t epoch=1;
++  uint32_t last=0;
++  bool haveFrame=false;
++  void lock() { if(state!=State::LockedDark) ++epoch;state=State::LockedDark;haveFrame=false; }
++  void local() {++epoch;state=State::Local;haveFrame=false;}
++  void arm(uint32_t now) {++epoch;state=State::Armed;last=now;haveFrame=false;}
++  bool mayPersist() const {return state==State::Local;}
++  Decision tick(uint32_t now,bool configurationOK=true) {
++    if(!configurationOK || (state==State::Armed && jolamp::elapsed(now,last,leaseMs))) lock();
++    return state==State::LockedDark?Decision::Dark:Decision::Ignore;
++  }
++  Decision receive(const uint8_t* d,size_t n,uint32_t now,uint64_t capturedEpoch,bool configurationOK=true) {
++    tick(now,configurationOK);
++    // Complete zero-dimmer frames dominate all mode/preset values.
++    if(d && n>=jolamp::channels && d[0]==0){lock();return Decision::Dark;}
++    if(state==State::LockedDark) return Decision::Dark;
++    if(state!=State::Armed || capturedEpoch!=epoch || !jolamp::frameValid(d,n)) return Decision::Ignore;
++    // Local is not a network release command in managed operation.
++    if(d[1]==0) {lock();return Decision::Dark;}
++    if(d[1]==fireMode && !extendedFire(d,n)) return Decision::Ignore;
++    last=now;haveFrame=true;return Decision::Apply;
++  }
++  bool permitPendingPreset(uint64_t requestEpoch) const {
++    return state==State::Armed && haveFrame && requestEpoch==epoch;
++  }
++};
++// Zero frames cannot be overwritten by later positive frames before loop polls.
++// This class is not thread safe by itself; use the existing WLED critical section.
++struct Inbox {
++  uint8_t frame[jolamp::channels]={};
++  bool ready=false, dark=false;
++  uint64_t epoch=0;
++  void clear(){ready=false;dark=false;}
++  bool offer(const uint8_t* d,size_t n,uint64_t e){
++    if(!d || n<jolamp::channels) return false;
++    if(d[0]==0){dark=true;ready=true;memset(frame,0,sizeof(frame));epoch=e;return true;}
++    if(dark || !jolamp::frameValid(d,n))return false;
++    memcpy(frame,d,sizeof(frame));ready=true;epoch=e;return true;
++  }
++  bool take(uint8_t* out,uint64_t& e){
++    if(!out || !ready)return false;
++    memcpy(out,frame,sizeof(frame));e=epoch;clear();return true;
++  }
++};
++}
+diff --git a/wled00/presets.cpp b/wled00/presets.cpp
+index 9023baf3444d28d3eae788f677d25bdef8d3bbf2..27ad772cd569cde79e447231b060329904fb75f7 100644
+--- a/wled00/presets.cpp
++++ b/wled00/presets.cpp
+@@ -9,6 +9,9 @@ static char *tmpRAMbuffer = nullptr;
+ #endif
+ 
+ static volatile byte presetToApply = 0;
++#ifdef JOLAMP_HYBRID
++static volatile bool joLampPresetPending=false;
++#endif
+ static volatile byte callModeToApply = 0;
+ static volatile byte presetToSave = 0;
+ static volatile int8_t saveLedmap = -1;
+@@ -118,6 +121,9 @@ void initPresetsFile()
+ 
+ bool applyPresetFromPlaylist(byte index)
+ {
++#ifdef JOLAMP_HYBRID
++  joLampPresetPending=false;
++#endif
+   DEBUG_PRINTF_P(PSTR("Request to apply preset: %d\n"), index);
+   presetToApply = index;
+   callModeToApply = CALL_MODE_DIRECT_CHANGE;
+@@ -126,6 +132,9 @@ bool applyPresetFromPlaylist(byte index)
+ 
+ bool applyPreset(byte index, byte callMode)
+ {
++#ifdef JOLAMP_HYBRID
++  joLampPresetPending=false;
++#endif
+   unloadPlaylist(); // applying a preset unloads the playlist (#3827)
+   DEBUG_PRINTF_P(PSTR("Request to apply preset: %u\n"), index);
+   presetToApply = index;
+@@ -133,6 +142,13 @@ bool applyPreset(byte index, byte callMode)
+   return true;
+ }
+ 
++#ifdef JOLAMP_HYBRID
++void applyJoLampPreset(uint8_t index) {
++  applyPreset(index,CALL_MODE_NOTIFICATION);
++  joLampPresetPending=true;
++}
++#endif
++
+ // apply preset or fallback to a effect and palette if it doesn't exist
+ void applyPresetWithFallback(uint8_t index, uint8_t callMode, uint8_t effectID, uint8_t paletteID)
+ {
+@@ -160,6 +176,12 @@ void handlePresets()
+ 
+   JsonObject fdo;
+ 
++#ifdef JOLAMP_HYBRID
++  const bool isJoLampPreset=joLampPresetPending;
++  joLampPresetPending=false;
++  extern bool jolampLocalStateAllowed();
++  if(!isJoLampPreset && !jolampLocalStateAllowed()){presetToApply=0;callModeToApply=0;releaseJSONBufferLock();return;}
++#endif
+   presetToApply = 0; //clear request for preset
+   callModeToApply = 0;
+ 
+@@ -179,6 +201,14 @@ void handlePresets()
+   presetErrFlag = readObjectFromFileUsingId(getPresetsFileName(tmpPreset < 255), tmpPreset, pDoc) ? ERR_NONE : ERR_FS_PLOAD;
+   }
+   fdo = pDoc->as<JsonObject>();
++#ifdef JOLAMP_HYBRID
++  extern bool jolampPreparePreset(uint8_t,JsonObject);
++  if (isJoLampPreset && !jolampPreparePreset(tmpPreset,fdo)) {
++    releaseJSONBufferLock();
++    return;
++  }
++#endif
++
+ 
+   // only reset errorflag if previous error was preset-related
+   if ((errorFlag == ERR_NONE) || (errorFlag == ERR_FS_PLOAD)) errorFlag = presetErrFlag;
+diff --git a/wled00/set.cpp b/wled00/set.cpp
+index fb516ac7d6a10700203127dc9cc933cffb59a69e..bbf0bf6fee23373a5e96c63a5bf564d1b4d7682f 100644
+--- a/wled00/set.cpp
++++ b/wled00/set.cpp
+@@ -466,7 +466,11 @@ void handleSettingsSet(AsyncWebServerRequest *request, byte subPage)
+     t = request->arg(F("PY")).toInt();
+     if (t >= 0  && t <= 200) e131Priority = t;
+     t = request->arg(F("DM")).toInt();
++#ifdef JOLAMP_HYBRID
++    if (t >= DMX_MODE_DISABLED && t <= DMX_MODE_JOLAMP) DMXMode = t;
++#else
+     if (t >= DMX_MODE_DISABLED && t <= DMX_MODE_PRESET) DMXMode = t;
++#endif
+     t = request->arg(F("ET")).toInt();
+     if (t > 99  && t <= 65000) realtimeTimeoutMs = t;
+     arlsForceMaxBri = request->hasArg(F("FB"));
+diff --git a/wled00/udp.cpp b/wled00/udp.cpp
+index ed8bc6c8f3afbb85f741cad816df70fc01083a0b..9a1cd53fcbedd294220921e46c591f9e821c9882 100644
+--- a/wled00/udp.cpp
++++ b/wled00/udp.cpp
+@@ -484,6 +484,9 @@ void handleNotifications()
+   //unlock strip when realtime UDP times out
+   if (realtimeMode && millis() > realtimeTimeout) exitRealtime();
+ 
++#ifdef JOLAMP_HYBRID
++  if(DMXMode==DMX_MODE_JOLAMP)return;
++#endif
+   //receive UDP notifications
+   if (!udpConnected) return;
+ 
+diff --git a/wled00/wled.cpp b/wled00/wled.cpp
+index 308c9395fe1eb7593c7eef2565cab4bbf4aaafe1..60f8842b0c1b6424a338cc7a9d07396edec3bc88 100644
+--- a/wled00/wled.cpp
++++ b/wled00/wled.cpp
+@@ -620,6 +620,7 @@ void WLED::beginStrip()
+   // there is no way to have LEDs off at boot and upon turn-on have them immediatel jump to a target brightness but users can use a playlist to do that
+ 
+   bri = 0; // start off black by default (on a fresh install this is overruled by briS as turnOnAtBoot is true)
++#ifndef JOLAMP_HYBRID
+   if (turnOnAtBoot) {
+     bri = briS; // load startup brightness (set in UI), 0 is not allowed in UI
+   }
+@@ -637,6 +638,7 @@ void WLED::beginStrip()
+     colPri[3] = W(DEFAULT_COLOR);
+   }
+ 
++#endif
+   strip.setTransition(transitionDelayDefault);  // restore default transition time
+   colorUpdated(CALL_MODE_INIT); // apply color & initiate transition, do not send notification
+ }

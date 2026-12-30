@@ -1,0 +1,21 @@
+{
+  "upstream_commit": "29b389df1c1aaec6ff53aea742d17063b985906c",
+  "upstream_tree": "d2887fcdf8f0102388ee665f21ca839d3af17b05",
+  "original_commits": [
+    "6befc75f47aef342503aa3f0a6608cee425feb27",
+    "bf95b36a9768fadca200b1738c40a7ccefdfc9e1"
+  ],
+  "original_final_tree": "dbf004d4a832b6a3a2e453481a735f164aff9504",
+  "patch_sha256": "199cd65e10372bf39bbd70bf31d988fa6cc8acc2c9453676221f6d5f583b097f",
+  "upstream_license_sha256": "3154727a66bfa8a3ece1be140cde998746d8501b47d6d63a7f4f6d248009a18b",
+  "file_count": 16,
+  "verification": {
+    "fresh_upstream_apply_check": true,
+    "exact_final_tree": true,
+    "native_core_assertions": 49373,
+    "artnet_encoder_addresses": 334,
+    "logical_rgbw_pixels": 42,
+    "real_hardware": false,
+    "fresh_esp32_build": false
+  }
+}
