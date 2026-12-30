@@ -226,3 +226,10 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt), attribution Jo-System / jokusen.
   New tests/test_jolamp_cylinder_history.py EUPL-1.2. The previously
   released V1.18 and earlier grants remain unchanged.
+
+- Own portable JoHealth writer modules (`JoHealth/device_freshness.py`,
+  `JoHealth/room_history_writer.py`, their two new test files):
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+  [Writer guide](JoHealth/HEALTH_WRITER.md) and its new README link:
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+  Historical license grants remain unchanged.
