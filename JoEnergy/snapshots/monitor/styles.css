@@ -3,3 +3,8 @@
 
 /* Local copy input stays available while a historical report is visible. */
 .login{max-width:none;margin:12px auto;padding:16px}.login h1{font-size:20px;margin:6px 0}.login p{margin:6px 0}.login input{max-width:100%;box-sizing:border-box}.login label{margin:8px 0 4px}.login-symbol{display:none}
+
+/* Original hardware-detail rows can include several core values on mobile. */
+#hardware-details .item-head{align-items:flex-start}
+#hardware-details .item-head strong,#hardware-details .item-value{min-width:0;overflow-wrap:anywhere}
+#hardware-details .item-value{white-space:normal;text-align:right}

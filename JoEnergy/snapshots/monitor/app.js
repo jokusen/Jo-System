@@ -69,6 +69,71 @@
       :count?count+" protokollierte Warnungen innerhalb der letzten 24 Stunden.":missing?"Mindestens ein Zustandsbereich ist unbekannt.":"Keine gemeldeten SMART-Probleme im vorliegenden Kopierstand.";
     setState("idle","LOKALE KOPIE · kein Live-Zugriff");
   }
+  const detailNumber=(v,unit="",digits=1,min=0,max=Number.MAX_SAFE_INTEGER)=>
+    typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max?number(v,unit,digits):"—";
+  const detailLabel=(v,fallback)=>typeof v==="string"&&v.length&&v.length<=120?v:fallback;
+  const detailFlag=(v,yes,no)=>v===true?yes:v===false?no:"Unbekannt";
+  function validateDetails(d){
+    const x=d.details;
+    if(x===undefined||x===null)return;
+    const latest=d.latest||{},last=(d.points||[]).at(-1);
+    if(!JoSnapshot.object(x)||!Number.isSafeInteger(x.observed_ts)||x.observed_ts<0||
+       x.observed_ts!==d.last_sample_ts||x.observed_ts!==latest.ts||latest.quality!=="reported_snapshot"||
+       !last||last.ts!==x.observed_ts||last.quality!=="reported_snapshot"||
+       !JoSnapshot.object(x.cpu)||!JoSnapshot.object(x.gpu))throw new Error("Hardwaredetails gehören nicht zur letzten Messung.");
+    for(const k of ["sensors","network","disks","volumes"])JoSnapshot.rows(x[k],256);
+    if(x.cpu.per_core_pct!==null&&(!Array.isArray(x.cpu.per_core_pct)||x.cpu.per_core_pct.length>1024))
+      throw new Error("Ungültige CPU-Kernliste.");
+  }
+  function renderHardware(d){
+    const hardware=$("hardware-details");hardware.replaceChildren();
+    const x=d.details;
+    if(!x){
+      $("hardware-detail-status").textContent="Keine Hardwaredetails in dieser Kopie.";
+      row(hardware,"Hardwaredetails","Unbekannt","Ältere oder ungültige Kopie enthält keine gebundenen Detailwerte.");return;
+    }
+    $("hardware-detail-status").textContent="Historische Detailmessung: "+dtime(x.observed_ts)+
+       (d.stale===true||asOf.getTime()/1000-x.observed_ts>180?" · zum Kopierstand veraltet":d.stale===false?" · zum Kopierstand als frisch gemeldet":" · Frische unbekannt");
+    const cpu=x.cpu,gpu=x.gpu;
+    row(hardware,"CPU · Takt",detailNumber(cpu.frequency_mhz," MHz",0),
+      detailNumber(cpu.physical_cores," physische Kerne",0)+" · "+detailNumber(cpu.logical_cpus," Threads",0));
+    const per=cpu.per_core_pct;
+    if(Array.isArray(per)&&per.length){
+      for(let i=0;i<per.length;i+=8)
+        row(hardware,"CPU · logische Kerne "+i+"–"+(Math.min(per.length,i+8)-1),
+          per.slice(i,i+8).map((v,j)=>"C"+(i+j)+": "+detailNumber(v," %",1,0,100)).join(" · "),"Auslastung zum Messzeitpunkt");
+    }else row(hardware,"CPU · pro logischem Kern","—","Keine Kernmessung überliefert.");
+    row(hardware,"Prozesse",detailNumber(cpu.process_count,"",0),
+      "Kontextwechsel gesamt: "+detailNumber(cpu.context_switches,"",0));
+    if(gpu.available===true){
+      row(hardware,"GPU · "+detailLabel(gpu.name,"unbekannt"),detailNumber(gpu.power_w," W")+" · "+detailNumber(gpu.fan_pct," % Lüfter",1,0,100),
+        "Leistungszustand "+(typeof gpu.performance_state==="string"&&/^P[0-9]{1,2}$/.test(gpu.performance_state)?gpu.performance_state:"—")+" · GPU-Takt "+detailNumber(gpu.graphics_clock_mhz," MHz",0)+
+        " · VRAM-Takt "+detailNumber(gpu.memory_clock_mhz," MHz",0)+" · VRAM "+
+        detailNumber(gpu.vram_used_mib," MiB",0)+"/"+detailNumber(gpu.vram_total_mib," MiB",0));
+    }else row(hardware,"GPU",detailFlag(gpu.available,"Gemeldet","Nicht erfasst"),"Keine bestätigten GPU-Detailwerte.");
+    for(const s of x.sensors){
+      const unit=["°C","U/min","V"].includes(s.unit)?s.unit:null;
+      const limits={"°C":[-100,250],"U/min":[0,200000],"V":[0,1000]};
+      row(hardware,detailLabel(s.label,"Sensor"),unit?detailNumber(s.value," "+unit,1,...limits[unit]):"—");
+    }
+    for(const net of x.network){
+      row(hardware,"Netzwerk · "+detailLabel(net.label,"Schnittstelle"),detailFlag(net.up,"Verbunden","Getrennt"),
+        "Link "+detailNumber(net.speed_mbps," Mbit/s",0,1)+" · RX "+detailNumber(net.rx_bps," B/s",0)+
+        " · TX "+detailNumber(net.tx_bps," B/s",0)+" · Fehler RX/TX "+detailNumber(net.errin,"",0)+"/"+detailNumber(net.errout,"",0));
+    }
+    for(const disk of x.disks)
+      row(hardware,"Datenträger-I/O · "+detailLabel(disk.label,"Datenträger"),"Lesen "+detailNumber(disk.read_bps," B/s",0),
+        "Schreiben "+detailNumber(disk.write_bps," B/s",0));
+    for(const volume of x.volumes){
+      const free=Number.isSafeInteger(volume.free_bytes)&&volume.free_bytes>=0?detailNumber(volume.free_bytes/1e9," GB"):"—";
+      row(hardware,"Speicher · "+detailLabel(volume.label,"Volume"),detailNumber(volume.used_percent," % belegt",1,0,100),
+        "Frei "+free+" · "+detailLabel(volume.filesystem,"Dateisystem unbekannt"));
+    }
+    row(hardware,"Mainboard-Lüfterdrehzahlen",detailFlag(x.fan_rpm_available,"Sensor vorhanden gemeldet","Nicht auslesbar gemeldet"),
+      "GPU-Lüfterwert separat verfügbar, falls erfasst.");
+    row(hardware,"PC-Netzverbrauch",detailFlag(x.ac_power_meter_available,"Messgerät vorhanden gemeldet","Nicht erfasst gemeldet"),
+      "GPU-Leistung ist nicht der Gesamtverbrauch.");
+  }
   function renderDrives(d) {
     const root=$("drives");root.replaceChildren();
     for(const item of d.drives||[]){
@@ -152,6 +217,7 @@
     JoSnapshot.ordered(d.health.points||[],p=>p.ts);
     const end=JoSnapshot.date(d.as_of).getTime()/1000;
     if((d.health.points||[]).some(p=>p.ts>end)||(Number.isFinite(d.health.last_sample_ts)&&d.health.last_sample_ts>end))throw new Error("Messwerte nach Kopierstand.");
+    validateDetails(d.health);
     return d;
   }
   async function load(){
@@ -160,7 +226,7 @@
       const d=validate(await JoSnapshot.read($("key").files[0],"jostage.monitor-copy/v1"));
       if(own!==generation)return;
       current=d.health;asOf=JoSnapshot.date(d.as_of);
-      dashboardMode();metrics(current);renderDrives(current);renderStorage(current);renderServices(current);renderAlerts(current);chart(current);
+      dashboardMode();metrics(current);renderHardware(current);renderDrives(current);renderStorage(current);renderServices(current);renderAlerts(current);chart(current);
     }catch(e){if(own===generation)loginMode("Kopie nicht lesbar: "+String(e.message));}
   }
   $("login-button").addEventListener("click",load);

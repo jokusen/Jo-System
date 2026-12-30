@@ -309,3 +309,28 @@ synthetische, mit den echten Auswertern erzeugte Reihe.
 
 [Originalquellen](ANALYTICS_VIEW_ORIGINS.json); EUPL-1.2 für neuen eigenen
 Code/Tests, CC-BY-SA-4.0 für Anleitung und synthetisches Beispiel.
+
+## Monitor-Hardwaredetails
+
+Die ursprüngliche Hardwaredetailansicht (CPU-Takt und logische Kerne,
+Prozesse, GPU-Takt/Lüfter/VRAM, Temperatur-/Drehzahl-/Spannungssensoren,
+Netzwerk-Leseraten/Fehler, Datenträger-I/O und Dateisysteme) ist nun in
+`monitor/index.html` enthalten, ohne zweite Oberfläche. Die bestehende
+`JoHealth.history --monitor-copy`-Auswertung erzeugt die Detailwerte aus
+**derselben** letzten gültigen bzw. ausdrücklich unbekannten Messzeile;
+kein Rückfall auf eine ältere Messung bei einem ungültigen letzten Eintrag.
+Ältere Kopien ohne `details` bleiben lesbar. Das neue Beispiel
+`examples/monitor-detail-copy.json` ist aus einer synthetischen
+SQLite-Kopie erzeugt.
+
+Die Detailmessung wird zeitlich gebunden und bei veralteter Messung so
+gekennzeichnet. Nullwerte bleiben Null, fehlende/ungültige Werte bleiben
+unbekannt. I/O-Raten werden übernommen, nicht neu berechnet. Private
+Pfade, Adressen, Seriennummern und Rohpayloads werden nicht in die neuen
+Detailfelder übernommen; konventionelle Gerätenamen bzw. generische
+Bezeichnungen und begrenzte Sensorlabels dienen zur Orientierung.
+Die GPU-Leistung misst nicht den vollständigen PC-Verbrauch.
+Lüfter- und Netzverbrauchs-Messgeräte-Status sind keine Steuerfunktionen.
+Keine Live- oder Geräteaktion; reale Kopien bleiben privat.
+[Originalquellen](../../JoHealth/HARDWARE_DETAIL_ORIGINS.json); neuer
+eigener Code/Tests EUPL-1.2, Anleitung/Beispiel CC-BY-SA-4.0.

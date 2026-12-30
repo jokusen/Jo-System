@@ -9,6 +9,7 @@ import json
 import re
 
 from .snapshot_diagnostics import _mapping, _number
+from .hardware_details import project
 from JoTasks.smart_record import MAX_SMART_AGE_SECONDS
 
 MAX_MONITOR_ROWS=5000
@@ -95,7 +96,8 @@ def build_copy(report, snapshot, alert_rows, *, now):
             'latest':latest,'points':[({k:p.get(k) for k in POINT_FIELDS}) for p in points],
             'alerts':alert_data(alert_rows,now),
             'drives':drive_data(raw,now=now,snapshot_ts=ts) if ts is not None else [],
-            'storage':storage_data(raw),'services':service_data(raw)}
+            'storage':storage_data(raw),'services':service_data(raw),
+            'details':project(raw,snapshot_ts=ts)}
     copy={'schema':'jostage.monitor-copy/v1','as_of':datetime.fromtimestamp(now,timezone.utc).isoformat(),
           'system_health_verified':False,'health':health}
     if len(json.dumps(copy,allow_nan=False).encode('utf-8'))+1>MAX_MONITOR_BYTES:
