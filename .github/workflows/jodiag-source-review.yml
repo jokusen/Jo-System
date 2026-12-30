@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: EUPL-1.2
+name: JoDiag source-only review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'JoTasks/project_jodiag_profile.py'
+      - 'JoTasks/project_source_tree.py'
+      - 'JoTasks/project_host_evidence.py'
+      - 'JoTasks/work_source_preflight.py'
+      - 'tests/test_jodiag_offline_review.py'
+      - '.github/workflows/jodiag-source-review.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'JoTasks/project_jodiag_profile.py'
+      - 'JoTasks/project_source_tree.py'
+      - 'JoTasks/project_host_evidence.py'
+      - 'JoTasks/work_source_preflight.py'
+      - 'tests/test_jodiag_offline_review.py'
+      - '.github/workflows/jodiag-source-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: jodiag-source-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  public-jodiag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Export pinned public JoDiag source (not a live installation)
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$RUNNER_TEMP/jodiag-review-git"
+          source="$RUNNER_TEMP/jodiag-review-source"
+          git init -q "$repo"
+          git -C "$repo" remote add origin https://github.com/jokusen/JoDiag.git
+          git -C "$repo" fetch -q --depth=1 origin 5011e7216c88fb8cab56f7c2d2cf878d617a80ce
+          test "$(git -C "$repo" rev-parse FETCH_HEAD)" = 5011e7216c88fb8cab56f7c2d2cf878d617a80ce
+          mkdir "$source"
+          git -C "$repo" archive FETCH_HEAD | tar -xf - -C "$source"
+          test "$(find "$source" -type f | wc -l)" = 253
+      - name: Actual synthetic JoDiag receipts and independent source review
+        run: |
+          JO_DIAG_PUBLIC_SOURCE="$RUNNER_TEMP/jodiag-review-source" python3 -m unittest discover -s tests -p test_jodiag_offline_review.py -v
