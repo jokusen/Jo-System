@@ -34,6 +34,7 @@
   }
   const dtime = (ts) => Number.isFinite(ts) && Number.isFinite(new Date(ts*1000).getTime()) ? new Date(ts*1000).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "Unbekannt";
   const validSectors = v => Number.isSafeInteger(v) && v >= 0;
+  const knownSmartCache = x => x.smart_quality===undefined || x.smart_quality==="reported_cache";
   const validStorage = x => Number.isFinite(x.used_pct) && x.used_pct >= 0 && x.used_pct <= 100 &&
     Number.isFinite(x.free_bytes) && x.free_bytes >= 0;
   function metrics(d) {
@@ -55,7 +56,7 @@
     const storageWarning=(d.storage||[]).some(x=>validStorage(x)&&x.used_pct>=90);
     const missing=d.stale!==false||!Number.isFinite(d.last_sample_ts)||!Number.isFinite(x.cpu_pct)||!Number.isFinite(x.mem_pct)||
       !(d.drives||[]).length||!(d.services||[]).length||!(d.storage||[]).length||!Array.isArray(d.alerts)||
-      (d.drives||[]).some(x=>typeof x.failing!=="boolean"||!validSectors(x.bad_sectors))||
+      (d.drives||[]).some(x=>!knownSmartCache(x)||typeof x.failing!=="boolean"||!validSectors(x.bad_sectors))||
       (d.storage||[]).some(x=>!validStorage(x));
     const level=d.stale===true || problemDisks.some(x=>x.failing===true) ? "bad"
       : missing || storageWarning || problemDisks.length || activeServices.length || count ? "warn":"good";
@@ -72,12 +73,13 @@
     const root=$("drives");root.replaceChildren();
     for(const item of d.drives||[]){
       const bad=item.bad_sectors;
-      const known=item.failing===false&&validSectors(bad);
+      const known=knownSmartCache(item)&&item.failing===false&&validSectors(bad);
       const severity=item.failing===true||(validSectors(bad)&&bad>0)?"bad":!known?"warn":"good";
+      const cache=item.smart_quality==="stale"?"SMART-Cache veraltet":item.smart_quality==="invalid_time"?"SMART-Zeitstempel widersprüchlich":item.smart_quality==="unknown"?"SMART-Cache unbekannt":"SMART-Cache";
       row(root,item.model||item.device,
         item.failing===true?"SMART Fehler":validSectors(bad)&&bad>0?number(bad," Problemsektoren",0):!known?"SMART unbekannt":"Kein Problem gemeldet",
         item.device+" · "+(item.temperature_c==null?"Temperatur unbekannt":number(item.temperature_c," °C"))
-          +" · "+(item.smart_updated?"SMART-Cache "+dtime(item.smart_updated):"kein SMART-Zeitstempel"),
+          +" · "+(item.smart_updated?cache+" "+dtime(item.smart_updated):item.smart_quality?cache:"kein SMART-Zeitstempel"),
         severity);
     }
     if(!root.children.length)row(root,"Keine Laufwerksdaten","—");

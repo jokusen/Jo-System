@@ -74,6 +74,12 @@ const fixture=name=>JSON.parse(fs.readFileSync(path.join(base,"examples",name)))
  await m.load(storageUnknown);
  assert.equal(m.nodes.drives.children[0].children[0].children[1].textContent,"SMART unbekannt");
  assert.ok(m.nodes.drives.children[0].children[0].children[1].className.includes("warn"));
+ const stale=fixture("monitor-copy.json");
+ stale.health.alerts=[];stale.health.drives[0].smart_quality="stale";
+ await m.load(stale);
+ assert.equal(m.nodes.overall.textContent,"Unvollständige Zustandskopie");
+ assert.equal(m.nodes.drives.children[0].children[0].children[1].textContent,"SMART unbekannt");
+ assert.ok(m.nodes.drives.children[0].children[1].textContent.includes("SMART-Cache veraltet"));
  await m.load({schema:"wrong"});
  assert.ok(m.nodes.dashboard.classes.has("hidden"));
  assert.ok(m.nodes["login-error"].textContent);

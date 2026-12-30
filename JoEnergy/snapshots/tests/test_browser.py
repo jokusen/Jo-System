@@ -185,6 +185,29 @@ class SnapshotBrowserTests(unittest.TestCase):
         self.assertFalse(self.page.locator("#dashboard").is_visible())
         self.assertEqual(self.errors,[]);self.assertEqual(self.network,[])
 
+    def test_monitor_export_from_standalone_history_with_cached_smart(self):
+        import sqlite3
+        from JoHealth.history import report
+        now=1767261600;db=Path(self.temp.name)/"health.sqlite3"
+        raw={"ts":now-60,"cpu_pct":33,"mem_pct":25,"storage":{"Example FS":{"used_pct":40,"free":1000}},
+             "services":{"example.service":"active"},"smart":{
+             "fresh-drive":{"model":"Example Fresh SSD","serial":"synthetic-private-serial","smart":{"SmartNumBadSectors":0,"SmartFailing":False,"SmartUpdated":now-100}},
+             "old-drive":{"model":"Example Old SSD","serial":"synthetic-private-serial","smart":{"SmartNumBadSectors":0,"SmartFailing":False,"SmartUpdated":now-5000}}}}
+        with sqlite3.connect(db) as c:
+            c.execute("CREATE TABLE samples(ts INTEGER PRIMARY KEY,payload TEXT)")
+            c.execute("CREATE TABLE alerts(ts INTEGER,level TEXT,code TEXT,detail TEXT)")
+            c.execute("INSERT INTO samples VALUES (?,?)",(raw["ts"],json.dumps(raw)))
+            c.execute("INSERT INTO alerts VALUES (?,?,?,?)",(now-20,"WARNING","example_alert","synthetic-private-detail"))
+        old=db.read_bytes();data=report(1,db_path=db,now=now,monitor=True)
+        self.open("monitor");self.select("monitor",data);self.shown()
+        self.assertIn("33",self.text("cpu"));self.assertEqual(self.text("critical-count"),"1")
+        self.assertIn("Example Fresh SSD",self.text("drives"));self.assertIn("Kein Problem gemeldet",self.text("drives"))
+        self.assertIn("Example Old SSD",self.text("drives"));self.assertIn("SMART unbekannt",self.text("drives"))
+        self.assertIn("SMART-Cache veraltet",self.text("drives"))
+        self.assertIn("example_alert",self.text("alerts"));self.assertNotIn("synthetic-private-detail",self.text("alerts"))
+        self.assertEqual(self.text("overall"),"Unvollständige Zustandskopie")
+        self.assertEqual(db.read_bytes(),old);self.assertEqual(self.network,[])
+
     def test_mobile_layout_and_no_remote_requests(self):
         self.page.set_viewport_size({"width":390,"height":844})
         self.open("monitor")

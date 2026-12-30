@@ -1,0 +1,9 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "source": "Original JoEnergy dashboard health_history.py",
+  "originals_sha256": {
+    "health_history.py": "0d4a4572b26ca5eee00733de420482098f5e7cd453b422491fe04392510194d5",
+    "test_health_history.py": "94e6c5f55c5341b2e6be8f81cf461a41476b8f5996e8e89d45e7a564b67f776f"
+  },
+  "adaptation": "Original drive_data and storage/service/alert projection in the existing public read-only history report; same explicitly selected SQLite backup, exact last observation and 24-hour event window; cached SMART validity from existing public age rule; unknown instead of false, no raw alert detail or serial numbers, no collector/device access. Existing main history result unchanged by default."
+}

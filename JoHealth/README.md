@@ -102,3 +102,44 @@ Datenerfassung oder Geräteaktion; öffentliche Leser bleiben unverändert.
 Der ursprüngliche portable lokale Erfassungsadapter ist in
 [HOST_TELEMETRY.md](HOST_TELEMETRY.md) beschrieben. Nur ausdrücklicher
 Einzelabruf, keine zweite Überwachung oder automatische Installation.
+
+## JoStage-Monitor-Kopie direkt aus dem vorhandenen Verlauf
+
+Die bisher fehlende Original-Projektion aus `health_history.py` für
+Laufwerks-, Speicher-, Dienst- und Warnungsanzeige ist als Option desselben
+[Verlaufslesers](#gespeicherte-systemverläufe-auswerten) verfügbar:
+
+```sh
+python3 -B -m JoHealth.history eigene-health-kopie.sqlite3 --hours 24 --as-of 1700000000 --monitor-copy > neuer-monitor-export.json
+```
+
+Explizit eine konsistente abgeschlossene SQLite-Kopie und einen neuen
+Ausgabepfad verwenden. Die Ausgabe in
+`JoEnergy/snapshots/monitor/index.html` öffnen. Keine zweite Erfassung,
+kein zweiter Datenbankleser, kein SMART-Refresh oder Systembefehl. Die
+Dateiidentität wird vor und nach dem Lesen geprüft; veränderte Kopien
+werden abgelehnt. Chronologie
+und Zeitfenster entsprechen dem bestehenden Verlaufsbericht. Der letzte
+Messsatz im gewählten Fenster liefert die aktuellen Karten für diesen
+historischen Kopierstand, auch wenn dieser Eintrag fehlerhaft ist; kein
+Rückgriff auf einen älteren scheinbar gesunden Zustand. Ungültige
+Messsätze bleiben als explizite Lücken. Warnmeldungen werden für die exakt
+vorangegangenen 24 Stunden aus derselben Kopie projiziert, unabhängig vom
+gewählten Diagrammfenster. Nur gültige begrenzte Ereigniscodes,
+keine privaten Detailtexte und keine Seriennummern. Lokale Laufwerks- und
+Dienstbezeichnungen können dennoch privat sein.
+
+Für SMART wird der vorhandene öffentliche Altersgrenzwert von 3700 Sekunden
+wiederverwendet. Ohne plausiblen Zeitstempel bzw. bei veraltetem Cache
+bestätigt eine gemeldete Null/False keine Fehlerfreiheit; ältere positive
+Warnhinweise bleiben sichtbar. Widersprüchliche zukünftige Zeitstempel
+verwerfen die betroffenen Angaben. Es wird kein neuer SMART-Test, kein
+physischer Gesundheitsnachweis und keine Lösch- oder Freigabeentscheidung
+abgeleitet. Unbekannte Dienste und Speicherwerte bleiben unbekannt.
+
+Das Format ist auf je 5.000 Mess- bzw. Warnungszeilen und 2 MiB begrenzt;
+bei zu vielen Daten ein kürzeres Messfenster wählen. Warnungen werden nie
+stillschweigend abgeschnitten. Exit 0 bedeutet eine lesbare historische
+Kopie; Exit 2 keine auswertbare Kopie. Original-Quellzuordnung in
+[MONITOR_ORIGINS.json](MONITOR_ORIGINS.json). Neue Version und Erweiterung
+EUPL-1.2; frühere MIT-Freigaben bleiben wirksam. Dokumentation CC-BY-SA-4.0.
