@@ -1,0 +1,14 @@
+{
+  "original_component": "JoEnergy dashboard house-meter calibration and grid calendar reports",
+  "source_verification": "SHA-256 verified against current original source files on 2026-12-30; selected function bodies inspected, not verbatim full-file copies",
+  "original_sources_sha256": {
+    "server.py": "1b61755066c7e9de0dfd4e64f160dfbf18167fbc2ae84e1b661881af1c03314d",
+    "energy_analytics.py": "b8036c2ad124d50724fd756c49ccd2e7df15783f24cf86335ba95769185f5bf5",
+    "test_server.py": "2a0a5a82585378b5066d95ee4939c1b2e45dd94b8ea7fd4eb0c5c2a754d5fec9"
+  },
+  "original_functions": ["load_calibration", "l2_reversed", "unavailable_l2_metrics", "corrected_metrics", "samples_for", "power_value", "daily_grid_report", "weekly_grid_report", "monthly_grid_report", "csv_month_report"],
+  "adaptation": "Original dated correction, civil-day reports and Excel CSV adapted to explicit local calibration, source-bound raw archives, provenance/hash checks, caller-selected timezone and tariff, bounded inputs, no raw fallback or production server. Existing public integration core reused. Original numeric correction example reproduced in synthetic tests.",
+  "license": "EUPL-1.2",
+  "production_changed": false,
+  "physical_measurements_validated": false
+}

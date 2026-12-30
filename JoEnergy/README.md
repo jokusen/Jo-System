@@ -399,3 +399,11 @@ Der [ursprüngliche lokale Fahrzeugkostenrechner](VEHICLE_COSTS.md) wertet vorha
 ## Lokale Energie- und Systemansichten
 
 [JoEnergy Display und JoStage Monitor](snapshots/README.md) zeigen die ursprünglichen Oberflächen mit ausdrücklich ausgewählten historischen JSON-Kopien. Kein Live- oder Cloud-Zugriff.
+
+## Netzleistung aus vorhandenen Rohprotokollen nach Kalendertag auswerten
+
+Der [Netzleistungs-Kalenderbericht](GRID_CALENDAR.md) übernimmt die
+ursprüngliche zeitabhängige L2-Korrektur und Tages-, Wochen- und
+Monatsauswertung einschließlich optionalem CSV aus lokalen
+Hauszähler-Messkopien. Die vorherige `grid_summary`-Schnittstelle für
+bereits phasenkorrigierte Rohleistungswerte bleibt unverändert.

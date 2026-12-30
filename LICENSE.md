@@ -289,3 +289,10 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   original source checksum mapping and new README link:
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt), attribution Jo-System / jokusen.
   Earlier licenses preserved. No music, private catalogues or API data included.
+
+- Own adapted JoEnergy historical house-meter calibration/calendar reports in
+  `JoEnergy/grid_calendar.py` and corresponding new synthetic tests:
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). New standalone
+  [instructions](JoEnergy/GRID_CALENDAR.md):
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). Existing MIT integration core
+  and historical licensing notices are unchanged.
