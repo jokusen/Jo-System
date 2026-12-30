@@ -160,3 +160,9 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   earlier license grants and third-party rights are unchanged. New standalone
   [USB identity guide](JoLight/LAB_USB_IDENTITY.md):
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+
+- New own JoHome aggregate JoData report reader, offline status-card renderer
+  and tests (`JoHome/jodata_status.py`, `tests/test_johome_jodata_status.py`):
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). New standalone
+  [JoData status guide](JoHome/JODATA_STATUS.md):
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
