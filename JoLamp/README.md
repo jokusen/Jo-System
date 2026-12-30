@@ -43,3 +43,7 @@ Die [historischen ESP32-C3-Sketches V0.1/V0.1a/V0.1b und WLED-Vergleichsdaten](f
 [MusicFire V0.1/V0.2, RGBW-Frame-Encoder und Lampengruppen](hybrid/README.md) mit originalem C++-Zustandsvertrag, synthetischer Audio-Pipeline und Gruppentests. Kein Netzwerktransport, keine Flash-Freigabe.
 
 Der [ursprüngliche WLED-V0.2-Integrationspatch](wled-hybrid-source/README.md) stellt den exakten früheren Entwicklungsquellstand aus dem öffentlichen Upstream-Tag wieder her. Nicht flashfreigegeben; getrennt von der korrigierten Offline-Bibliothek.
+
+Die ursprüngliche [V0.1-Gruppen- und JoLight-Dramaturgievorschau](../JoLight/music_research/DRAMATURGY.md)
+steht als reiner Offline-Vergleich zur Verfügung. Sie überträgt keine
+Pakete, ändert keine Firmware und bestätigt keine reale Hardwarefreigabe.

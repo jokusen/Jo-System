@@ -321,3 +321,8 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   adapted in `JoLight/timed_structure.py`, `JoLight/timed_structure_benchmark.py`
   and synthetic tests: EUPL-1.2. New standalone instructions CC-BY-SA-4.0.
   Existing live tracker and previously granted rights unchanged.
+
+- Own adapted original JoLamp V0.1 grouped frame preview and JoLight
+  offline dramaturgy comparison, and synthetic tests: EUPL-1.2.
+  New standalone instructions CC-BY-SA-4.0. Existing EUPL-1.2-or-later
+  MusicFire and all other prior notices/rights remain effective.

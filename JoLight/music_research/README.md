@@ -116,3 +116,9 @@ Der ursprüngliche [zeitbasierte Struktur-Kandidat](../TIMED_STRUCTURE.md)
 steht als getrennte Offline-Heuristik einschließlich der sechs
 synthetischen Vergleichsszenarien zur Verfügung. Er ersetzt nicht die
 bestehende Show-Struktursteuerung und erhält keine Ausgangsfreigabe.
+
+Der [virtuelle Dramaturgievergleich](DRAMATURGY.md) verbindet beide
+Strukturvarianten mit den vorhandenen JoLight-/JoLamp-Bausteinen
+ausschließlich über NullOutput und reine V0.1-Gruppen-Bytevorschauen.
+Blackout, ausbleibender Wiederanlauf nach Release und expliziter
+virtueller Neustart werden getrennt geprüft.
