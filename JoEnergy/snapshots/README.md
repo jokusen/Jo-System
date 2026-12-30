@@ -264,3 +264,48 @@ in die Eingabedatei umleiten. Größe höchstens 2 MiB.
 
 [Originalquellen](VEHICLE_VIEW_ORIGINS.json); Software/Tests EUPL-1.2,
 Dokumentation und synthetisches Beispiel CC-BY-SA-4.0.
+
+## Monats-, Wochen- und Lastprofilansicht
+
+Die ursprünglichen Dashboard-Karten zum aktuellen Kalendermonat, zu den
+letzten sieben lokalen Tagen und zum 24-Stunden-Lastprofil stehen unter
+`analytics/index.html` als historische Dateiansicht bereit. Erzeuge
+eine Kopie aus **einem** ausdrücklich gewählten Haushalts-Netzmessarchiv,
+mit zugehöriger Kalibrierung, Zeitpunkt und IANA-Zeitzone.
+
+```sh
+python3 -B -m JoEnergy.snapshots.analytics_copy eigene-hauskopie.jsonl \
+  --legacy-house-copy --calibration eigene-kalibrierkopie.json \
+  --as-of 2026-02-01T10:00:00Z --timezone Europe/Berlin --tariff 0.25 \
+  --output neuer-netzbericht.json
+```
+
+Für quellidentifizierte Archive statt `--legacy-house-copy` das vorhandene
+`--source-id` mit der eigenen Kennung verwenden. Der Tarif ist optional
+und oben nur ein Beispiel; ohne Tarif kein Kostenschätzwert. Der
+historische Referenzzeitpunkt liegt fest. Spätere Zeilen beeinflussen die
+Auswertung nicht. Der Bericht enthält keine Quelle-ID oder privaten Pfade;
+reale Werte bleiben trotzdem privat. Die Ausgabe muss neu sein (keine
+Überschreibung). `examples/analytics-copy.json` enthält eine vollständig
+synthetische, mit den echten Auswertern erzeugte Reihe.
+
+- Monats- und Wochenwerte verwenden unverändert `grid_calendar`, inklusive
+  Zeitumstellung, Kalibrierungsgrenzen und Nettoleistungsintegration.
+  Die Abdeckung bezieht sich auf die bis zum Kopierstand verstrichene Zeit,
+  nicht den vollständigen Monat. Keine Messintervalle ≠ 0 kWh.
+- Die Lastanalyse verwendet unverändert `load_insights.analyze_load`:
+  letzte 24 Stunden, auswertbare UTC-Fünf-Minuten-Blöcke, Median/Min/Max
+  und bis zu drei Spitzen. Negative Werte bedeuten Einspeisung;
+  die Spitzen identifizieren kein einzelnes Gerät. Keine Hochrechnung,
+  Abrechnung oder Live-Diagnose.
+- Für den ursprünglichen Monats-CSV-Export den bereits vorhandenen
+  `python3 -B -m JoEnergy.grid_calendar` mit denselben Quell- und
+  Zeitparametern, `--period month --csv neuer-monat.csv` verwenden; bei
+  geändertem Tarif/Lückengrenzwert auch diese identisch setzen. Die Ansicht
+  startet keinen Server und überträgt keine Berichtsdatei.
+- Ungültige oder widersprüchliche Kopien werden nicht angezeigt, die
+  ursprüngliche Berechnung wird im Browser nicht wiederholt. Keine
+  unabhängige Bestätigung der Messung oder Herkunft.
+
+[Originalquellen](ANALYTICS_VIEW_ORIGINS.json); EUPL-1.2 für neuen eigenen
+Code/Tests, CC-BY-SA-4.0 für Anleitung und synthetisches Beispiel.

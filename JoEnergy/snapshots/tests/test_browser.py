@@ -246,6 +246,35 @@ class SnapshotBrowserTests(unittest.TestCase):
         self.select("vehicles",data);expect(self.page.locator("#login-error")).not_to_have_text("")
         self.assertFalse(self.page.locator("#dashboard").is_visible());self.assertEqual(self.errors,[])
 
+    def test_analytics_copy_month_week_load_and_unknown_values(self):
+        from datetime import datetime, timezone
+        from JoEnergy.snapshots.analytics_copy import build_copy
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.open("analytics")
+        data=self.fixture("analytics-copy.json");file=self.select("analytics",data);raw=file.read_bytes();self.shown()
+        self.assertEqual(self.text("month-title"),"Monatsübersicht 2026-02")
+        self.assertEqual(self.text("month-import"),"0,427 kWh")
+        self.assertEqual(self.text("month-export"),"0,00 kWh")
+        self.assertEqual(self.text("month-cost"),"≈ 0,11 €")
+        self.assertEqual(self.page.locator(".week-day").count(),7)
+        self.assertIn("Keine Messintervalle",self.page.locator(".week-day").first.inner_text())
+        self.assertEqual(self.text("load-max"),"2.800 W")
+        self.assertEqual(self.page.locator(".load-peak").count(),1)
+        self.assertIn("kein Live-Zugriff",self.text("copy-time"))
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"),391)
+        self.assertEqual(file.read_bytes(),raw);self.assertEqual(self.network,[])
+        data["week"]["days"][-1]["coverage_percent"]=0
+        self.select("analytics",data);expect(self.page.locator("#login-error")).not_to_have_text("")
+        self.assertFalse(self.page.locator("#dashboard").is_visible())
+        missing=build_copy([],datetime(2026,3,29,10,tzinfo=timezone.utc),zone="Europe/Berlin")
+        self.select("analytics",missing);self.shown()
+        self.assertEqual(self.text("month-import"),"—")
+        self.assertEqual(self.text("month-cost"),"—")
+        self.assertEqual(self.text("load-min"),"—")
+        self.assertIn("nicht als Nullverbrauch",self.text("month-note"))
+        self.assertEqual(self.page.locator(".load-peak").count(),0)
+        self.assertEqual(self.network,[]);self.assertEqual(self.errors,[])
+
     def test_mobile_layout_and_no_remote_requests(self):
         self.page.set_viewport_size({"width":390,"height":844})
         self.open("monitor")
