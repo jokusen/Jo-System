@@ -28,7 +28,10 @@ class OpticalRegionLocator(FixtureLocator):
         percentile and threshold. Increasing sensitivity is only permitted for
         the non-authoritative response_regions() diagnostic.
         """
-        if self._off_n<2 or self._on_n<2 or self._off_sum is None or self._on_sum is None:
+        if (self._off_n<2 or self._on_n<2 or self._off_sum is None or self._on_sum is None
+                or self._off_sum.shape != self._on_sum.shape
+                or self._off_sum.ndim != 3 or self._off_sum.shape[2] != 3
+                or self._off_sum.size == 0):
             return None
         off=self._off_sum/self._off_n; on=self._on_sum/self._on_n
         delta=on-off
@@ -69,6 +72,9 @@ class OpticalRegionLocator(FixtureLocator):
             delta = self._on_sum/self._on_n - self._off_sum/self._off_n
             signed = cv2.GaussianBlur(delta, (5,5), 1.2)
             signed -= np.median(signed.reshape(-1,3),axis=0).reshape(1,1,3)
+            # Original optional row-common-mode rejection. This does not
+            # alter the single-source locator; broad beams may lose evidence.
+            signed -= np.median(signed,axis=1,keepdims=True)
             positive = np.maximum(signed, 0.0)
             score = (0.55*np.max(np.abs(signed),axis=2)
                      + 0.45*np.max(positive,axis=2)) / 255.0

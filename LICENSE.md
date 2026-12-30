@@ -144,3 +144,11 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [optical benchmark guide](JoLight/OPTICAL_BENCHMARK.md):
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). Existing locator and dependencies
   retain their previous licenses; generated datasets are not included.
+
+- New own JoLight camera-challenge benchmark, optional optical-region updates
+  and CPU benchmark (`JoLight/optical/optical_camera_challenges.py`,
+  `JoLight/optical_regions.py`, `JoLight/vision_cpu_benchmark.py`,
+  `tests/test_optical_camera_challenges.py`, `tests/test_vision_cpu_benchmark.py`):
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). Additions to
+  [optical benchmark guide](JoLight/OPTICAL_BENCHMARK.md):
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
