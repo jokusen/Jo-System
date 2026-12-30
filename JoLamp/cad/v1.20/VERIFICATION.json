@@ -1,0 +1,61 @@
+{
+  "schema": "jolamp-cad-v120-verification/v1",
+  "source_backup_hashes_verified": true,
+  "generator_reproduced_original_files_bytewise": [
+    "auflage.scad",
+    "auflage.stl",
+    "geometry.json"
+  ],
+  "original_binary_stl": {
+    "triangles": 23824,
+    "vertices": 11904,
+    "bounds_mm": [
+      [
+        -57.5,
+        57.5
+      ],
+      [
+        -57.5,
+        57.5
+      ],
+      [
+        0,
+        9
+      ]
+    ],
+    "volume_mm3": 39419.59977845616,
+    "closed_oriented_connected": true,
+    "rail_mount_holes_verified": 4
+  },
+  "reference_ring_comparison": {
+    "levels": 49,
+    "angular_stations_per_level": 192,
+    "max_xy_euclidean_difference_mm": 8.631674575031098e-05,
+    "max_z_difference_from_1_2_mm_datum_mm": 1.9073486323684108e-07,
+    "reference_sha256": "8172a0631fe74c5faee62ea0a2e8ec1bd242f9ded7c68c75760ece4e1d2ccabb"
+  },
+  "independent_scad_render": {
+    "openscad_version": "2021.01",
+    "triangles": 23824,
+    "vertices": 11904,
+    "all_edges_incidence_two": true,
+    "bounds_mm": [
+      [
+        -57.5,
+        57.5
+      ],
+      [
+        -57.5,
+        57.5
+      ],
+      [
+        0,
+        9
+      ]
+    ],
+    "volume_mm3": 39419.62902669303,
+    "volume_difference_percent": 7.41971938631922e-05
+  },
+  "physical_test_performed_in_publication": false,
+  "production_release": false
+}

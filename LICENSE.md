@@ -200,3 +200,12 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [EUPL-1.2](LICENSES/EUPL-1.2.txt). New documentation portion
   [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt). The unchanged public relay and
   BTHome reader keep their previous licenses; no private device configuration.
+
+- Own recovered JoLamp V1.20 upper support: original editable SCAD, STL,
+  geometry generator and associated geometry/audit documents in
+  JoLamp/cad/v1.20: [CERN-OHL-S-2.0](LICENSES/CERN-OHL-S-2.0.txt).
+  Standalone [instructions](JoLamp/cad/v1.20/README.md) and new link text:
+  [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt), attribution Jo-System / jokusen.
+  New independent test code tests/test_jolamp_v120.py: EUPL-1.2.
+  Original source and mesh bytes remain unchanged; the historical V0.3d
+  CC0 reference and earlier MIT/other license grants are not relabeled.

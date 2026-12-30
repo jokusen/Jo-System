@@ -9,7 +9,7 @@ Die tatsächlich erhaltenen Original-OpenSCAD-Dateien der früheren JoLamp-Entwi
 | V1.2 | [Modularer Aufbau](v1.2/JoLamp_Modular_V1_2.scad) | Frühere getrennte Schnittstellen für LED-Zylinder und universellen Platinenhalter; keine sichere Glasverriegelung. |
 | V1.4a | [Modularer Entwurf](v1.4a/JoLamp_Modular_V1_4a.scad) | Platinenhalter mit 60 × 40 mm PCB und 53,5 × 33,5 mm Lochraster sowie Bohrprobe. |
 | V1.5 | [Größere Geometriestudie](v1.5/JoLamp_Modular_V1_5.scad) | Rein mechanische Platz-/Passprobenstudie; Akku-Dummy ist nur eine geometrische Lehre, kein Akkuhalter und keine Akku-Bauanleitung. Geändertes 54 × 54 mm Zylinderraster, nicht mit V1.4a mischen. |
-| V1.19 | [Obere Auflage und Schieber – verworfener Vorentwurf](v1.19-predraft/JoLamp_V1_19.scad) | **Nicht drucken oder einsetzen.** Der provisorische Nutmittelradius 51,25 mm wurde erst in V1.20 auf 50,70 mm aus der tatsächlichen Glasringkontur korrigiert. Diese spätere Originaldatei ist hier noch nicht enthalten. |
+| V1.19 | [Obere Auflage und Schieber – verworfener Vorentwurf](v1.19-predraft/JoLamp_V1_19.scad) | **Nicht drucken oder einsetzen.** Der provisorische Nutmittelradius 51,25 mm wurde erst in V1.20 auf 50,70 mm aus der tatsächlichen Glasringkontur korrigiert. Die spätere [Originaldatei V1.20](../v1.20/README.md) ist separat verfügbar. |
 | Schraubdom | [Einzelne 1,7-mm-Bohrprobe](fit-coupons/JoLamp_Schraubdom_1p7mm_Mittelloch.scad) | Probestück zur Passung, keine übertragbare Schraub- oder Festigkeitsfreigabe. |
 
 ## Quelltext und Geometrie nachvollziehen
