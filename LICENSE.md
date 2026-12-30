@@ -351,3 +351,9 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   and corresponding tests: [EUPL-1.2](LICENSES/EUPL-1.2.txt). The earlier
   MIT grants for the register evaluator remain valid. New guide, source
   manifest and synthetic example CC-BY-SA-4.0.
+
+- Own original JoEnergy vehicle cost comparison adapted in
+  `JoEnergy/snapshots/vehicles/`, `JoEnergy/snapshots/vehicle_view_copy.py`,
+  the new version of `JoEnergy/vehicle_costs.py` and corresponding tests:
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). New guide sections, source manifest
+  and synthetic example CC-BY-SA-4.0. Earlier grants remain effective.

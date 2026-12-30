@@ -319,11 +319,17 @@ def clio_report(entries):
     return result
 
 
-def report(path: Path, root: Path, tariff: float, *, now=None, tz=None):
+def report(path: Path, root: Path, tariff: float, *, now=None, tz=None, view_copy=False):
     db = load_store(path)
-    return {"ev": ev_report(db["ev_odometer"], root, tariff, now=now, tz=tz),
-            "clio": clio_report(db["clio_fuel"]),
-            "read_only_meter": True, "manual_records_local": True}
+    if type(view_copy) is not bool:
+        raise ValueError("Invalid view option")
+    if view_copy:
+        from .snapshots.vehicle_view_copy import validate_historical_entries, wrap_evaluated
+        validate_historical_entries(db["ev_odometer"],db["clio_fuel"],now=now,tz=tz)
+    result = {"ev": ev_report(db["ev_odometer"], root, tariff, now=now, tz=tz),
+              "clio": clio_report(db["clio_fuel"]),
+              "read_only_meter": True, "manual_records_local": True}
+    return wrap_evaluated(result,now=now,tz=tz) if view_copy else result
 
 def main(argv=None):
     """Report only; never modify the caller's files."""
@@ -334,11 +340,12 @@ def main(argv=None):
     parser.add_argument("--tariff", type=float, required=True)
     parser.add_argument("--timezone", required=True, help="Local IANA time zone for monthly reminder")
     parser.add_argument("--as-of", help="Explicit timezone-aware report time")
+    parser.add_argument("--view-copy",action="store_true",help="historical viewer copy, requires explicit --as-of")
     args = parser.parse_args(argv)
     try:
         result = report(args.records, args.meter_directory, args.tariff,
                         now=iso_utc(args.as_of) if args.as_of else None,
-                        tz=ZoneInfo(args.timezone))
+                        tz=ZoneInfo(args.timezone),view_copy=args.view_copy)
         print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
         parser.exit(2, f"Report unavailable: {type(exc).__name__}\n")

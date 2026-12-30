@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: EUPL-1.2 — adapted original vehicle and reminder layout */
+.vehicle-compare,.vehicle-entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:16px}
+.vehicle-result,.vehicle-entry{background:#0e1d30;border:1px solid #2b4662;border-radius:12px;padding:17px;min-width:0}
+.vehicle-heading{font-size:15px;font-weight:700;overflow-wrap:anywhere}.vehicle-heading span{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.vehicle-result strong{display:block;font-size:clamp(23px,3vw,34px);margin-top:8px;overflow-wrap:anywhere}.vehicle-entry h3{margin:0 0 8px}
+.vehicle-records{display:flex;flex-direction:column;gap:6px;margin-top:12px}.vehicle-record{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;background:#14263a;border:1px solid #294159;border-radius:8px;font-size:12px;overflow-wrap:anywhere;min-width:0}.vehicle-record span{min-width:0;overflow-wrap:anywhere}.vehicle-record.warn{border-color:#9c7248;color:#ffd2a5}
+.vehicle-odo-reminder{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:20px;padding:15px 17px;background:#183249;border:1px solid #3a6579;border-radius:12px}.vehicle-odo-reminder[hidden]{display:none}.vehicle-odo-reminder-copy{flex:1;min-width:0}.vehicle-odo-reminder-copy strong{display:block;font-size:15px;color:#e8f5fe}.vehicle-odo-reminder-copy p{font-size:13px;color:#bdd0df;margin:5px 0 0}
+#vehicle-odo-month-status{margin-top:12px}@media(max-width:700px){.vehicle-compare,.vehicle-entry-grid{grid-template-columns:1fr}.vehicle-result,.vehicle-entry{padding:14px}}

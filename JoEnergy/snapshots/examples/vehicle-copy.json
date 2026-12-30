@@ -1,0 +1,79 @@
+{
+  "schema": "joenergy.vehicle-copy/v1",
+  "as_of": "2026-02-01T01:00:00+00:00",
+  "timezone": "Europe/Berlin",
+  "report": {
+    "ev": {
+      "distance_km": 100,
+      "charged_kwh": 5.0,
+      "kwh_per_100km": 5.0,
+      "cost_eur": 1.25,
+      "eur_per_km": 0.0125,
+      "eur_per_100km": 1.25,
+      "tariff_eur_kwh": 0.25,
+      "note": "Zählerdifferenz nahe den Kilometerständen; konstanter Arbeitspreis, keine Verbrauchs- oder Abrechnungsbestätigung.",
+      "rated_intervals": 1,
+      "unrated_intervals": 0,
+      "gapped_intervals": 1,
+      "all_recorded_intervals_rated": true,
+      "entries": [
+        {
+          "timestamp_utc": "2026-01-01T10:00:00+00:00",
+          "odometer_km": 10000
+        },
+        {
+          "timestamp_utc": "2026-01-01T10:10:00+00:00",
+          "odometer_km": 10100
+        }
+      ],
+      "intervals": [
+        {
+          "start": "2026-01-01T10:00:00Z",
+          "end": "2026-01-01T10:10:00Z",
+          "distance_km": 100,
+          "charged_kwh": 5.0,
+          "reason": null,
+          "quality": "has_gaps",
+          "max_sample_gap_seconds": 600,
+          "meter_start": "2026-01-01T10:00:00+00:00",
+          "meter_end": "2026-01-01T10:10:00+00:00"
+        }
+      ],
+      "odometer_reminder": {
+        "due": true,
+        "status": "due",
+        "current_month": "2026-02",
+        "last_recorded_at": "2026-01-01T10:10:00+00:00",
+        "months_since_last": 1
+      }
+    },
+    "clio": {
+      "distance_km": 400,
+      "liters_used": 30,
+      "liters_per_100km": 7.5,
+      "cost_eur": 45.0,
+      "eur_per_km": 0.1125,
+      "eur_per_100km": 11.25,
+      "full_tank_periods": 1,
+      "note": "Volltankmethode: Teilbetankungen innerhalb von Volltank-Intervallen werden mitgerechnet.",
+      "entries": [
+        {
+          "date": "2026-01-01",
+          "odometer_km": 20000,
+          "liters": 40,
+          "price_eur_l": 1.5,
+          "full_tank": true
+        },
+        {
+          "date": "2026-01-02",
+          "odometer_km": 20400,
+          "liters": 30,
+          "price_eur_l": 1.5,
+          "full_tank": true
+        }
+      ]
+    },
+    "read_only_meter": true,
+    "manual_records_local": true
+  }
+}

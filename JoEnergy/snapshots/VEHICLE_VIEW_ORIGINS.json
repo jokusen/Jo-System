@@ -1,0 +1,10 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "origin": "Own original JoEnergy vehicle dashboard",
+  "source_sha256": {
+    "static/vehicles.js": "9e268c2a83f3346b373e63756dd5fac85430416445b8d0dbe3fe151fed9a0723",
+    "static/index.html": "b7878de99c919a351d384e483152214742eb8618b899a520376e5bcd09b8a2c8",
+    "static/styles.css": "403bd2d02e2292b9ccfd622b048438c0d48c5b6f5c090a1b2ce7d741f6f81379"
+  },
+  "adaptation": "Original cost comparison, monthly odometer reminder and record lists on a selected historical report. Private write/delete adapters, credentials, actual tariff and records are excluded. Existing public evaluator provides the calculation."
+}

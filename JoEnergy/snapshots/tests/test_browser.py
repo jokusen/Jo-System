@@ -227,6 +227,25 @@ class SnapshotBrowserTests(unittest.TestCase):
         self.select("heating",data);expect(self.page.locator("#login-error")).not_to_have_text("")
         self.assertFalse(self.page.locator("#dashboard").is_visible());self.assertEqual(self.errors,[])
 
+    def test_vehicle_copy_historical_month_gap_and_no_mutation(self):
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.open("vehicles")
+        data=self.fixture("vehicle-copy.json");file=self.select("vehicles",data);raw=file.read_bytes();self.shown()
+        self.assertEqual(self.text("vehicle-ev-price"),"1,25 €/100 km")
+        self.assertEqual(self.text("vehicle-clio-price"),"11,25 €/100 km")
+        self.assertIn("1 mit Lücken",self.text("vehicle-ev-coverage"))
+        self.assertIn("Februar 2026",self.text("vehicle-odo-reminder-title"))
+        self.assertIn("10,00 €",self.text("vehicle-difference"))
+        self.assertIn("kein Live-Zugriff",self.text("vehicle-message"))
+        self.assertEqual(self.page.locator("#ev-odo-list button").count(),0)
+        self.assertEqual(self.page.locator("#clio-fuel-list button").count(),0)
+        self.assertEqual(self.page.locator("form").count(),0)
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"),391)
+        self.assertEqual(file.read_bytes(),raw);self.assertEqual(self.network,[])
+        data["report"]["ev"]["odometer_reminder"]["status"]="complete";data["report"]["ev"]["odometer_reminder"]["due"]=False
+        self.select("vehicles",data);expect(self.page.locator("#login-error")).not_to_have_text("")
+        self.assertFalse(self.page.locator("#dashboard").is_visible());self.assertEqual(self.errors,[])
+
     def test_mobile_layout_and_no_remote_requests(self):
         self.page.set_viewport_size({"width":390,"height":844})
         self.open("monitor")
