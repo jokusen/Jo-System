@@ -275,6 +275,24 @@ class SnapshotBrowserTests(unittest.TestCase):
         self.assertEqual(self.page.locator(".load-peak").count(),0)
         self.assertEqual(self.network,[]);self.assertEqual(self.errors,[])
 
+    def test_monitor_hardware_details_bound_to_latest_snapshot(self):
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.open("monitor")
+        data=self.fixture("monitor-detail-copy.json");file=self.select("monitor",data);raw=file.read_bytes();self.shown()
+        details=self.text("hardware-details")
+        for value in ("3.200 MHz","C0: 0 %","0 W · 0 % Lüfter","RX 0 B/s","Fehler RX/TX 0/2","Schreiben 0 B/s","Unbekannt"):
+            self.assertIn(value,details)
+        self.assertNotIn("private-path",details)
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"),391)
+        self.assertEqual(file.read_bytes(),raw);self.assertEqual(self.network,[])
+        data["health"]["details"]["observed_ts"]-=1
+        self.select("monitor",data);expect(self.page.locator("#login-error")).not_to_have_text("")
+        self.assertFalse(self.page.locator("#dashboard").is_visible())
+        self.select("monitor",self.fixture("monitor-copy.json"));self.shown()
+        self.assertIn("Keine Hardwaredetails",self.text("hardware-detail-status"))
+        self.assertNotIn("3.200 MHz",self.text("hardware-details"))
+        self.assertEqual(self.network,[]);self.assertEqual(self.errors,[])
+
     def test_mobile_layout_and_no_remote_requests(self):
         self.page.set_viewport_size({"width":390,"height":844})
         self.open("monitor")

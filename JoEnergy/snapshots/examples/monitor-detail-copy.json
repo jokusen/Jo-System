@@ -1,0 +1,137 @@
+{
+  "schema": "jostage.monitor-copy/v1",
+  "as_of": "2026-01-01T10:00:00+00:00",
+  "system_health_verified": false,
+  "health": {
+    "available": true,
+    "last_sample_ts": 1767261570,
+    "stale": false,
+    "latest": {
+      "ts": 1767261570,
+      "cpu_pct": 20,
+      "mem_pct": 32,
+      "cpu_temp_c": null,
+      "nvme_temp_c": null,
+      "gpu_temp_c": null,
+      "gpu_pct": null,
+      "gpu_power_w": 0,
+      "gpu_fan_pct": 0,
+      "gpu_vram_used_mib": 1024,
+      "cpu_freq_mhz": 3200,
+      "net_rx_bps": null,
+      "net_tx_bps": null,
+      "disk_read_bps": null,
+      "disk_write_bps": null,
+      "sata_events": null,
+      "pcie_events": null,
+      "quality": "reported_snapshot"
+    },
+    "points": [
+      {
+        "ts": 1767261570,
+        "cpu_pct": 20,
+        "mem_pct": 32,
+        "cpu_temp_c": null,
+        "gpu_temp_c": null,
+        "nvme_temp_c": null,
+        "quality": "reported_snapshot"
+      }
+    ],
+    "alerts": [],
+    "drives": [],
+    "storage": [],
+    "services": [],
+    "details": {
+      "observed_ts": 1767261570,
+      "cpu": {
+        "frequency_mhz": 3200,
+        "logical_cpus": 4,
+        "physical_cores": 2,
+        "per_core_pct": [
+          0,
+          20,
+          null,
+          50
+        ],
+        "process_count": 100,
+        "context_switches": 1234
+      },
+      "gpu": {
+        "available": true,
+        "name": "Example GPU",
+        "performance_state": "P8",
+        "power_w": 0,
+        "fan_pct": 0,
+        "vram_used_mib": 1024,
+        "vram_total_mib": 4096,
+        "graphics_clock_mhz": 210,
+        "memory_clock_mhz": 400
+      },
+      "sensors": [
+        {
+          "label": "Sensor 2 · CPU",
+          "unit": "°C",
+          "value": 32.5
+        },
+        {
+          "label": "Sensor 3 · Fan",
+          "unit": "U/min",
+          "value": 0
+        },
+        {
+          "label": "Sensor 4 · Voltage",
+          "unit": "V",
+          "value": 1.1
+        }
+      ],
+      "network": [
+        {
+          "label": "eth0",
+          "up": true,
+          "speed_mbps": 1000,
+          "rx_bps": 0,
+          "tx_bps": 20,
+          "errin": 0,
+          "errout": 2
+        },
+        {
+          "label": "Schnittstelle 2",
+          "up": null,
+          "speed_mbps": null,
+          "rx_bps": null,
+          "tx_bps": null,
+          "errin": null,
+          "errout": null
+        }
+      ],
+      "disks": [
+        {
+          "label": "Datenträger 1",
+          "read_bps": null,
+          "write_bps": null
+        },
+        {
+          "label": "sda",
+          "read_bps": 120,
+          "write_bps": 0
+        }
+      ],
+      "volumes": [
+        {
+          "label": "Systemdateisystem /",
+          "used_percent": 30,
+          "free_bytes": 2000000000,
+          "filesystem": "ext4"
+        },
+        {
+          "label": "Volume 2",
+          "used_percent": null,
+          "free_bytes": null,
+          "filesystem": null
+        }
+      ],
+      "fan_rpm_available": false,
+      "ac_power_meter_available": false
+    }
+  }
+}

@@ -363,3 +363,9 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   and corresponding tests: [EUPL-1.2](LICENSES/EUPL-1.2.txt). New guide,
   source manifest and synthetic example CC-BY-SA-4.0. Original calendar
   and load evaluator license grants remain effective.
+
+- Own original JoHealth hardware detail report and UI adapted in
+  `JoHealth/hardware_details.py`, the new `JoHealth/monitor_copy.py`
+  and Monitor changes and corresponding tests: [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+  New guide, source manifest and synthetic example CC-BY-SA-4.0.
+  Earlier reader and Monitor license grants remain effective.

@@ -1,0 +1,11 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "source": "Own original JoEnergy health-history hardware detail section",
+  "originals_sha256": {
+    "static/health-history.js": "076db5a9b30858417fb1913cf99429d7c220bc96cad637675a139a9f44404d8a",
+    "health_history.py": "0d4a4572b26ca5eee00733de420482098f5e7cd453b422491fe04392510194d5",
+    "static/index.html": "b7878de99c919a351d384e483152214742eb8618b899a520376e5bcd09b8a2c8",
+    "static/styles.css": "403bd2d02e2292b9ccfd622b048438c0d48c5b6f5c090a1b2ce7d741f6f81379"
+  },
+  "adaptation": "Original renderHardware and report.details fields, extending existing immutable history monitor copy. Bounded numeric projection at the exact same latest snapshot, standard or generic display labels, no raw payload, custom paths, serials, addresses, alerts, collector or device operations. Old snapshots without detail values remain readable."
+}
