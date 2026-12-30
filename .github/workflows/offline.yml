@@ -129,4 +129,5 @@ jobs:
         run: node JoEnergy/snapshots/tests/test_views.js
       - name: Echte Browseransichten aus synthetischen lokalen Dateien
         if: steps.changed.outputs.run_browser == 'true'
-        run: "$RUNNER_TEMP/jo-snapshot/bin/python" -m unittest discover -s JoEnergy/snapshots/tests -v
+        run: |
+          "$RUNNER_TEMP/jo-snapshot/bin/python" -m unittest discover -s JoEnergy/snapshots/tests -v
