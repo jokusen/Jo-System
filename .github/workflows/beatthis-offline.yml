@@ -6,12 +6,24 @@ on:
     paths:
       - 'JoLight/music_research/beatthis/**'
       - 'JoLight/music_research/session_protocol.py'
+      - 'JoLight/music_research/local_child.py'
+      - 'JoLight/music_research/session_driver.py'
+      - 'JoLight/music_research/slow_worker.py'
+      - 'JoLight/music_research/shadow.py'
+      - 'JoLight/music_research/preview.py'
+      - 'JoLight/rhythm_*.py'
       - '.github/workflows/beatthis-offline.yml'
   push:
     branches: [main]
     paths:
       - 'JoLight/music_research/beatthis/**'
       - 'JoLight/music_research/session_protocol.py'
+      - 'JoLight/music_research/local_child.py'
+      - 'JoLight/music_research/session_driver.py'
+      - 'JoLight/music_research/slow_worker.py'
+      - 'JoLight/music_research/shadow.py'
+      - 'JoLight/music_research/preview.py'
+      - 'JoLight/rhythm_*.py'
       - '.github/workflows/beatthis-offline.yml'
 permissions:
   contents: read

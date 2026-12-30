@@ -99,3 +99,5 @@ Der ursprüngliche lokale CPU-Modell- und IPC-Worker ist als optionaler
 eigenständigen synthetischen Modelltests verfügbar.
 
 Der ursprüngliche virtuelle Vergleich und der lokale langsamere Beobachtungs-Worker sind in [REPLAY.md](REPLAY.md) dokumentiert.
+
+Der getaktete lokale Dateiversuch mit tatsächlichem CPU-Worker und optionaler Motivbeobachtung ist in [SESSION.md](SESSION.md) beschrieben.

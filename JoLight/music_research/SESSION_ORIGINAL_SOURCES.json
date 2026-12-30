@@ -1,0 +1,9 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "originals_sha256": {
+    "wide.py": "eb3f9a5a07ac369ea04480ea5ebe5a0f00306d6714753f975265afdc84d17562",
+    "workers.py": "75674e7f4ed49d3243eb51160e2596f90225c5a28c0b0ccd042ee9c37ef577ff"
+  },
+  "scope": "owned child, one outstanding request, paced session, shadow/continuity, motif budget and reporting; no private host configuration or pressure experiments",
+  "source_date": "2026-12-19"
+}
