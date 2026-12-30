@@ -107,7 +107,7 @@ def integrate_grid(samples, start: datetime, end: datetime, *, max_gap_seconds: 
     return _integrate_power(samples,start,end,max_gap_seconds,cutovers,300,valid_power)
 
 
-def integrate_pv(samples, start: datetime, end: datetime, *, max_gap_seconds=60.0):
+def integrate_pv(samples, start: datetime, end: datetime, *, max_gap_seconds=60.0, cutovers=()):
     """Estimate independently supplied nonnegative inverter AC power only.
 
     Longer assumed interpolation intervals are opt-in specifically for PV;
@@ -115,7 +115,7 @@ def integrate_pv(samples, start: datetime, end: datetime, *, max_gap_seconds=60.
     """
     def valid_pv(watts):
         return type(watts) in (int,float) and 0<=watts<=100000
-    result = _integrate_power(samples,start,end,max_gap_seconds,(),1200,valid_pv,round_energy=False)
+    result = _integrate_power(samples,start,end,max_gap_seconds,cutovers,1200,valid_pv,round_energy=False)
     result["method"]="sampled_pv_ac_generation"
     return result
 

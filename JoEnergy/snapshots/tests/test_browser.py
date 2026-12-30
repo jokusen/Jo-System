@@ -72,6 +72,29 @@ class SnapshotBrowserTests(unittest.TestCase):
         self.assertEqual(file.read_bytes(), raw)
         self.assertGreater(self.page.locator("#chart").evaluate("c => c.width"), 0)
 
+    def test_exported_local_archives_render_without_remote_access(self):
+        from datetime import datetime, timedelta, timezone
+        from JoEnergy.grid_calendar import MeterObservation
+        from JoEnergy.snapshots.export_copy import build_copy
+        now=datetime(2026,1,1,10,tzinfo=timezone.utc)
+        rows=[MeterObservation(now-timedelta(seconds=60),-250,True,True,(-250,0,0),0,1),
+              MeterObservation(now,-250,True,True,(-250,0,0),0,2)]
+        pv=[{"schema":"joenergy.pv-ac/v1","observed_at_utc":(now-timedelta(seconds=900)).isoformat(),
+             "online":True,"ac_power_w":450,"sample_period_seconds":900},
+            {"schema":"joenergy.pv-ac/v1","observed_at_utc":now.isoformat(),
+             "online":True,"ac_power_w":450,"sample_period_seconds":900}]
+        data=build_copy({"house":(rows,())},now,pv_rows=pv,tariff=.4)
+        self.open("display")
+        file=self.select("display",data)
+        original=file.read_bytes()
+        self.shown()
+        self.assertIn("250 W",self.text("grid-power"))
+        self.assertEqual(self.text("solar-power"),"—")
+        self.assertIn("450 W",self.text("pv-note"))
+        self.assertIn("0,11",self.text("pv-today"))
+        self.assertEqual(self.text("heating-power"),"—")
+        self.assertEqual(file.read_bytes(),original)
+
     def test_unknown_energy_and_bad_replacement_clear_old_values(self):
         self.open("display")
         data = self.fixture("energy-copy.json")

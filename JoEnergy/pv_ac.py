@@ -43,15 +43,18 @@ MAX_LINE = 128 * 1024
 MAX_RECORDS = 100_000
 
 
-def day_pv_report(records, as_of, tz, *, max_gap_seconds=60):
+def day_pv_report(records, as_of, tz, *, max_gap_seconds=60, respect_sample_period=False):
     """Integrate AC output over the elapsed local day, not the grid meter."""
     now = parse_time(as_of)
-    if now is None or type(max_gap_seconds) not in (int,float) or not 1<=max_gap_seconds<=1200:
+    if (now is None or type(max_gap_seconds) not in (int,float) or not 1<=max_gap_seconds<=1200
+            or type(respect_sample_period) is not bool or (respect_sample_period and max_gap_seconds>60)):
         raise ValueError("invalid report time or gap threshold")
     tz = ZoneInfo(tz)
     local = now.astimezone(tz)
     start = local.replace(hour=0, minute=0, second=0, microsecond=0, fold=0).astimezone(timezone.utc)
     rows = []
+    changes = []
+    previous_mode = None
     previous = None
     last = None
     later = 0
@@ -79,23 +82,38 @@ def day_pv_report(records, as_of, tz, *, max_gap_seconds=60):
             later+=1
             continue
         watts = pv_value(record)
-        last = stamp,watts,record["online"]
+        periodic = False
+        if respect_sample_period and "sample_period_seconds" in record:
+            seconds = record["sample_period_seconds"]
+            if type(seconds) is not int or not 1<=seconds<=900:
+                raise ValueError("invalid PV sample period")
+            periodic = seconds==900
+        last = stamp,watts,record["online"],periodic
         if start<=stamp:
+            if respect_sample_period and rows:
+                delta=(stamp-rows[-1][0]).total_seconds()
+                if delta>max_gap_seconds and not (periodic and previous_mode):
+                    changes.append(stamp)
+                    if len(changes)>4096:raise ValueError("too many PV period gaps")
             rows.append((stamp,watts))
+            previous_mode=periodic
     if now==start:
         result = dict(import_kwh=None,coverage_percent=0.0,covered_minutes=0.0,
                       elapsed_minutes=0.0,sample_count=sum(w is not None for _,w in rows),
                       gap_count=0,invalid_sample_count=sum(w is None for _,w in rows),
                       complete=False)
     else:
-        result = integrate_pv(rows,start,now,max_gap_seconds=max_gap_seconds)
+        result = integrate_pv(rows,start,now,max_gap_seconds=930 if respect_sample_period else max_gap_seconds,cutovers=changes)
     status = None
     if last:
-        stamp, watts, online = last
+        stamp, watts, online, periodic = last
         age = (now-stamp).total_seconds()
         status = {"observed_at":stamp.isoformat(),"age_seconds":age,
-                  "ac_power_w":watts,"online":online,
-                  "fresh":age<=60 and online and watts is not None}
+                  "ac_power_w":watts if not periodic else None,"online":online,
+                  "fresh":not periodic and age<=60 and online and watts is not None}
+        if respect_sample_period:
+            status["last_sample_ac_power_w"]=watts if periodic and 0<=age<=930 else None
+            status["periodic"]=periodic
     return {
         "date":local.date().isoformat(),"as_of":now.isoformat(),
         "start":start.isoformat(),"timezone":str(tz),

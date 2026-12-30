@@ -38,7 +38,7 @@ function drawStatus(d){
  set("ev-power",goodEV?power(ev.power_w):"—");
  set("ev-state",goodEV?"Zum Stand gültig · "+ageLabel(ev):srcLabel(ev));
  set("measure-age",goodGrid?"Netzzähler "+ageLabel(grid):"Kein aktueller Netzsaldo");
- set("pv-note",goodSolar?"PV zum Stand gültig · "+ageLabel(pv):(pv.reason||"Noch keine separate PV-AC-Messquelle"));
+ set("pv-note",goodSolar?"PV zum Stand gültig · "+ageLabel(pv):pv.periodic===true&&numeric(pv.last_sample_ac_power_w)?"Letzte periodische PV-Messung: "+power(pv.last_sample_ac_power_w)+" · "+ageLabel(pv):(pv.reason||"Keine gültige aktuelle PV-AC-Messung"));
  $("pv-dot").className="status-point "+(goodSolar?"ok":"");
  set("flow-status",goodGrid?"Netz zum Stand gültig"+(goodSolar?" · PV gültig":" · PV fehlt"):"Messung prüfen");
  set("src-house",srcLabel(grid));set("src-solar",srcLabel(pv,"ac_power_w"));set("src-ev",srcLabel(ev));
