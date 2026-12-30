@@ -69,9 +69,14 @@ vm.runInContext(script,sandbox);
  release();
  await pending;
  assert.ok(requested.includes("/api/jodata"),"switch while pending must fetch newly visible JoData");
+ // The original local-climate card retains healthy readings with partial coverage.
+ vm.runInContext('paintClimate({source:"shelly_local_ble_relay",state:"partial",last_local_poll:"2026-01-01T10:00:00Z",gateways_valid:1,gateway_count:2,readings:[{label:"Healthy sensor",online:true,status_recent:true,temperature_c:21,humidity_percent:42,battery_percent:90},{label:"Missing sensor",online:false,status_recent:false,status_quality:"decode_rejected"}]})',sandbox);
+ assert.ok(elements["climate-status"].textContent.includes("Teilabdeckung"));
+ assert.equal(elements["climate-readings"].children[0].children[1].textContent,"21,0 °C · 42 % rF · Batterie 90 %");
+ assert.ok(elements["climate-readings"].children[2].children[1].textContent.includes("nicht dekodierbar"));
  // Service worker must not delete unrelated apps' caches or cache private API data.
  let listeners={},deleted=[];
- const sw={self:{addEventListener:(name,fn)=>listeners[name]=fn,location:{origin:"http://localhost:8780"},clients:{claim(){}}},caches:{keys:async()=>["unrelated-app","johome-shell-v10","johome-shell-v11"],delete:async key=>deleted.push(key)},URL,Promise};
+ const sw={self:{addEventListener:(name,fn)=>listeners[name]=fn,location:{origin:"http://localhost:8780"},clients:{claim(){}}},caches:{keys:async()=>["unrelated-app","johome-shell-v10","johome-shell-v12"],delete:async key=>deleted.push(key)},URL,Promise};
  vm.runInNewContext(fs.readFileSync(path.join(root,"sw.js"),"utf8"),sw);
  let work;listeners.activate({waitUntil:p=>work=p});await work;
  assert.deepEqual(deleted,["johome-shell-v10"]);

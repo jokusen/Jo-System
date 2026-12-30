@@ -57,6 +57,18 @@
       "source": "app/test_temperature_charts.js",
       "sha256": "6ee21506b694576335965f0f7cd9f3e0fd0b35647f9d4056b5e1300c0c910142",
       "public": "tests/test_johome_web_charts.js"
+    },
+    {
+      "source": "app/shelly_local_ble.py",
+      "sha256": "cdba833e0f8f2a6df9904f63e2a610cc9a7a3e2dd8f1a448190b9cffad972051",
+      "public": "JoHome/web/climate.py",
+      "note": "Original snapshot/cache contract adapted to reuse already-published relay and inventory instead of duplicating transport/decoder."
+    },
+    {
+      "source": "app/test_shelly_local_ble.py",
+      "sha256": "55f776dd8e6d918a248e5c195178b30ae17236697ddb6ac8190c4c7b6879dd81",
+      "public": "tests/test_johome_web_climate.py",
+      "note": "Original scenario groups re-exercised through the shared reader and current HTTP/UI route with synthetic inputs."
     }
   ]
 }

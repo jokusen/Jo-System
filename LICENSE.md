@@ -194,3 +194,9 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt), attribution Jo-System / jokusen.
   Existing JoHome readers, previous versions, and their license rights remain
   unchanged. The new introductory README sentence is CC-BY-SA-4.0.
+
+- Own local BLE climate snapshot/cache integration (JoHome/web/climate.py,
+  updated web route/UI, and tests/test_johome_web_climate.py):
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). New documentation portion
+  [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt). The unchanged public relay and
+  BTHome reader keep their previous licenses; no private device configuration.
