@@ -180,7 +180,7 @@ class SnapshotBrowserTests(unittest.TestCase):
         self.assertNotIn("Nicht eingebunden",self.text("pc-volumes"))
         self.assertIn("Unbekannt",self.text("pc-updates"))
         self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"),391)
-        self.select("pc",{"schema":"joenergy.pc-copy/v1","as_of":"2026-01-01T10:00:00Z","pc":{"services":[null]}})
+        self.select("pc",{"schema":"joenergy.pc-copy/v1","as_of":"2026-01-01T10:00:00Z","pc":{"services":[None]}})
         expect(self.page.locator("#login-error")).not_to_have_text("")
         self.assertFalse(self.page.locator("#dashboard").is_visible())
         self.assertEqual(self.errors,[]);self.assertEqual(self.network,[])
