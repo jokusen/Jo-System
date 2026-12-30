@@ -1,0 +1,12 @@
+{
+  "original_component": "JoEnergy dashboard status, history, day totals, PV state and reporting",
+  "original_sources_sha256": {
+    "server.py": "1b61755066c7e9de0dfd4e64f160dfbf18167fbc2ae84e1b661881af1c03314d",
+    "test_reporting.py": "54c56818b1f5b52efef5ddaea1d66725b5e2bb21564ac67586de4c92e87dce1a",
+    "pv_ac.py": "67e1516cb3305303b87f7c7264a2e7ec99a2084081d6cfc7088ec4c5d089c5b1"
+  },
+  "original_functions": ["current_reading", "status", "day_totals", "history", "current_pv", "day_pv_report"],
+  "adaptation": "Historical local file export for original Display; existing source-bound grid archive, calendar integration, JoEnergy quality, PV and passive heating reporting reused. Explicit meter roles, original 900/930-second PV sample contract, no authentication, private config, file discovery, physical topology inference, or production server.",
+  "license": "EUPL-1.2",
+  "production_changed": false
+}

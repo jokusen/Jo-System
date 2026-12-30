@@ -296,3 +296,9 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [instructions](JoEnergy/GRID_CALENDAR.md):
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). Existing MIT integration core
   and historical licensing notices are unchanged.
+
+- Own new historical Display archive exporter, original PV period handling
+  adaptation and synthetic tests: EUPL-1.2. Previously granted MIT licenses
+  for the existing integration/PV analysis code remain effective; no prior
+  notices or rights removed. New standalone exporter instructions are
+  CC-BY-SA-4.0.

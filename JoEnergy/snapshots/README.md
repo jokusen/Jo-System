@@ -54,3 +54,72 @@ Nicht mit den echten Live-Dashboards verwechseln. Reale Berichte können
 private Anlagen-, Fahrzeug- und Hostdaten enthalten; nicht öffentlich
 hochladen. Lizenz: JS, HTML und CSS EUPL-1.2; Anleitung und Beispiele CC-BY-SA-4.0.
 [Originalquellen](ORIGINAL_SOURCES.json). Beispiele sind synthetisch.
+
+## Display-Kopie direkt aus lokalen Rohdaten erzeugen
+
+Der ursprüngliche Dashboard-Quellenstatus, Fünf-Minuten-Verlauf und
+Tagesbericht können jetzt direkt aus **abgeschlossenen lokalen Kopien**
+zusammengestellt werden. Keine Anmeldung oder laufender Server nötig.
+
+```sh
+python3 -B -m JoEnergy.snapshots.export_copy \
+  --house kopie-haus.jsonl --house-id beispiel-haus \
+  --calibration kalibrierung.json \
+  --ev kopie-auto.jsonl --ev-id beispiel-auto \
+  --pv kopie-pv.jsonl --pv-source-id beispiel-pv \
+  --as-of 2024-01-02T18:00:00+01:00 --tariff 0.30 \
+  --output display-neu.json
+```
+
+Alle Angaben sind erfunden. Die Ausgabe ist eine neu erstellte private
+Datei (keine vorhandene Datei wird überschrieben). Im Display öffnen wie
+oben beschrieben. Die Berliner Kalendertagesgrenzen und 24 Stunden
+UTC-Verlauf sind wie im ursprünglichen Dashboard festgelegt. Tarif und
+PV-Nennleistung (`--pv-rated-w`) sind rein optional.
+
+- Haus, EV und Labor (`--lab`, `--lab-id`) sind separat auswählbar.
+  Moderne Dateien müssen die ausgewählte read-only Quellrolle
+  HOUSE_MAIN, EV_CHARGING bzw. JOLAB_POWER und den expliziten Quellnamen
+  enthalten; Zeilenhash und unveränderte vollständige Quellenbeschreibung
+  werden geprüft. Keine Vermengung von Quellen oder Zählern.
+  Für den Hauszähler ist das [historische Kalibrierungsformat](../GRID_CALENDAR.md)
+  zwingend. Nur für gesondert ausgewählte alte Haus-Rohkopien ohne
+  Quellmetadaten ist `--legacy-house-copy` statt `--house-id` möglich.
+  Deren physische Herkunft bleibt unbelegt.
+- PV-AC-Daten werden nie aus dem Hausnetzzähler errechnet. Die
+  normalisierte PV-JSONL-Datei muss eine explizit gewählte Quellkennung
+  haben. Nur ausdrücklich gewählte reine unbeschriebene PV-Kopien sind
+  mit `--pv-unlabelled-copy` möglich. Bei dokumentierten
+  900-Sekunden-Intervallen ist die letzte periodische Messung gesondert
+  (bis 930 Sekunden), niemals als aktuelle Leistung, sichtbar. Lange
+  Intervalle werden nur zwischen zwei so gekennzeichneten Messungen
+  bis 930 Sekunden integriert; die übrigen Abstände sind auf höchstens
+  60 Sekunden begrenzt. Keine Hochrechnung.
+- Die jüngste Beobachtung am oder vor dem Kopierstand gilt, auch wenn sie
+  offline ist. Zukunftsdaten oder ältere gültige Werte ersetzen sie nicht.
+  Fünf-Minuten-Mittel im 24-Stunden-Fenster werden nur aus vorhandenen
+  Werten gebildet. Ungültige Messwerte, bekannte Lücken und
+  Konfigurations-/Kalibrierungswechsel trennen den Verlauf.
+  Hausnetzenergie folgt der vorhandenen saldierten Tagesintegration.
+  Die getrennten EV-/Labor-Zählerdifferenzen sind nur zwischen
+  mindestens zwei beobachteten gültigen, nicht rückwärts laufenden
+  Zählerständen verfügbar. Bezugs- und Einspeisezähler werden unabhängig
+  ausgewertet, mit separatem Beobachtungszeitraum; widersprüchliche Zähler,
+  Offline-Zeilen und Konfigurationswechsel werden nicht übersprungen.
+- Optional `--heating-report` mit einem bereits erstellten
+  [passiven Heizungsmitschnitt-Bericht](../MODBUS_PASSIVE.md) zum exakt
+  gleichen Referenzzeitpunkt. Unbestätigte Eastron-Registerwerte bleiben
+  unbestätigt, selbst wenn sie frisch sind; keine falsche bestätigte
+  Heizungsleistung und keine automatische COP-Steuerung.
+- Unbekannte oder nicht gewählte Messbereiche bleiben unbekannt.
+  Keine Live-Diagnose, keine Aussage zur tatsächlichen Zählerverdrahtung,
+  keine Eigenverbrauchsrechnung (unbestätigte Topologie).
+  Grenzen: insgesamt höchstens 500.000 Roh-Messzeilen der drei
+  Zählerrollen, maximal 32 Dateien je Rolle mit den bereits geltenden
+  Einzeldateigrenzen; PV bis 16 MiB/100.000 Zeilen insgesamt.
+  Die Ausgabedatei ist auf 2 MiB begrenzt. Keine Quellkennungen,
+  lokalen Pfade oder Geräteinformationen in der Ausgabe; historische
+  Messwerte selbst können dennoch privat sein.
+
+[Herkunft der Exportfunktionen](EXPORT_ORIGINS.json). Neue Software
+und Tests EUPL-1.2; neue standalone Anleitung CC BY-SA 4.0.

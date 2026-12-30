@@ -144,18 +144,51 @@ def load_calibration(path):
         return parse_calibration(_json(raw))
 
 
-def read_samples(paths, calibration, *, source_id=None, legacy_house_copy=False):
-    """Read one explicitly identified raw, read-only HOUSE_MAIN Shelly EM.
+@dataclass(frozen=True, slots=True)
+class MeterObservation:
+    stamp: datetime
+    watts: float | None
+    online: bool
+    calibration_valid: bool
+    phase_watts: tuple
+    import_wh: float | None
+    export_wh: float | None
 
-    Legacy files without a descriptor/hash require separate explicit opt-in.
-    A configuration fingerprint change or calibration event breaks continuity.
+
+_ROLES = {
+    "house": ("HOUSE_MAIN", {"shelly_em"}),
+    "ev": ("EV_CHARGING", {"shelly_em", "shelly_switch"}),
+    "lab": ("JOLAB_POWER", {"shelly_em", "shelly_switch"}),
+}
+
+
+def read_samples(paths, calibration, *, source_id=None, legacy_house_copy=False):
+    """Read one explicitly identified raw, read-only HOUSE_MAIN Shelly EM."""
+    return _read_archive(paths, calibration, role="house", source_id=source_id,
+                         legacy_house_copy=legacy_house_copy, details=False)
+
+
+def read_meter_observations(paths, calibration, *, role, source_id=None, legacy_house_copy=False):
+    """Read a single dedicated meter with only the fields needed for reports.
+
+    Calibration applies exclusively to the selected house meter. Any other
+    role has no inferred calibration or legacy role assignment.
     """
+    return _read_archive(paths, calibration, role=role, source_id=source_id,
+                         legacy_house_copy=legacy_house_copy, details=True)
+
+
+def _read_archive(paths, calibration, *, role, source_id, legacy_house_copy, details):
+    if (role not in _ROLES or (role=="house" and not isinstance(calibration, Calibration))
+            or (role!="house" and (calibration is not None or legacy_house_copy))):
+        raise ValueError("invalid meter role or calibration")
+    domain, backends = _ROLES[role]
     if (type(legacy_house_copy) is not bool or
             (legacy_house_copy and source_id is not None) or
             (not legacy_house_copy and (not isinstance(source_id, str)
                                         or not source_id.strip() or len(source_id) > 256))):
         raise ValueError("choose a single explicit household source")
-    samples, cutovers = [], set(calibration.times)
+    samples, cutovers = [], set(calibration.times if calibration is not None else ())
     previous = descriptor = old_config = None
     path_count = 0
     for path in paths:
@@ -185,8 +218,8 @@ def read_samples(paths, calibration, *, source_id=None, legacy_house_copy=False)
                 else:
                     stamp = validate_record(row)
                     actual = row["source"]
-                    if (actual["source_id"] != source_id or actual["domain"] != "HOUSE_MAIN"
-                            or actual["backend"] != "shelly_em" or actual["read_only"] is not True
+                    if (actual["source_id"] != source_id or actual["domain"] != domain
+                            or actual["backend"] not in backends or actual["read_only"] is not True
                             or (descriptor is not None and descriptor != actual)):
                         raise ValueError("source role or descriptor mismatch")
                     descriptor = actual
@@ -205,11 +238,26 @@ def read_samples(paths, calibration, *, source_id=None, legacy_house_copy=False)
                 raw = row["metrics"]
                 if _DERIVED_KEYS.intersection(raw):
                     raise ValueError("already corrected archive metrics")
-                power = (power_value(corrected_metrics(raw, stamp, calibration))
-                         if row["online"] is True and quality == "raw" else None)
+                usable = row["online"] is True and quality == "raw"
+                metrics = (corrected_metrics(raw, stamp, calibration) if calibration is not None
+                           else raw) if usable else {}
+                power = power_value(metrics)
                 if len(samples) >= MAX_SAMPLES:
                     raise ValueError("too many archive samples")
-                samples.append((stamp, power))
+                if not details:
+                    samples.append((stamp, power))
+                else:
+                    phases = metrics.get("phases")
+                    phase_watts = []
+                    for phase in ("a","b","c"):
+                        item = phases.get(phase) if isinstance(phases, dict) else None
+                        value = item.get("active_power_w") if isinstance(item, dict) else None
+                        phase_watts.append(float(value) if valid_power(value) else None)
+                    counters = [float(metrics[key]) if _counter(metrics.get(key)) else None
+                                for key in _COUNTER_KEYS]
+                    samples.append(MeterObservation(stamp, power, row["online"],
+                        metrics.get("calibration_valid", True) is True,
+                        tuple(phase_watts), *counters))
     if not path_count:
         raise ValueError("choose local archive files")
     return samples, tuple(sorted(cutovers))
