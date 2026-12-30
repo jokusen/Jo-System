@@ -68,13 +68,25 @@ def _setting(text,key,choices):
     if '/*' in text or '*/' in text:
         return None
     values=[]
+    folded=key.casefold()
+    components=folded.split('::')
+    # APT can clear a whole ancestor scope, including a relative scope in
+    # a copied nested block. Do not infer the effective value afterwards.
+    scopes={'::'.join(components[i:j]) for i in range(len(components))
+            for j in range(i+1,len(components)+1)}
     for line in text.splitlines():
-        if re.match(r'^\s*#clear\b',line) and key in line:
-            return None
-        line=line.split('//',1)[0].split('#',1)[0].strip()
-        if key not in line:
+        if re.match(r'^\s*#clear\b',line,re.I):
+            directive=re.fullmatch(r'\s*#clear\s+(?:"([^"]*)"|([A-Za-z0-9_:.+-]+))\s*;\s*(?://.*)?',line,re.I)
+            if not directive:
+                return None
+            scope=(directive[1] if directive[1] is not None else directive[2]).rstrip(':').casefold()
+            if not scope or scope in scopes:
+                return None
             continue
-        match=re.fullmatch(re.escape(key)+r'\s+"([^"\n]+)"\s*;',line)
+        line=line.split('//',1)[0].split('#',1)[0].strip()
+        if folded not in line.casefold():
+            continue
+        match=re.fullmatch(re.escape(key)+r'\s+"([^"\n]+)"\s*;',line,re.I)
         if not match or match[1] not in choices:
             return None
         values.append(choices[match[1]])

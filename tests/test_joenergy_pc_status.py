@@ -41,6 +41,18 @@ class PCStatusTests(unittest.TestCase):
              '#clear APT::Periodic::Unattended-Upgrade;\n'})
         self.assertIsNone(v['enabled'])
 
+    def test_parent_clear_directives_and_case_variants(self):
+        for parent in ('APT::Periodic','APT','apt::periodic'):
+            with self.subTest(parent=parent):
+                evidence={'settings':f'APT::Periodic::Unattended-Upgrade "1";\n#clear {parent};'}
+                self.assertIsNone(pc_status.parse_updates(evidence)['enabled'])
+        v=pc_status.parse_updates({'config':'Unattended-Upgrade::Automatic-Reboot "true";\n#clear Unattended-Upgrade;'})
+        self.assertIsNone(v['automatic_reboot'])
+        v=pc_status.parse_updates({'settings':'APT::Periodic::Unattended-Upgrade "1";\n#clear Acquire;'})
+        self.assertIs(v['enabled'],True)
+        v=pc_status.parse_updates({'settings':'APT::Periodic::Unattended-Upgrade "1";\napt::periodic::unattended-upgrade "0";'})
+        self.assertIsNone(v['enabled'])
+
     def test_original_legacy_copy_displays_zeros_not_host_or_paths(self):
         raw={"as_of":"2026-01-01T10:00:00Z","host":"private-machine","cpu_percent":0,
              "memory":{"used_percent":0,"used_bytes":0,"total_bytes":1024},
