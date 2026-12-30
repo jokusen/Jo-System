@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Original MIT-licensed version and its earlier grants remain effective.
 """Offline LG/Eastron register interpretation and water-side estimate.
 Based on JoEnergy's existing passive-capture analysis, without capture I/O.
 """
@@ -286,6 +288,7 @@ def main():
     parser.add_argument("snapshot", type=Path)
     parser.add_argument("--heating-unit", type=int, required=True)
     parser.add_argument("--meter-unit", type=int, required=True)
+    parser.add_argument("--view-copy",action="store_true",help="bind the selected roles for the historical register view")
     args = parser.parse_args()
     try:
         if not args.snapshot.is_file():
@@ -299,6 +302,9 @@ def main():
             raise ValueError("invalid snapshot")
         report = evaluate(data.get("registers"), data.get("as_of"),
                           heating_unit=args.heating_unit, meter_unit=args.meter_unit)
+        if args.view_copy:
+            from .snapshots.heating_view_copy import wrap_evaluated
+            report=wrap_evaluated(report,heating_unit=args.heating_unit,meter_unit=args.meter_unit,source_kind="register_copy")
         print(json.dumps(report, ensure_ascii=False, allow_nan=False))
     except (OSError, ValueError, UnicodeError, RecursionError, OverflowError):
         print("Invalid or unavailable register snapshot.", file=sys.stderr)

@@ -1,0 +1,28 @@
+<!-- SPDX-License-Identifier: EUPL-1.2 -->
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>JoEnergy · Heizungsregisterkopie</title><link rel="stylesheet" href="../monitor/styles.css"><link rel="stylesheet" href="styles.css"></head>
+<body><div class="app"><header class="topbar"><div class="brand"><div class="brandmark" aria-hidden="true">J<span>·</span></div><div><strong>JoEnergy</strong><small>HEIZUNGSREGISTER</small></div></div></header>
+<main><section class="panel login"><h1>Heizungsregisterkopie öffnen</h1><p>Nur eine explizit ausgewertete historische Register- oder Mitschnittkopie. Keine Bus-, Netzwerk- oder Steueraktion.</p><label for="key">JSON-Datei</label><input id="key" type="file" accept=".json,application/json"><button class="primary" id="login-button">Öffnen</button><p class="error" id="login-error" role="alert"></p></section>
+<div id="dashboard" class="hidden"><section class="panel"><h2>LG / Eastron – passiver Registerbericht</h2><p id="heating-live" class="hint">Lokale Kopie · kein Live-Zugriff</p><p id="heating-source" class="hint"></p><p class="hint">Nur ausgewählte Gerätezuordnung des Auswerters. Registerbedeutung, physische Herkunft und Messzeit bleiben unbestätigt. Keine aktiven Modbus-Abfragen.</p></section>
+<div class="metric-grid heating-tiles">
+<article class="metric"><span>Betriebszustand</span><strong id="heat-mode">—</strong><small id="heat-mode-age">—</small></article>
+<article class="metric"><span>Vorlauf</span><strong id="heat-flow">—</strong><small id="heat-flow-age">—</small></article>
+<article class="metric"><span>Rücklauf</span><strong id="heat-return">—</strong><small id="heat-return-age">—</small></article>
+<article class="metric"><span>Außentemperatur</span><strong id="heat-outside">—</strong><small id="heat-outside-age">—</small></article>
+<article class="metric"><span>Warmwasserspeicher</span><strong id="heat-dhw">—</strong><small id="heat-dhw-age">—</small></article>
+<article class="metric"><span>Wasserdurchfluss</span><strong id="heat-volume">—</strong><small id="heat-volume-age">—</small></article></div>
+<section class="panel"><h2>Betrieb und Sollwerte</h2><p class="hint">Beobachtete LG-Werte; Statusbits nicht als bestätigte Störmeldung interpretieren.</p><div id="heating-statuses" class="heating-reading-grid"></div></section>
+<section class="panel"><h2>Elektrischer Verbrauch – interne LG-Zähler</h2><p class="hint">Vorläufige Registerwerte; keine Abrechnungsbestätigung.</p><div id="heating-energy" class="heating-reading-grid"></div></section>
+<section class="panel"><h2>Eastron SDM72D-M – ausgewählter Stromzähler</h2><p class="hint">Die Zuordnung zum Wärmepumpenstromkreis ist nicht unabhängig bestätigt. Nicht zu internen LG-Zählern addieren.</p><div id="heating-meter" class="heating-reading-grid"></div></section>
+<section class="panel"><h2>Zusätzliche Wärmewerte</h2><p class="hint">Thermische Leistung und Wärmeenergie – Kandidaten, nicht bestätigt.</p><div id="heating-thermal" class="heating-reading-grid"></div></section>
+<section class="panel"><h2>COP – Näherung im ausgewählten Bericht</h2><p id="heating-cop-status" class="hint"></p><div class="heating-reading-grid">
+<div class="heating-reading"><div class="small-label">Geschätzte Wärmeleistung (Wasserseite)</div><strong id="heating-cop-heat">—</strong></div>
+<div class="heating-reading"><div class="small-label">COP, nur Schätzung</div><strong id="heating-cop-value">—</strong></div>
+<div class="heating-reading"><div class="small-label">LG-Wärmeleistungsregister (unbestätigt)</div><strong id="heating-cop-lg">—</strong><span class="heat-metric-age" id="heating-cop-lg-compare">—</span></div></div>
+<p id="heating-cop-note" class="hint"></p><p class="hint">Keine geprüfte Leistungszahl, Jahresarbeitszahl oder Regelung: Wasser ohne Glykolkorrektur, unbestätigte Register-/Zählerzuordnung.</p></section>
+<section class="panel"><h2>Alle erfassten Modbus-Register</h2><p class="hint">Alte Werte als historische Rohbelege, keine aktuellen Messungen.</p><label for="heating-filter">Filter </label><select id="heating-filter"><option value="all">Alle Werte</option><option value="lg">Nur LG</option><option value="meter">Nur Eastron</option><option value="fc1">Freigaben (FC01)</option><option value="fc2">Status (FC02)</option><option value="fc3">Sollwerte (FC03)</option><option value="fc4">Messwerte (FC04)</option></select>
+<div class="heating-table-scroll"><table class="heating-table"><thead><tr><th>Gerät / FC</th><th>Register</th><th>Wert</th><th>Rohwert</th><th>Beobachtungsstand</th></tr></thead><tbody id="heating-register-rows"></tbody></table></div><p id="heating-register-summary" class="hint" role="status"></p></section>
+<section class="panel"><h2>Beobachtete Anfragen</h2><p id="heating-query-note" class="hint"></p><div class="heating-table-scroll"><table class="heating-table"><thead><tr><th>Gerät</th><th>FC</th><th>Start (0-basiert)</th><th>Anzahl</th><th>Beobachtet</th></tr></thead><tbody id="heating-query-rows"></tbody></table></div></section>
+</div></main><footer><span>JoEnergy · private historische Registerkopie</span></footer></div>
+<script src="../snapshot.js" defer></script><script src="app.js" defer></script></body></html>

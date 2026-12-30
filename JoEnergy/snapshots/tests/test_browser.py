@@ -208,6 +208,25 @@ class SnapshotBrowserTests(unittest.TestCase):
         self.assertEqual(self.text("overall"),"Unvollständige Zustandskopie")
         self.assertEqual(db.read_bytes(),old);self.assertEqual(self.network,[])
 
+    def test_heating_copy_preserves_unconfirmed_metrics_and_filter(self):
+        self.page.set_viewport_size({"width":390,"height":844})
+        self.open("heating");data=self.fixture("heating-copy.json")
+        file=self.select("heating",data);raw=file.read_bytes();self.shown()
+        self.assertEqual(self.text("heat-flow"),"35 °C")
+        self.assertEqual(self.text("heat-outside"),"—")
+        self.assertIn("response_timeout",self.text("heat-outside-age"))
+        self.assertEqual(self.text("heating-cop-value"),"2,32")
+        self.assertEqual(self.text("heating-cop-status"),"Unbestätigte Schätzung")
+        self.assertIn("kein Live-Zugriff",self.text("heating-live"))
+        self.assertEqual(self.page.locator("#heating-query-rows tr").count(),4)
+        self.page.locator("#heating-filter").select_option("meter")
+        self.assertEqual(self.page.locator("#heating-register-rows tr").count(),2)
+        self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"),391)
+        self.assertEqual(file.read_bytes(),raw);self.assertEqual(self.network,[])
+        data["report"]["provenance_verified"]=True
+        self.select("heating",data);expect(self.page.locator("#login-error")).not_to_have_text("")
+        self.assertFalse(self.page.locator("#dashboard").is_visible());self.assertEqual(self.errors,[])
+
     def test_mobile_layout_and_no_remote_requests(self):
         self.page.set_viewport_size({"width":390,"height":844})
         self.open("monitor")

@@ -1,0 +1,10 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "source": "Original JoEnergy dashboard heating register tab",
+  "originals_sha256": {
+    "static/heating.js": "58213e2b097244c19cb598ed8dcd9633e1b4e59ad4dc61752f0c8cb0610a59d3",
+    "static/index.html": "b7878de99c919a351d384e483152214742eb8618b899a520376e5bcd09b8a2c8",
+    "static/styles.css": "403bd2d02e2292b9ccfd622b048438c0d48c5b6f5c090a1b2ce7d741f6f81379"
+  },
+  "adaptation": "Technical register view (role/FC filter, conditions, raw words, time/quality, internal electrical/thermal candidates, separate meter, unconfirmed COP, observed query groups) on explicit local copies from existing public heating_snapshot/heating_capture. No private unit defaults, authentication, API, refresh timer, browser storage, new Modbus master, or control. JoHome room/curve and basic register views unchanged."
+}
