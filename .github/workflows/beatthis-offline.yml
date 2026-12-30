@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: EUPL-1.2
+name: Beat This Live offline model
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'JoLight/music_research/beatthis/**'
+      - 'JoLight/music_research/session_protocol.py'
+      - '.github/workflows/beatthis-offline.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'JoLight/music_research/beatthis/**'
+      - 'JoLight/music_research/session_protocol.py'
+      - '.github/workflows/beatthis-offline.yml'
+permissions:
+  contents: read
+concurrency:
+  group: beatthis-offline-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cpu-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Pinned CPU inference dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/beatthis"
+          "$RUNNER_TEMP/beatthis/bin/python" -m pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1+cpu' 'torchaudio==2.7.1+cpu'
+          "$RUNNER_TEMP/beatthis/bin/python" -m pip install --no-cache-dir numpy==2.3.5 einops==0.8.0 rotary-embedding-torch==0.8.9 soxr==1.2.0 tqdm==4.70.2
+      - name: Fetch pinned upstream source only (no audio, weights, dataset)
+        shell: bash
+        run: |
+          upstream="$RUNNER_TEMP/beatthis-live-source"
+          git init -q "$upstream"
+          git -C "$upstream" remote add origin https://github.com/CPJKU/beat_this_live.git
+          git -C "$upstream" config remote.origin.promisor true
+          git -C "$upstream" config remote.origin.partialclonefilter blob:none
+          git -C "$upstream" sparse-checkout init --no-cone
+          printf '/beat_this/\n/LICENSE\n' | git -C "$upstream" sparse-checkout set --no-cone --stdin
+          git -C "$upstream" -c protocol.version=2 fetch -q --depth=1 --filter=blob:none origin 353065f154b50442b1bddfa5c020a40f0e64c564
+          git -C "$upstream" checkout --detach -q FETCH_HEAD
+          test "$(git -C "$upstream" rev-parse HEAD)" = 353065f154b50442b1bddfa5c020a40f0e64c564
+          cmp "$upstream/LICENSE" JoLight/music_research/beatthis/UPSTREAM-LICENSE.txt
+          test ! -d "$upstream/tests"
+      - name: CPU model and binary worker, synthetic inputs only
+        run: |
+          PYTHONPATH="$RUNNER_TEMP/beatthis-live-source" "$RUNNER_TEMP/beatthis/bin/python" -m unittest discover -s JoLight/music_research/beatthis/tests -p 'test_beatthis*.py' -v

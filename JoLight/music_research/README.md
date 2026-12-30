@@ -93,3 +93,7 @@ Originaltests. Keine reale Musik, keine Lampen, kein Netzwerk.
 Neue eigene Software und Tests: EUPL-1.2. Diese Anleitung und
 Quellenzuordnung: CC-BY-SA-4.0. Vorherige Rechte bleiben gemäß
 [Projektlizenz](../../LICENSE.md) bestehen.
+
+Der ursprüngliche lokale CPU-Modell- und IPC-Worker ist als optionaler
+[Beat This! Live Inferenzbaustein](beatthis/README.md) mit
+eigenständigen synthetischen Modelltests verfügbar.
