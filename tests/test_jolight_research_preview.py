@@ -50,6 +50,15 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(r["counts"]["retired_motif"],2)
         self.assertEqual(r["counts"]["motif_accepted"],1)
         self.assertEqual(r["total_decisions"],1)
+    def test_delayed_invalidation_does_not_retire_newer_worker(self):
+        rows,events=synthetic_rows()
+        events[1]["event"]["generation"]=2
+        events[2]["event"]["generation"]=2
+        events.append(dict(completion=1.5,kind="invalidate",event=dict(generation=1)))
+        r=preview.compare(rows,events,self.patch())
+        self.assertEqual(r["counts"]["motif_accepted"],3)
+        self.assertEqual(r["counts"].get("retired_motif",0),0)
+        self.assertEqual([x["action"] for x in r["decisions"]],["learn","recall","adapt"])
     def test_blackout_release_requires_virtual_activation(self):
         with tempfile.TemporaryDirectory() as d:
             _,e=preview.make(self.patch(),Path(d),"Party")

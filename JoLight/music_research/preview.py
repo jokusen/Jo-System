@@ -163,8 +163,10 @@ def compare(rows,events,patch,*,mode="Party"):
                 while j<len(events) and events[j][0]<=t:
                     at,kind,ev=events[j];j+=1
                     if kind=="invalidate":
-                        retired=max(retired,ev["generation"],state.generation)
-                        state.motif=None;palette.clear(all=True);count["invalidate"]+=1
+                        retired=max(retired,ev["generation"])
+                        if state.generation<=retired:
+                            state.motif=None;palette.clear(all=True)
+                        count["invalidate"]+=1
                     elif kind=="motif" and ev["generation"]<=retired:
                         count["retired_motif"]+=1
                     else:
