@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 
 from JoHome.jodata_status import overview as jodata_overview
 from JoHome.temperature_history import WINDOWS, temperature_history
+from JoHome.web.climate import ClimateSource
 
 BASE = Path(__file__).resolve().parent
 STATIC = BASE / "static"
@@ -37,6 +38,8 @@ JOENERGY = "http://127.0.0.1:8766"
 TLS_CERT = None
 TLS_KEY = None
 REPORTS_ROOT = None
+RELAY_CONFIG = None
+CLIMATE_SOURCE = ClimateSource()
 HISTORY_DB = None
 HEATING_KEY = None
 HEATING_UNIT = None
@@ -172,7 +175,14 @@ def snapshot(route: str) -> dict:
         if REPORTS_ROOT is None:
             raise RuntimeError("JoData-Berichte nicht eingerichtet.")
         return jodata_overview(REPORTS_ROOT)
-    # Private per-installation recovery, Shelly and heating mappings remain
+    if route == "/api/climate":
+        if RELAY_CONFIG is None:
+            raise RuntimeError("Lokale Shelly-Quelle nicht eingerichtet.")
+        try:
+            return CLIMATE_SOURCE.snapshot(_read_private(RELAY_CONFIG, 16*1024))
+        except (ValueError,TypeError,KeyError,OverflowError,RecursionError):
+            raise RuntimeError("Lokale Shelly-Konfiguration oder Antwort ungültig.") from None
+    # Private per-installation recovery and heating mappings remain
     # unavailable rather than showing invented or historical device states.
     if route not in API_MAP:
         raise RuntimeError("Datenquelle nicht eingerichtet.")
@@ -468,7 +478,7 @@ def lan_tls_context():
 
 
 def main():
-    global CONFIG, JOENERGY_TOKEN, REPORTS_ROOT, HISTORY_DB, HEATING_KEY, HEATING_UNIT, TLS_CERT, TLS_KEY
+    global CONFIG, JOENERGY_TOKEN, REPORTS_ROOT, RELAY_CONFIG, HISTORY_DB, HEATING_KEY, HEATING_UNIT, TLS_CERT, TLS_KEY
     p = argparse.ArgumentParser(description=__doc__)
     action = p.add_mutually_exclusive_group(required=True)
     action.add_argument("--setup", action="store_true")
@@ -477,6 +487,7 @@ def main():
     p.add_argument("--port", type=int, default=8780)
     p.add_argument("--joenergy-token", type=Path)
     p.add_argument("--reports", type=Path)
+    p.add_argument("--shelly-relay-config", type=Path)
     p.add_argument("--history-copy", type=Path)
     p.add_argument("--heating-key")
     p.add_argument("--heating-unit", type=int)
@@ -491,6 +502,7 @@ def main():
         p.error("Invalid heating unit")
     HEATING_UNIT = a.heating_unit
     CONFIG, JOENERGY_TOKEN, REPORTS_ROOT = a.config, a.joenergy_token, a.reports
+    RELAY_CONFIG = a.shelly_relay_config
     HISTORY_DB, HEATING_KEY = a.history_copy, a.heating_key
     TLS_CERT, TLS_KEY = a.tls_cert, a.tls_key
     if a.setup:

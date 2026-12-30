@@ -114,7 +114,7 @@ function paintClimate(d) {
     $("climate-status").textContent = "Shelly Cloud noch nicht lokal eingerichtet.";
     return;
   }
-  if(d?.state !== "ok") {
+  if(d?.state !== "ok" && !(local && ["partial","gateways_unavailable"].includes(d?.state))) {
     $("climate-status").textContent = local ?
       "Lokaler Shelly-Bluetooth-Empfang nicht eingerichtet oder nicht verfügbar." :
       "Shelly Cloud nicht erreichbar – keine aktuellen Messwerte.";
@@ -126,7 +126,9 @@ function paintClimate(d) {
     "Letzte erfolgreiche Cloud-Abfrage: ") +
     (Number.isNaN(at) ? "Zeit unbekannt" :
      new Intl.DateTimeFormat("de-DE",{dateStyle:"short",timeStyle:"medium"}).format(at)) +
-    (local ? " · Gateway-Empfangszeit; keine bestätigte Sensor-Abtastzeit." :
+    (local ? " · Gateway-Empfangszeit; keine bestätigte Sensor-Abtastzeit." +
+      (d.state==="partial" ? " · Teilabdeckung: "+number(d.gateways_valid)+" / "+number(d.gateway_count)+" Gateways.":
+       d.state==="gateways_unavailable" ? " · Kein Gateway verfügbar.":"") :
     " · Online-Status laut Shelly Cloud; Sensor-Messzeitpunkt nicht bestätigt.");
   for(const sensor of d.readings || []) {
     const label = sensor.label || "Sensor";
@@ -139,7 +141,9 @@ function paintClimate(d) {
       number(sensor.battery_percent) + " %" : "–";
     box.appendChild(detail(label, t + " · " + rh + " rF · Batterie " + battery));
     if(!present) {
-      const status = local ? "Kein aktueller Bluetooth-Paketempfang am bekannten Gateway" :
+      const status = local ? (sensor.status_quality==="conflict" ? "Widersprüchliche Gateway-Empfänge" :
+        sensor.status_quality==="decode_rejected" ? "Neuester Paketempfang nicht dekodierbar" :
+        "Kein aktueller Bluetooth-Paketempfang am bekannten Gateway") :
         sensor.online === true ?
         "Cloud meldet online, aber letzte Statusmeldung veraltet oder nicht belegbar" :
         "Laut Cloud offline / nicht verfügbar";
