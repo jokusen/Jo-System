@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: EUPL-1.2
 from __future__ import annotations
 import json
 import os
@@ -86,6 +87,8 @@ class LightingBrain:
     def __init__(self, learning_path: str, teacher_root: str | None = None):
         self.mode = "Auto"
         self._beat_count = 0
+        self._confirmed_bar_count = 0
+        self._explicit_rhythm = False
         self._palette_index = 0
         self._last_change = 0.0
         self._accent_until = 0.0
@@ -107,6 +110,8 @@ class LightingBrain:
     def on_track_changed(self, now: float | None = None) -> None:
         now = time.monotonic() if now is None else float(now)
         self._beat_count = 0
+        self._confirmed_bar_count = 0
+        self._explicit_rhythm = False
         self._palette_index += 1
         self._last_change = now
         self._accent_until = 0.0
@@ -134,14 +139,34 @@ class LightingBrain:
             self._section_first_beat = True
             self._last_section = section
 
-        # Evaluate the pending section entry before the beat consumes it.
-        drop_entry = bool(f.beat and section == "drop" and self._section_first_beat)
-        if f.beat:
+        degraded = f.rhythm_degraded is True
+        if degraded:
+            self._accent_until = 0.0
+            self._confirmed_bar_count = 0
+            self._beat_count = 0
+            self._section_first_beat = False
+        explicit_rhythm = f.rhythm_observed is True or degraded
+        if explicit_rhythm != self._explicit_rhythm:
+            self._confirmed_bar_count = 0
+            self._beat_count = 0
+            self._accent_until = 0.0
+            self._explicit_rhythm = explicit_rhythm
+        if explicit_rhythm and f.downbeat is None:
+            self._confirmed_bar_count = 0
+        trusted_downbeat = not degraded and explicit_rhythm and f.beat and f.downbeat is True
+        drop_entry = bool(not degraded and f.beat and section == "drop" and self._section_first_beat)
+        if f.beat and not degraded:
             self._beat_count += 1
             self._accent_until = now + float(self.tuning.get(effective, {}).get("accent_seconds", 0.08))
             hold_beats = max(4, profile.look_hold_bars * self.teacher.beats_per_bar)
             # Teacher rule: long looks aligned to musical bars, not every kick.
-            phrase_boundary = self._beat_count % hold_beats == 0
+            if explicit_rhythm:
+                if trusted_downbeat:
+                    self._confirmed_bar_count += 1
+                phrase_boundary = bool(trusted_downbeat and
+                    self._confirmed_bar_count % max(1, profile.look_hold_bars) == 0)
+            else:
+                phrase_boundary = self._beat_count % hold_beats == 0
             # Structural transitions may intentionally start a fresh look on the next beat.
             structural_boundary = self._section_first_beat and section in ("break", "drop", "chorus", "outro")
             if phrase_boundary or structural_boundary:
@@ -153,7 +178,7 @@ class LightingBrain:
         palettes = PALETTES[effective]
         primary, secondary = palettes[self._palette_index % len(palettes)]
         accent = 1.0 if now < self._accent_until else 0.0
-        strong_beat = bool(f.beat and (self._beat_count % 4 == 1))
+        strong_beat = bool(trusted_downbeat if explicit_rhythm else f.beat and (self._beat_count % 4 == 1))
 
         if effective == "Arbeitslicht":
             intensity, movement, move_speed, strobe, haze = 1.0, 0.0, 0.0, 0.0, 0.0
@@ -211,6 +236,9 @@ class LightingBrain:
             position = "static"
         else:
             position = "slow_fan"
+
+        if degraded:
+            accent = strobe = 0.0
 
         return ShowIntent(
             mode=effective,
