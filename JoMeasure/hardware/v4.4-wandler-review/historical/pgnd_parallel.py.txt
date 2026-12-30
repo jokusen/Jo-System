@@ -1,0 +1,119 @@
+# Add-only repair of the five DRC links. No existing track or footprint edits.
+from pathlib import Path
+import pcbnew as k,numpy as np,ctypes as ct,math,json,shutil
+P=Path(__file__).resolve().parent
+B=P.parent/'V4_1_manual_layout'
+source=P/'PCB04_wandler_local.kicad_pcb'
+b=k.LoadBoard(str(source))
+layers=[k.F_Cu,k.B_Cu];nl=2
+step=.0625;nx=2561;ny=1761;N=nx*ny
+X=np.arange(nx)*step+20;Y=np.arange(ny)*step+20
+mm=k.FromMM;to=k.ToMM
+def pt(x,y):return k.VECTOR2I(mm(float(x)),mm(float(y)))
+L=ct.CDLL(str(B/'route_core.so'));L.astar.argtypes=[ct.c_void_p,ct.c_void_p]+[ct.c_int]*8+[ct.c_void_p,ct.c_int];L.astar.restype=ct.c_int
+pads=[];tracks=[];vias=[];items={}
+for f in b.GetFootprints():
+ for pad in f.Pads():
+  box=pad.GetBoundingBox();bounds=tuple(map(to,(box.GetX(),box.GetY(),box.GetRight(),box.GetBottom())))
+  pads.append((pad.GetNetname(),bounds,1 if pad.GetAttribute()==k.PAD_ATTRIB_SMD else 3))
+  items[pad.m_Uuid.AsString()]=pad
+for t in b.GetTracks():
+ n=t.GetNetname();items[t.m_Uuid.AsString()]=t
+ if isinstance(t,k.PCB_VIA):
+  q=t.GetPosition();vias.append((n,(to(q.x),to(q.y)),to(t.GetWidth(k.F_Cu)),to(t.GetDrillValue())))
+ else:
+  a,z=t.GetStart(),t.GetEnd()
+  tracks.append((n,layers.index(t.GetLayer()),(to(a.x),to(a.y)),(to(z.x),to(z.y)),to(t.GetWidth())))
+def region(box,r):
+ x,y,u,v=box
+ return max(0,math.ceil((x-r-20)/step-1e-8)),min(nx-1,math.floor((u+r-20)/step+1e-8)),max(0,math.ceil((y-r-20)/step-1e-8)),min(ny-1,math.floor((v+r-20)/step+1e-8))
+def rounded(mask,box,r):
+ a,c,d,e=region(box,r)
+ if a>c or d>e:return
+ x,y,u,v=box
+ xx=X[a:c+1][None,:];yy=Y[d:e+1][:,None]
+ dx=np.maximum(np.maximum(x-xx,xx-u),0)
+ dy=np.maximum(np.maximum(y-yy,yy-v),0)
+ mask[d:e+1,a:c+1]|=(dx*dx+dy*dy<=r*r)
+def line(mask,a,c,r):
+ x,y=a;u,v=c
+ l,h,d,e=region((min(x,u),min(y,v),max(x,u),max(y,v)),r)
+ if l>h or d>e:return
+ xx=X[l:h+1][None,:];yy=Y[d:e+1][:,None];dx=u-x;dy=v-y
+ s=np.clip(((xx-x)*dx+(yy-y)*dy)/max(dx*dx+dy*dy,1e-14),0,1)
+ mask[d:e+1,l:h+1]|=((xx-x-s*dx)**2+(yy-y-s*dy)**2<=r*r)
+def masks(n,w):
+ # Default clearance 0.20 mm, default via 0.60/0.30; exact rounded
+ # expansion of conservative pad rectangles, 0.035 mm raster allowance.
+ m=np.zeros((2,ny,nx),dtype=np.uint8);vm=np.zeros((ny,nx),dtype=np.uint8)
+ rad=w/2+.235;vr=.535
+ edge=math.ceil((.5+w/2+.035)/step);ve=math.ceil(.835/step)
+ m[:,:edge,:]=1;m[:,-edge:,:]=1;m[:,:,:edge]=1;m[:,:,-edge:]=1
+ vm[:ve,:]=1;vm[-ve:,:]=1;vm[:,:ve]=1;vm[:,-ve:]=1
+ for pn,box,ls in pads:
+  if pn!=n:
+   for layer in range(2):
+    if ls&(1<<layer):rounded(m[layer],box,rad)
+  # No via in pad, including same-net pads. Maintain clearance to all.
+  rounded(vm,box,vr)
+ for pn,l,a,c,tw in tracks:
+  if pn!=n:
+   line(m[l],a,c,rad+tw/2);line(vm,a,c,vr+tw/2)
+ for pn,a,d,drill in vias:
+  if pn!=n:
+   for l in range(2):line(m[l],a,a,rad+d/2)
+  line(vm,a,a,max(.15+drill/2+.25+.035,vr+d/2 if pn!=n else .335+d/2))
+ pre=m.copy()
+ # No added traces or vias beneath body except the short PGND pin exit.
+ for l in range(2):
+  rounded(m[l],(57.88,45.5,83.28,70.9),w/2+.1)
+  # Permit only straight-out north fanout at PGND pin, and only where
+  # prior copper masks permit. Remaining body stays blocked.
+  a,c,d,e=region((72.75,44.9,73.375,48.125),0)
+  # Restore pre-keepout copper obstacles here from saved mask.
+  m[l,d:e+1,a:c+1]=pre[l,d:e+1,a:c+1]
+ rounded(vm,(57.88,45.5,83.28,70.9),.4)
+ vm|=np.bitwise_or.reduce(m,axis=0)
+ return m,vm
+def grid(p):return round((p[0]-20)/step),round((p[1]-20)/step)
+def physical(s):return float(X[s[0]]),float(Y[s[1]])
+def route(a,z,m,vm):
+ ax,ay=grid(a);zx,zy=grid(z)
+ out=np.empty(2*N,dtype=np.int32)
+ n=L.astar(m.ctypes.data,vm.ctypes.data,nx,ny,ax,ay,a[3],zx,zy,z[3],out.ctypes.data,len(out))
+ if n<=0:return None
+ return [(int(s%N%nx),int(s%N//nx),int(s//N)) for s in out[:n]]
+def seg(n,l,a,z,w,net):
+ if math.dist(a,z)<1e-7:return
+ t=k.PCB_TRACK(b);t.SetStart(pt(*a));t.SetEnd(pt(*z));t.SetWidth(mm(w));t.SetLayer(layers[l]);t.SetNet(net);b.Add(t);tracks.append((n,l,a,z,w))
+def via(n,a,net):
+ v=k.PCB_VIA(b);v.SetPosition(pt(*a));v.SetWidth(mm(.6));v.SetDrill(mm(.3));v.SetViaType(k.VIATYPE_THROUGH);v.SetLayerPair(k.F_Cu,k.B_Cu);v.SetNet(net);b.Add(v);vias.append((n,a,.6,.3))
+def draw(n,a,z,w,path):
+ simp=[path[0]]
+ for p,q,r in zip(path,path[1:],path[2:]):
+  if tuple(q[j]-p[j] for j in range(3))!=tuple(r[j]-q[j] for j in range(3)):simp.append(q)
+ simp.append(path[-1])
+ seg(n,path[0][2],a[:2],physical(path[0]),w,a[2])
+ for p,q in zip(simp,simp[1:]):
+  if p[2]!=q[2]:via(n,physical(p),a[2])
+  else:seg(n,p[2],physical(p),physical(q),w,a[2])
+ seg(n,path[-1][2],physical(path[-1]),z[:2],w,a[2])
+def ends(t):
+ pos=lambda p:(to(p.x),to(p.y))
+ if isinstance(t,k.PAD):return [(*pos(t.GetPosition()),t.GetNet(),1 if t.GetAttribute()==k.PAD_ATTRIB_SMD else 3)]
+ if isinstance(t,k.PCB_VIA):return [(*pos(t.GetPosition()),t.GetNet(),3)]
+ # Include points along the actual connected trace, not just its ends.
+ a,z=pos(t.GetStart()),pos(t.GetEnd());count=max(1,min(16,math.ceil(math.dist(a,z)/.5)))
+ return [(a[0]+(z[0]-a[0])*i/count,a[1]+(z[1]-a[1])*i/count,t.GetNet(),1<<layers.index(t.GetLayer())) for i in range(count+1)]
+
+jobs=[('/PGND',(38.08,29.),3,(73.08,48.),3,.65)]
+result=[]
+for n,a,la,z,lz,w in jobs:
+ net=b.FindNet(n);a=(*a,net,la);z=(*z,net,lz)
+ m,vm=masks(n,w);path=route(a,z,m,vm)
+ assert path,n
+ draw(n,a,z,w,path);result.append({'net':n,'width':w,'routed':True})
+out=P/'PCB04_pgnd_parallel.kicad_pcb';k.SaveBoard(str(out),b)
+shutil.copy2(source.with_suffix('.kicad_pro'),out.with_suffix('.kicad_pro'))
+(P/'reports/pgnd_parallel.json').write_text(json.dumps(result,indent=2))
+print(result,flush=True)

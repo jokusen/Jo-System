@@ -1,0 +1,11 @@
+{
+  "new_copper_items": 46,
+  "new_trace_length_mm": 54.035,
+  "new_vias": 0,
+  "new_underbody_length_mm": 2.5174999999999983,
+  "width_mm": 0.65,
+  "assumed_copper_um": 35,
+  "trace_only_new_R_ohm": 0.040947841758241746,
+  "ideal_parallel_R_ohm": 0.029581796679638617,
+  "note": "Trace-only estimate, not electrical or thermal qualification; shared junctions and vias not modeled."
+}
