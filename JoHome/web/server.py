@@ -67,6 +67,9 @@ HEADERS = {
 }
 TIMEOUT_SECONDS = 12
 MAX_SESSIONS = 128
+# Up to 256 Unicode code points can require 3072 bytes when JSON uses
+# escaped surrogate pairs, plus the surrounding object.
+MAX_LOGIN_BODY = 4096
 
 
 def _read_private(path, maximum):
@@ -421,7 +424,7 @@ class Handler(BaseHTTPRequestHandler):
             if len(lengths) != 1 or self.headers.get("Transfer-Encoding"):
                 raise ValueError("length")
             size = int(lengths[0])
-            if size < 1 or size > 1024:
+            if size < 1 or size > MAX_LOGIN_BODY:
                 self.send_json(413, {"error": "Ungültige Größe"})
                 return
             supplied = json.loads(self.rfile.read(size))

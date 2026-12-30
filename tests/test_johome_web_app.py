@@ -180,6 +180,19 @@ class PortableSecurityTests(unittest.TestCase):
             with urllib.request.urlopen(urllib.request.Request(base+"/api/me",headers=hdr)) as result:
                 self.assertFalse(json.load(result)["authenticated"])
 
+    def test_all_supported_unicode_passwords_can_log_in(self):
+        for password in ("😀"*256, "\x01"*256):
+            salt=b"1234567890123456"
+            cfg={"salt":salt.hex(),"hash":hashlib.scrypt(password.encode(),salt=salt,n=2**14,r=8,p=1).hex()}
+            self.assertTrue(server.valid_password(cfg,password))
+            with self.server_instance(cfg=cfg) as (_,base):
+                for ensure_ascii in (True,False):
+                    req=urllib.request.Request(base+"/api/login",method="POST",
+                        headers={"Origin":base,"Content-Type":"application/json"},
+                        data=json.dumps({"password":password},ensure_ascii=ensure_ascii).encode())
+                    with urllib.request.urlopen(req) as response:
+                        self.assertTrue(json.load(response)["ok"])
+
     def test_rate_limit(self):
         with self.server_instance() as (_,base):
             for code in [401]*8+[429]:

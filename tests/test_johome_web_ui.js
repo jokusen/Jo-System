@@ -53,6 +53,22 @@ vm.runInContext(script,sandbox);
  vm.runInContext("showLogin()",sandbox);
  assert.equal(elements.house.textContent,"–","logout clears previous energy data");
  assert.equal(elements["dashboard"].hidden,true);
+ // New workspace must be loaded immediately even if an old tab still has requests.
+ sandbox.location={hash:""};
+ vm.runInContext("showDashboard()",sandbox);
+ const requested=[];let release;
+ const blocked=new Promise(resolve=>{release=resolve;});
+ sandbox.location={hash:""};
+ sandbox.fetch=async endpoint=>{
+  requested.push(endpoint);
+  if(endpoint!=="/api/jodata") await blocked;
+  return {status:200,ok:true,json:async()=>endpoint==="/api/jodata"?{queue_source:{state:"fresh"}}:data[endpoint]};
+ };
+ const pending=vm.runInContext("refresh()",sandbox);
+ vm.runInContext('selectWorkspace("data")',sandbox);
+ release();
+ await pending;
+ assert.ok(requested.includes("/api/jodata"),"switch while pending must fetch newly visible JoData");
  // Service worker must not delete unrelated apps' caches or cache private API data.
  let listeners={},deleted=[];
  const sw={self:{addEventListener:(name,fn)=>listeners[name]=fn,location:{origin:"http://localhost:8780"},clients:{claim(){}}},caches:{keys:async()=>["unrelated-app","johome-shell-v10","johome-shell-v11"],delete:async key=>deleted.push(key)},URL,Promise};

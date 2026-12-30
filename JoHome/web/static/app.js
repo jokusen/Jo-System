@@ -5,6 +5,7 @@ const number = (v, max = 0) => typeof v === "number" && Number.isFinite(v)
   ? new Intl.NumberFormat("de-DE",{minimumFractionDigits:max,maximumFractionDigits:max}).format(v) : "–";
 let installing = null;
 let updating = false;
+let refreshPending = false;
 let sessionEpoch = 0;
 let heatingRegisters = [];
 
@@ -46,6 +47,7 @@ async function get(path) {
 }
 function showLogin() {
   sessionEpoch++;
+  refreshPending = false;
   window.temperatureHistory?.clear();
   for(const path of VIEW_ROUTES) clearFeed(path);
   $("dashboard").hidden = true;
@@ -338,7 +340,9 @@ function clearFeed(path) {
   }
 }
 async function refresh() {
-  if(updating || $("dashboard").hidden || document.hidden) return;
+  if($("dashboard").hidden || document.hidden) return;
+  if(updating) { refreshPending = true; return; }
+  refreshPending = false;
   updating = true; $("refresh").disabled = true;
   const epoch=sessionEpoch;
   window.temperatureHistory?.refresh();
@@ -362,6 +366,7 @@ async function refresh() {
   }));
   if(epoch===sessionEpoch && !$("dashboard").hidden) statusLabel(errors ? "Daten teilweise nicht verfügbar" : "Verbunden",!errors);
   $("refresh").disabled = false; updating = false;
+  if(refreshPending) { refreshPending = false; await refresh(); }
 }
 async function main() {
   window.temperatureHistory?.setup();
