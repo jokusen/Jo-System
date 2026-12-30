@@ -97,3 +97,5 @@ Quellenzuordnung: CC-BY-SA-4.0. Vorherige Rechte bleiben gemäß
 Der ursprüngliche lokale CPU-Modell- und IPC-Worker ist als optionaler
 [Beat This! Live Inferenzbaustein](beatthis/README.md) mit
 eigenständigen synthetischen Modelltests verfügbar.
+
+Der ursprüngliche virtuelle Vergleich und der lokale langsamere Beobachtungs-Worker sind in [REPLAY.md](REPLAY.md) dokumentiert.
