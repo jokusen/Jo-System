@@ -1,0 +1,19 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "source_group": "JoData Music Catalogue reconciliation and community drafts",
+  "originals_sha256": {
+    "catalog_bridge.py": "5f8b3451b9fa15d851cf6b9d96f61704b513cc4679607ec4681a572319940ab3",
+    "community_drafts.py": "9e59f3f05c5756d3021296947e712edd7c168f612fa8c35c6bc214df1dc8580c",
+    "expanded_match.py": "2b9034241960fc5e15a9440d4e5bd35ccccd1efa219113850f2f2f68f38c1b84",
+    "filename_match.py": "8a1f8da161c526efdd9bc5e1bfdc8ae9c543723f652ce17db8f957c4a5ffb133",
+    "identity_cache.py": "733027ce48085cf81b5d13fc7abc90241b8ac9ff2e7cec5205bc3b2e952d8b02",
+    "match_keys.py": "043c6284f7fa14b6b80e427cde498764d332b1c5c25d15259a9e86e3a6e4b8a6",
+    "metadata_match.py": "e853837c2119228a25e14bbb0d01896f71046b739fb5026c9acdc1abb7f864f2",
+    "music_identity.py": "e4410b4a823526648138286c2526a5187fb0506e635b429116a9d9f4e373175b",
+    "test_community_drafts.py": "bc5b1075a28d79fcb0c55d79ac7788cdf0c7b27f133251372973f055c3aa8246",
+    "test_identity_cache.py": "a567fa442a6e989cbd8a0ab972512f4f9c31171c56488753255b506c54c54fe7",
+    "test_match_keys.py": "526b838da561d94d235b0c046a7bd2779f670dc456dccc77a249234a15d72476",
+    "test_music_identity.py": "c9910e106286115b34da316a05d3802d24d569abc71942bca93fd27627b8a584"
+  },
+  "scope": "Own source only. No local metadata database, media, private paths, credentials, or live response fixtures."
+}
