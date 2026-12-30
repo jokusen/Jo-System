@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from JoEnergy.pv_transport import acquire, audit_proxy_slots
 
 class TestTransport(unittest.IsolatedAsyncioTestCase):
-    async def drive(self,*,allow=True,seen=True,address='02:00:00:00:00:01',clean=True,backend=True,nonce_cleanup=True,allow_checks=None,target='02:00:00:00:00:01',rmi='RMI-000000000001',read_wait=None,close_wait=None,close_entered=None,read_entered=None,connect_fail=False, fail_stage=None, fail_type=ConnectionError, disconnected=True, slots=None, classification="VALID_REPLY", observation=True):
+    async def drive(self,*,allow=True,seen=True,address='02:00:00:00:00:01',clean=True,backend=True,nonce_cleanup=True,allow_checks=None,target='02:00:00:00:00:01',rmi='RMI-000000000001',read_wait=None,close_wait=None,close_entered=None,read_entered=None,connect_fail=False, fail_stage=None, fail_type=ConnectionError, disconnected=True, slots=None, classification="VALID_REPLY", observation=True,proof=True):
         self.events=[]
         ev=self.events
         class Manager:
@@ -73,7 +73,8 @@ class TestTransport(unittest.IsolatedAsyncioTestCase):
             activate_manager=lambda m:None,proxy_factory=Proxy,
             client_factory=lambda *a,**k:Client(),session_factory=Session,
             require_backend=lambda *a:object() if backend else None,classify=lambda *a,**k:classification,
-            target_mac=target,target_rmi=rmi,client_id='123',sleep=sleep,verify_proxy_slots=audit if slots is not None else None)
+            target_mac=target,target_rmi=rmi,client_id='123',sleep=sleep,verify_proxy_slots=audit if slots is not None else None,
+            confirm_transient=(lambda client,stage,exc: proof) if proof is not None else None)
     async def test_unapproved_touch_nothing(self):
         r=await self.drive(allow=False)
         self.assertEqual(self.events,[])
@@ -170,6 +171,8 @@ class TestTransport(unittest.IsolatedAsyncioTestCase):
     async def test_uncertain_errors_never_recover(self):
         cases=[
             dict(fail_stage="nonce",slots=False,observation=False),
+            dict(fail_stage="nonce",slots=True,observation=False,proof=False),
+            dict(fail_stage="nonce",slots=True,observation=False,proof=None),
             dict(fail_stage="nonce",slots=None,observation=False),
             dict(fail_stage="nonce",slots=True,disconnected=False,observation=False),
             dict(fail_stage="nonce",slots=True,fail_type=RuntimeError,observation=False),

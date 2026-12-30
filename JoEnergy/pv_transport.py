@@ -22,7 +22,7 @@ async def audit_proxy_slots(api):
 
 async def acquire(*,authorized,manager_factory,activate_manager,proxy_factory,client_factory,
                   session_factory,require_backend,classify,target_mac,target_rmi,client_id,
-                  sleep=asyncio.sleep,verify_proxy_slots=None):
+                  sleep=asyncio.sleep,verify_proxy_slots=None,confirm_transient=None):
     report=dict(result='PV_TRANSPORT_NOT_APPROVED', production_written=False,samples=[],
                 gatt_cleanup='not_created',proxy_cleanup='not_started',manager_cleanup='NOT_CREATED')
     if await authorized() is not True:
@@ -96,11 +96,14 @@ async def acquire(*,authorized,manager_factory,activate_manager,proxy_factory,cl
     except Exception as exc:
         report['result']='PV_TRANSPORT_FAILED'
         report['failure_stage']=stage
-        # A typed transport exception alone is not evidence that the link
-        # went down. Inspect the live link BEFORE local cleanup.
-        if isinstance(exc, (ConnectionError, TimeoutError)) and stage in {"connect","nonce","read"}:
+        # A typed error and a disconnected client after an exception do not
+        # prove remote link loss: the provider may have disconnected locally.
+        # Require explicit evidence from the trusted, version-pinned adapter.
+        if (isinstance(exc,(ConnectionError,TimeoutError)) and stage in {"connect","nonce","read"}
+                and confirm_transient is not None):
             try:
-                transient = client is not None and client.is_connected is False
+                transient = (client is not None and client.is_connected is False
+                             and confirm_transient(client,stage,exc) is True)
             except Exception:
                 transient = False
     finally:

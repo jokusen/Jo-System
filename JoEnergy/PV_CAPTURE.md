@@ -90,16 +90,18 @@ Each transport exception now carries a fixed, non-sensitive failure stage
 Unknown exceptions, authorization failures, PIN/registration requirements and
 unknown replies still stop. No secret, raw packet or exception text is emitted.
 
-The optional trusted `verify_proxy_slots` callback enables one narrowly defined
+The optional trusted `confirm_transient` and `verify_proxy_slots` callbacks jointly enable one narrowly defined
 recovery case: a typed connection/timeout exception during connect, nonce
 extraction or authenticated read; the original link must already be down
-before local cleanup. A read also requires the existing matching link-loss
+before local cleanup. The trusted adapter must explicitly confirm that evidence;
+a disconnected client alone is insufficient because the provider might have
+disconnected it internally. A read also requires the existing matching link-loss
 classification, not an unexplained or invalid reply. A fresh authenticated
 proxy slot snapshot after GATT cleanup must show all slots free and no allocated
 slots. Proxy and manager cleanup and the existing postcheck must all succeed.
 The supplied `audit_proxy_slots` helper only subscribes to the slot snapshot
 on the existing authenticated proxy API; it does not initiate a BLE operation.
-Without this callback or complete evidence, the old stop behavior remains.
+Without both callbacks or complete evidence, the old stop behavior remains.
 The admitted tick writes a **null gap** durably, then the existing journal
 clears its own marker. The next ordinary scheduler slot may read again;
 there is no immediate retry or extra radio session. A pre-existing crash hold
