@@ -157,7 +157,7 @@ class DesktopTkSmoke(unittest.TestCase):
         self.assertEqual(self.session.engine.room.width,10)
         room.room_model.resize(11,7,3)
         dest=Path(self.tmp.name)/"room-and-patch.json"
-        with patch("JoLight.room_editor.filedialog.asksaveasfilename",return_value=str(dest)):
+        with patch("tkinter.filedialog.asksaveasfilename",return_value=str(dest)):
             self._button(room,"Setup-Kopie exportieren").invoke()
         from JoLight.desktop_session import load_desktop_setup
         copy_patch,copy_room=load_desktop_setup(dest)
