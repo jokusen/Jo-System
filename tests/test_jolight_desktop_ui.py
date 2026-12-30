@@ -1,5 +1,6 @@
 """Actual Tk smoke tests; run under a private virtual display in desktop CI."""
 import os
+import gc
 import json
 from dataclasses import asdict
 import time
@@ -69,6 +70,10 @@ class AppImport(unittest.TestCase):
                      "desktop display required")
 class DesktopTkSmoke(unittest.TestCase):
     def setUp(self):
+        # Prior tests have closed the engine and destroyed their Tk root.
+        # Collect Tk variable/closure cycles here on the UI thread, not
+        # during the next session's background rendering thread.
+        gc.collect()
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         patches,room=example_setup()
