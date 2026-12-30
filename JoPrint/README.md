@@ -15,3 +15,8 @@ Dateiprüfung. Kein automatischer Upload oder Druckstart.
 Der [beschränkte SSH-Dateiübergabeweg](SSH_FILE_HANDOFF.md) ist eine
 separate Quelle mit Create-only-Empfänger und Prüfsummenbeleg. Keine
 automatische Installation, keine Druckfreigabe.
+
+Der [ursprüngliche T005 Naht-/Flussvergleich](T005_COMPARISON.md) stellt
+zwei lokale, statisch geprüfte Varianten gegenüber und dokumentiert ausschließlich
+die selektive relative Extrusionsänderung ab Schicht 2. Kein Druckauftrag und
+keine Druckfreigabe.
