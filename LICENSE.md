@@ -241,3 +241,10 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [Local telemetry guide](JoHealth/HOST_TELEMETRY.md) and its new README link:
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
   Existing license grants and third-party dependency rights remain unchanged.
+
+- Own portable JoTasks advisory plan and observed batch progress
+  (`JoTasks/advisory_plan.py`, `tests/test_jotasks_advisory_plan.py`):
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+  [Advisory plan guide](JoTasks/ADVISORY_PLAN.md) and its new README link:
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+  Existing license grants remain unchanged.

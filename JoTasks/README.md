@@ -275,3 +275,10 @@ bestehende integrierte JoTasks-/JoData-Owner muss eine mögliche spätere
 aus dem tatsächlich gepinnten öffentlichen Quellstand prüfen; kein
 Start, keine DB-Übernahme und keine Produktionsfreigabe. Der echte
 JoDiag-Simulationstest mit 64 synthetischen Seeds läuft separat in CI.
+
+## Beratungsplan und beobachteter Batch-Fortschritt
+
+[ADVISORY_PLAN.md](ADVISORY_PLAN.md) beschreibt den portierten
+vorhandenen festen Planungsvertrag, Modellantwortprüfung und
+minimalen Statusleser. Kein neuer Owner, Provider-Aufruf oder
+Ausführungsrecht.
