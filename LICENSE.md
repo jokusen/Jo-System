@@ -271,3 +271,12 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [development focus guide](JoTasks/DEVELOPMENT_FOCUS.md) and its new README
   link: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
   Existing code and historical license grants remain unchanged.
+
+- Own original JoLight replay-evaluation adaptations
+  (`JoLight/music_research/replay_diagnostics.py` and
+  `tests/test_jolight_replay_diagnostics.py`):
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+  [Replay diagnostics guide](JoLight/music_research/REPLAY_DIAGNOSTICS.md)
+  and its new README link: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt),
+  attribution Jo-System / jokusen. Earlier licenses remain unchanged;
+  no third-party data or model weights are included.
