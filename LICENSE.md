@@ -248,3 +248,11 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [Advisory plan guide](JoTasks/ADVISORY_PLAN.md) and its new README link:
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
   Existing license grants remain unchanged.
+
+- Own portable JoTasks fixed candidate and correction contract, original
+  authored-fixture oracle (`JoTasks/ai_software_contract.py`,
+  `JoTasks/interval_fixture_oracle.py`, their two new test files):
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+  [Fixed software contract guide](JoTasks/FIXED_SOFTWARE_CONTRACT.md)
+  and its new README link: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+  Historical license grants remain unchanged.

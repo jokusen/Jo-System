@@ -282,3 +282,10 @@ JoDiag-Simulationstest mit 64 synthetischen Seeds läuft separat in CI.
 vorhandenen festen Planungsvertrag, Modellantwortprüfung und
 minimalen Statusleser. Kein neuer Owner, Provider-Aufruf oder
 Ausführungsrecht.
+
+## Bestehender fester Software-Testvertrag und Korrektur
+
+[FIXED_SOFTWARE_CONTRACT.md](FIXED_SOFTWARE_CONTRACT.md) enthält
+die ursprüngliche gebundene Kandidatenprüfung, den manuellen
+Korrekturentwurf und die tatsächlichen 157 Testfälle für ausdrücklich
+vertrauenswürdige Testfunktionen. Kein Modellaufruf oder neuer Runner.
