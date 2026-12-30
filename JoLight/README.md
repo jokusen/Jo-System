@@ -2131,6 +2131,79 @@ Laden die ursprünglichen im Prozess geprüften Berichte; gespeichertes
 JSON allein stellt keinen erneuten Nachweis dar. Keine automatische
 Übernahme in aktives Gerätewissen oder reale Ausgangsfreigabe.
 
+## Drei-Kamera-Beobachtung aus expliziten Quellen
+
+Der ursprüngliche `ThreeCameraObservationProvider` bindet eine CalCam
+und zwei KiCams an den bestehenden V1-Beobachtungsvertrag. Die öffentliche
+Fassung übernimmt die vorhandenen, bereits geöffneten Quellen ausdrücklich,
+anstatt selbst USB, WLAN oder Geräte zu suchen oder zu öffnen. Der Aufrufer
+muss eindeutige erwartete Rollen-IDs und geeignete, eigene autorisierte
+Kameraadapter bereitstellen; auch eine fehlende Quelle bleibt als Fehler
+ihrer Rolle sichtbar. Konstruktion und Status lösen keine Kameraabfrage aus.
+
+```python
+from JoLight.three_camera_provider import ThreeCameraObservationProvider
+
+# Bereits separat und ausdrücklich geöffnete eigene Adapter übergeben.
+# expected_ids enthält die drei Rollen calcam, kicam_left, kicam_right.
+provider = ThreeCameraObservationProvider(
+    expected_ids, calcam=calcam_preview,
+    kicams={"kicam_left": left_transport, "kicam_right": right_transport},
+)
+try:
+    private_observations = provider.capture(measurement_id="measurement-1",
+                                            session_id="session-1")
+finally:
+    provider.close()
+```
+
+Der Aufrufer verwendet pro Sitzung eindeutige Mess-IDs. Die CalCam
+muss die an `read_fresh` übergebene Publikationsgrenze überschreiten,
+und die zurückgegebene ID muss zum aktuellen Preview-Zähler passen.
+Die KiCam-Aufnahmen laufen seriell und abwechselnd links/rechts bzw.
+rechts/links; die Ergebnisreihenfolge bleibt fest. Vorhandene
+`KiCamNetworkTransport`, `StockKiCamTransport` und
+`FallbackKiCamTransport` besitzen bereits ihre Identitäts- und
+Rückfallprüfungen, die der Provider nicht wiederholt. Ein `UnifiedFrame`
+muss die gebundene Rolle/ID, die aktuelle Anfrage-/Empfangszeit,
+gegebenenfalls eine neue Sequenz derselben Route und die tatsächlich
+dekodierte JPEG-Geometrie bestätigen. Jede Kamera hat einen eigenen
+FrameAnalyzer; bei Sitzung, Route oder Fehler wird die Bewegungsvergangenheit
+entsprechend getrennt. Ein Ausfall unterdrückt die anderen Beobachtungen
+nicht. Die gebundenen Quellen werden einmal freigegeben, auch bei
+einem Fehler in einer Freigabe. `status()["release_calls_ok"]` bleibt dann
+false; eine fehlgeschlagene Freigabe ist kein bestätigter Geräteabschluss.
+Fehlerkategorien unterscheiden Transport, Identität, Anfragezeit, Sequenz,
+JPEG, Geometrie und Analyse, ohne private Ausnahmetexte zu übernehmen.
+
+CalCam-Hashes beziehen sich auf das dekodierte BGR-Bild, KiCam-Hashes
+auf JPEG; diese sind **Softwarebelege**, keine Synchronisation bzw.
+kryptografisch bestätigte optische Messung. Nur gemessene Kamerametriken
+werden an die existierende Fusion übergeben, keine angenommene
+Leuchtenreaktion, kein Gerätewissen und keine DMX-Freigabe. Rohbilder
+werden nicht gespeichert; Rückgaben mit Identitäten und Inferenzmetadaten
+sind privat zu behandeln. Software ohne Kameras testen:
+
+```sh
+python3 -m pip install -r JoLight/requirements-camera-opencv.txt
+python3 -m unittest discover -s tests -p test_three_camera_provider.py -v
+```
+
+Herkunft: Original `jolight/camera_observation.py` aus Stand
+`bb7b10a2e935562137fdf4a150cdab294e90ebc0`
+(SHA256 `a5381b9da7472beaa111f4864a374605723d6b037688bc1386f6bfbc3dcb3a4f`),
+ursprüngliche `tests/test_three_camera_provider.py` (SHA256
+`4f6f5b5402c750c3d61850b0fb3be7db7c0de133a8de3ed205d276cd4a58bb66`).
+Originale Quellbytes vor Anpassung bestätigt. Die Originalfälle (Serien-
+/Netzwerk-Rückfall, Teilfehler, abwechselnde Reihenfolge, Freigabe und
+isolierte Historie) werden an die vorhandenen öffentlichen Adapter gebunden
+und mit künstlichen IDs, tatsächlichem JPEG-Decoder und synthetischen
+Bildern geprüft; der Gateway-Test nutzt auch den vorhandenen echten
+HTTP-Adapter an einem künstlichen lokalen Loopback-Server. Es wird keine
+private Gerätezuordnung übernommen, kein
+Gerät gesteuert und die reale Drei-Kamera-Abnahme bleibt separat offen.
+Neue Software und Tests EUPL-1.2, Doku CC-BY-SA-4.0.
+
 ## Zusammenhängende Kamera-Beobachtung und Lernablauf
 
 Das ergänzende Originalmodul verbindet die typisierte Kamera-Beobachtung mit
