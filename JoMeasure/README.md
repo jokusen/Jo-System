@@ -25,3 +25,8 @@ Der [vollständige historische V4.3-KiCad-Entwurf](hardware/v4.3-review-archive/
 Der darauf aufbauende [historische V4.4-Wandler-Review](hardware/v4.4-wandler-review/README.md) enthält den gewählten PCB04-Routing-Kandidaten, zwei vorherige bzw. verworfene Varianten und die reproduzierbare ursprüngliche Routingsoftware. Auch dieser Stand bleibt NO_GO.
 
 Die [historischen V5.5-Schaltplanentwürfe](hardware/v5.5-active-schematic-review/README.md) erhalten die spätere aktive Vereinfachung mit zwei editierbaren Entwürfen und dem reproduzierten ursprünglichen Generator. 194 Positionen und 497 Pins stimmen überein; fünf ERC-Befunde bleiben ausdrücklich sichtbar. Kein Layout- oder Fertigungsstand.
+
+Die [ursprünglichen idealisierten SPICE-Teilmodelle](spice/README.md) für
+PCB01–PCB05 lassen sich mit ngspice offline reproduzieren (75 Lastfälle
+plus 15 Leerlauf-Kalibrierungen und vier separate Teilmodelle).
+Keine realen Mess- oder elektrischen Sicherheitsnachweise.
