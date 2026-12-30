@@ -1,0 +1,216 @@
+<!-- SPDX-License-Identifier: EUPL-1.2 -->
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102840">
+  <meta name="description" content="JoHome: die unabhängige Haus- und Energieübersicht.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/app.css?v=6">
+  <title>JoHome · Zuhause im Blick</title>
+  <script src="/temperature-charts.js?v=3" defer></script>
+  <script src="/app.js?v=13" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="/icon-192.png" alt="" width="48" height="48">
+      <div><div class="brand-title">JoHome</div><div class="brand-caption">Zuhause im Blick</div></div>
+    </div>
+    <div id="connection" class="pill" role="status">Verbindung prüfen …</div>
+  </header>
+
+  <main>
+    <section id="login" class="login card" hidden>
+      <div class="eyebrow">Geschützter Zugang</div>
+      <h1>Willkommen zu Hause.</h1>
+      <p>Melde dich mit deinem JoHome-Passwort an.</p>
+      <form id="login-form">
+        <label for="password">Passwort</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="12">
+        <button class="primary" type="submit">Anmelden</button>
+      </form>
+      <p id="login-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="hero">
+        <div>
+          <div class="eyebrow">Mein Zuhause</div>
+          <h1>Alles im Blick.</h1>
+          <p id="updated">Messwerte werden geladen …</p>
+        </div>
+        <div class="actions">
+          <button id="refresh" type="button">Aktualisieren</button>
+          <button id="install" type="button" hidden>App installieren</button>
+          <button id="logout" type="button" class="subtle">Abmelden</button>
+        </div>
+      </div>
+
+      <nav class="workspace-nav" role="tablist" aria-label="Arbeitsbereiche">
+        <button type="button" id="tab-house" role="tab" aria-controls="workspace-house" aria-selected="true">Haus &amp; Energie</button>
+        <button type="button" id="tab-heating" role="tab" aria-controls="workspace-heating" aria-selected="false">Heizungssteuerung</button>
+        <button type="button" id="tab-data" role="tab" aria-controls="workspace-data" aria-selected="false">JoData</button>
+      </nav>
+      <section id="workspace-house" role="tabpanel" aria-labelledby="tab-house">
+      <h2>Energie</h2>
+      <div class="grid">
+        <article class="card metric-main">
+          <div class="eyebrow">Hausanschluss</div>
+          <strong id="house" class="value">–</strong>
+          <div id="house-info" class="sub">Warten auf Daten</div>
+        </article>
+        <article class="card"><div class="eyebrow">E-Auto</div><strong id="ev" class="value">–</strong><div id="ev-info" class="sub">Noch keine Daten</div></article>
+        <article class="card"><div class="eyebrow">JoLab</div><strong id="lab" class="value">–</strong><div id="lab-info" class="sub">Noch keine Daten</div></article>
+        <article class="card"><div class="eyebrow">PV – AC-Leistung</div><strong id="pv" class="value">–</strong><div id="pv-info" class="sub">Separate Messquelle erforderlich</div></article>
+        <article class="card"><div class="eyebrow">PV – heute</div><strong id="solar-day" class="value">–</strong><div id="solar-info" class="sub">Keine Messung</div></article>
+      </div>
+
+      <h2>Heizung</h2>
+      <section class="card">
+        <div id="heating-status" class="sub">Passive Heizungsdaten werden geladen …</div>
+        <div id="temperatures" class="details-grid"></div>
+        <div id="heating-power" class="sub"></div>
+      </section>
+
+      <h2>Raumklima · Shelly BLU</h2>
+      <section class="card">
+        <div id="climate-status" class="sub">Sensordaten werden geprüft …</div>
+        <div id="climate-readings" class="details-grid"></div>
+        <p class="sub">Nur Anzeige. Shelly Cloud ist eine Internet-Datenquelle;
+        die Cloud-Abfragezeit ist nicht gleich dem Messzeitpunkt am Sensor.</p>
+      </section>
+
+      <h2>System</h2>
+      <section class="card">
+        <div id="system-status" class="details-grid"></div>
+        <p id="system-alerts" class="sub">Systemdaten werden geladen …</p>
+      </section>
+      <h2>Datenrettung</h2>
+      <section class="card">
+        <div class="eyebrow">Lokaler Rettungsstatus</div>
+        <strong id="recovery-state" class="value">Wird geladen …</strong>
+        <div class="recovery-stats details-grid">
+          <div class="detail"><span>SHA-256-verifiziert</span><b id="recovery-bytes">–</b></div>
+          <div class="detail"><span>Dateien geprüft</span><b id="recovery-files">–</b></div>
+          <div class="detail"><span>Anteil am Bestandsindex</span><b id="recovery-percent">–</b></div>
+          <div class="detail"><span>Aktueller Bereich</span><b id="recovery-area">–</b></div>
+        </div>
+        <div class="recovery-progress" role="progressbar" aria-label="SHA-verifizierter Anteil der alten Inventur" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="recovery-bar"></div></div>
+        <p id="recovery-file" class="sub">Letzte geprüfte Datei: –</p>
+        <p id="recovery-reason" class="sub">Rettungsprotokolle werden geladen …</p>
+        <p class="sub">Wichtig: Nur tatsächlich inhaltsgeprüfte Daten zählen; noch nicht geprüfte Kopien und Fehlerstellen bleiben offen.</p>
+      </section>
+
+      <h2>JoStage-PC · Shelly-Strommessung</h2>
+      <section class="card">
+        <div id="shelly-meters" class="details-grid"></div>
+        <p id="shelly-note" class="sub">Shelly-Geräte werden nur lesend abgefragt; Zuordnung wird geprüft.</p>
+      </section>
+      <p class="notice">JoHome zeigt ausschließlich Mess- und Statusdaten. Keine Geräte-, Steckdosen- oder Heizungssteuerung aktiviert.</p>
+      </section>
+      <section id="workspace-heating" role="tabpanel" aria-labelledby="tab-heating" hidden>
+        <h2>Heizungssteuerung · Beobachtung</h2>
+        <p class="notice">Nur Messwerte und Empfehlungen. Keine Verbindung zum LG-Steuerbus, keine Schalt- oder Schreibbefehle. Keine Verbindung zum Modbus-Master.</p>
+        <section class="card">
+          <div class="eyebrow">LG-Heizkurve · SHADOW-Modus</div>
+          <h3 id="heat-curve-title">Empfehlung wird geprüft …</h3>
+          <p id="heat-curve-reason" class="sub"></p>
+          <div id="heat-current" class="details-grid"></div>
+          <p id="heat-source" class="sub" role="status">Passive LG-Daten werden geladen …</p>
+        </section>
+        <h2>Raumtemperaturen und Komfortziele</h2>
+        <section class="card">
+          <div id="heat-rooms" class="heating-room-grid"></div>
+          <p id="heat-room-note" class="sub">Die Ziele sind vorläufig. Shelly Cloud bestätigt den Abfragezeitpunkt, nicht den tatsächlichen Sensor-Messzeitpunkt.</p>
+        </section>
+
+        <h2 id="temperature-history-heading">Temperaturverläufe</h2>
+        <section aria-labelledby="temperature-history-heading">
+          <div class="history-toolbar">
+            <span id="history-range-caption">Zeitraum</span>
+            <div class="history-range-buttons" role="group" aria-labelledby="history-range-caption">
+              <button type="button" data-history-range="6h" aria-pressed="false">6 Stunden</button>
+              <button type="button" data-history-range="24h" aria-pressed="true">24 Stunden</button>
+              <button type="button" data-history-range="7d" aria-pressed="false">7 Tage</button>
+            </div>
+            <select id="temperature-history-range" hidden aria-hidden="true" tabindex="-1">
+              <option value="6h">6 Stunden</option>
+              <option value="24h" selected>24 Stunden</option>
+              <option value="7d">7 Tage</option>
+            </select>
+          </div>
+          <p id="temperature-history-status" class="sub" role="status"></p>
+          <div class="history-charts">
+
+            <section class="card history-chart" aria-labelledby="history-rooms-heading">
+              <h3 id="history-rooms-heading">Räume und Shelly-Außenfühler</h3>
+              <p class="sub">Zeitpunkt der Shelly-Cloud-Abfrage. Der physische Messzeitpunkt ist unbekannt.</p>
+              <div class="history-legend" id="history-rooms-legend" role="group" aria-label="Kurven für Räume und Shelly-Außenfühler"></div>
+              <p class="sub" id="history-rooms-empty"></p>
+              <svg id="history-rooms-plot" viewBox="0 0 360 176" role="img" aria-label="Räume und Shelly-Außenfühler in Grad Celsius" hidden></svg>
+              <label class="history-time" for="history-rooms-time">Zeitpunkt auswählen
+                <input type="range" id="history-rooms-time" step="1" disabled>
+              </label>
+              <div class="history-step-controls" role="group" aria-label="Raumtemperaturen: Messpunkt auswählen">
+                <button type="button" id="history-rooms-earlier" disabled>‹ Früherer Messpunkt</button>
+                <button type="button" id="history-rooms-later" disabled>Späterer Messpunkt ›</button>
+              </div>
+              <div id="history-rooms-values" class="history-values"></div>
+            </section>
+            <section class="card history-chart" aria-labelledby="history-lg-heading">
+              <h3 id="history-lg-heading">Wärmepumpe</h3>
+              <p class="sub">Zeitpunkt der passiven Beobachtung des jeweiligen LG-Registers.</p>
+              <div class="history-legend" id="history-lg-legend" role="group" aria-label="Kurven für Wärmepumpe"></div>
+              <p class="sub" id="history-lg-empty"></p>
+              <svg id="history-lg-plot" viewBox="0 0 360 176" role="img" aria-label="Wärmepumpe in Grad Celsius" hidden></svg>
+              <label class="history-time" for="history-lg-time">Zeitpunkt auswählen
+                <input type="range" id="history-lg-time" step="1" disabled>
+              </label>
+              <div class="history-step-controls" role="group" aria-label="Wärmepumpe: Messpunkt auswählen">
+                <button type="button" id="history-lg-earlier" disabled>‹ Früherer Messpunkt</button>
+                <button type="button" id="history-lg-later" disabled>Späterer Messpunkt ›</button>
+              </div>
+              <div id="history-lg-values" class="history-values"></div>
+            </section>
+          </div>
+        </section>
+        <h2>Alle passiv erfassten Parameter</h2>
+        <section class="card">
+          <p id="heat-register-count" class="sub" role="status">Registerliste wird geladen …</p>
+          <div class="heating-filters">
+            <label for="heat-search">Parameter suchen</label>
+            <input id="heat-search" type="search" placeholder="z. B. Vorlauf, 30004, Energie" autocomplete="off">
+            <label for="heat-device">Gerät</label>
+            <select id="heat-device">
+              <option value="all">Alle Geräte</option>
+            </select>
+          </div>
+          <div id="heat-registers" class="heating-registers"></div>
+          <p class="sub">Es werden alle in der passiven Aufzeichnung erkannten Register gezeigt, einschließlich alter oder unbestätigter Werte, deutlich gekennzeichnet. Nicht sämtliche im LG-Handbuch möglichen Register.</p>
+        </section>
+      </section>
+      <section id="workspace-data" role="tabpanel" aria-labelledby="tab-data" hidden>
+        <div class="data-heading"><div><div class="eyebrow">Datensicherung &amp; Ordnung</div><h2>JoData · Systemübersicht</h2></div><span class="pill" id="data-fresh">Warte auf Daten</span></div>
+        <p id="data-warning" class="notice" role="status">Die Anzeige lädt den letzten bestätigten Bericht.</p>
+        <div class="data-grid">
+          <article class="card data-hero"><div class="eyebrow">Freier SSD-Speicher</div><strong class="value" id="data-free">–</strong><meter id="data-capacity" min="0" max="100" value="0" hidden></meter><p class="sub" id="data-reserve">–</p></article>
+          <article class="card"><div class="eyebrow">Dubletten · aktuelle Charge</div><strong class="value" id="data-removed">–</strong><p id="data-reclaimed" class="sub">–</p><p id="data-interrupted" class="sub">–</p></article>
+          <article class="card"><div class="eyebrow">Foto-Prüfung</div><strong class="value" id="data-photos">–</strong><progress id="data-photo-bar" hidden></progress><p class="sub" id="data-photo-state">–</p></article>
+          <article class="card"><div class="eyebrow">Musikvergleich</div><strong class="value" id="data-audio">–</strong><progress id="data-audio-bar" hidden></progress><p class="sub" id="data-audio-state">–</p></article>
+          <article class="card"><div class="eyebrow">Cloud-Sicherungsnachweise</div><strong class="value" id="data-cloud">–</strong><p class="sub" id="data-cloud-info">–</p></article>
+          <article class="card"><div class="eyebrow">Dateikatalog</div><strong class="value" id="data-files">–</strong><p class="sub" id="data-catalog-info">–</p></article>
+        </div>
+        <h2>Auftragsstatus</h2><p id="data-job-note" class="sub">–</p><div class="details-grid" id="data-jobs"></div>
+        <p class="notice">Nur lesend · Keine Lösch- oder Freigabefunktion. Teilnachweise sind keine vollständige Datensicherung. Musikähnlichkeit ist kein Qualitätsnachweis.</p>
+      </section>
+    </section>
+  </main>
+  <footer>JoHome · Eigenständig · Ohne Telegram und VPN</footer>
+</body>
+</html>

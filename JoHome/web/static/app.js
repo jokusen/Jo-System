@@ -1,0 +1,422 @@
+// SPDX-License-Identifier: EUPL-1.2
+"use strict";
+const $ = id => document.getElementById(id);
+const number = (v, max = 0) => typeof v === "number" && Number.isFinite(v)
+  ? new Intl.NumberFormat("de-DE",{minimumFractionDigits:max,maximumFractionDigits:max}).format(v) : "–";
+let installing = null;
+let updating = false;
+let refreshPending = false;
+let sessionEpoch = 0;
+let heatingRegisters = [];
+
+function selectWorkspace(view) {
+  const options = ["house","heating","data"];
+  if(!options.includes(view)) return;
+  $("workspace-house").hidden = view !== "house";
+  $("workspace-heating").hidden = view !== "heating";
+  $("tab-house").setAttribute("aria-selected",String(view === "house"));
+  $("tab-heating").setAttribute("aria-selected",String(view === "heating"));
+  $("workspace-data").hidden = view !== "data";
+  $("tab-data").setAttribute("aria-selected",String(view === "data"));
+  if(view === "data" || view === "house") refresh();
+  if(view === "heating") {
+    window.temperatureHistory?.refresh();
+    refresh();
+  }
+}
+function detail(label,value) {
+  const box = document.createElement("div");
+  box.className = "detail";
+  const name = document.createElement("span");
+  const val = document.createElement("b");
+  name.textContent = label;
+  val.textContent = value;
+  box.append(name,val);
+  return box;
+}
+function statusLabel(text, good) {
+  $("connection").textContent = text;
+  $("connection").style.background = good ? "#164737" : "#60422d";
+}
+async function get(path) {
+  const epoch = sessionEpoch;
+  const res = await fetch(path,{cache:"no-store",credentials:"same-origin"});
+  if (res.status === 401) { if(epoch===sessionEpoch) showLogin(); throw Error("Anmeldung erforderlich"); }
+  if (!res.ok) throw Error("Daten nicht erreichbar");
+  return await res.json();
+}
+function showLogin() {
+  sessionEpoch++;
+  refreshPending = false;
+  window.temperatureHistory?.clear();
+  for(const path of VIEW_ROUTES) clearFeed(path);
+  $("dashboard").hidden = true;
+  $("login").hidden = false;
+  statusLabel("Anmeldung nötig", false);
+}
+function showDashboard() {
+  $("login").hidden = true;
+  $("dashboard").hidden = false;
+  statusLabel("Verbunden", true);
+  if(location.hash==="#jodata") selectWorkspace("data");
+}
+function setMeter(key,reading) {
+  const fresh = reading?.available && reading?.online && reading?.fresh && reading?.calibration_valid;
+  const watts = fresh && typeof reading.power_w === "number" ? reading.power_w : null;
+  $(key).textContent = watts === null ? "–" : number(watts) + " W";
+  $(key+"-info").textContent = !reading?.available ? "Keine Messdaten"
+    : !reading.online ? "Messquelle offline"
+    : !reading.fresh ? "Messwert veraltet"
+    : !reading.calibration_valid ? "Kalibrierung prüfen"
+    : watts === null ? "Kein gültiger Wert" : "Aktueller Messwert";
+}
+function paintOverview(d) {
+  for(const key of ["house","ev","lab"]) setMeter(key,d.readings?.[key]);
+  const pv = d.pv || {};
+  const sampleTime = Date.parse(pv.observed_at);
+  const recent = pv.fresh === false && pv.online === true && pv.available === true && Number.isFinite(pv.last_sample_ac_power_w) && Number.isFinite(sampleTime);
+  const live = pv.fresh === true && pv.online === true && pv.available === true && Number.isFinite(pv.ac_power_w);
+  $("pv").textContent = live ? number(pv.ac_power_w)+" W"
+    : recent ? number(pv.last_sample_ac_power_w, 1)+" W" : "–";
+  $("pv-info").textContent = live ? "Separat gemessene AC-Leistung"
+    : recent ? "Letzte PV-Stichprobe · "+new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin"}).format(sampleTime)
+    : pv.available ? "Keine aktuelle PV-Messung" : "Separate PV-Messquelle noch nicht verfügbar";
+  const at = Date.parse(d.as_of);
+  $("updated").textContent = Number.isNaN(at) ? "Messwerte geladen" :
+    "Zuletzt abgefragt: " + new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(at);
+}
+function paintSolar(d) {
+  const hasData = typeof d.generation_kwh === "number" && d.sample_count > 0;
+  $("solar-day").textContent = hasData ? number(d.generation_kwh,2)+" kWh" : "–";
+  $("solar-info").textContent = hasData
+    ? "Messabdeckung: " + number(d.coverage_percent,1)+" % · keine Hochrechnung"
+    : "Keine separat gemessene AC-Erzeugung";
+}
+function paintHeating(d) {
+  const panel = $("temperatures");
+  panel.replaceChildren();
+  if(!d.fresh) {
+    $("heating-status").textContent = "Heizungs-Mitschnitt derzeit nicht aktuell";
+    $("heating-power").textContent = "";
+    return;
+  }
+  $("heating-status").textContent = "Passiv erfasste Werte";
+  for(const t of d.temperatures || []) panel.appendChild(detail(t.label,number(t.value,1)+" °C"));
+  $("heating-power").textContent = typeof d.electrical_power_w === "number"
+    ? "Aktuelle elektrische Leistung (Eastron): " + number(d.electrical_power_w)+" W"
+    : "Keine aktuelle bestätigte Heizungs-Strommessung";
+}
+function paintClimate(d) {
+  const box = $("climate-readings");
+  box.replaceChildren();
+  const local = d?.source === "shelly_local_ble_relay";
+  if(d?.state === "not_configured") {
+    $("climate-status").textContent = "Shelly Cloud noch nicht lokal eingerichtet.";
+    return;
+  }
+  if(d?.state !== "ok") {
+    $("climate-status").textContent = local ?
+      "Lokaler Shelly-Bluetooth-Empfang nicht eingerichtet oder nicht verfügbar." :
+      "Shelly Cloud nicht erreichbar – keine aktuellen Messwerte.";
+    return;
+  }
+  const at = Date.parse(local ? d.last_local_poll : d.last_cloud_poll);
+  $("climate-status").textContent = (local ?
+    "Letzter Abruf der lokalen Shelly-Bluetooth-Gateways: " :
+    "Letzte erfolgreiche Cloud-Abfrage: ") +
+    (Number.isNaN(at) ? "Zeit unbekannt" :
+     new Intl.DateTimeFormat("de-DE",{dateStyle:"short",timeStyle:"medium"}).format(at)) +
+    (local ? " · Gateway-Empfangszeit; keine bestätigte Sensor-Abtastzeit." :
+    " · Online-Status laut Shelly Cloud; Sensor-Messzeitpunkt nicht bestätigt.");
+  for(const sensor of d.readings || []) {
+    const label = sensor.label || "Sensor";
+    const present = sensor.online === true && sensor.status_recent === true;
+    const t = present && typeof sensor.temperature_c === "number" ?
+      number(sensor.temperature_c,1) + " °C" : "–";
+    const rh = present && typeof sensor.humidity_percent === "number" ?
+      number(sensor.humidity_percent) + " %" : "–";
+    const battery = present && typeof sensor.battery_percent === "number" ?
+      number(sensor.battery_percent) + " %" : "–";
+    box.appendChild(detail(label, t + " · " + rh + " rF · Batterie " + battery));
+    if(!present) {
+      const status = local ? "Kein aktueller Bluetooth-Paketempfang am bekannten Gateway" :
+        sensor.online === true ?
+        "Cloud meldet online, aber letzte Statusmeldung veraltet oder nicht belegbar" :
+        "Laut Cloud offline / nicht verfügbar";
+      box.appendChild(detail("Messwertqualität", status));
+    }
+    const reported = Date.parse(local ? sensor.gateway_received_at :
+      (sensor.cloud_status_updated_at || ""));
+    if(Number.isFinite(reported)) {
+      box.appendChild(detail(local ?
+        "Letzter Gateway-Paketempfang (keine physische Abtastzeit)" :
+        "Letztes Cloud-Statusupdate (keine physische Probenzeit)",
+        new Intl.DateTimeFormat("de-DE", {dateStyle:"short",timeStyle:"medium"}).format(reported)));
+    }
+  }
+}
+
+function paintHeatingControl(d) {
+  heatingRegisters = Array.isArray(d.registers) ? d.registers : [];
+  const ok = d?.source?.fresh === true;
+  $("heat-curve-title").textContent = d?.recommended_curve?.title || "Keine sichere Empfehlung verfügbar";
+  $("heat-curve-reason").textContent = d?.recommended_curve?.reason || "Daten fehlen.";
+  const lg = d.lg || {};
+  $("heat-current").replaceChildren(
+    detail("LG Betriebsart", lg.mode || "–"),
+    detail("Heizkreis-Soll (LG)", ok ? number(lg.heating_target_c,1)+" °C" : "–"),
+    detail("Aktuelle Auto-Verschiebung", ok ? number(lg.current_curve_shift_k,1)+" K" : "–"),
+    detail("Vorlauf", ok ? number(lg.flow_c,1)+" °C" : "–"),
+    detail("Rücklauf", ok ? number(lg.return_c,1)+" °C" : "–"),
+    detail("LG Außentemperatur", ok ? number(lg.outdoor_c,1)+" °C" : "–"),
+    detail("Shelly draußen", number(d.shelly_outdoor_c,1)+" °C"),
+    detail("Außenfühler-Differenz (nicht zeitgleich)", number(d.outdoor_difference_k,1)+" K")
+  );
+  $("heat-source").textContent = (ok ? "Passiver LG-Mitschnitt aktuell" :
+    "Heizungs-Mitschnitt nicht aktuell · Werte ggf. veraltet") +
+    " · Aktive Steuerung gesperrt.";
+  $("heat-rooms").replaceChildren();
+  for(const room of d.rooms || []) {
+    const card=document.createElement("article");
+    card.className="heating-room";
+    const heading=document.createElement("strong");
+    heading.textContent=room.name;
+    const value=document.createElement("div");
+    value.className="heating-room-value";
+    value.textContent=number(room.temperature_c,1)+" °C";
+    const meta=document.createElement("p");
+    meta.className="sub";
+    const diff=typeof room.difference_k === "number" ?
+       (room.difference_k>0 ? "+" : "")+number(room.difference_k,1)+" K zum Ziel" : "Messwert fehlt";
+    meta.textContent="Ziel "+number(room.target_c,1)+" °C · "+diff +
+       (d.room_source === "shelly_local_ble_relay" ?
+         (room.local_gateway_received === true ?
+           " · Gateway-Empfang aktuell, Abtastzeit unbekannt" :
+           " · Gateway-Empfang veraltet / nicht belegbar") :
+         (room.cloud_status_recent === true ?
+           " · Cloudstatus aktuell, BLE-Probenzeit unbekannt" :
+           " · Cloudstatus veraltet / nicht belegbar"));
+    card.append(heading,value,meta);
+    $("heat-rooms").append(card);
+  }
+  const localRooms = d.room_source === "shelly_local_ble_relay";
+  const roomChecked = localRooms ? d.local_gateway_poll_at : d.cloud_poll_at;
+  $("heat-room-note").textContent = (localRooms ?
+    "Raumwerte aus lokalen Shelly-Bluetooth-Gateways · Abruf: " :
+    "Raumwerte aus Shelly Cloud · Cloud-Abfrage: ") +
+    (roomChecked ? new Date(roomChecked).toLocaleString("de-DE") : "unbekannt") +
+    ". Sensor-Abtastzeit ungeprüft; keine Regelbefehle.";
+  paintHeatingRegisters();
+}
+function paintHeatingRegisters() {
+  const list=$("heat-registers");
+  list.replaceChildren();
+  const q=$("heat-search").value.trim().toLocaleLowerCase("de-DE");
+  const device=$("heat-device").value;
+  const filtered=heatingRegisters.filter(r=>
+    (device==="all" || String(r.unit)===device) &&
+    [r.reference,r.label,r.units,r.value].join(" ").toLocaleLowerCase("de-DE").includes(q));
+  $("heat-register-count").textContent=filtered.length+" / "+heatingRegisters.length+
+    " passiv erfasste Register";
+  for(const reg of filtered) {
+    const el=document.createElement("article");
+    el.className="heating-register";
+    const heading=document.createElement("strong");
+    heading.textContent=("Gerät "+reg.unit)+
+      " · "+(reg.reference||"Register")+" · "+(reg.label||"ohne Bezeichnung");
+    const value=document.createElement("b");
+    const num=typeof reg.value==="number" ? number(reg.value,2) : (reg.value||"–");
+    value.textContent=num+" "+(reg.units||"");
+    const meta=document.createElement("div");
+    meta.className="sub";
+    meta.textContent=(reg.fresh?"Aktuell":"Veraltet / ungeprüft")+
+      " · FC"+reg.fc+
+      (typeof reg.age_seconds==="number"?" · vor "+number(reg.age_seconds,0)+" s":"")+
+      (reg.quality?" · "+reg.quality:"");
+    if(!reg.fresh) el.classList.add("heating-register-stale");
+    el.append(heading,value,meta);
+    list.append(el);
+  }
+  if(!filtered.length){
+    const message=document.createElement("p");
+    message.className="sub";
+    message.textContent="Keine Parameter für diesen Filter.";
+    list.append(message);
+  }
+}
+
+function paintSystem(d) {
+  $("system-status").replaceChildren(
+    detail("CPU",number(d.cpu_percent,1)+" %"),
+    detail("RAM",number(d.memory_percent,1)+" %"),
+    detail("CPU-Temperatur",number(d.cpu_c,1)+" °C")
+  );
+  $("system-alerts").textContent = d.alerts?.length ? "Warnungen: " + d.alerts.join("; ") :
+    "Keine aktuellen Systemwarnungen laut JoEnergy";
+}
+function paintRecovery(d) {
+  const states = {
+    kopiert_und_prueft: "Rettung läuft · SHA-256-Prüfung",
+    wartet_oder_pausiert: "Wartet / automatische Pause",
+    fehlerstopp: "Rettung wegen Fehler angehalten",
+    kein_kopiervorgang: "Zurzeit keine Kopie aktiv"
+  };
+  $("recovery-state").textContent = states[d.state] || "Status unklar";
+  $("recovery-bytes").textContent = typeof d.verified_bytes === "number" ? number(d.verified_bytes / 1e9,2) + " GB" : "–";
+  $("recovery-files").textContent = number(d.verified_files);
+  $("recovery-area").textContent = d.last_area || "–";
+  const pct = Number.isFinite(d.percent_sha) ? Math.max(0,Math.min(d.percent_sha,100)) : null;
+  $("recovery-percent").textContent = pct===null ? "–" : number(pct,2) + " %";
+  $("recovery-bar").style.width = (pct ?? 0) + "%";
+  if(pct===null) $("recovery-bar").parentElement.removeAttribute("aria-valuenow");
+  else $("recovery-bar").parentElement.setAttribute("aria-valuenow",String(pct));
+  $("recovery-file").textContent = "Letzte SHA-verifizierte Datei: " + (d.last_file || "–");
+  $("recovery-reason").textContent = d.state === "fehlerstopp" ? "Stoppgrund: " + (d.stop_reason || "Protokolle prüfen") :
+    d.controller_at ? "Letztes Steuerungsereignis: " + d.controller_event + " · " + d.controller_at :
+    "Noch keine aktuelle Steuerungsmeldung";
+}
+function paintShelly(d) {
+  const box = $("shelly-meters");
+  box.replaceChildren();
+  for (const m of d.meters || []) {
+    const value = m.online && typeof m.power_w === "number" ? number(m.power_w,1) + " W" : "–";
+    box.appendChild(detail((m.label || "Shelly") + (typeof m.total_wh === "number" ? " · " + number(m.total_wh / 1000,3) + " kWh" : ""), value));
+  }
+  $("shelly-note").textContent = d.note || "Messwerte ohne Schaltfunktion.";
+}
+const dataStates={READY:"Bereit",RUNNING:"Läuft",CONTINUE:"Wird fortgesetzt",DONE:"Etappe fertig",WAIT_MEDIA:"Wartet auf Medium",WAIT_APPROVAL:"Wartet auf Freigabe",WAIT_PROOF:"Wartet auf Nachweis",WAIT_RESOURCES:"Wartet auf Ressourcen",RETRY:"Neuer Versuch geplant"};
+const gib=v=>Number.isFinite(v)?number(v/1073741824,2)+" GiB":"–";
+function clearData() {
+  for(const id of ["free","reserve","removed","reclaimed","interrupted","photos","audio","photo-state","audio-state","cloud","cloud-info","files","catalog-info"]) $("data-"+id).textContent="–";
+  for(const id of ["capacity","photo-bar","audio-bar"]) $("data-"+id).hidden=true;
+  $("data-jobs").replaceChildren();
+  $("data-job-note").textContent="–";
+  $("data-fresh").textContent="Keine aktuellen Daten";
+  $("data-warning").textContent="JoData-Daten momentan nicht verfügbar.";
+}
+function paintData(d) {
+  clearData();
+  const q=d.queue_source||{}, c=d.catalog_source||{};
+  const fmt=t=>Number.isFinite(Date.parse(t))?new Intl.DateTimeFormat("de-DE",{dateStyle:"short",timeStyle:"short",timeZone:"Europe/Berlin"}).format(Date.parse(t)):"unbekannt";
+  $("data-fresh").textContent=q.state==="fresh"?"Bericht aktuell":q.state==="stale"?"Bericht veraltet":"Nicht erreichbar";
+  $("data-warning").textContent="Warteschlange: "+fmt(q.as_of)+(q.state==="stale"?" · Historische Werte, nicht live.":"");
+  $("data-free").textContent=gib(d.storage?.free_bytes);
+  $("data-reserve").textContent=(Number.isFinite(d.storage?.normal_gib)?"Normalreserve: "+number(d.storage.normal_gib)+" GiB":"Keine Reserveangabe")+(d.storage?.fresh===true?"":" · Speicherwert nicht aktuell");
+  if(Number.isFinite(d.storage?.free_bytes)&&d.storage?.normal_gib>0){const m=$("data-capacity");m.max=d.storage.normal_gib;m.value=Math.min(m.max,d.storage.free_bytes/1073741824);m.hidden=false;}
+  $("data-removed").textContent=number(d.cleanup?.removed);
+  $("data-reclaimed").textContent="Bereinigt: "+gib(d.cleanup?.bytes);
+  $("data-interrupted").textContent=Number.isFinite(d.cleanup?.interrupted)?number(d.cleanup.interrupted)+" gesperrte Sonderfälle":(dataStates[d.cleanup?.state]||"–");
+  for(const [key,bar,state,field] of [["photos","photo-bar","photo-state","verified"],["audio","audio-bar","audio-state","compared"]]){
+    const v=d[key]||{};$("data-"+key).textContent=number(v[field])+" / "+number(v.total);
+    $("data-"+state).textContent=(dataStates[v.state]||"Keine Daten")+(Number.isFinite(v.blocked)?" · "+number(v.blocked)+" nicht bestanden":"");
+    if(Number.isFinite(v.cursor)&&v.total>0){const b=$("data-"+bar);b.max=v.total;b.value=Math.min(v.cursor,v.total);b.hidden=false;}
+  }
+  $("data-cloud").textContent=number(d.backup?.cloud_verified)+" / "+number(d.backup?.cloud_total);
+  $("data-cloud-info").textContent=Number.isFinite(d.backup?.cloud_partial)?number(d.backup.cloud_partial)+" Teilnachweise · "+number(d.backup.archive_waiting)+" Archivaufträge warten":"Keine Sicherungsdaten";
+  $("data-files").textContent=number(d.catalog?.files);
+  $("data-catalog-info").textContent=fmt(c.as_of)+(c.state!=="fresh"?" · Nicht aktuell":"")+(d.catalog?.complete?"":" · Inventur unvollständig");
+  if(d.jobs) $("data-job-note").textContent=number(d.jobs.total)+" Aufträge · "+number(d.jobs.overdue)+" fällig · "+number(d.jobs.cache_budget_waiting)+" warten am Zwischenspeicherlimit";
+  if(d.jobs) for(const [s,n] of Object.entries(d.jobs.states||{})) if(n>0&&dataStates[s]) $("data-jobs").append(detail(dataStates[s],number(n)));
+}
+const VIEW_ROUTES=["/api/overview","/api/solar","/api/heating","/api/climate","/api/system","/api/recovery","/api/pc-power","/api/heating-control","/api/jodata"];
+function clearFeed(path) {
+  switch(path) {
+    case "/api/overview": paintOverview({}); $("updated").textContent="Energiedaten nicht verfügbar"; break;
+    case "/api/solar": paintSolar({}); break;
+    case "/api/heating": paintHeating({}); break;
+    case "/api/climate": paintClimate({}); $("climate-status").textContent="Raumklima-Daten derzeit nicht erreichbar."; break;
+    case "/api/system": $("system-status").replaceChildren(); $("system-alerts").textContent="Systemdaten nicht verfügbar"; break;
+    case "/api/recovery": paintRecovery({}); $("recovery-reason").textContent="Datenquelle nicht eingerichtet oder nicht erreichbar."; break;
+    case "/api/pc-power": paintShelly({}); $("shelly-note").textContent="Messdaten nicht verfügbar"; break;
+    case "/api/heating-control":
+      heatingRegisters=[];
+      $("heat-registers").replaceChildren(); $("heat-current").replaceChildren(); $("heat-rooms").replaceChildren();
+      $("heat-curve-title").textContent="Heizungsdaten momentan nicht verfügbar";
+      $("heat-curve-reason").textContent="Keine Kurvenempfehlung bei Datenfehler.";
+      $("heat-register-count").textContent="Keine verlässliche Registerliste.";
+      $("heat-source").textContent="Datenquelle nicht verfügbar"; $("heat-room-note").textContent="";
+      break;
+    case "/api/jodata": clearData(); break;
+  }
+}
+async function refresh() {
+  if($("dashboard").hidden || document.hidden) return;
+  if(updating) { refreshPending = true; return; }
+  refreshPending = false;
+  updating = true; $("refresh").disabled = true;
+  const epoch=sessionEpoch;
+  window.temperatureHistory?.refresh();
+  const feeds = !$("workspace-data").hidden ? [["/api/jodata",paintData]] : [
+    ["/api/overview",paintOverview],
+    ["/api/solar",paintSolar],
+    ["/api/heating",paintHeating],
+    ["/api/climate",paintClimate],
+    ["/api/system",paintSystem],
+    ["/api/recovery",paintRecovery],
+    ["/api/pc-power",paintShelly],
+    ...(!$("workspace-heating").hidden ? [["/api/heating-control",paintHeatingControl]] : []),
+  ];
+  let errors = 0;
+  await Promise.all(feeds.map(async ([path,render]) => {
+    try { const data=await get(path); if(epoch===sessionEpoch&&!$("dashboard").hidden) render(data); } catch(err) {
+      if(epoch!==sessionEpoch) return;
+      clearFeed(path);
+      errors++;
+    }
+  }));
+  if(epoch===sessionEpoch && !$("dashboard").hidden) statusLabel(errors ? "Daten teilweise nicht verfügbar" : "Verbunden",!errors);
+  $("refresh").disabled = false; updating = false;
+  if(refreshPending) { refreshPending = false; await refresh(); }
+}
+async function main() {
+  window.temperatureHistory?.setup();
+  $("tab-house").addEventListener("click",()=>selectWorkspace("house"));
+  $("tab-heating").addEventListener("click",()=>selectWorkspace("heating"));
+  $("tab-data").addEventListener("click",()=>selectWorkspace("data"));
+  $("heat-search").addEventListener("input",paintHeatingRegisters);
+  $("heat-device").addEventListener("change",paintHeatingRegisters);
+  $("refresh").addEventListener("click",() => {
+    window.temperatureHistory?.refresh(true);
+    refresh();
+  });
+  $("login-form").addEventListener("submit",async e => {
+    e.preventDefault();
+    $("login-error").textContent = "";
+    try {
+      const res = await fetch("/api/login",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        credentials:"same-origin",cache:"no-store",
+        body:JSON.stringify({password:$("password").value})
+      });
+      if(!res.ok) throw Error(res.status===429?"Zu viele Versuche. Später erneut.":"Anmeldung fehlgeschlagen");
+      $("password").value = "";
+      showDashboard(); await refresh();
+    } catch(err) { $("login-error").textContent = err.message; }
+  });
+  $("logout").addEventListener("click",async() => {
+    try {
+      const response=await fetch("/api/logout",{method:"POST",credentials:"same-origin"});
+      if(!response.ok) throw Error("Abmelden fehlgeschlagen");
+      showLogin();
+    } catch(_) {
+      showLogin(); $("login-error").textContent="Abmeldung am Server nicht bestätigt. Bitte bei erreichbarem Server erneut abmelden oder die Website-Daten löschen.";
+    }
+  });
+  $("install").addEventListener("click",async() => {
+    if(installing) { await installing.prompt(); installing = null; $("install").hidden = true; }
+  });
+  window.addEventListener("beforeinstallprompt",e => {
+    e.preventDefault(); installing = e; $("install").hidden = false;
+  });
+  if("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("/sw.js").catch(()=>{});
+  }
+  try {
+    const res = await fetch("/api/me",{cache:"no-store"});
+    if((await res.json()).authenticated) { showDashboard();await refresh(); }
+    else showLogin();
+  } catch(_) { showLogin();statusLabel("Server nicht erreichbar",false); }
+  setInterval(refresh,30000);
+  document.addEventListener("visibilitychange",()=> { if(!document.hidden) refresh(); });
+}
+main();

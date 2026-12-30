@@ -1,0 +1,17 @@
+{
+  "name": "JoHome – Zuhause im Blick",
+  "short_name": "JoHome",
+  "description": "Unabhängige Haus-, Energie- und Systemübersicht",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#102840",
+  "background_color": "#071726",
+  "lang": "de",
+  "icons": [
+    {"src":"/icon-192.png","type":"image/png","sizes":"192x192","purpose":"any maskable"},
+    {"src":"/icon-512.png","type":"image/png","sizes":"512x512","purpose":"any maskable"}
+  ]
+}
