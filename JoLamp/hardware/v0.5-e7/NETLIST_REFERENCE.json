@@ -1,0 +1,133 @@
+{
+  "C1": {
+    "footprint": "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P2.50mm",
+    "pads": {
+      "1": "5V_LED",
+      "2": "GND"
+    },
+    "value": "100nF_THT"
+  },
+  "C2": {
+    "footprint": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm",
+    "pads": {
+      "1": "5V_LED",
+      "2": "GND"
+    },
+    "value": "470uF_10V_MIN"
+  },
+  "F1": {
+    "footprint": "Fuse:Fuse_Bourns_MF-RG300",
+    "pads": {
+      "1": "5V_REG",
+      "2": "5V_ESP_PRE"
+    },
+    "value": "PTC_ESP_TBD"
+  },
+  "F2": {
+    "footprint": "Fuse:Fuse_Bourns_MF-RG300",
+    "pads": {
+      "1": "5V_REG",
+      "2": "5V_LED_PRE"
+    },
+    "value": "PTC_LED_TBD"
+  },
+  "J1": {
+    "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal",
+    "pads": {
+      "1": "5V_REG",
+      "2": "GND"
+    },
+    "value": "WAVESHARE_D_5V_OUT"
+  },
+  "J2": {
+    "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3_1x03_P5.00mm_Horizontal",
+    "pads": {
+      "1": "5V_LED",
+      "2": "GND",
+      "3": "LED_DIN"
+    },
+    "value": "LED_OUT_5V_GND_DIN"
+  },
+  "J3": {
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "pads": {
+      "1": "5V_ESP",
+      "2": "GND"
+    },
+    "value": "DEBUG_5VESP_GND"
+  },
+  "JP1": {
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "pads": {
+      "1": "5V_ESP_PRE",
+      "2": "5V_ESP"
+    },
+    "value": "ISOLATE_ESP_5V_FOR_USB"
+  },
+  "JP2": {
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "pads": {
+      "1": "DATA_GPIO4",
+      "2": "DATA_TO_AHCT"
+    },
+    "value": "ISOLATE_DATA_WHEN_LED_OFF"
+  },
+  "R1": {
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+    "pads": {
+      "1": "BUF_5V",
+      "2": "LED_DIN"
+    },
+    "value": "470R"
+  },
+  "SW1": {
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "pads": {
+      "1": "5V_LED_PRE",
+      "2": "5V_LED"
+    },
+    "value": "LED_POWER_MANUAL_3A"
+  },
+  "U1": {
+    "footprint": "JoLamp:ESP32_C3_SuperMini_STEP_V19_PRELIM",
+    "pads": {
+      "1": "5V_ESP",
+      "10": null,
+      "11": null,
+      "12": null,
+      "13": null,
+      "14": null,
+      "15": null,
+      "16": null,
+      "2": "GND",
+      "3": null,
+      "4": "DATA_GPIO4",
+      "5": null,
+      "6": null,
+      "7": null,
+      "8": null,
+      "9": null
+    },
+    "value": "ESP32_C3_SUPERMINI"
+  },
+  "U2": {
+    "footprint": "Package_DIP:DIP-14_W7.62mm",
+    "pads": {
+      "1": "GND",
+      "10": "5V_LED",
+      "11": null,
+      "12": "GND",
+      "13": "5V_LED",
+      "14": "5V_LED",
+      "2": "DATA_TO_AHCT",
+      "3": "BUF_5V",
+      "4": "5V_LED",
+      "5": "GND",
+      "6": null,
+      "7": "GND",
+      "8": null,
+      "9": "GND"
+    },
+    "value": "SN74AHCT125N"
+  }
+}

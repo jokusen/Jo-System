@@ -1,0 +1,34 @@
+{
+  "status": "NO_GO_NOT_FOR_MANUFACTURE",
+  "originals": {
+    "hardware/JoLamp.kicad_sym": {
+      "sha256": "bf908dd3d164cade75c42e83c5ecb467a33749ea88735b21cd5a13c26a92d8fb",
+      "bytes": 8095
+    },
+    "hardware/JoLamp.pretty/ESP32_C3_SuperMini_STEP_V19_PRELIM.kicad_mod": {
+      "sha256": "5a56c3b155529ab2ff80389c0e201d21b19fb5571091f614314e2e4cb2c873fa",
+      "bytes": 2169
+    },
+    "hardware/JoLamp_Control_V0_5.kicad_pcb": {
+      "sha256": "27b284c404b244f7052b0e704e2146af6f0ca5b67e81d3df9c7ae74f28bcd9c3",
+      "bytes": 353067
+    },
+    "hardware/JoLamp_Control_V0_5.kicad_pro": {
+      "sha256": "537b478959d27d8a88d2160ab12c6507a1033b8f66e33dfbe886374c3a734e75",
+      "bytes": 8372
+    },
+    "hardware/JoLamp_Control_V0_5.kicad_sch": {
+      "sha256": "0e86e8aa5088cc9808ad03f0444c0a1bfff7067bbdbc5d41ca2e80743f87633e",
+      "bytes": 32372
+    },
+    "hardware/fp-lib-table": {
+      "sha256": "d444ddc84abd00236f37e445fdf70a90e9b19f04f15a05b37755a5a6f1574d5b",
+      "bytes": 106
+    },
+    "hardware/sym-lib-table": {
+      "sha256": "a043a7dad9403ec6e9192ec0cc1d505e548e3ad5362c4b2f3b14df6a0ccb97f2",
+      "bytes": 110
+    }
+  },
+  "original_audit_sha256": "e5c1ff8f64d10fafb84ce50a21e1de4f175c14084247bb3fefc70fd3be206c16"
+}
