@@ -122,3 +122,8 @@ Strukturvarianten mit den vorhandenen JoLight-/JoLamp-Bausteinen
 ausschließlich über NullOutput und reine V0.1-Gruppen-Bytevorschauen.
 Blackout, ausbleibender Wiederanlauf nach Release und expliziter
 virtueller Neustart werden getrennt geprüft.
+
+Der [Original-Motivbenchmark vom 14. Dezember](MOTIF_BENCHMARK.md) macht die
+bereits veröffentlichte Dauer-/Transpositionsauswertung mit künstlichen
+Testsignalen und dem V2-Scanner unabhängig reproduzierbar. Schwache
+Erkennungsraten und Fehler bleiben ausdrücklich im Bericht sichtbar.
