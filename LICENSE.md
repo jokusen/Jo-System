@@ -256,3 +256,10 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [Fixed software contract guide](JoTasks/FIXED_SOFTWARE_CONTRACT.md)
   and its new README link: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
   Historical license grants remain unchanged.
+
+- Own portable JoTasks isolation metadata parser
+  (`JoTasks/isolation_metadata.py`, `tests/test_jotasks_isolation_metadata.py`):
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+  [Metadata guide](JoTasks/ISOLATION_METADATA.md) and its new README link:
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+  Existing license grants remain unchanged.

@@ -289,3 +289,9 @@ Ausführungsrecht.
 die ursprüngliche gebundene Kandidatenprüfung, den manuellen
 Korrekturentwurf und die tatsächlichen 157 Testfälle für ausdrücklich
 vertrauenswürdige Testfunktionen. Kein Modellaufruf oder neuer Runner.
+
+## Bereits erfasste Isolationsmetadaten auswerten
+
+[ISOLATION_METADATA.md](ISOLATION_METADATA.md) beschreibt die
+ursprünglichen portierten Mountinfo-, Prozessstatus-, Cgroup- und
+Identitätsparser. Kein Prozessabruf, keine Freigabe und kein neuer Runner.
