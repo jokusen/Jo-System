@@ -1,0 +1,39 @@
+{
+  "flags": {
+    "4": [
+      [
+        "VP15_F",
+        "THL +15V via R4005"
+      ],
+      [
+        "VN15_F",
+        "THL -15V via R4006"
+      ],
+      [
+        "SYS_BUS24",
+        "External 24V via F4001 and D4001"
+      ],
+      [
+        "PGND",
+        "External 24V return"
+      ]
+    ],
+    "5": [
+      [
+        "SYS_AUX24",
+        "BUS24 via F5201"
+      ],
+      [
+        "CTL_VIN_21",
+        "AUX24 via F5421 and R5621"
+      ],
+      [
+        "SYS_AGND",
+        "THL output common; required physical star strap J4004"
+      ]
+    ]
+  },
+  "physical_netlist_unchanged": true,
+  "erc": [],
+  "conditional_on_correct_external_power_and_star_link": true
+}

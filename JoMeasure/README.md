@@ -19,3 +19,5 @@ Reale Messdaten sind nicht Teil dieses Beispiels. Es ist kein Messgeräte-, Kali
 Die zusammengehörige fünfteilige Entwurfsstufe vom 04.12.2026 ist unter [hardware/archive-2026-12-04](hardware/archive-2026-12-04/README.md) mit editierbaren Originalquellen, Prüfmodellen und aktualisierten Offline-Prüfnachweisen verfügbar. Sie ist ausdrücklich nicht zur Fertigung oder Inbetriebnahme freigegeben und nicht die spätere einfache passive Messbox.
 
 Die separate [historische PCB01-V1.3-Layoutvorbereitung](hardware/pcb01-v1.3-placement-archive/README.md) enthält den originalen PCB-Generator und reproduzierbare Platzierungsdaten. Die echte KiCad-Prüfung zeigt 91/91 übereinstimmende Pad-Netze, aber auch eine Courtyard-Kollision und offene Verbindungen. Kein Fertigungsstand.
+
+Der [vollständige historische V4.3-KiCad-Entwurf](hardware/v4.3-review-archive/README.md) ergänzt fünf tatsächliche Layouts und den Master-Schaltplan mit Original-Prüfbelegen und reproduzierbarem Offline-Abgleich. Er bleibt ausdrücklich NO_GO; dies ist nicht der spätere passive ARTA-Entwurf.

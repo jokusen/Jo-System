@@ -1,0 +1,70 @@
+{
+  "interior_mm": [
+    450,
+    330,
+    120
+  ],
+  "zone_area_mm2": 96902,
+  "fill_pct": 65.25387205387206,
+  "old_300x230_area_mm2": 69000,
+  "old_single_level_impossible": true,
+  "geometry": "Rectangular envelope only; PCB05 updated to actual160x130mm, not a physical fit check.",
+  "zones": [
+    [
+      "PCB02 MIC",
+      10,
+      10,
+      115,
+      160,
+      90
+    ],
+    [
+      "PCB01 MEASURE",
+      145,
+      25,
+      100,
+      110,
+      90
+    ],
+    [
+      "ESI U22 XT",
+      255,
+      10,
+      175,
+      120,
+      0
+    ],
+    [
+      "PCB05 ANALOG PROTECTION",
+      10,
+      190,
+      160,
+      130,
+      0
+    ],
+    [
+      "PCB03 AMP",
+      180,
+      230,
+      90,
+      70,
+      180
+    ],
+    [
+      "PCB04 POWER",
+      280,
+      190,
+      160,
+      110,
+      0
+    ],
+    [
+      "P48 MODULE candidate",
+      290,
+      140,
+      53,
+      34,
+      0
+    ]
+  ]
+}

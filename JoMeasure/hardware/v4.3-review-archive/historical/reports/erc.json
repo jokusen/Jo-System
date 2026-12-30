@@ -1,0 +1,44 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-06T11:32:36+0100",
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "9.0.8",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/21be4975-467c-4a25-bdbb-63246258b40a",
+            "violations": []
+        },
+        {
+            "path": "/PCB01/",
+            "uuid_path": "/21be4975-467c-4a25-bdbb-63246258b40a/498af116-543e-4a12-83ef-26ce0c918ba0",
+            "violations": []
+        },
+        {
+            "path": "/PCB02/",
+            "uuid_path": "/21be4975-467c-4a25-bdbb-63246258b40a/4aa7b845-857d-4719-9083-a9f9b72fc4d3",
+            "violations": []
+        },
+        {
+            "path": "/PCB03/",
+            "uuid_path": "/21be4975-467c-4a25-bdbb-63246258b40a/ff6f4549-f210-45ee-be5a-691b5b2bed88",
+            "violations": []
+        },
+        {
+            "path": "/PCB04/",
+            "uuid_path": "/21be4975-467c-4a25-bdbb-63246258b40a/ca08da46-8128-46cd-b530-68fcc483a248",
+            "violations": []
+        },
+        {
+            "path": "/PCB05/",
+            "uuid_path": "/21be4975-467c-4a25-bdbb-63246258b40a/7d6f64f3-486d-4921-b86c-1d9cfb2cd50c",
+            "violations": []
+        }
+    ],
+    "source": "JoMeasure.kicad_sch"
+}

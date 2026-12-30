@@ -1,0 +1,72 @@
+from pathlib import Path
+import pcbnew as k,json,csv,math,hashlib
+P=Path(__file__).resolve().parent
+Q=P/'review_package'
+d=json.loads((Q/'board_data.json').read_text())
+orig=json.loads((P.parent/'V4_2_manual_finish/verification_V42.json').read_text())
+out={};rows=[];pads=[]
+to=k.ToMM
+def xy(v):return [to(v.x),to(v.y)]
+for i in range(1,6):
+ stem=f'PCB{i:02}'
+ path=Q/(stem+'.kicad_pcb')
+ digest=hashlib.sha256(path.read_bytes()).hexdigest();assert digest==orig[stem]['sha256']
+ b=k.LoadBoard(str(path));expected={(r,p):v for r,x in d[i-1].items() for p,v in x['pins'].items()}
+ actual={(f.GetReference(),p.GetNumber()):p.GetNetname().lstrip('/') or None for f in b.GetFootprints() if f.GetReference() in d[i-1] for p in f.Pads()}
+ assert actual==expected
+ e=b.GetBoardEdgesBoundingBox();ox,oy=to(e.GetX()),to(e.GetY())
+ for f in b.GetFootprints():
+  r=f.GetReference()
+  if r not in d[i-1]:continue
+  assert f.GetValue()==d[i-1][r]['value']
+  x,y=xy(f.GetPosition());rows.append([stem,r,f.GetValue(),f.GetFPIDAsString(),round(x-ox,4),round(y-oy,4),f.GetOrientationDegrees(),'DNP' if 'DNP' in f.GetValue() else 'HOLD'])
+  for p in f.Pads():
+   x,y=xy(p.GetPosition());pads.append([stem,r,p.GetNumber(),p.GetNetname(),round(x-ox,4),round(y-oy,4)])
+ out[stem]={'sha256':digest,'positions':len(d[i-1]),'pins':len(actual),'outline_mm':[to(e.GetWidth()),to(e.GetHeight())],'mounting_holes':[(f.GetReference(),xy(f.GetPosition())) for f in b.GetFootprints() if f.GetReference().startswith('H')]}
+ # Check pad pattern against manufacturer's bottom-view drawing converted
+ # to PCB top view. Use coordinate vectors relative to terminal 1 (or 0).
+ checks=[]
+ for r in (['K1','K2'] if i==2 else ['U1'] if i==3 else ['U1','K91'] if i==4 else ['K404','K405','U421'] if i==5 else []):
+  f=b.FindFootprintByReference(r);v=d[i-1][r]['value']
+  pos={p.GetNumber():xy(p.GetPosition()) for p in f.Pads()}
+  if 'G7SA' in v:
+   base='0';target={'0':(0,0),'1':(0,-10.16),'11':(13.97,0),'12':(19.05,0),'21':(13.97,-10.16),'22':(19.05,-10.16),'33':(30.48,0),'34':(35.56,0),'43':(30.48,-10.16),'44':(35.56,-10.16)}
+  elif 'G5V-1' in v:
+   base='1';target={'1':(0,0),'2':(0,2.54),'5':(0,10.16),'6':(5.08,10.16),'9':(5.08,2.54),'10':(5.08,0)}
+  elif 'THL 40' in v:
+   base='1';target={'1':(0,0),'2':(5.08,0),'3':(-7.62,20.32),'4':(2.54,20.32),'5':(12.7,20.32),'6':(12.7,0)}
+  elif 'TMR 3' in v:
+   base='1';target={str(n):((n-1)*2.54,0) for n in [1,2,3,5,6,7,8]}
+  elif 'LM1875' in v:
+   base='1';target={str(n):((n-1)*1.7,0) for n in range(1,6)}
+  else:continue
+  x,y=pos[base];a=math.radians(f.GetOrientationDegrees());c,s=math.cos(a),math.sin(a)
+  # Board coordinate rotation for KiCad positive angle is clockwise in math coords.
+  errors=[math.dist((pos[n][0]-x,pos[n][1]-y),(c*u+s*w,-s*u+c*w)) for n,(u,w) in target.items()]
+  checks.append({'ref':r,'value':v,'pad_centers_match':max(errors)<.051,'max_error_mm':max(errors),'note':'relative pad centers only, not qualified body/lead fit; TMR text only'})
+ out[stem]['pattern_checks']=checks
+ if i==4:
+  f=b.FindFootprintByReference('U1')
+  # Datasheet body 25.4 square: pin 1 at (10.12,2.5) from top-left in
+  # the footprint's orientation. PCB board U1 orientation is 0.
+  assert abs(f.GetOrientationDegrees())<.01
+  q=next(p for p in f.Pads() if p.GetNumber()=='1');x,y=xy(q.GetPosition())
+  # Output row extends left of pin 1 by 7.62, body edge a further 2.5.
+  xmin,ymin=x-10.12,y-2.5;xmax,ymax=xmin+25.4,ymin+25.4
+  hit=[]
+  for t in b.GetTracks():
+   if isinstance(t,k.PCB_VIA):continue
+   a,z=xy(t.GetStart()),xy(t.GetEnd())
+   # For actual interior overlap, sample along segment <=0.05mm.
+   N=max(1,math.ceil(math.dist(a,z)/.05))
+   if any(xmin<a[0]+(z[0]-a[0])*j/N<xmax and ymin<a[1]+(z[1]-a[1])*j/N<ymax for j in range(N+1)):
+    hit.append({'net':t.GetNetname(),'layer':b.GetLayerName(t.GetLayer()),'start_mm':a,'end_mm':z})
+  out['THL_underbody']={'body_mm':[xmin,ymin,xmax,ymax],'segment_count':len(hit),'segments':hit,'note':'Centerline sampled; not clearance or EMI proof. Some traces necessary to reach through-hole pins; other nets especially review.'}
+with (Q/'assembly_positions_DRAFT.csv').open('w',newline='') as f:
+ w=csv.writer(f);w.writerow(['PCB','ref','value','footprint','x_mm_from_outline','y_mm_from_outline','rotation_deg','status']);w.writerows(rows)
+with (Q/'assembly_pads_DRAFT.csv').open('w',newline='') as f:
+ w=csv.writer(f);w.writerow(['PCB','ref','pin','net','x_mm_from_outline','y_mm_from_outline']);w.writerows(pads)
+assert len(rows)==286
+(P/'layout_preflight.json').write_text(json.dumps(out,indent=2))
+for stem in [f'PCB{i:02}' for i in range(1,6)]:print(stem,out[stem]['outline_mm'],out[stem]['pattern_checks'])
+print('THL underbody segments',out['THL_underbody']['segment_count'],sorted({x['net'] for x in out['THL_underbody']['segments']}))

@@ -1,0 +1,22 @@
+function,interface,qty,candidate,remaining check / HOLD,source
+GAIN,PCB02 J4,1,"Lorlin CK1044, 1P12T non-shorting, stop at 7","Candidate; verify actual stop, contact resistance and gain positions",https://de.farnell.com/en-DE/lorlin/ck1044/rotary-switch-sp12t-0-15a-250vac/dp/2797212
+RANGE,PCB01 J7,1,"Lorlin CK1025, 2P6T non-shorting, stop at 3","Candidate; resistor-divider only; 150mA rating, verify pin mapping",https://de.farnell.com/lorlin/ck1025/2-poliger-schalter-6-pos-5a-250v/dp/1123688
+MODE,PCB01 J5,1,NKK M2022SS1W01 DPDT,"Candidate; 4A/30V DC resistive rating, BBM and real load rating open",https://www.nkkswitches.com/wp-content/themes/impress-blank/search/inc/part.php?part_no=M2022SS1W01
+CAL/MEAS,PCB01 J6,1,NKK M2012SS1W01 SPDT (one throw used),"Candidate; 4A/30V DC resistive rating, mute before switching",https://www.nkkswitches.com/wp-content/themes/impress-blank/search/inc/part.php?part_no=M2012SS1W01
+PAD + MIC/AMP MUTE,PCB02 J5; PCB05 S1/S2,3,SPDT BBM suitable for low-level audio; NKK M2012SS1G01 candidate,Gold-contact candidate; verify signal voltage/current/VA and contact sequence,https://www.nkkswitches.com/wp-content/themes/impress-blank/search/inc/part.php?part_no=M2012SS1G01
+ADC ON/OFF,PCB05 S3,1,DPDT BBM low-level signal switch; NKK M2022SS1G01 candidate,Verify low-level contact limits and safe switching,https://www.nkkswitches.com/wp-content/themes/impress-blank/search/inc/part.php?part_no=M2022SS1G01
+AMP LEVEL,PCB03 J2,1,10k logarithmic potentiometer,Value already specified; panel fit and taper to verify,
+MIC XLR,PCB02 J3,1,XLR female panel connector 3-pin plus shield,Check shield/chassis and physical pin numbers,
+DUT terminals,PCB01 J2,2,Insulated current-rated 4mm terminals,Check panel clearance and wire rating,
+ESI input cable,PCB05 J9,1,Shielded stereo RCA harness,ESI limits and grounding open,
+ESI output cable,PCB03 J1,1,Shielded line harness,Cold-terminal wiring not approved; ESI reply pending,
+USB,ESI USB,1,USB panel extension with strain relief,Check existing interface connector,
+External supply,PCB04 J1,1,"Mean Well GST120A24, existing candidate","24V/5A nominal; confirm connector variant, source fault behavior and fuse coordination",https://www.meanwell.com/Upload/PDF/gst120a/gst120a-spec.pdf
+24V inlet,PCB04 J1,1,Polarized DC connector rated for source current,Exact mating connector and polarity open,
+Amplifier cooling,PCB03 U1,1,"Passive heatsink, provisional target <=3 K/W","Verify isolated mounting, dimensions and actual temperature",https://www.ti.com/product/LM1875
+Amplifier isolation,PCB03 U1,1,TO-220 insulating thermal pad and insulated fastener,Verify metal tab is not inadvertently tied to chassis,
+Thermostat,PCB03 J7,1,"Normally closed thermostat, provisional 70 C","DC inductive rating, mounting and actual trip/recovery to verify",
+Regulator cooling,PCB04 U3/U4,2,TO-220 thermal mounting as needed,Determine from load and measured temperature; no common uninsulated sink,
+Enclosure,all,1,"Metal enclosure, provisional inner 450 x 330 x 120 mm","Real fit, shields, ventilation, height and mounting open",
+Mounting / wiring,all,1,"Set standoffs, screws, shielded signal cable, power wire, glands and labels",Quantities/cross section after physical placement,
+Fuse inserts,PCB04 F1/F2/F3; PCB05 F201/F421,5,"5x20mm DC-rated fuses, existing holders",F1/F421 TBD; F2 63mA/F3 2A time lag/F201 250mA candidates; DC breaking capacity and fault energy open. No unverified AC-only substitution,

@@ -1,0 +1,17 @@
+Panel function;Interface;Design note
+MIC XLR;PCB02 J3;Shielded twisted pair, chassis pin1/shield arrangement to qualify
+Gain;PCB02 J4;"Keep gain loop short; external selector BBM, shield/length check"
+PAD;PCB02 J5;Shielded signal wiring
+MIC MUTE;PCB05 S2;BBM SPDT
+ADC ON/OFF;PCB05 S3;BBM DPDT
+DUT terminals;PCB01 J2;Isolated terminals, short paired output and return, current rated
+MODE;PCB01 J5;BBM DPDT, switch only muted, suitable DC/current ratings
+RANGE;PCB01 J7;"BBM DP3T; calibrate per position"
+CAL/MEAS;PCB01 J6;Current rating, mute before change
+AMP LEVEL;PCB03 J2;10k log pot, shielded path
+AMP MUTE;PCB05 S1;BBM SPDT
+ESI input RCA R/L;PCB05 J9;"ADC R/L and AGND; limits pending ESI response"
+ESI output TRS;PCB03 J1;"Cold terminal connection NOT approved; wait for ESI"
+External 24V;PCB04 J1;"Keyed rated DC connector and correct polarity; fuse coordination pending"
+USB;ESI USB;"Panel extension, access and cable strain relief; signal shield review"
+P48 OFF (NC) / ON (NO momentary);PCB05 J91;"1-2 NC OFF; 2-3 NO ON; manual relay hold; mute before switching; no jumper"
