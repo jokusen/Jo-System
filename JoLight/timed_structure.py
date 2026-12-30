@@ -7,6 +7,8 @@ are unchanged. Confidence is heuristic, never an output or cue permission.
 from math import expm1, isfinite
 from .structure import StructureState
 
+_MAX_GAP=.2
+_TIME_EPS=1e-6 # only floating-point timestamp representation tolerance
 _LABELS={"steady","break","build","drop","verse","chorus","intro","outro","bridge"}
 
 
@@ -41,11 +43,11 @@ class TimedMusicStructureTracker:
     def update(self,f,now):
         t=getattr(f,"timestamp",None);r=getattr(f,"rms",None)
         if (not _number(t) or not _number(now) or not _number(r) or r>1.
-                or t>now or now-t>.2):
+                or t>now+_TIME_EPS or now-t>_MAX_GAP+_TIME_EPS):
             self.reset(now if _number(now) else 0.)
             return "unknown",0.
         dt=0. if self.last is None else t-self.last
-        if self.last is not None and (not 0<dt<=.2 or now<self.last_now):
+        if self.last is not None and (not 0<dt<=_MAX_GAP+_TIME_EPS or now<self.last_now):
             self.reset(now)
             self.last=t;self.last_now=now
             return "unknown",0.
@@ -65,7 +67,7 @@ class TimedMusicStructureTracker:
         if self.active_since is None:
             if r<.001:return self._label("unknown",now,0.)
             self.active_since=t;self.short=self.long=p
-        elif 0<dt<=.2:
+        elif 0<dt<=_MAX_GAP+_TIME_EPS:
             self.short+=-expm1(-dt/.25)*(p-self.short)
             self.long+=-expm1(-dt/3.5)*(p-self.long)
         if t-self.active_since<2.:
@@ -75,8 +77,13 @@ class TimedMusicStructureTracker:
             if t-self.break_since>=10.:
                 self.reset(now);self.last=t;self.last_now=now
                 return "unknown",0.
-            if self.short>=max(1e-8,ref*.08) and self.return_since is None:
-                self.return_since=t
+            # A confirmed break was below 10% of its frozen power.
+            # A separate 12% return threshold supplies actual upward
+            # hysteresis rather than arming on the still-quiet envelope.
+            if self.short>=max(1e-8,ref*.12):
+                if self.return_since is None:self.return_since=t
+            else:
+                self.return_since=self.high_since=None
             if self.short>=max(1e-8,ref*.45):
                 if self.high_since is None:self.high_since=t
                 if t-self.high_since>=.16:

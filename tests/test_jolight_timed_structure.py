@@ -34,6 +34,28 @@ class TimedStructureTests(unittest.TestCase):
             self.assertEqual(g.update(AudioFeatures(timestamp=t,rms=r),now),("unknown",0.))
         self.assertEqual(g.update(AudioFeatures(timestamp=10,rms=.1),10),("unknown",0.))
         self.assertEqual(g.update(AudioFeatures(timestamp=9.9,rms=.2),9.9),("unknown",0.))
+    def test_quiet_break_must_not_return_without_rising(self):
+        g=TimedMusicStructureTracker();out=[]
+        for i in range(700):
+            t=i*.02;r=.1 if t<8 else .025
+            out.append((t,g.update(AudioFeatures(timestamp=t,rms=r),t)[0]))
+        entered=next(i for i,(_,label) in enumerate(out) if label=="break")
+        self.assertTrue(all(label=="break" for _,label in out[entered:]))
+    def test_boundary_rate_does_not_reset_due_to_float_rounding(self):
+        g=TimedMusicStructureTracker()
+        labels=[g.update(AudioFeatures(timestamp=i*.2,rms=.1),i*.2)[0] for i in range(101)]
+        self.assertTrue(all(label=="steady" for label in labels[11:]))
+        self.assertEqual(g.update(AudioFeatures(timestamp=20.20001,rms=.1),20.20001),("unknown",0.))
+        g=TimedMusicStructureTracker()
+        labels=[g.update(AudioFeatures(timestamp=1_800_000_000+i*.2,rms=.1),1_800_000_000+i*.2)[0] for i in range(101)]
+        self.assertTrue(all(label=="steady" for label in labels[11:]))
+    def test_brief_quiet_rise_does_not_clear_break_after_falling_back(self):
+        g=TimedMusicStructureTracker();out=[]
+        for i in range(700):
+            t=i*.02;r=.1 if t<8 else .04 if 11<=t<11.4 else .025
+            out.append((t,g.update(AudioFeatures(timestamp=t,rms=r),t)[0]))
+        entered=next(i for i,(_,label) in enumerate(out) if label=="break")
+        self.assertTrue(all(label=="break" for _,label in out[entered:]))
     def test_explicit_annotation_only_opt_in(self):
         f=AudioFeatures(timestamp=0,rms=.1,section="drop")
         self.assertEqual(TimedMusicStructureTracker().update(f,0),("unknown",0.))

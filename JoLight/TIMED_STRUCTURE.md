@@ -13,12 +13,18 @@ Wahrscheinlichkeit.
 `TimedMusicStructureTracker` ist **nur ein ausdrücklich ausgewählter
 Offline-Kandidat**, nicht in Brain, ShowEngine oder Ausgabetreiber
 eingeschaltet. Eine bestätigte leise Phase hält die Vorher-Hüllkurve fest.
-Ein Drop benötigt eine schnelle und anhaltende Rückkehr; bei längerer
-Stille werden alte Referenzen und Drop-Kontext verworfen.
+Ein Drop benötigt eine schnelle und anhaltende Rückkehr. Gegenüber
+dem ursprünglichen Kandidaten wird der Rückkehrtimer erst oberhalb
+von 12 % der eingefrorenen Leistung aktiviert (Break-Eintritt unter
+10 %); fällt die Rückkehr wieder unter die Schwelle, wird der Timer
+gelöscht. Eine unverändert leise Passage beendet daher nicht wegen
+überlappender Schwellen den Break. Bei längerer Stille werden alte
+Referenzen und Drop-Kontext verworfen.
 Ungültige, fehlende, rückwärts laufende, zu alte oder nicht
 normalisierte Beobachtungen liefern unbekannt und verwerfen
 die Historie. Beide Zeitangaben müssen dieselbe monotone Zeitbasis
-verwenden, mit höchstens 0,2 s Abstand. Explizite Abschnittsannotationen
+verwenden, mit höchstens 0,2 s Abstand (1 µs numerische
+Rundungstoleranz auch für die Zeitfensterintegration). Explizite Abschnittsannotationen
 sind standardmäßig deaktiviert und nur mit `allow_explicit=True`
 für ausdrücklich übergebene bekannte Labels möglich. Sie sind keine
 Modellerkennung.
