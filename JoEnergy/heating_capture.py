@@ -261,9 +261,13 @@ def main(argv=None):
     parser.add_argument("--heating-unit",type=int,required=True)
     parser.add_argument("--meter-unit",type=int,required=True)
     parser.add_argument("--output",type=Path,help="Exclusive new private JSON report; otherwise stdout")
+    parser.add_argument("--view-copy",action="store_true",help="bind selected roles for the historical register view")
     args=parser.parse_args(argv)
     try:
         report=analyze(args.source,args.as_of,heating_unit=args.heating_unit,meter_unit=args.meter_unit)
+        if args.view_copy:
+            from .snapshots.heating_view_copy import wrap_evaluated
+            report=wrap_evaluated(report,heating_unit=args.heating_unit,meter_unit=args.meter_unit,source_kind="passive_capture_copy")
         raw=json.dumps(report,ensure_ascii=False,allow_nan=False,indent=2)+"\n"
         if args.output is None:
             print(raw,end="")

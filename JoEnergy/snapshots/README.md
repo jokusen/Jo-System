@@ -186,3 +186,53 @@ JoHealth-SQLite-Sicherung erstellt werden: siehe
 Die ursprüngliche aktuelle Laufwerks-/Speicher-/Dienst-/Warnungsprojektion
 wird aus derselben historischen Lesung erzeugt. Veraltete oder nicht
 zeitlich belegte unauffällige SMART-Werte gelten nicht als Entwarnung.
+
+## Technische Heizungsregisteransicht
+
+Die ursprüngliche JoEnergy-Heizungsregisterkarte `heating/index.html`
+ergänzt die vorhandene JoHome-Raum-/Heizkurvenübersicht um Rohregister,
+Funktionscode-/Gerätefilter, zusätzlich beobachtete Abfragegruppen,
+Mitschnittqualitätszähler, interne elektrische/thermische Kandidaten, den
+separaten Zähler und die ausdrücklich unbestätigte COP-Näherung.
+`examples/heating-copy.json` ist ein vollständig synthetisch ausgewerteter
+Mitschnitt mit einem Antwort-Timeout und einer COP-Näherung von 2,32.
+
+Die bestehenden lokalen Auswerter können die Kopie ohne erneute Analyse im
+Browser und ohne weitere Abfrage direkt erstellen. Die Rollen werden beim
+Auswerten gebunden; die folgenden Unit-IDs sind frei erfunden:
+
+```sh
+python3 -B -m JoEnergy.heating_capture --source private-mitschnittkopie \
+  --as-of 2020-01-01T10:00:20Z --heating-unit 7 --meter-unit 8 \
+  --view-copy --output neuer-heizungsbericht.json
+python3 -B -m JoEnergy.heating_snapshot eigene-registerkopie.json \
+  --heating-unit 7 --meter-unit 8 --view-copy > neuer-heizungsbericht.json
+```
+
+Die Datei zum verwendeten Auswertekontext enthält, wie bisher, die
+historische Zeit, Registerwerte, Frische, Rohwerte, Schätzwerte und (nur
+beim Mitschnitt) Qualitätszähler sowie Anfragen. Es werden keine
+Rollen nachträglich erraten. Öffne `heating/index.html` und wähle die
+mit `--view-copy` erzeugte Kopie. Ohne diese Option bleibt das bisherige
+JSON-Format der Auswerter unverändert.
+
+- `fresh` und `current` beziehen sich nur auf den expliziten Kopierstand.
+  Alte/ungültige Werte verschwinden aus den Momentan-Karten, bleiben als
+  historische Rohwerte mit Beobachtungszeit und Grund in der Tabelle.
+  Echtes `0`/`false` ist nicht fehlend. Keine Anzeige als Live-Zustand.
+- Register, Statusbits, elektrische/thermische Zählerwerte und COP sind
+  weiterhin **nicht unabhängig bestätigt**; weder Abrechnungs- noch
+  Steuerungsnachweis. Ein separater Messkreis darf nicht mit internen
+  Verbrauchszählern addiert werden. Die COP-Schätzung bleibt ausschließlich
+  die bestehende wasserseitige Rechnung (Wasser ohne Glykolkorrektur).
+- Eine bloße Registerkopie besitzt keine dokumentierten Anfragen oder
+  Mitschnitt-Qualitätszähler; das wird getrennt von tatsächlichen Nullwerten
+  angezeigt. Die Abfragetabelle hat keinen aktiven Modbus-Client.
+- Höchstens 5.000 Register bzw. Anfragedatensätze, 2 MiB Ausgabe. Bei zu
+  großer Datei den historischen Mitschnitt eingrenzen; keine stillschweigende
+  Kürzung. Keine Eingabekopien, private Gerätekennungen oder Rohprotokolle
+  veröffentlichen. Browser lädt nur lokale Dateien.
+
+[Originalquellen](HEATING_VIEW_ORIGINS.json); neue Software/Tests EUPL-1.2,
+Dokumentation und synthetisches Beispiel CC-BY-SA-4.0. Vorherige MIT-Freigaben
+für den Registerauswerter bleiben wirksam.

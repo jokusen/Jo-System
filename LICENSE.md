@@ -344,3 +344,10 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   Monitor view changes and corresponding tests: [EUPL-1.2](LICENSES/EUPL-1.2.txt).
   The earlier MIT license grants to the original history reader remain valid.
   New documentation and source manifest: [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt).
+
+- Own original JoEnergy technical heating register tab adapted in
+  `JoEnergy/snapshots/heating/`, `JoEnergy/snapshots/heating_view_copy.py`,
+  new versions of `JoEnergy/heating_snapshot.py` / `JoEnergy/heating_capture.py`
+  and corresponding tests: [EUPL-1.2](LICENSES/EUPL-1.2.txt). The earlier
+  MIT grants for the register evaluator remain valid. New guide, source
+  manifest and synthetic example CC-BY-SA-4.0.
