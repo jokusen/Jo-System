@@ -159,6 +159,18 @@ class HeatingCapture(unittest.TestCase):
             r=h.analyze(self.directory,at(1),heating_unit=7,meter_unit=8)
             self.assertEqual(reg(r,7,4,3)["fresh"],expected)
 
+    def test_consecutive_malformed_rows_after_future_timestamp_do_not_change_history(self):
+        chunks=[event(0,request(0,7,4,3,1)),event(.1,words(0,7,4,350)),
+            event(20,request(1,7,4,2,1))]
+        original="".join(json.dumps({"timestamp":when.isoformat(),"hex":raw.hex()})+"\n"
+                          for when,raw,_ in chunks)
+        self.path.write_text(original)
+        before=h.analyze(self.directory,at(1),heating_unit=7,meter_unit=8)
+        self.path.write_text(original+"{broken\n{broken\n")
+        after=h.analyze(self.directory,at(1),heating_unit=7,meter_unit=8)
+        self.assertTrue(reg(after,7,4,3)["fresh"])
+        self.assertEqual(after,before)
+
     def test_fragment_gap_and_malformed_tail_invalidate_continuity(self):
         req=request(0,7,4,3,1);reply=words(0,7,4,350)
         for rows in ([event(0,req[:6]),event(3,req[6:]),event(3.1,reply)],

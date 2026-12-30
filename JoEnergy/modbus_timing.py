@@ -115,6 +115,7 @@ def parse_messages(source, *, with_session=True, fragment_gap=MAX_GAP, with_boun
         raise ValueError("Invalid fragment gap/boundary options")
     pending=bytearray()
     last_time=last_conn=last_file=None
+    last_known_time=None
     epoch=0
     count=0
     for when,raw,conn,file in _capture_rows(source):
@@ -122,9 +123,10 @@ def parse_messages(source, *, with_session=True, fragment_gap=MAX_GAP, with_boun
             pending.clear()
             epoch+=1
             if with_boundaries:
-                yield last_time,None,epoch
+                yield last_known_time,None,epoch
             last_time=last_conn=last_file=None
             continue
+        last_known_time=when
         # For an explicitly stricter fragment deadline, a delayed chunk
         # on the same connection may still be the tail of an abandoned
         # message. Discard that entire chunk, even after a long idle gap.
