@@ -180,3 +180,9 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   `tests/test_joprint_upload.py`): [EUPL-1.2](LICENSES/EUPL-1.2.txt).
   New standalone [OctoPrint guide](JoPrint/OCTOPRINT_READONLY.md):
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+
+- New own JoPrint restricted SSH single-file sender/receiver and tests
+  (`JoPrint/joprint_ssh_upload.py`, `JoPrint/joprint_ssh_receiver.py`,
+  `tests/test_joprint_ssh_upload.py`): [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+  New standalone [SSH file handoff guide](JoPrint/SSH_FILE_HANDOFF.md):
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
