@@ -96,3 +96,9 @@ Die ursprünglichen, portablen Writer-Bausteine und ihre Verwendung
 im bestehenden SQLite-Eigentümer sind in
 [HEALTH_WRITER.md](HEALTH_WRITER.md) beschrieben. Keine eigene
 Datenerfassung oder Geräteaktion; öffentliche Leser bleiben unverändert.
+
+## Einmaligen Host-Snapshot lokal erfassen
+
+Der ursprüngliche portable lokale Erfassungsadapter ist in
+[HOST_TELEMETRY.md](HOST_TELEMETRY.md) beschrieben. Nur ausdrücklicher
+Einzelabruf, keine zweite Überwachung oder automatische Installation.

@@ -233,3 +233,11 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [Writer guide](JoHealth/HEALTH_WRITER.md) and its new README link:
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
   Historical license grants remain unchanged.
+
+- Own portable JoHealth local telemetry acquisition (`JoHealth/extra_telemetry.py`,
+  `JoHealth/host_telemetry.py`, optional requirements and
+  `tests/test_johealth_host_telemetry.py`):
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt).
+  [Local telemetry guide](JoHealth/HOST_TELEMETRY.md) and its new README link:
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+  Existing license grants and third-party dependency rights remain unchanged.

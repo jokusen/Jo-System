@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Optional local JoHealth snapshot; tested in the standalone Linux environment.
+psutil==7.2.2
