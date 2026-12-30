@@ -295,3 +295,5 @@ vertrauenswürdige Testfunktionen. Kein Modellaufruf oder neuer Runner.
 [ISOLATION_METADATA.md](ISOLATION_METADATA.md) beschreibt die
 ursprünglichen portierten Mountinfo-, Prozessstatus-, Cgroup- und
 Identitätsparser. Kein Prozessabruf, keine Freigabe und kein neuer Runner.
+
+- [Aktueller Entwicklungsauftrag in der privaten lesenden Auftragsübersicht](DEVELOPMENT_FOCUS.md), unabhängig von Historienfilter und Seite.
