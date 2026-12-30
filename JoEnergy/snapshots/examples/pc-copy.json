@@ -1,0 +1,70 @@
+{
+  "schema": "joenergy.pc-copy/v1",
+  "as_of": "2026-01-01T10:00:00+00:00",
+  "source": "legacy",
+  "pc": {
+    "cpu_percent": 0,
+    "cpu_cores": 4,
+    "uptime_seconds": 84000,
+    "load_average": [
+      0.1,
+      0.2,
+      0.3
+    ],
+    "memory": {
+      "total_bytes": 8589934592,
+      "used_bytes": 2147483648,
+      "swap_total_bytes": 0,
+      "swap_used_bytes": 0,
+      "used_percent": 25
+    },
+    "temperatures": {
+      "cpu_c": 43,
+      "disk_c": 35
+    },
+    "volumes": [
+      {
+        "name": "Example System SSD",
+        "mounted": true,
+        "total_bytes": 107374182400,
+        "available_bytes": 53687091200,
+        "used_bytes": null,
+        "used_percent": 50
+      },
+      {
+        "name": "Example backup",
+        "mounted": false,
+        "total_bytes": null,
+        "available_bytes": null,
+        "used_bytes": null,
+        "used_percent": null
+      }
+    ],
+    "interfaces": [
+      {
+        "name": "Example LAN",
+        "state": "up",
+        "rx_bytes": 0,
+        "tx_bytes": 1024
+      }
+    ],
+    "services": [
+      {
+        "name": "Example recorder",
+        "state": "active"
+      }
+    ],
+    "alerts": [
+      "Example backup nicht eingebunden"
+    ],
+    "updates": {
+      "enabled": true,
+      "automatic_reboot": false,
+      "reboot_required": false,
+      "last_start": "2026-01-01 06:00:00",
+      "last_result": "2026-01-01 06:01:00",
+      "result_since_start": true,
+      "evidence": "copied_config"
+    }
+  }
+}
