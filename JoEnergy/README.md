@@ -158,7 +158,11 @@ Nachweis von Betriebsart, Kalibrierung, Zählerzuordnung oder Einsparung.
 
 Die bereits veröffentlichte MBAP-Rahmenlesung behält ihre Standardregeln
 für die Timing-Auswertung. Der Heizungsleser nutzt zusätzlich die
-striktere Fragmentfrist und explizite Unterbrechungsmarkierungen.
+striktere Fragmentfrist und explizite Unterbrechungsmarkierungen. Der
+historische Stichtag gilt bereits für einzelne empfangene Byte-Blöcke: ein
+zu diesem Zeitpunkt unvollständiger Rahmen bleibt unvollständig, auch
+wenn spätere Bytes in der Kopie enthalten sind. Spätere Zeilen können
+keinen älteren Registerwert erneuern.
 Der Originalstand ist `heating.py`, SHA256
 `c9c5474099c9502b9675b17c8d182f577c5d915d6c9f55a390c7b3d67931e724`.
 Die ursprüngliche feste lokale Geräte-/Pfadkonfiguration wurde nicht

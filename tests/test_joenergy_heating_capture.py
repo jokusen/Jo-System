@@ -171,6 +171,40 @@ class HeatingCapture(unittest.TestCase):
         self.assertTrue(reg(after,7,4,3)["fresh"])
         self.assertEqual(after,before)
 
+    def test_incomplete_frame_at_reference_is_independent_of_future_bytes(self):
+        chunks=[event(0,request(0,7,4,3,1)),event(.1,words(0,7,4,350)),
+            event(.2,request(1,7,4,2,1)[:6])]
+        raw="".join(json.dumps({"timestamp":when.isoformat(),"hex":msg.hex(),
+             "connection_id":"a"*32})+"\n" for when,msg,_ in chunks)
+        self.path.write_text(raw)
+        before=h.analyze(self.directory,at(1),heating_unit=7,meter_unit=8)
+        self.assertFalse(reg(before,7,4,3)["fresh"])
+        self.path.write_text(raw+json.dumps({"timestamp":at(1.2).isoformat(),
+            "hex":request(1,7,4,2,1)[6:].hex(),"connection_id":"a"*32})+"\n")
+        after=h.analyze(self.directory,at(1),heating_unit=7,meter_unit=8)
+        self.assertEqual(after,before)
+
+    def test_future_row_with_valid_timestamp_but_malformed_payload_is_not_historical(self):
+        rows=[event(0,request(0,7,4,3,1)),event(.1,words(0,7,4,350))]
+        raw="".join(json.dumps({"timestamp":when.isoformat(),"hex":msg.hex()})+"\n" for when,msg,_ in rows)
+        self.path.write_text(raw)
+        before=h.analyze(self.directory,at(1),heating_unit=7,meter_unit=8)
+        self.path.write_text(raw+json.dumps({"timestamp":at(20).isoformat(),"hex":"invalid"})+"\n{bad\n")
+        after=h.analyze(self.directory,at(1),heating_unit=7,meter_unit=8)
+        self.assertEqual(after,before)
+
+    def test_long_future_region_does_not_consume_historical_event_budget(self):
+        from JoEnergy import modbus_timing as mt
+        chunks=[event(0,request(0,7,4,3,1)),event(.1,words(0,7,4,350)),
+            *[event(2+i,request(1,7,4,2,1)) for i in range(100)]]
+        self.path.write_text("".join(json.dumps({"timestamp":when.isoformat(),"hex":raw.hex()})+"\n"
+                                 for when,raw,_ in chunks))
+        # One coalesced out-of-window marker is sufficient to stop pairing
+        # if a past timestamp appears after the future block.
+        marks=list(mt.parse_messages(self.directory,with_boundaries=True,fragment_gap=2,cutoff=at(1)))
+        self.assertEqual(len(marks),3)
+        self.assertEqual(marks[-1][1],b"")
+
     def test_fragment_gap_and_malformed_tail_invalidate_continuity(self):
         req=request(0,7,4,3,1);reply=words(0,7,4,350)
         for rows in ([event(0,req[:6]),event(3,req[6:]),event(3.1,reply)],

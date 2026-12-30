@@ -248,8 +248,10 @@ def reconstruct(frames,as_of,*,heating_unit,meter_unit):
 
 
 def analyze(source,as_of,*,heating_unit,meter_unit):
-    frames=mt.parse_messages(source,with_session=True,fragment_gap=RESPONSE_TIMEOUT,with_boundaries=True)
-    return reconstruct(frames,as_of,heating_unit=heating_unit,meter_unit=meter_unit)
+    cutoff=_time(as_of)
+    frames=mt.parse_messages(source,with_session=True,fragment_gap=RESPONSE_TIMEOUT,
+                             with_boundaries=True,cutoff=cutoff)
+    return reconstruct(frames,cutoff,heating_unit=heating_unit,meter_unit=meter_unit)
 
 
 def main(argv=None):
