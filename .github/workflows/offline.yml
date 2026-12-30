@@ -34,7 +34,10 @@ jobs:
           "$RUNNER_TEMP/jo-offline/bin/python" -c 'import numpy'
           "$RUNNER_TEMP/jo-offline/bin/python" -m unittest discover -s tests -v
       - name: JoHome-Temperaturdiagramme testen
-        run: node tests/test_johome_temperature_charts.js
+        run: |
+          node tests/test_johome_temperature_charts.js
+          node tests/test_johome_web_ui.js
+          node tests/test_johome_web_charts.js
       - name: Node für JoMCP
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

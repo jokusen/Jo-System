@@ -1,6 +1,6 @@
 # JoHome
 
-JoHome ist die Oberfläche für lokale Haus- und Energieübersichten. Dieses Repository enthält keine lauffähige JoHome-Installation. Neben dem Temperaturbeispiel steht der vorhandene lesende Verlaufsbaustein für lokale Health-Datenbankkopien zur Verfügung.
+JoHome ist die Oberfläche für lokale Haus- und Energieübersichten. Die [ursprüngliche passwortgeschützte Web-Oberfläche](web/README.md) kann lokal auf Loopback gestartet und mit ausdrücklich konfigurierten lesenden Datenquellen verbunden werden. Eine vollständige produktive Hausinstallation ist nicht enthalten. Neben dem Temperaturbeispiel steht der vorhandene lesende Verlaufsbaustein für lokale Health-Datenbankkopien zur Verfügung.
 
 ## Temperaturbeispiel ausprobieren
 

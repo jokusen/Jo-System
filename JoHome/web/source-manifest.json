@@ -1,0 +1,62 @@
+{
+  "schema": "jo-original-source-v1",
+  "original_commit": "f50c6c01b2692f875e23ee20d5e9bec6b0d8e4fa",
+  "note": "Original SHA-256 before portability, privacy, security and license changes. No private operational files included.",
+  "files": [
+    {
+      "source": "app/server.py",
+      "sha256": "9476b04c2fed6fc65beaa7d512d9987ab7ba198507cf70b3365a92c144bfff5e",
+      "public": "JoHome/web/server.py"
+    },
+    {
+      "source": "app/static/app.css",
+      "sha256": "067ac940dd860e4811e6f6198b20e8818cd86bad9527bba49f81eadcbf4b41a2",
+      "public": "JoHome/web/static/app.css"
+    },
+    {
+      "source": "app/static/app.js",
+      "sha256": "1f093f9d07fbeab20f174e7696ca79a1da424aa0d8bea26b8f6599146fa4fc2d",
+      "public": "JoHome/web/static/app.js"
+    },
+    {
+      "source": "app/static/icon-192.png",
+      "sha256": "0b6f96cd54e9730ebab24b650b24b54175a0fb761ca9e15eb81f899eebebbece",
+      "public": "JoHome/web/static/icon-192.png"
+    },
+    {
+      "source": "app/static/icon-512.png",
+      "sha256": "bdddf9f0c506088961a8fde603a3375e5f3759cbb8514828f4090883d645a656",
+      "public": "JoHome/web/static/icon-512.png"
+    },
+    {
+      "source": "app/static/index.html",
+      "sha256": "986a3fabc201cf63e671819d4bcf47b6ac5939222a18be3756bd3f15d5f751d7",
+      "public": "JoHome/web/static/index.html"
+    },
+    {
+      "source": "app/static/manifest.webmanifest",
+      "sha256": "29495ccbbe8fed939d8ba2b28cfc726080d97813944ecf1026267ffc397ab6b4",
+      "public": "JoHome/web/static/manifest.webmanifest"
+    },
+    {
+      "source": "app/static/sw.js",
+      "sha256": "eaa5563d0a926e77467a584549e90302afdcc1d938116a4e1ba662ad26c0b8d8",
+      "public": "JoHome/web/static/sw.js"
+    },
+    {
+      "source": "app/static/temperature-charts.js",
+      "sha256": "e457a58039c53a478bad70fa95a730a843608f8cede82b91e92fbdf2d7e68d3c",
+      "public": "JoHome/web/static/temperature-charts.js"
+    },
+    {
+      "source": "app/test_app.py",
+      "sha256": "9c4efb1be084bb2c6d9146930b69dd3254543b840cd62f0a30b5994d6e4fe421",
+      "public": "tests/test_johome_web_app.py"
+    },
+    {
+      "source": "app/test_temperature_charts.js",
+      "sha256": "6ee21506b694576335965f0f7cd9f3e0fd0b35647f9d4056b5e1300c0c910142",
+      "public": "tests/test_johome_web_charts.js"
+    }
+  ]
+}
