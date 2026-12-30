@@ -163,3 +163,7 @@ Die Ausgabe entspricht dem bisherigen Statusformat und kann bei
 ausreichender Frische an den vorhandenen atomaren Refresh übergeben
 werden. Nur der explizite Aufruf erfasst Daten; keine Installation,
 kein neuer Zeitplan, keine Weitergabe. Reale Host-Abnahme separat.
+
+## Privater Statusübertragungs-Kandidat
+
+Der vorhandene Drive-Status-Pilot ist separat in [DRIVE_STATUS.md](DRIVE_STATUS.md) dokumentiert. Kein aktiver Upload oder neuer Zeitplan.

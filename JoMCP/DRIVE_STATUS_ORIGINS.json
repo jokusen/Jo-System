@@ -1,0 +1,12 @@
+{
+  "license": "CC-BY-SA-4.0",
+  "originals_sha256": {
+    "tests/test_jomcp_drive_budget.py": "ebd1eb815900b2323867ddfb20fa88b8e45109a48d20621731fe1248cae13f8c",
+    "tests/test_jomcp_drive_journal.py": "4f7a26c871ad5b99aa505bcdc7d08aa60ed6566c496e4670bbfb3fa69317b445",
+    "tests/test_jomcp_drive_status.py": "05e2433e54f5f9e4aaf4bcf0319137eca9b4bf0ef199258e73818089e4b8a738",
+    "tools/jomcp_drive_budget.py": "bc33e99d41627c44a9ff165fd7b7cc21f83c7d73cefdab77fe312a96688feda7",
+    "tools/jomcp_drive_journal.py": "2f7a77d88805a0c4cb9f2a3a8c6dea83de4e0a427b93a3eae8ec3fd5fd1ad74f",
+    "tools/jomcp_drive_status.py": "191f6782b37553818eaf33ad020693191a2f05a9abac3da5bfe48f1b2e0dcac4"
+  },
+  "source_revision": "f11b9d1193840e32b00b058b033d21c2493bd826"
+}
