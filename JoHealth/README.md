@@ -89,3 +89,10 @@ Messsatzes (>180 s). Exit 0 bedeutet einen lesbaren Verlauf,
 nicht Gesundheit des Systems; Exit 2 keine auswertbare Historie.
 Keine Installation, neue Abfrage, Datenbankänderung oder automatische
 Reparatur.
+
+## Zustandsübergänge und vorhandene Raumklima-Historie schreiben
+
+Die ursprünglichen, portablen Writer-Bausteine und ihre Verwendung
+im bestehenden SQLite-Eigentümer sind in
+[HEALTH_WRITER.md](HEALTH_WRITER.md) beschrieben. Keine eigene
+Datenerfassung oder Geräteaktion; öffentliche Leser bleiben unverändert.
