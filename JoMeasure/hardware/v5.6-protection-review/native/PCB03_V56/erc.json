@@ -1,0 +1,65 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-06T14:53:47+0100",
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "9.0.8",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/32d40d10-6ff7-45ae-860a-247f0dac9436",
+            "violations": [
+                {
+                    "description": "Input Power pin not driven by any Output Power pins",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 5 [VCC, Power input, Line]",
+                            "pos": {
+                                "x": 0.6858,
+                                "y": 0.9525
+                            },
+                            "uuid": "67fd1da8-98a3-417e-ab46-2c355267db71"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "power_pin_not_driven"
+                },
+                {
+                    "description": "Input Power pin not driven by any Output Power pins",
+                    "items": [
+                        {
+                            "description": "Symbol U1 Pin 3 [VEE, Power input, Line]",
+                            "pos": {
+                                "x": 0.6858,
+                                "y": 1.1557
+                            },
+                            "uuid": "ef20549f-28be-424e-a331-55549f3de251"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "power_pin_not_driven"
+                },
+                {
+                    "description": "Input Power pin not driven by any Output Power pins",
+                    "items": [
+                        {
+                            "description": "Symbol U2 Pin 3 [IN, Power input, Line]",
+                            "pos": {
+                                "x": 0.8382,
+                                "y": 1.3716
+                            },
+                            "uuid": "36b6dcb3-1e65-4b3b-9d04-e8aafa22e3ad"
+                        }
+                    ],
+                    "severity": "error",
+                    "type": "power_pin_not_driven"
+                }
+            ]
+        }
+    ],
+    "source": "PCB03_V56.kicad_sch"
+}

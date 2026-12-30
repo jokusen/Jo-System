@@ -1,0 +1,58 @@
+[
+  {
+    "name": "orderable_LM339B_SO14",
+    "pass_check": true,
+    "details": "LM339BIDR"
+  },
+  {
+    "name": "UV_OK_sink_bound_below_4mA",
+    "pass_check": true,
+    "details": {
+      "upper_A": 0.0028567477688418337,
+      "diode_drop_assumed": 0,
+      "VOL_assumed": 0
+    }
+  },
+  {
+    "name": "L78L05_input_characterized",
+    "pass_check": true,
+    "details": {
+      "vin_lower_V": 9.19032,
+      "vin_upper_below_V": 20,
+      "load_bound_A": 0.0124,
+      "zener_upper_12V7_at_A": 0.005,
+      "assumed_V24_max": 25.2
+    }
+  },
+  {
+    "name": "R27_short_loss_below_candidate_rating",
+    "pass_check": true,
+    "details": {
+      "short_loss_W": 0.7822616407982261,
+      "candidate_rating_W": 2.0,
+      "ambient_derating_still_required": true
+    }
+  },
+  {
+    "name": "L78L05_reverse_protection_local",
+    "pass_check": true,
+    "details": {
+      "D7": {
+        "1": "VIN5",
+        "2": "V5"
+      },
+      "C8": {
+        "1": "VIN5",
+        "2": "AGND"
+      }
+    }
+  },
+  {
+    "name": "P48_feedback_precision",
+    "pass_check": true,
+    "details": {
+      "R72": "1M 0.1% low TCR HOLD",
+      "R73": "34k 0.1% low TCR HOLD"
+    }
+  }
+]

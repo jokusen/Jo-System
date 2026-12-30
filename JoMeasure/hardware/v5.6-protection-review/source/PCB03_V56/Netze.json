@@ -1,0 +1,502 @@
+{
+  "R1": {
+    "symbol": "R",
+    "value": "22k 1%",
+    "pins": {
+      "1": "AGND",
+      "2": "BIAS"
+    }
+  },
+  "R2": {
+    "symbol": "R",
+    "value": "22k 1%",
+    "pins": {
+      "1": "BIAS",
+      "2": "V24"
+    }
+  },
+  "R3": {
+    "symbol": "R",
+    "value": "22k 1%",
+    "pins": {
+      "1": "BIAS",
+      "2": "IN_PLUS"
+    }
+  },
+  "R4": {
+    "symbol": "R",
+    "value": "1M 1%",
+    "pins": {
+      "1": "MUTE_OUT",
+      "2": "AGND"
+    }
+  },
+  "R5": {
+    "symbol": "R",
+    "value": "10k 1%",
+    "pins": {
+      "1": "FB_CAP",
+      "2": "IN_MINUS"
+    }
+  },
+  "R6": {
+    "symbol": "R",
+    "value": "200k 1%",
+    "pins": {
+      "1": "IN_MINUS",
+      "2": "AMP_RAW"
+    }
+  },
+  "R7": {
+    "symbol": "R",
+    "value": "1R 2W MOX",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "ZOBEL"
+    }
+  },
+  "C1": {
+    "symbol": "C",
+    "value": "1uF 63V film",
+    "pins": {
+      "1": "MUTE_OUT",
+      "2": "IN_PLUS"
+    }
+  },
+  "C2": {
+    "symbol": "CP",
+    "value": "10uF 35V",
+    "pins": {
+      "1": "BIAS",
+      "2": "AGND"
+    }
+  },
+  "C3": {
+    "symbol": "CP",
+    "value": "10uF 35V",
+    "pins": {
+      "1": "FB_CAP",
+      "2": "AGND"
+    }
+  },
+  "C4": {
+    "symbol": "C",
+    "value": "100nF 50V ceramic",
+    "pins": {
+      "1": "V24",
+      "2": "AGND"
+    }
+  },
+  "C5": {
+    "symbol": "C",
+    "value": "220nF 100V film",
+    "pins": {
+      "1": "ZOBEL",
+      "2": "AGND"
+    }
+  },
+  "C6": {
+    "symbol": "CP",
+    "value": "4700uF 35V candidate",
+    "pins": {
+      "1": "AMP_RAW",
+      "2": "AMP_AC"
+    }
+  },
+  "C7": {
+    "symbol": "CP",
+    "value": "100uF 35V",
+    "pins": {
+      "1": "V24",
+      "2": "AGND"
+    }
+  },
+  "U1": {
+    "symbol": "LM1875",
+    "value": "LM1875T/NOPB",
+    "pins": {
+      "1": "IN_PLUS",
+      "2": "IN_MINUS",
+      "3": "AGND",
+      "4": "AMP_RAW",
+      "5": "V24"
+    }
+  },
+  "J1": {
+    "symbol": "J2",
+    "value": "LINE_IN",
+    "pins": {
+      "1": "LINE_IN",
+      "2": "AGND"
+    }
+  },
+  "J2": {
+    "symbol": "J3",
+    "value": "LEVEL_POT",
+    "pins": {
+      "1": "LINE_IN",
+      "2": "LEVEL_WIPER",
+      "3": "AGND"
+    }
+  },
+  "J3": {
+    "symbol": "J3",
+    "value": "MANUAL AMP MUTE SPDT",
+    "pins": {
+      "1": "MUTE_OUT",
+      "2": "AGND",
+      "3": "LEVEL_WIPER"
+    }
+  },
+  "J5": {
+    "symbol": "J2",
+    "value": "TO_PCB01_J1",
+    "pins": {
+      "1": "AMP_A",
+      "2": "AGND"
+    }
+  },
+  "J7": {
+    "symbol": "J2",
+    "value": "NC THERMOSTAT candidate",
+    "pins": {
+      "1": "HOLD",
+      "2": "COIL_PLUS"
+    }
+  },
+  "J6": {
+    "symbol": "J2",
+    "value": "24V fused source",
+    "pins": {
+      "1": "V24",
+      "2": "AGND"
+    }
+  },
+  "U2": {
+    "symbol": "L78L05_TO92",
+    "value": "L78L05ABZ",
+    "pins": {
+      "1": "V5",
+      "2": "AGND",
+      "3": "VIN5"
+    }
+  },
+  "U3": {
+    "symbol": "LM339B_SO14",
+    "value": "LM339BIDR",
+    "pins": {
+      "1": "ALLOW",
+      "2": "ALLOW",
+      "3": "V24",
+      "4": "SENSE",
+      "5": "HI",
+      "6": "LO",
+      "7": "SENSE",
+      "8": "HALF",
+      "9": "TIMER",
+      "10": "UVREF",
+      "11": "UVS",
+      "12": "AGND",
+      "13": "UV_OK",
+      "14": "ALLOW"
+    }
+  },
+  "K1": {
+    "symbol": "DPDT_FUNC",
+    "value": "G2RL-2 DC24 pinout verified contact load HOLD",
+    "pins": {
+      "1": "COIL_PLUS",
+      "8": "COIL_LOW",
+      "3": "AMP_AC",
+      "2": null,
+      "4": "AMP_A",
+      "6": "AFTER_STOP",
+      "7": null,
+      "5": "HOLD"
+    }
+  },
+  "Q1": {
+    "symbol": "MOS_GDS",
+    "value": "FQP30N06L candidate",
+    "pins": {
+      "1": "ALLOW",
+      "2": "COIL_LOW",
+      "3": "AGND"
+    }
+  },
+  "J8": {
+    "symbol": "J5_A",
+    "value": "STOP NC / START NO / thermostat NC external",
+    "pins": {
+      "1": "V24",
+      "2": "AFTER_STOP",
+      "3": "HOLD",
+      "4": "HOLD",
+      "5": "COIL_PLUS"
+    }
+  },
+  "R8": {
+    "symbol": "R",
+    "value": "150R 10W",
+    "pins": {
+      "1": "AMP_AC",
+      "2": "AGND"
+    }
+  },
+  "R9": {
+    "symbol": "R",
+    "value": "100k 1%",
+    "pins": {
+      "1": "AMP_AC",
+      "2": "SENSE"
+    }
+  },
+  "R10": {
+    "symbol": "R",
+    "value": "100k 1%",
+    "pins": {
+      "1": "V5",
+      "2": "SENSE"
+    }
+  },
+  "R11": {
+    "symbol": "R",
+    "value": "100k 1%",
+    "pins": {
+      "1": "SENSE",
+      "2": "AGND"
+    }
+  },
+  "R12": {
+    "symbol": "R",
+    "value": "61k9 1%",
+    "pins": {
+      "1": "V5",
+      "2": "HI"
+    }
+  },
+  "R13": {
+    "symbol": "R",
+    "value": "11k 1%",
+    "pins": {
+      "1": "HI",
+      "2": "LO"
+    }
+  },
+  "R14": {
+    "symbol": "R",
+    "value": "28k7 1%",
+    "pins": {
+      "1": "LO",
+      "2": "AGND"
+    }
+  },
+  "R15": {
+    "symbol": "R",
+    "value": "330k 1%",
+    "pins": {
+      "1": "V5",
+      "2": "TIMER"
+    }
+  },
+  "R16": {
+    "symbol": "R",
+    "value": "10k",
+    "pins": {
+      "1": "V5",
+      "2": "HALF"
+    }
+  },
+  "R17": {
+    "symbol": "R",
+    "value": "10k",
+    "pins": {
+      "1": "HALF",
+      "2": "AGND"
+    }
+  },
+  "R18": {
+    "symbol": "R",
+    "value": "100k 1%",
+    "pins": {
+      "1": "V24",
+      "2": "UVS"
+    }
+  },
+  "R19": {
+    "symbol": "R",
+    "value": "20k 1%",
+    "pins": {
+      "1": "UVS",
+      "2": "AGND"
+    }
+  },
+  "R20": {
+    "symbol": "R",
+    "value": "15k 1%",
+    "pins": {
+      "1": "V5",
+      "2": "UVREF"
+    }
+  },
+  "R21": {
+    "symbol": "R",
+    "value": "35k 1%",
+    "pins": {
+      "1": "UVREF",
+      "2": "AGND"
+    }
+  },
+  "R22": {
+    "symbol": "R",
+    "value": "4k7",
+    "pins": {
+      "1": "V5",
+      "2": "ALLOW"
+    }
+  },
+  "R23": {
+    "symbol": "R",
+    "value": "100k",
+    "pins": {
+      "1": "ALLOW",
+      "2": "AGND"
+    }
+  },
+  "R24": {
+    "symbol": "R",
+    "value": "10k",
+    "pins": {
+      "1": "V5",
+      "2": "UV_OK"
+    }
+  },
+  "R25": {
+    "symbol": "R",
+    "value": "4k7 1%",
+    "pins": {
+      "1": "TIMER",
+      "2": "TIMER_DIS"
+    }
+  },
+  "R26": {
+    "symbol": "R",
+    "value": "2k2",
+    "pins": {
+      "1": "V5",
+      "2": "AGND"
+    }
+  },
+  "C8": {
+    "symbol": "C",
+    "value": "330n 50V",
+    "pins": {
+      "1": "VIN5",
+      "2": "AGND"
+    }
+  },
+  "C9": {
+    "symbol": "C",
+    "value": "100n 16V",
+    "pins": {
+      "1": "V5",
+      "2": "AGND"
+    }
+  },
+  "C10": {
+    "symbol": "C",
+    "value": "10u effective 25V X7R",
+    "pins": {
+      "1": "SENSE",
+      "2": "AGND"
+    }
+  },
+  "C12": {
+    "symbol": "C",
+    "value": "100n 50V",
+    "pins": {
+      "1": "V24",
+      "2": "AGND"
+    }
+  },
+  "C11": {
+    "symbol": "CP",
+    "value": "22u 16V",
+    "pins": {
+      "1": "TIMER",
+      "2": "AGND"
+    }
+  },
+  "D1": {
+    "symbol": "D",
+    "value": "BAT46",
+    "pins": {
+      "1": "V5",
+      "2": "SENSE"
+    }
+  },
+  "D2": {
+    "symbol": "D",
+    "value": "BAT46",
+    "pins": {
+      "1": "SENSE",
+      "2": "AGND"
+    }
+  },
+  "D3": {
+    "symbol": "D",
+    "value": "BAT46",
+    "pins": {
+      "1": "UV_OK",
+      "2": "ALLOW"
+    }
+  },
+  "D4": {
+    "symbol": "D",
+    "value": "BAT46",
+    "pins": {
+      "1": "UV_OK",
+      "2": "TIMER_DIS"
+    }
+  },
+  "D5": {
+    "symbol": "D",
+    "value": "1N4007",
+    "pins": {
+      "1": "FLY_MID",
+      "2": "COIL_LOW"
+    }
+  },
+  "D6": {
+    "symbol": "D",
+    "value": "BZX85C12",
+    "pins": {
+      "1": "FLY_MID",
+      "2": "COIL_PLUS"
+    }
+  },
+  "D7": {
+    "symbol": "D",
+    "value": "1N4148",
+    "pins": {
+      "1": "VIN5",
+      "2": "V5"
+    }
+  },
+  "R27": {
+    "symbol": "R",
+    "value": "820R 1% 2W flameproof Cu PR02 HOLD",
+    "pins": {
+      "1": "V24",
+      "2": "VIN5"
+    }
+  },
+  "D8": {
+    "symbol": "D",
+    "value": "BZX55C12 Vishay 0.5W candidate",
+    "pins": {
+      "1": "VIN5",
+      "2": "AGND"
+    }
+  }
+}

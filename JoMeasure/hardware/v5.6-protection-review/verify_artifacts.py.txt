@@ -1,0 +1,28 @@
+from pathlib import Path
+import json,hashlib,tarfile,csv,itertools
+p=Path(__file__).resolve().parent;s=p.parent/'V5_5_active_schematics'
+manifest=json.loads((p/'evidence/source_manifest.json').read_text())
+actual={str(x.relative_to(s)):hashlib.sha256(x.read_bytes()).hexdigest() for x in s.rglob('*') if x.is_file()}
+assert actual==manifest
+with tarfile.open(p/'evidence/V5_5_rollback.tar.gz') as t:
+ restored={str(Path(m.name).relative_to('V5_5_active_schematics')):hashlib.sha256(t.extractfile(m).read()).hexdigest() for m in t.getmembers() if m.isfile()}
+ assert restored==manifest
+old=[]
+for name in ['V4_4_wandler_review','V5_3_PCB01_preflight','V5_4_active_review']:
+ d=p.parent/name;f=d/'SHA256SUMS.txt'
+ if not f.exists():continue
+ n=0
+ for line in f.read_text().splitlines():
+  digest,rel=line.split(None,1);q=d/rel.strip().removeprefix('*')
+  assert hashlib.sha256(q.read_bytes()).hexdigest()==digest,(name,rel);n+=1
+ old.append({'revision':name,'manifest_entries_OK':n})
+uv=[]
+for v5,r18,r19,r20,r21,off in itertools.product([4.75,5.25],[99000,101000],[19800,20200],[14850,15150],[34650,35350],[-.0055,.0055]):
+ trip=(v5*r21/(r20+r21)+off)*(r18+r19)/r19
+ uv.append(dict(V5=v5,R18=r18,R19=r19,R20=r20,R21=r21,offset=off,trip_V=trip))
+with (p/'evidence/UV_CORNERS.csv').open('w',newline='') as f:
+ w=csv.DictWriter(f,fieldnames=list(uv[0]));w.writeheader();w.writerows(uv)
+q={'source_files_unchanged':len(manifest),'rollback_archive_byte_restore_verified':len(restored),'independent_external_backup':False,'old_revision_checks':old,'uv_corner_count':len(uv),'uv_trip_range_conditional_V':[min(r['trip_V'] for r in uv),max(r['trip_V'] for r in uv)],'UV_assumptions':'5V +/-5%, R18..21 +/-1%, offset +/-5.5mV; no bias,TCR,common-mode or dynamics proof','held_start_counterexample':{'allow_returns':True,'start_held':True,'hold_contact_open':True,'coil_can_energize':True},'hardware_action':'NONE'}
+(p/'evidence/final_verification.json').write_text(json.dumps(q,indent=2));print(json.dumps(q,indent=2))
+groups=list(csv.DictReader((p/'BOM_GESAMT_GRUPPIERT.csv').open(encoding='utf-8-sig'),delimiter=';'))
+print('CANDIDATE_GROUPS',len(groups))

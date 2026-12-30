@@ -1,0 +1,124 @@
+{
+  "status": "NO_GO",
+  "originals": {
+    "BOM_GESAMT_GRUPPIERT.csv": {
+      "sha256": "f28f892af85c18c9e28fbb1be426e36da4366931a8a7c7be78e2a3e6fa860426",
+      "bytes": 6397
+    },
+    "BOM_GESAMT_POSITIONEN.csv": {
+      "sha256": "bd074584b6f7061f8aa60d9bd9db89ca36e89b3d9a32600560a4b2bd55477a1a",
+      "bytes": 8032
+    },
+    "board_data.json": {
+      "sha256": "2520a0fc6f2bcc67c7a1b33405d9ece0b0e60d089660141adf655510fa57062e",
+      "bytes": 30797
+    },
+    "build_candidate.py.txt": {
+      "sha256": "a908c0cddaa85110eadfd4465add8ab2e235b0e275b91b12717f0f30e3c1c3e9",
+      "bytes": 4079
+    },
+    "check_candidate.py.txt": {
+      "sha256": "2f18fb76d0438a38b3d251c3601b8eac1a3d34efe5f728ccd961f0d8899ce6a9",
+      "bytes": 2180
+    },
+    "evidence/UV_CORNERS.csv": {
+      "sha256": "8fede7ce9edfcdd2b034888c602c9d96534201cfb4249c2bd717b3c283b3ffaa",
+      "bytes": 3476
+    },
+    "evidence/contract_green.json": {
+      "sha256": "a2646f1b60d72017e49528ee1cc54f84a9aee77d03491fe91c92d08517df9dba",
+      "bytes": 1175
+    },
+    "evidence/contract_red.json": {
+      "sha256": "d5a71042bf0ab3f47e121aa5ae1bdbb69cbe8e1d0627cf4689da9a59477776ca",
+      "bytes": 649
+    },
+    "native/PCB02_V56/JoMeasure_PCB02_V56.kicad_sym": {
+      "sha256": "48c48d720661119535822935201df56f1a40faae99d82b19515099f4a829a50b",
+      "bytes": 40616
+    },
+    "native/PCB02_V56/PCB02_V56.kicad_pro": {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3
+    },
+    "native/PCB02_V56/PCB02_V56.kicad_sch": {
+      "sha256": "4807c790ea11844e8cb94df2724880b2138b48cc4edb193003c63ba8977c9bf1",
+      "bytes": 211145
+    },
+    "native/PCB02_V56/erc.json": {
+      "sha256": "9d87c7c88e50ba2700bbc86e98c6ef9795be1e065f56190efe7938d74a80f0bf",
+      "bytes": 2396
+    },
+    "native/PCB02_V56/legacy_resolved.json": {
+      "sha256": "294d0930daeff97f04b3e977928339385c3c7757499660c2c1ac22e271197f77",
+      "bytes": 16830
+    },
+    "native/PCB02_V56/sym-lib-table": {
+      "sha256": "66c3dc5bf4ad8e1e842b91dfcd69baf49de5670d1d51a10b20613dbc7cd2e3b4",
+      "bytes": 174
+    },
+    "native/PCB03_V56/JoMeasure_PCB03_V56.kicad_sym": {
+      "sha256": "f16d287595177c9abf321c9f5f637a41de886269356165310d9fd53c3cbdcfce",
+      "bytes": 13466
+    },
+    "native/PCB03_V56/PCB03_V56.kicad_pro": {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3
+    },
+    "native/PCB03_V56/PCB03_V56.kicad_sch": {
+      "sha256": "8647c238561ede13cf3556b7d7711d4ceea4f95870a65f2788604465f6abfc30",
+      "bytes": 85239
+    },
+    "native/PCB03_V56/erc.json": {
+      "sha256": "7497c745bbffcc8580728f2d1654c0ad1d594c413a23b24693c9740e08836946",
+      "bytes": 2394
+    },
+    "native/PCB03_V56/legacy_resolved.json": {
+      "sha256": "91285b529b8a709c24491162238b66619c1c86d71137e6565fafcc6b46e20a05",
+      "bytes": 6544
+    },
+    "native/PCB03_V56/sym-lib-table": {
+      "sha256": "43fb434c189002aaa78fc6bab295084b5ea968c31504c48f1db9dc687aebd7ee",
+      "bytes": 174
+    },
+    "source/PCB02_V56/JoMeasure_PCB02_V56.lib": {
+      "sha256": "b730816eaa57b7a0edeee09899bcaebaf38a77ac9be3f1b8d7599e0911ac93b7",
+      "bytes": 11263
+    },
+    "source/PCB02_V56/Netze.json": {
+      "sha256": "45824fe30944c22f0f367278857da78e7d7e0bba9c0f89224a69c7d8d4f29f85",
+      "bytes": 19711
+    },
+    "source/PCB02_V56/PCB02_V56.sch": {
+      "sha256": "be34b5a6ab3ce6975a069fbb713ec68db251ad824b7c42cffc0a7a8df254fa19",
+      "bytes": 62028
+    },
+    "source/PCB03_V56/JoMeasure_PCB03_V56.lib": {
+      "sha256": "00756592337fceb2c2a5dd2a989087e519a7b64998440727c94f9b4911d593cd",
+      "bytes": 3765
+    },
+    "source/PCB03_V56/Netze.json": {
+      "sha256": "4e6b9a027149dfbc0bbe58c2f57651f9c0a7c0472807e45834b48f4c12459217",
+      "bytes": 7718
+    },
+    "source/PCB03_V56/PCB03_V56.sch": {
+      "sha256": "64d3ed3858f3283f483915c19f9ea781d07c60ee0ac312970d1ade7fcd028dfa",
+      "bytes": 25532
+    },
+    "verification.json": {
+      "sha256": "ef0435b80979c9c6bb1b63b2d98a9d18ddde7e69b15ac74d69d95ced97461a9e",
+      "bytes": 416
+    },
+    "verify_artifacts.py.txt": {
+      "sha256": "e520e21435fbc063ebc1c9a8f33b5cdf28ca8505c8488a83605b6a4e9515a87c",
+      "bytes": 2148
+    }
+  },
+  "normalized_original_netlists": {
+    "PCB02_V56": "aa0c5125fe447aa4a482e2f9d7c0f77e8fcb38ab099d9a8ef83bdc18e06cffae",
+    "PCB03_V56": "faeb7dbbcb537ad106249668154108d95f05680758472b746588c7e6cf317810"
+  },
+  "source_verification": "Selected original JoMeasure V5.6 source and technical evidence bytes checked against original SHA-256. XML normalized to remove host paths; no prices, purchasing notes, credentials, private paths or private backup receipts.",
+  "normalized_netlist_sha256": "010621d6f69a9ce904a67ed3be889b5069970e1688c14477a903f1dd46f34eb3",
+  "base_manifest_sha256": "e3944feabb2216fad76ab19a68002c4a148a806699962aa1c13c79f89494e340"
+}
