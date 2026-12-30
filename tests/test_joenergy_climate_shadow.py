@@ -35,6 +35,20 @@ class ClimateShadowTest(unittest.TestCase):
     def test_deadband(self):
         out=shadow_recommendation(self.rooms(20.8,19.9),now=self.now,last_adjustment_at=self.ago)
         self.assertEqual(out["change_k"],0)
+    def test_decimal_deadband_boundary_keeps_offset(self):
+        for t1,t2 in ((20.7,19.7),(21.3,20.3)):
+            with self.subTest(t1=t1,t2=t2):
+                out=shadow_recommendation(self.rooms(t1,t2),now=self.now,
+                                          previous_curve_shift_k=0.5,last_adjustment_at=self.ago)
+                self.assertEqual(out["change_k"],0)
+                self.assertEqual(out["recommended_curve_shift_k"],0.5)
+
+    def test_just_outside_deadband_changes_offset(self):
+        for t1,t2,expected in ((20.699999,19.699999,0.5),(21.300001,20.300001,-0.5)):
+            with self.subTest(t1=t1,t2=t2):
+                out=shadow_recommendation(self.rooms(t1,t2),now=self.now,last_adjustment_at=self.ago)
+                self.assertEqual(out["change_k"],expected)
+
     def test_no_heat_call_when_warm(self):
         out=shadow_recommendation(self.rooms(22,21),now=self.now,last_adjustment_at=self.ago)
         self.assertEqual(out["change_k"],-0.5)

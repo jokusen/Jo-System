@@ -120,9 +120,11 @@ def shadow_recommendation(
     if age_since_adjustment < 3600:
         result["reason"] = "Observation-only phase / at least one hour between suggested changes."
         return result
-    if weighted_error > 0.3:
+    # Treat roundoff at the decimal deadband edge as inside the band.
+    deadband = 0.3 + 1e-12
+    if weighted_error > deadband:
         wanted = min(2.0, previous_curve_shift_k + 0.5)
-    elif weighted_error < -0.3:
+    elif weighted_error < -deadband:
         wanted = max(-2.0, previous_curve_shift_k - 0.5)
     else:
         wanted = previous_curve_shift_k
