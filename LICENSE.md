@@ -166,3 +166,10 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   [EUPL-1.2](LICENSES/EUPL-1.2.txt). New standalone
   [JoData status guide](JoHome/JODATA_STATUS.md):
   [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt).
+
+- New own JoPrint T005 static candidate checker and synthetic tests
+  (`JoPrint/check_t005_gcode.py`, `tests/test_joprint_t005_gate.py`):
+  [EUPL-1.2](LICENSES/EUPL-1.2.txt). New standalone
+  [T005 static gate guide](JoPrint/T005_STATIC_GATE.md):
+  [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt). Existing offline checker
+  and earlier license assignments are unchanged.
