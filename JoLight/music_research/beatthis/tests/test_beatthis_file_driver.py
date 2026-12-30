@@ -42,3 +42,19 @@ class FileDriverTests(unittest.TestCase):
             # Counts reflect the actual deadline behavior; no artificial realtime
             # pass criterion or requirement to observe a beat from silence.
             self.assertEqual(report["counts"].get("timely",0)+report["counts"].get("missing",0),40)
+            # Explicit historical baseline through the same actual worker.
+            # Silence has no scored interval here, never a fake music-quality win.
+            reference=root/"reference.json"
+            reference.write_text(json.dumps({"schema":"jolight.rhythm-reference/v1",
+                "segments":[{"start_block":0,"end_block":40,"beats":[],"downbeats":[]}]}))
+            result=subprocess.run([sys.executable,"-B","-m","JoLight.music_research.session_driver",
+                "--audio",str(audio),"--checkpoint",str(checkpoint),"--sha256",digest,
+                "--history-mode","reset","--reference",str(reference)],capture_output=True,text=True,timeout=60)
+            self.assertEqual(result.returncode,0,result.stderr or result.stdout)
+            scored=json.loads(result.stdout)
+            self.assertEqual(scored["history_mode"],"reset")
+            self.assertTrue(scored["complete"])
+            self.assertEqual(scored["reference_scores"]["frames_observed"],40)
+            self.assertIsNone(scored["reference_scores"]["totals"]["accepted_beat"])
+            self.assertEqual(scored["comparison_identity"]["checkpoint_sha256"],digest)
+            self.assertNotIn("rows",scored)

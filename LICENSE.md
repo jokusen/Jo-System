@@ -310,3 +310,9 @@ fertige Hardware bleiben möglich; eine Spende ist keine Nutzungsbedingung.
   EUPL-1.2. New standalone instructions: CC-BY-SA-4.0. Historical
   V5.5 and earlier source rights remain unchanged. No external
   datasheet, private procurement source, or manufacturing release.
+
+- Own original JoLight controlled rhythm-history experiment adapted into
+  `JoLight/music_research/history_comparison.py` and the existing file-fed
+  session/worker, including synthetic tests, EUPL-1.2. New standalone
+  comparison instructions CC-BY-SA-4.0. No external model weights,
+  protected recordings, private annotations or playback data included.

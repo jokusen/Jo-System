@@ -21,8 +21,8 @@ from .chunk_rotary import install as chunk_rotary
 from .norm_fold import install as norm_fold
 
 
-def serve(inp,out,model,boundaries,*,clock=time.perf_counter):
-    gate=SessionGate(boundaries)
+def serve(inp,out,model,boundaries,*,clock=time.perf_counter,history_mode="preserve"):
+    gate=SessionGate(boundaries,history_mode=history_mode)
     mel=StreamingMel(22050)
     post=ZeroPost()
     worker=IncrementalBeatThis(model)
@@ -43,7 +43,7 @@ def serve(inp,out,model,boundaries,*,clock=time.perf_counter):
             if not np.isfinite(samples).all():raise ValueError("invalid PCM")
             hard=gate.step(session,seq,epoch,reset,blocks)
             if hard:
-                worker.reset();mel.reset();post.reset();origin=seq*.02
+                worker.reset();mel.reset();post.reset();origin=(seq-blocks+1)*.02
             event=None;start=clock()
             for j in range(blocks):
                 # Discard ALL events produced while repairing the old block.
@@ -69,6 +69,7 @@ def main():
     parser.add_argument("--sha256",required=True)
     parser.add_argument("--boundaries",nargs="+",type=int,required=True)
     parser.add_argument("--fold",action="store_true",help="isolated CPU norm/rotary optimization")
+    parser.add_argument("--history-mode",choices=("reset","preserve"),default="preserve")
     args=parser.parse_args()
     torch.set_num_threads(1);torch.set_num_interop_threads(1)
     # A CLI process owns this isolated model; no changes to a caller's model.
@@ -77,7 +78,7 @@ def main():
         restore=configure(model,"conv+rope")
         if args.fold:chunk_rotary(model);norm_fold(model)
     try:
-        serve(sys.stdin.buffer,sys.stdout.buffer,model,args.boundaries)
+        serve(sys.stdin.buffer,sys.stdout.buffer,model,args.boundaries,history_mode=args.history_mode)
     finally:
         restore()
 

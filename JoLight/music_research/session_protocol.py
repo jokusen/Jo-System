@@ -7,9 +7,13 @@ HEADER=struct.Struct('<QQQ?B') # session, seq, cue epoch, reset, PCM blocks
 REPLY=struct.Struct('<QQQ?d??d') # only current block's event
 BLOCK=441*4
 class SessionGate:
-    def __init__(self,boundaries):
-        if not boundaries or boundaries[0]!=0 or boundaries!=sorted(set(boundaries)):raise ValueError('boundaries')
+    def __init__(self,boundaries,*,history_mode="preserve"):
+        if (type(boundaries) not in (tuple,list) or not boundaries or len(boundaries)>4650
+                or any(type(n) is not int or n<0 or n>=2**63 for n in boundaries)
+                or boundaries[0]!=0 or list(boundaries)!=sorted(set(boundaries))):raise ValueError('boundaries')
+        if history_mode not in ("reset","preserve"):raise ValueError('history mode')
         self.boundaries=tuple(boundaries);self.session=0;self.previous=-1;self.epoch=-1
+        self.history_mode=history_mode
     def step(self,session,seq,epoch,reset,blocks):
         if any(type(n) is not int or n<0 for n in (session,seq,epoch,blocks)) or type(reset) is not bool or not session or blocks not in (1,2):raise ValueError('header')
         if session<self.session or epoch<self.epoch or seq<=self.previous:raise ValueError('old')
@@ -25,7 +29,7 @@ class SessionGate:
         else:
             if blocks==2 and not reset:raise ValueError('repair requires cue reset')
             if epoch!=self.epoch and not reset:raise ValueError('epoch')
-            hard=False
+            hard=reset and self.history_mode=="reset"
         if new and epoch<=self.epoch:raise ValueError('new session epoch')
         self.session=session;self.previous=seq;self.epoch=epoch
         return hard
