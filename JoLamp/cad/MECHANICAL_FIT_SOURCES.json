@@ -1,0 +1,122 @@
+{
+  "schema": "jolamp-mechanical-fit/v1",
+  "production_release": false,
+  "source_description": "Original prototype source files from verified retained project and backup; four generators independently reproduced corresponding mesh outputs.",
+  "sources": [
+    {
+      "path": "v1.10/make_coupon.py",
+      "sha256": "abbe52c6cd0ea109c25e8f9b30d6e5dd13842fee85c035332da5283fcce5c7fc",
+      "bytes": 1685,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.10/steckprobe.scad",
+      "sha256": "a0e68aca644c0f9becac800f93999fac99b955636546cb87aff8183ac16729bf",
+      "bytes": 154,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.10/steckprobe.stl",
+      "sha256": "f3a4f442113c2264ec407c1da796f25d3d04e205f2177329252521975d847134",
+      "bytes": 168084,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.10/geometry.json",
+      "sha256": "647fe64d7ad2a154b388905cf0ffd13c97b3309b359ff8b62f7b75cbc261d015",
+      "bytes": 388,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.11/make_coupon.py",
+      "sha256": "1179f894dc4cae16506b61034feac0a4a475565bcd0a694634776e27717ac021",
+      "bytes": 1682,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.11/steckprobe.scad",
+      "sha256": "7b1b209c1abd25ecdb0fc46e7eafe15a8461efa1312b79a1543b450e93c29ab8",
+      "bytes": 151,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.11/steckprobe.stl",
+      "sha256": "f8a2efa9ca6b3025cd6434f88cb83d51e6705cbcb4c5f36258d11a93ac860a49",
+      "bytes": 168084,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.11/geometry.json",
+      "sha256": "289a5bb793173fe231268f9b8f5c95723b16515b009d127887b05ee8728bdf98",
+      "bytes": 387,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.12/make_ring.py",
+      "sha256": "dbd34dfc5e4fb3fc2d5a94ac3a52701cfb1e294e72aee1f5b8ef56178dce5782",
+      "bytes": 1689,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.12/bodenring.scad",
+      "sha256": "847e30b0eda4d7ba86288c7c1e871b3d8b57a5ed88a739f07f3ea3c9f4d4710a",
+      "bytes": 164,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.12/bodenring.stl",
+      "sha256": "3c560d1a3681a13b88aef3851520fda28e46d1213b3499b506055adcc6c42d60",
+      "bytes": 216084,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.12/geometry.json",
+      "sha256": "6fa2a20aa5b1603d9c8cd06b9872ab7667984d069532208b4a21f8c481214327",
+      "bytes": 422,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.21/JoLamp_V1_21_Einschub.scad",
+      "sha256": "c854eff8bf13ff318dac0b07fa514ccf129c959dc174aca3648915aef6d103e8",
+      "bytes": 2384,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.21/passprobe/make_coupon.py",
+      "sha256": "db127c3f30fedf73c50dd387a79d56df3c4e92081993027e96658fd34f233eb3",
+      "bytes": 3623,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.21/passprobe/passprobe.stl",
+      "sha256": "ec9a165a1838e3b58bcec6f3ea446f4519807a30b2765ba6c1cab6aebabd36f8",
+      "bytes": 11884,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.21/passprobe/geometry.json",
+      "sha256": "fc535c7ec0b4dd0a99e3ed68922aea61b46c8e3e092d07f6ffa6cbfcc5a58d38",
+      "bytes": 1625,
+      "license": "CERN-OHL-S-2.0"
+    },
+    {
+      "path": "v1.21/passprobe/INDEPENDENT_DIMENSION_AUDIT.json",
+      "sha256": "d6b9971cb1fa652da11f10cacec63bcf00abd54cd06b1fd9728915323b208529",
+      "bytes": 589,
+      "license": "CERN-OHL-S-2.0"
+    }
+  ],
+  "status": {
+    "v1.10": "Printed fit coupon; user confirmed fit without play, tighter desired; no retention claim",
+    "v1.11": "Printed coupon, user confirmed fit; no quantified load test",
+    "v1.12": "Complete bottom ring printed; installation/tolerances/retention not newly verified",
+    "v1.21": "Original draft full CAD 5.5 mm base; separate ABCD coupon 6.5 mm base; no physical fit or full design release"
+  },
+  "excluded": [
+    "G-code",
+    "printer/tool profiles",
+    "upload receipts",
+    "private photographs",
+    "operational logs"
+  ]
+}

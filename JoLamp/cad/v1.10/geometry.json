@@ -1,0 +1,13 @@
+{
+  "spigot_od_mm": 45.7,
+  "tube_id_mm": 46,
+  "radial_nominal_clearance_mm": 0.15,
+  "engagement_mm": 5,
+  "lead_in_chamfer_mm": 0.3,
+  "coupon_flange_od_mm": 50,
+  "coupon_flange_height_mm": 1.6,
+  "bore_mm": 40,
+  "volume_mm3": 3042.4891126819007,
+  "closed_edges": true,
+  "scope": "fit coupon only; reuse original V1.6 50/46 tube; full 64x4 flange not printed; no retention claim"
+}

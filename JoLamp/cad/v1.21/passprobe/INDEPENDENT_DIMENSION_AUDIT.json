@@ -1,0 +1,21 @@
+{
+  "passprobe_mesh_sha256": "ec9a165a1838e3b58bcec6f3ea446f4519807a30b2765ba6c1cab6aebabd36f8",
+  "components": 5,
+  "section_verified": true,
+  "tongue_sizes_verified": true,
+  "uploaded_gcode_hash_verified": true,
+  "support_mount_pitch_mm": [
+    50,
+    58.5
+  ],
+  "rail_base_coupon_mm": 6.5,
+  "rail_base_old_draft_mm": 5.5,
+  "board_underside_if_A_mm": 15.5,
+  "physical_fit": "pending",
+  "full_design_release": false,
+  "open": [
+    "sync full CAD with 6.5 mm base",
+    "check actual fasteners and PCB underside",
+    "full length rail and retention and contact hardware"
+  ]
+}

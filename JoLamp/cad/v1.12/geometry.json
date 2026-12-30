@@ -1,0 +1,15 @@
+{
+  "spigot_od_mm": 45.8,
+  "tube_id_mm": 46,
+  "radial_nominal_clearance_mm": 0.1,
+  "engagement_mm": 5,
+  "lead_in_chamfer_mm": 0.3,
+  "flange_od_mm": 64,
+  "flange_height_mm": 4,
+  "flange_chamfer_mm": 0.8,
+  "overall_height_mm": 9,
+  "bore_mm": 40,
+  "volume_mm3": 9660.485499653843,
+  "closed_edges": true,
+  "scope": "full bottom ring; original V1.6 flange and V1.11 spigot; retention and integration not verified"
+}
