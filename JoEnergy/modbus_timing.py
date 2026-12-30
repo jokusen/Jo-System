@@ -96,14 +96,22 @@ def _capture_rows(source):
                 raise ValueError("Capture changed; analyze a stable copy")
 
 
-def parse_messages(source, *, with_session=True):
+def parse_messages(source, *, with_session=True, fragment_gap=MAX_GAP, with_boundaries=False):
     """Decode bounded MBAP candidates, preserving receive timestamps.
 
     Older captures lack a connection identity. On a new day, malformed
     chunk or long/backward gap we conservatively break that continuity.
     The default triples preserve the session epoch for pairing; the legacy
-    two-field view is suitable only for display.
+    two-field view is suitable only for display. A stricter fragment gap
+    may be selected by the register reconstruction. The opt-in boundary
+    markers (timestamp or None, None, epoch) are for stateful analyses
+    that must invalidate observations even when a damaged tail has no
+    following complete frame. The default audit contract is unchanged.
     """
+    if (type(fragment_gap) not in (int,float) or not math.isfinite(fragment_gap)
+            or not 0<fragment_gap<=MAX_GAP
+            or type(with_boundaries) is not bool or (with_boundaries and not with_session)):
+        raise ValueError("Invalid fragment gap/boundary options")
     pending=bytearray()
     last_time=last_conn=last_file=None
     epoch=0
@@ -111,12 +119,25 @@ def parse_messages(source, *, with_session=True):
     for when,raw,conn,file in _capture_rows(source):
         if raw is None:
             pending.clear()
-            last_time=last_conn=last_file=None
             epoch+=1
+            if with_boundaries:
+                yield last_time,None,epoch
+            last_time=last_conn=last_file=None
             continue
-        if (last_time is None or conn!=last_conn or
-                (conn is None and file!=last_file) or
-                not 0 <= (when-last_time).total_seconds() <= MAX_GAP):
+        # For an explicitly stricter fragment deadline, a delayed chunk
+        # on the same connection may still be the tail of an abandoned
+        # message. Discard that entire chunk, even after a long idle gap.
+        same_stream=(last_time is not None and conn==last_conn and
+                     (conn is not None or file==last_file))
+        if (fragment_gap<MAX_GAP and pending and same_stream and
+                (when-last_time).total_seconds()>fragment_gap):
+            pending.clear()
+            epoch+=1
+            if with_boundaries:
+                yield when,None,epoch
+            last_time,last_conn,last_file=when,conn,file
+            continue
+        if (not same_stream or not 0 <= (when-last_time).total_seconds() <= MAX_GAP):
             pending.clear()
             epoch+=1
         last_time,last_conn,last_file=when,conn,file
@@ -145,6 +166,8 @@ def parse_messages(source, *, with_session=True):
             if count>MAX_FRAMES:
                 raise ValueError("Choose a shorter capture interval")
             yield (when,msg,epoch) if with_session else (when,msg)
+    if pending and with_boundaries:
+        yield last_time,None,epoch+1
 
 
 def is_read_request(fc, payload):
