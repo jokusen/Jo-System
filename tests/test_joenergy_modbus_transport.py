@@ -57,6 +57,20 @@ class TransportTest(unittest.TestCase):
         self.assertEqual(report["paired_read_replies"],0)
         self.assertNotIn(q.hex(),str(report))
 
+    def test_capture_parser_preserves_invalid_protocol_evidence(self):
+        import json
+        now=datetime(2026,10,11,10,tzinfo=timezone.utc)
+        valid=packet(33,4,struct.pack(">HH",2,2))
+        invalid=packet(33,4,struct.pack(">HH",2,2),tx=3,proto=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"rx_2026-10-11.jsonl"
+            rows=[{"timestamp":now.isoformat(),"hex":frame.hex()} for frame in (valid,invalid)]
+            path.write_text("\n".join(map(json.dumps,rows))+"\n")
+            result=audit.audit(audit.parse_messages(Path(tmp)))
+        self.assertEqual(result["invalid_mbap"],1)
+        self.assertEqual(result["total_frames"],2)
+        self.assertIs(result["all_mbap_protocol_zero"],False)
+
     def test_empty_capture_proves_no_protocol_or_transaction(self):
         report=audit.audit([])
         self.assertIs(report["all_mbap_protocol_zero"],False)

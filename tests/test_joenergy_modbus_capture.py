@@ -161,6 +161,19 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(calls,[("127.0.0.1",15002)])
         self.assertEqual(victim.read_bytes(),b"untouched")
 
+    def test_interrupted_journal_tail_cannot_consume_next_received_event(self):
+        self.root.mkdir(mode=0o700)
+        filename=datetime.now(timezone.utc).strftime("rx_%Y-%m-%d.jsonl")
+        path=self.root/filename
+        path.write_bytes(b'{"timestamp":')
+        path.chmod(0o600)
+        request=bytes.fromhex("000100000006210300040002")
+        with capture.CaptureDirectory(self.root) as out:
+            out.append(request,"a"*32)
+        self.assertTrue(path.read_bytes().startswith(b'{"timestamp":\n'))
+        rows=list(timing.parse_messages(self.root))
+        self.assertEqual([row[1] for row in rows],[request])
+
     def test_one_capture_lock_and_private_files(self):
         with capture.CaptureDirectory(self.root) as out:
             out.status({"connection":"connecting"})

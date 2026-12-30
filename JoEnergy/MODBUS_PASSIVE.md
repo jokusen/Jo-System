@@ -36,6 +36,8 @@ müssen bei Dauerbetrieb berücksichtigt werden. Privater Status und
 tägliches JSONL-Journal (0600) bleiben lokal. Vorhandene unsichere
 Verzeichnisse/Dateien, Links und ein zweiter neuer Writer werden
 abgewiesen; Speicherfehler stoppen statt Wiederverbindungen auszulösen.
+Ein unvollständiges Journalende wird vor dem nächsten Ereignis nur
+durch einen Zeilentrenner abgegrenzt, ohne frühere Bytes zu löschen.
 Die ursprünglichen Felder timestamp, direction, hex und length
 bleiben für vorhandene Leser erhalten. connection_id trennt neu
 hergestellte TCP-Verbindungen; alte Journale ohne dieses Feld bleiben
@@ -64,7 +66,8 @@ er beweist nicht die realen RS485-Bytes.
 
 Der gemeinsame MBAP-Parser erhält fragmentierte und gebündelte
 Chunks, setzt Verarbeitung bei Verbindungswechsel, ungültiger
-Länge, fehlendem Chunk oder Zeitlücke zurück. Anfrage-Antwort-Paare
+Länge, fehlendem Chunk oder Zeitlücke zurück. Abgelehnte MBAP-Header
+bleiben explizit als ungültige Audit-Ereignisse sichtbar. Anfrage-Antwort-Paare
 benötigen eindeutige Transaktions-/Unit-/Funktionsbezüge und passende
 Nutzdatenlänge. Gleichartige offene Anfragen, mehrdeutige Richtungen,
 fehlende Daten und Ausnahmen werden nicht als eindeutige Antwort

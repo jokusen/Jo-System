@@ -126,8 +126,15 @@ def parse_messages(source, *, with_session=True):
             if proto!=0 or not 2<=length<=254:
                 # A passive observer has no reliable byte-offset resync
                 # marker in MBAP. Do not invent a frame from shifted bytes.
+                rejected=bytes(pending[:8])
                 pending.clear()
                 epoch+=1
+                count+=1
+                if count>MAX_FRAMES:
+                    raise ValueError("Choose a shorter capture interval")
+                # Preserve framing rejection as an invalid event for both
+                # auditors, while never trying to resync shifted bytes.
+                yield (when,rejected,epoch) if with_session else (when,rejected)
                 break
             length+=6
             if len(pending)<length:

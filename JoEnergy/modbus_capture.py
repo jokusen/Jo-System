@@ -136,13 +136,17 @@ class CaptureDirectory:
                "direction":"bus_to_jostage","hex":received.hex(),
                "length":len(received),"connection_id":connection_id}
         self._check_existing(name)
-        fd=os.open(name,os.O_WRONLY|os.O_CREAT|os.O_APPEND|FILE_FLAGS,0o600,dir_fd=self.fd)
+        fd=os.open(name,os.O_RDWR|os.O_CREAT|os.O_APPEND|FILE_FLAGS,0o600,dir_fd=self.fd)
         with os.fdopen(fd,"a",encoding="utf-8") as out:
             info=os.fstat(out.fileno())
             if (not _safe_file(info)
                     or not os.path.samestat(info,os.stat(name,dir_fd=self.fd,follow_symlinks=False))):
                 raise ValueError("Unsafe journal file")
-            out.write(json.dumps(event,separators=(",",":"))+"\n")
+            # A prior interrupted write may lack a trailing newline.
+            # Preserve the old bytes and delimit the next complete event;
+            # the offline parser treats a malformed tail as a break.
+            prefix="\n" if info.st_size and os.pread(out.fileno(),1,info.st_size-1)!=b"\n" else ""
+            out.write(prefix+json.dumps(event,separators=(",",":"))+"\n")
 
 
 def receive(host,port,root,*,duration,connect=socket.create_connection,
