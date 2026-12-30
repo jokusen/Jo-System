@@ -1,0 +1,89 @@
+{
+  "patch": {
+    "fixtures": [
+      {
+        "name": "Virtual spot",
+        "profile": "spotone_11",
+        "address": 101,
+        "enabled": true,
+        "invert_pan": false,
+        "invert_tilt": false,
+        "side": "left",
+        "zone": "main",
+        "roles": [
+          "partylicht"
+        ],
+        "universe": 1,
+        "home_pan": 0.5,
+        "home_tilt": 0.5
+      },
+      {
+        "name": "Virtual wash",
+        "profile": "washq_14",
+        "address": 301,
+        "enabled": true,
+        "invert_pan": false,
+        "invert_tilt": false,
+        "side": "right",
+        "zone": "main",
+        "roles": [
+          "raumlicht"
+        ],
+        "universe": 1,
+        "home_pan": 0.5,
+        "home_tilt": 0.5
+      }
+    ]
+  },
+  "room": {
+    "room": {
+      "name": "Example",
+      "width": 8,
+      "depth": 6,
+      "height": 3
+    },
+    "zones": [
+      {
+        "name": "room",
+        "label": "Virtual room",
+        "x": 0,
+        "y": 0,
+        "width": 8,
+        "depth": 6
+      }
+    ],
+    "fixtures": [
+      {
+        "name": "Virtual spot",
+        "kind": "moving_spot",
+        "x": 2,
+        "y": 1,
+        "z": 2.5,
+        "target_zone": "room",
+        "pan_center": 0.5,
+        "tilt_center": 0.5,
+        "pan_span_m": 8.0,
+        "tilt_span_m": 7.0,
+        "beam_radius_m": 0.3,
+        "pan_gain": 1.0,
+        "tilt_gain": 1.0
+      },
+      {
+        "name": "Virtual wash",
+        "kind": "moving_wash",
+        "x": 6,
+        "y": 1,
+        "z": 2.5,
+        "target_zone": "room",
+        "pan_center": 0.5,
+        "tilt_center": 0.5,
+        "pan_span_m": 8.0,
+        "tilt_span_m": 7.0,
+        "beam_radius_m": 0.3,
+        "pan_gain": 1.0,
+        "tilt_gain": 1.0
+      }
+    ],
+    "objects": []
+  }
+}

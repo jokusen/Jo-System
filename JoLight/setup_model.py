@@ -149,6 +149,10 @@ class SetupDocument:
     def validate(self):
         self._patches(self._fixtures)
 
+    def validated_patches(self):
+        """Return detached immutable fixture records for offline renderers."""
+        return tuple(self._patches(self._fixtures))
+
     def next_free_address(self, profile_key, universe=1, ignore_name=None):
         _integer(universe, 1, 1)
         if profile_key not in self._profiles:
