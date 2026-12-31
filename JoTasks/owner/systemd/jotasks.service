@@ -1,0 +1,22 @@
+[Unit]
+Description=JoTasks - lokale Aufgabenverwaltung jo-operator
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/jo-operator/JoTasks
+ExecStart=/usr/bin/python3 -u /home/jo-operator/JoTasks/jotasks.py serve --bind 127.0.0.1
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/jo-operator/.local/share/jotasks-reference /home/jo-operator/.config/jotasks-reference
+PrivateTmp=yes
+UMask=0077
+Nice=10
+CPUQuota=30%
+
+[Install]
+WantedBy=default.target

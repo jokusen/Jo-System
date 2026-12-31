@@ -1,0 +1,2514 @@
+{
+  "source_revision": "5de33ee149490b7747b802e95999f16159e496ac",
+  "source_kind": "operator-authorized tracked original source; no private repository history",
+  "profile": "reference; example bindings; not an installation of the production operator",
+  "files": [
+    {
+      "path": ".github/workflows/regression.yml",
+      "original_sha256": "addd4dda4cbe19d340214ce5fe41ec7dc513391094d5e6953752af53679e025e",
+      "sha256": "addd4dda4cbe19d340214ce5fe41ec7dc513391094d5e6953752af53679e025e",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": ".gitignore",
+      "original_sha256": "a1aab6146099d0f07c5c567da4ce117d45b82fff7479780d0c0adb94af8f02a6",
+      "sha256": "a1aab6146099d0f07c5c567da4ce117d45b82fff7479780d0c0adb94af8f02a6",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "_codex_pty_exec.py",
+      "original_sha256": "aa58430ff860c113c26bc7b08737c031e57ca5d61d9f0802be69a5d85364b6e5",
+      "sha256": "aa58430ff860c113c26bc7b08737c031e57ca5d61d9f0802be69a5d85364b6e5",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "acceptance_workflow.py",
+      "original_sha256": "e0ca884c74b3dc252e3240d28453c65ef3bf07098798da8b13266cc340e3036b",
+      "sha256": "065e97bc7596446091fcc9398752b7b4bec936ffa46b855fe41fa3af92d65928",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "agent_router.py",
+      "original_sha256": "311d352a158822269a3ab7686e223d8e2c6aa2abfc81e208c0eabda0e4f6ab3a",
+      "sha256": "311d352a158822269a3ab7686e223d8e2c6aa2abfc81e208c0eabda0e4f6ab3a",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ai_software.py",
+      "original_sha256": "3c4e027fd3bfce9bef21804e0bec10d3976df168975263020be3f376581700a2",
+      "sha256": "3c4e027fd3bfce9bef21804e0bec10d3976df168975263020be3f376581700a2",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "antigravity_batch.py",
+      "original_sha256": "d8fec7ee5f0c046ee5593a176e3b95745aaa2f3ebd9ce1a97574f9c0a4e9dd0a",
+      "sha256": "d8fec7ee5f0c046ee5593a176e3b95745aaa2f3ebd9ce1a97574f9c0a4e9dd0a",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "antigravity_native.py",
+      "original_sha256": "75528204f0e86a7e8f8da1714715296204c39a0e55531972bf054c87f8996f83",
+      "sha256": "75528204f0e86a7e8f8da1714715296204c39a0e55531972bf054c87f8996f83",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "antigravity_planning.py",
+      "original_sha256": "1bb076531cce2bfca9166e83f1b3015e106c607008aa2877decc9940e8c61932",
+      "sha256": "1bb076531cce2bfca9166e83f1b3015e106c607008aa2877decc9940e8c61932",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "antigravity_preparation.py",
+      "original_sha256": "ea0d769fe80a3a69baa7073e19d667e63195decd1df345eddebd939ade5288e7",
+      "sha256": "86cad4731e6f84d42a98495d7f045785bc6ab720ed12840fd0ffc6b69e980a9e",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "antigravity_project.py",
+      "original_sha256": "04c8388bdccd2ddf6c04f47ba5482b0e21cebce9422dd9d2715287bbfe6b59ec",
+      "sha256": "04c8388bdccd2ddf6c04f47ba5482b0e21cebce9422dd9d2715287bbfe6b59ec",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "antigravity_provider.py",
+      "original_sha256": "15c02ae5a54b6d8a2fc70241bbe55eb99e3b0b35e0db32631c10ceaa91a0d81c",
+      "sha256": "15c02ae5a54b6d8a2fc70241bbe55eb99e3b0b35e0db32631c10ceaa91a0d81c",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "antigravity_task_review.py",
+      "original_sha256": "b994796e27465a179c2e36915a394c909a4b434d3f73c2c57729407cec258100",
+      "sha256": "b994796e27465a179c2e36915a394c909a4b434d3f73c2c57729407cec258100",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "autopilot_v1.py",
+      "original_sha256": "6f54c7b399dbc0ed3560b22bfd1a9da203401dfcfbe174c10c82cb5c1eb922f4",
+      "sha256": "6f54c7b399dbc0ed3560b22bfd1a9da203401dfcfbe174c10c82cb5c1eb922f4",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "chatgpt_plan_catalog.py",
+      "original_sha256": "ee6d152d924fac8216edec1d6b52146a7077b3463ee901aa156c769f61c97308",
+      "sha256": "157fd4f0b487252f0de25b6d5cf65af4f2d55c84b12604f7a96620c819e3ef37",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "chatgpt_plan_owner.py",
+      "original_sha256": "cbd2929fdf16b6180a005c9a1cfb9a5e6115fcba72c5296a119cbe5a288454f0",
+      "sha256": "bd515117b0a962a3de7994100a449b8b37ffb8fcda838adf1399223bf612ab76",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "chatgpt_plan_renewal.py",
+      "original_sha256": "26f8ac0748f21b679789faca16f33db097ddbf56f20f4699d47ef75937d885b9",
+      "sha256": "fa7f9577e0034ae8624fab0a4ba31297ed916227de80db5c4b3edc5db3d3a957",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "chatgpt_plan_responses.py",
+      "original_sha256": "7556aa0df361e0cf0fd04728f8d9e5c5b86df6d4937e1f70d3d3c83cf490e2d4",
+      "sha256": "7556aa0df361e0cf0fd04728f8d9e5c5b86df6d4937e1f70d3d3c83cf490e2d4",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "chatgpt_plan_transport.py",
+      "original_sha256": "d9722fdc3ba506e058ec97b1f56fc54816e7406d97416c961b3b1472c8c28525",
+      "sha256": "d9722fdc3ba506e058ec97b1f56fc54816e7406d97416c961b3b1472c8c28525",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ci_profiles.py",
+      "original_sha256": "b2bdfde79427e7a33b3cbd76da74fb5f3a261b0f91d606f0f6be49a3a787ed9f",
+      "sha256": "b2bdfde79427e7a33b3cbd76da74fb5f3a261b0f91d606f0f6be49a3a787ed9f",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "codex_appserver.py",
+      "original_sha256": "3265479dac782d2260dfa1f7f7e9197c6e167f05a9d8d0660f14c895ad635d57",
+      "sha256": "3265479dac782d2260dfa1f7f7e9197c6e167f05a9d8d0660f14c895ad635d57",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "codex_jobs.py",
+      "original_sha256": "948c93f0f62d8219f34f666e213c20253646de3300b4ae503da20a527f1f8960",
+      "sha256": "bd9c607fe17fe504e9a5e2278da2d008645e0b84ed4308a82171d5590e47dcc9",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "codex_native.py",
+      "original_sha256": "a0c0ffbc28a3fc923f70d93ca987adea8628cd70b55ff882f4ede98b9d43254d",
+      "sha256": "a0c0ffbc28a3fc923f70d93ca987adea8628cd70b55ff882f4ede98b9d43254d",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "codex_provider.py",
+      "original_sha256": "2af22aa2e03ca15fc120b20f35696dc691fbbea61004544e072e172b6e7f4c34",
+      "sha256": "2af22aa2e03ca15fc120b20f35696dc691fbbea61004544e072e172b6e7f4c34",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "control.py",
+      "original_sha256": "ba5e7f82d9aa9bf4091fb18dcc6723baa8e941bd5674b31bbfd0fdad12c28b2d",
+      "sha256": "3e392bd80e9e2a53b1193d7d549421fb9afeca542817222513cf37d017cadfcd",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "diagnostics/offline_http_metadata/response_metadata.py",
+      "original_sha256": "d92f7d16d42385b2478a71f5cf3f186416422ebfb94e41d02b8231dea0d7622d",
+      "sha256": "d92f7d16d42385b2478a71f5cf3f186416422ebfb94e41d02b8231dea0d7622d",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "diagnostics/offline_http_metadata/response_metadata_binding.py",
+      "original_sha256": "6ba9784b0185d0ac1f369bbc9ba38258b69a139e4d4e864adbd3a6cfc67d36e3",
+      "sha256": "6ba9784b0185d0ac1f369bbc9ba38258b69a139e4d4e864adbd3a6cfc67d36e3",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "diagnostics/offline_http_metadata/response_metadata_capture.py",
+      "original_sha256": "49d83abe2b3d33e1c85332101d6475a95778d9e3f2b1fae1c59cf309b825949b",
+      "sha256": "49d83abe2b3d33e1c85332101d6475a95778d9e3f2b1fae1c59cf309b825949b",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "diagnostics/offline_http_metadata/response_metadata_claim.py",
+      "original_sha256": "bcee50a1558c0945e4911e9707437192805923c52717fb110b4851c2e4002ce6",
+      "sha256": "bcee50a1558c0945e4911e9707437192805923c52717fb110b4851c2e4002ce6",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "diagnostics/offline_http_metadata/response_metadata_pipe.py",
+      "original_sha256": "32ff66a303c42dd06c001dfa74ebcc5501906fc03cd74555c598df2683d36e6f",
+      "sha256": "32ff66a303c42dd06c001dfa74ebcc5501906fc03cd74555c598df2683d36e6f",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "diagnostics/offline_http_metadata/retention.py",
+      "original_sha256": "406dd0aec11899a25d30e80ad219ac93636dd4a1a0bc4d1dcdba0e0168ee0f98",
+      "sha256": "406dd0aec11899a25d30e80ad219ac93636dd4a1a0bc4d1dcdba0e0168ee0f98",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "diagnostics/offline_http_metadata/test_response_metadata.py",
+      "original_sha256": "9dd7a0993f5ae8c91378930f6d09762507e3f6da89c29724f7f4f3f00af0a166",
+      "sha256": "9dd7a0993f5ae8c91378930f6d09762507e3f6da89c29724f7f4f3f00af0a166",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "diagnostics/offline_http_metadata/test_response_metadata_binding.py",
+      "original_sha256": "f366ea21ed0c144a3a97de7d068379bbdb7c39073071036e1f98c6eb334e53b3",
+      "sha256": "f366ea21ed0c144a3a97de7d068379bbdb7c39073071036e1f98c6eb334e53b3",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "diagnostics/offline_http_metadata/test_response_metadata_capture.py",
+      "original_sha256": "813b1769746ab8dcee037a26670da009cd6aec7cf6f41a061d9cd28effe3c0c7",
+      "sha256": "813b1769746ab8dcee037a26670da009cd6aec7cf6f41a061d9cd28effe3c0c7",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "diagnostics/offline_http_metadata/test_response_metadata_pipe.py",
+      "original_sha256": "a272881ffb765158f1b81d33fffa53dbeb58dbafbd1d38f9dd62aec7c979fde0",
+      "sha256": "a272881ffb765158f1b81d33fffa53dbeb58dbafbd1d38f9dd62aec7c979fde0",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "docs/JOTASKS_DAILY_SCHEDULE_PLAN.md",
+      "original_sha256": "cbe3883f6e75a848dc639ff42f10eb1d1a0766d2a19b5f44f911172537bbb228",
+      "sha256": "cbe3883f6e75a848dc639ff42f10eb1d1a0766d2a19b5f44f911172537bbb228",
+      "adapted": false,
+      "license": "CC-BY-SA-4.0"
+    },
+    {
+      "path": "docs/JOTASKS_JODIAG_OFFLINE_PROFILE.md",
+      "original_sha256": "f9d8ff9692605c8ba21e087a9aacfd8a41b382a48cccf3b2a2ca48dd5734ad91",
+      "sha256": "f9d8ff9692605c8ba21e087a9aacfd8a41b382a48cccf3b2a2ca48dd5734ad91",
+      "adapted": false,
+      "license": "CC-BY-SA-4.0"
+    },
+    {
+      "path": "docs/JOTASKS_PRELAUNCH_CONTRACT.md",
+      "original_sha256": "c107ed025577639de7771bc98f69d5275672ca77df3dc9da42bbbc076fb58a62",
+      "sha256": "c107ed025577639de7771bc98f69d5275672ca77df3dc9da42bbbc076fb58a62",
+      "adapted": false,
+      "license": "CC-BY-SA-4.0"
+    },
+    {
+      "path": "docs/JOTASKS_PROJECT_RESOURCE_GATE.md",
+      "original_sha256": "499013e3ac6bf744c5e612bfa429a42b82d714cc4ccaf6786b6f17a24c088fe2",
+      "sha256": "499013e3ac6bf744c5e612bfa429a42b82d714cc4ccaf6786b6f17a24c088fe2",
+      "adapted": false,
+      "license": "CC-BY-SA-4.0"
+    },
+    {
+      "path": "docs/JOTASKS_SIGNED_REVIEW_FIXTURE.md",
+      "original_sha256": "2dc3de31728d2a1cfa78dc8ac97e740d46ff5ea0a07cf27a0f2fa36758ba60c7",
+      "sha256": "2dc3de31728d2a1cfa78dc8ac97e740d46ff5ea0a07cf27a0f2fa36758ba60c7",
+      "adapted": false,
+      "license": "CC-BY-SA-4.0"
+    },
+    {
+      "path": "github_broker.py",
+      "original_sha256": "b78cd2946509fa0dadee0c8f884c6e6844190abbb0fd36cce327d8050c07b0a8",
+      "sha256": "b78cd2946509fa0dadee0c8f884c6e6844190abbb0fd36cce327d8050c07b0a8",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "github_delivery.py",
+      "original_sha256": "3546a0bcdeff6054ec60a976054d7aa2bd2804ce06a834f7f4d46d82bd3f2103",
+      "sha256": "3a879ff503911e0fc5885a5296c29dbd822d97deedd1f727f56e7c6da063aa25",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "host_acceptance_pr44.py",
+      "original_sha256": "613712c3a87303680bcb20c2872300abed4ff69a64d9361ffbfe13e4d2cad4c2",
+      "sha256": "dc99c63ce250afedec09895041be5629f835c9a7a637343223c090943a59b014",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "host_observation.py",
+      "original_sha256": "1f2ec0dd92f714d37810df43df8848beec6d2cc3205f3ac2393fe5c903bc3847",
+      "sha256": "82614ad61d368bd65b92acb91968d8e787b800faeee84f69f9f0c4b4e7c4e0c6",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "host_tool_event_diagnostic_pr44.py",
+      "original_sha256": "b767a94525d81ac8ed0794d758d76da7749b1a8192076d1eb533aa6a4dd554c9",
+      "sha256": "55efb29be0ebb74c6d6208406ba16a8279a549e99b93708691df61a02f906f80",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "intervals_ci_contract.py",
+      "original_sha256": "072c81b89e3bb6c5920a75d18a3f504db0960d3580e2e0a03d82433492492dc9",
+      "sha256": "bab15af050ca4f102269748ad90f0b042d29edc7cf1440bfd6cb79b2a75fd9f5",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "intervals_delivery.py",
+      "original_sha256": "e5603b97e8786bae05acd1876be6ca891afe57a0c1e91e691a363d1923c6ac76",
+      "sha256": "e5603b97e8786bae05acd1876be6ca891afe57a0c1e91e691a363d1923c6ac76",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "intervals_functional.py",
+      "original_sha256": "fd0900eb92c00bde141d9e11de61ecfd3f2281e7e551cae72487202e62d3adfc",
+      "sha256": "fd0900eb92c00bde141d9e11de61ecfd3f2281e7e551cae72487202e62d3adfc",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "intervals_transport.py",
+      "original_sha256": "5a95fcbb8a68539b198d1bf0509b37f6f1aa0ba0f536976dbfb745324696dffe",
+      "sha256": "b75cb5957c3d747854e58a3ebb7bd07c7b31e854c1f1fc3d966d7d2562ce4ede",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_approval_http.py",
+      "original_sha256": "d94ba9bcb06a0be4aa62a6dcfff3d2d3c73815101b15f0970576fe867b08a6bf",
+      "sha256": "d94ba9bcb06a0be4aa62a6dcfff3d2d3c73815101b15f0970576fe867b08a6bf",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_forms.py",
+      "original_sha256": "baef367ccc43bea492f0f80e89fd44cb075065ad761f419e1aa7807b20fbd434",
+      "sha256": "baef367ccc43bea492f0f80e89fd44cb075065ad761f419e1aa7807b20fbd434",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_handoff.py",
+      "original_sha256": "0829345edb32b514f6c6e53c875a8a33185187647841bb0ddf9960a4485aeb2c",
+      "sha256": "5e0eccda1d52667f6a888997a0cf1beb29bfa988f10d0552ef5e133c0e448356",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_owner_approval.py",
+      "original_sha256": "43a8aa80c2a0becef1c9cbb19b105a3d5c61f6d157fdc1cd94c7b90000ab622d",
+      "sha256": "fb407643c9eaf22fe1b636e34f2fe10860ba00b0d8c30c52c7a5f5ca4d1e6d65",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_planner.py",
+      "original_sha256": "0b04a7475ee13212835c36993bda6b8a504fcdfac09b7e4524245ea975e58538",
+      "sha256": "4ae62f4887b999d141bb3eb05f3adc73c081af3d7eca9041f00e0a6b691d55f2",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_provider_health.py",
+      "original_sha256": "1df62dd6281c05fbcadab38b1cea6198f825845ae88d328661e9b4f3c061101f",
+      "sha256": "1df62dd6281c05fbcadab38b1cea6198f825845ae88d328661e9b4f3c061101f",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_software_scope.py",
+      "original_sha256": "c52584ffd059cdeaa57d552cc1633c4f872ccee89ad210515656ef507aa4fa5b",
+      "sha256": "c52584ffd059cdeaa57d552cc1633c4f872ccee89ad210515656ef507aa4fa5b",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_tasks.py",
+      "original_sha256": "7a9ac95d0f0ff5b1eec558b740ce240b84154beedee06e4dfae1781ce97fddb8",
+      "sha256": "1b432000026c33589925629196ba41775eeb3694d1db0d03163eb0e726d15f23",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_trends.py",
+      "original_sha256": "51423829ed58ed3aa0228dbbd445863a6c2f15b1b539ae705fc67bfd5e9b0506",
+      "sha256": "51423829ed58ed3aa0228dbbd445863a6c2f15b1b539ae705fc67bfd5e9b0506",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_view.py",
+      "original_sha256": "b41ca8ad69d2aecceb06f0517d3598bea7d108fdfaf656b2ca0f661991ca3ef1",
+      "sha256": "e0b04cb53a70daf361bd660168b8f98c46858f06e999a2174f1f7674f902285a",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_work_pilot.py",
+      "original_sha256": "3962a6477de53319eb1fe825e88cbf947a7554c66e6d36942128e882fc7dd2ff",
+      "sha256": "b99f91172d27c1c48ad2f03dff1b22907dab9c65292fc99b5c0238b41de2cd58",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jocontrol_workflow.py",
+      "original_sha256": "600df32046d5787a29c97d46a8a9d46bdfb9a0d316887da5a55f889edaf8e8c1",
+      "sha256": "e32e389b10b6bb542809da7f006ff2fd6742f1a47983d4ac005ab7ff39515e67",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "jotasks.py",
+      "original_sha256": "99d35aa0a92ce44b3158dc4f2c9ebc298c62a5f2b40dc652ad13fc0191f8bc7c",
+      "sha256": "dd1960cc3a609655188be0f2105c081691c414068f38c5082472a725e9cb0869",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "kernel_observation.py",
+      "original_sha256": "229cf43c2a8dfa5fc5f6e98c9ec5b5add74059de7e0307cf1da5fd12d783f90f",
+      "sha256": "229cf43c2a8dfa5fc5f6e98c9ec5b5add74059de7e0307cf1da5fd12d783f90f",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "managed_update_intake.py",
+      "original_sha256": "f9b496a0f127dd197537069b99c483ab80608293ad20acd5b7e576c0a0677b6d",
+      "sha256": "f9b496a0f127dd197537069b99c483ab80608293ad20acd5b7e576c0a0677b6d",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "managed_update_journal.py",
+      "original_sha256": "f2a4dcbd253f4888c88054cbbb848e420a2a7c2e465d30d6a0cdcfad7f323702",
+      "sha256": "f2a4dcbd253f4888c88054cbbb848e420a2a7c2e465d30d6a0cdcfad7f323702",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "managed_update_policy.py",
+      "original_sha256": "578f33266a3bf24e095edf92349cf973ad7f5f373f625454cc88e44fc2d2521e",
+      "sha256": "47d4501a70bfd44474d5b06c975d5fca74165e22ba48a50197dd2be862cb3931",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/chatgpt_plan_signin.py",
+      "original_sha256": "ac9a69c536094f5aefd20c4a527ce982cea8e2a14078ff04df5ea842401844a4",
+      "sha256": "23462e1aaf0d1d248c08974412a84df7b5033ba3f0d74fdaff09017c9b51d72c",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/host-monitor/jotasks-kernel-monitor.service",
+      "original_sha256": "0c1ad1b515ab2ab823d0b6881500ad7f4e508f71d94f7e53847280f9b18663fc",
+      "sha256": "0c1ad1b515ab2ab823d0b6881500ad7f4e508f71d94f7e53847280f9b18663fc",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/host-monitor/kernel_monitor.py",
+      "original_sha256": "9452abd68da9de41568ff9c35af24c1c88332eba0e6cc0536097648f8f5784d7",
+      "sha256": "9452abd68da9de41568ff9c35af24c1c88332eba0e6cc0536097648f8f5784d7",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/allocation_contract.py",
+      "original_sha256": "1a48973190eb50b405ed3ee77a44624df2dfb9ef778b6d101c39a5d913444bb7",
+      "sha256": "26c457cf6fe16c3c7e58d71596cf8de8da36919f4cbaac83056366c7e2d96010",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/bounded_capture.py",
+      "original_sha256": "0505c1678d6fd87a4da307c80842b997b9eb4fe406d09b248fca8917e3549629",
+      "sha256": "0505c1678d6fd87a4da307c80842b997b9eb4fe406d09b248fca8917e3549629",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/diagnose_allocation.py",
+      "original_sha256": "0c7b9080fb3997caa3dad73d03493de58a541593049b78a97be44074870dfbd9",
+      "sha256": "ece9ecc9bb0189595d0d1bf153aff4637e41163a7790e7c06f9a5de066696387",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/evaluate.py",
+      "original_sha256": "745e84aff3b741d3c8610ac865f268aec699f1c9db3425c445484c30ef195344",
+      "sha256": "b77abac4959f995903c1e946e60473fe4737195ac544e8141f8d1ff87742df2d",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/feedback.py",
+      "original_sha256": "a6ba021adebb932ab3fe35273d805b6aff1c470efaa07512834688aac258d2b9",
+      "sha256": "a6ba021adebb932ab3fe35273d805b6aff1c470efaa07512834688aac258d2b9",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/feedback_execution.py",
+      "original_sha256": "d0d730ad4a89a2396488a496df736a661357a253eb188bfe49985ab3ffc4820c",
+      "sha256": "2439a0a630d4d0e76b79399764770d134119206243104fc932e47a5ca7894b8a",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/feedback_task.py",
+      "original_sha256": "32c2ebe40f380a2e133a06480f02fcfe4758752d68317510efb400c0063a98ab",
+      "sha256": "a07ff201d18d3050cb8eb47a91b45e67709feac5ed7557879e46c04916ec26c3",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/interval_verifier.py",
+      "original_sha256": "7b5d2d35897083ab2aeeead09f0ed692074b12631ca91714144ef62039efb991",
+      "sha256": "7b5d2d35897083ab2aeeead09f0ed692074b12631ca91714144ef62039efb991",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/probe_allocation.py",
+      "original_sha256": "273721fc13dece8dc125362ccf3064ab57e775260fc1849c8807ef761f76e731",
+      "sha256": "273721fc13dece8dc125362ccf3064ab57e775260fc1849c8807ef761f76e731",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/profiles.py",
+      "original_sha256": "fbef95d1ecc4d55b534ec5979f9cfdbdd069e4777f6c56e963f72d44cd4cc60b",
+      "sha256": "00e346f24ba2ebb2d76f801aefcc068b84d851ae97aa7b83c0cb3119226d9747",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/repair.py",
+      "original_sha256": "1356e19767a4979b9cbd53ef0caa3a24a3692e5ad54188ead6ecee2aa73727ab",
+      "sha256": "33b3268b2f7de9a0f2f1cb17bec165bdb48684c2a20307d9bbd071fb8a6762d3",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/response_contract.py",
+      "original_sha256": "8fc4b7e8ecc957ec0f3a6b553b13d97364f35f4cd4e38ccd377f2941fe4770de",
+      "sha256": "cdf0ad59cac02cf829c1dd3aa8d743c3c9a8104086b8f72cc3cecb711c3959ad",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/response_once.py",
+      "original_sha256": "77a8fcad5b9e685185365b57f69a7d24d23b500cb55fbc0932ee5ed87e042e28",
+      "sha256": "e0fc9a8e9968bf4cd20b7330cf5e6b3a9e136f6478725a9602e50be07f743ed0",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/test_bounded_capture.py",
+      "original_sha256": "8ab71e1deaa34bea9b19a99a1292b995560fa9b6cdbffb5b0dd1c91bfdf9b30d",
+      "sha256": "8ab71e1deaa34bea9b19a99a1292b995560fa9b6cdbffb5b0dd1c91bfdf9b30d",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/test_interval_verifier.py",
+      "original_sha256": "0f81e45a3ffe23e916be327cf12304ad774aea2aee130069613784b0a898beed",
+      "sha256": "0f81e45a3ffe23e916be327cf12304ad774aea2aee130069613784b0a898beed",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/local_ai/validate.py",
+      "original_sha256": "f69c5a4eac1eacd8ddff529b042db0f1459b1602473c3f2e662d2105ebaeeeaa",
+      "sha256": "eb8869cd41036250f6073d9cb62f1b3d2779f59e26f0b00f9a11c18a45f51288",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/organizer-modelbench/jocontrol-approved-model-bench.service",
+      "original_sha256": "b5fca113cdc849fd561cab94a8254c83f2dde36804c6ee105684008c468b0e41",
+      "sha256": "85d23aa63fceeccc2667df638dd3f6a559ed96f3e3bf000a9e8a8c0b28e0aed1",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/organizer-modelbench/jocontrol-approved-model-bench.timer",
+      "original_sha256": "6352369333bc885b03b97d1e92e68810c9d84d9a1bd82a4451c9ec69d8be054c",
+      "sha256": "6352369333bc885b03b97d1e92e68810c9d84d9a1bd82a4451c9ec69d8be054c",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/organizer-modelbench/jocontrol-model-catalog.service",
+      "original_sha256": "d74b31e40bf76f0c6e9d6161f65ca721b0044355477af455782f9674483758ff",
+      "sha256": "d74b31e40bf76f0c6e9d6161f65ca721b0044355477af455782f9674483758ff",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/organizer-modelbench/jocontrol-model-catalog.timer",
+      "original_sha256": "975f5c8a0daabc80627c484ab582f9cd8afddde7656b07a62f8557c50ed6a1d6",
+      "sha256": "975f5c8a0daabc80627c484ab582f9cd8afddde7656b07a62f8557c50ed6a1d6",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/organizer-modelcatalog/jocontrol-model-catalog.service.in",
+      "original_sha256": "f50d5918360f2e1eb61e28ced39811f55093e3689cbf9912b2acdcb6ba19f219",
+      "sha256": "d4d49bfe88db79299874295f9f5bf4fc9010333ff477b949158645dcc7d4a1ee",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/organizer-modelcatalog/jocontrol-model-catalog.timer",
+      "original_sha256": "07ec7fa97a9180d839804b97585c876b38625919c6bd4a1abe5c3f06312da5d6",
+      "sha256": "07ec7fa97a9180d839804b97585c876b38625919c6bd4a1abe5c3f06312da5d6",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/accept_repeatable.py",
+      "original_sha256": "3db2afda0058d7fceff97b6a08c345a1b7d4f3fcd82eb152f597281dc0b38602",
+      "sha256": "f0d290ed7295fd4d9e9a1fcd7f19a9b8e59b9ab0e00e37838829693cff106117",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/activate.py",
+      "original_sha256": "ee5cf15eb751d25bd5f792f41256c3b56b097bc05e22d08e17864ed2359bc680",
+      "sha256": "d53bf0d94d5b62e6c59dbfff7bfd2bf229df24410e354742ae3beff479425338",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/backend.py",
+      "original_sha256": "f4c1a41e143272db2fb4714f595cc84cb2e0dd6aa9d75317c67d8fb4fea52616",
+      "sha256": "823716c75c6d0e5a619d45542660b16e9b15f083d71f2af19e2aaff7240e52b2",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/backup.py",
+      "original_sha256": "c6d5d0d3dcdb512512c46ef799bc129b73371e03f685402872fce384ce39395b",
+      "sha256": "902cca87caf444b144a5673a2e21b0f922cdc6693728eeec08a34c8ec6958a3e",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/build_installer.py",
+      "original_sha256": "732a8b35ea1335ff5231fab7084b9b0cbbd68ae1dbf00aafe8a3f8d865334269",
+      "sha256": "4b7905e2a31f036d2f615e0de130c19a2c8e75cd024bcdcaf322e12a3e7384ed",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/build_upgrade.py",
+      "original_sha256": "c16121727fab86dfa0ad425d98810530ddb34b71eacaf1ac3d8625a6672ec9c4",
+      "sha256": "d58d033bf976aea2be6501dc45522f03a94ab086262efdb29a5925879aa0ed4d",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/daemon.py",
+      "original_sha256": "43c8151caa837c12a9a7e7b554642f9471e35a3d362700b11bd01badf9256bc2",
+      "sha256": "9bf2f68da6c79642108bcf57a76004f50d721acd8f7015d56a597ba928555e0d",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/fixed_update_handoff.py",
+      "original_sha256": "d7e49970dd70dabdfd69762f18ec8dec92a7ec1cbf413df218a510a9370ba7a5",
+      "sha256": "d7e49970dd70dabdfd69762f18ec8dec92a7ec1cbf413df218a510a9370ba7a5",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/isolation.py",
+      "original_sha256": "5ba0fcad4ce5f4e04a6a48f3619638a35c1bdd7a4cbc0a57fcbbb774455a5476",
+      "sha256": "94360876b89a7611c01b8d19e033c48a5c06c5d29abac54ff940f08565b7b669",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/jotasks-runner.service",
+      "original_sha256": "d713848c3124b7411a5c1974ada33686e954373e1ecce79401e09e3f1f932424",
+      "sha256": "d713848c3124b7411a5c1974ada33686e954373e1ecce79401e09e3f1f932424",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/jotasks-runner.socket",
+      "original_sha256": "e6da25ab6caa11188df49070d02f829f2bdfefd3b5d64775d7533f0da91af350",
+      "sha256": "e6da25ab6caa11188df49070d02f829f2bdfefd3b5d64775d7533f0da91af350",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/native_owner_helper.py",
+      "original_sha256": "5b7503c5865a88f4fb8f5e8852138b6f6d47d3f5faebc74f5d81c4d39b059ef7",
+      "sha256": "72c4077c10f5e002bca4da0852da29ccc8087a06cd5eaa9cc3a9e3384beae633",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/native_runner.py",
+      "original_sha256": "9b5580ec318032321987cba567a10a0fe3371b084c4a9890fec821d858d132ac",
+      "sha256": "e9e9418709d8b0cdb43073863e822de15fd37d9942767619737174eb55f0189b",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/native_systemd.py",
+      "original_sha256": "fd5babd11aa5f93a03ffde030d658c429bf898959beb37d39f71ef0c732c2ea5",
+      "sha256": "ced4366ec4baa87c93e2a4818c08e0d9af2674ca7b03dcf10fa838630d796a30",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/native_systemd_worker.py",
+      "original_sha256": "5b1d07787896f696a8d397720aba2df9d15fdcf220a617be10c5ea8358f788be",
+      "sha256": "7f077fab9b835c5436d521f075eabb21bb30e8c9b13ab2f40dc6b0e9eb635e02",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/review_managed_release.py",
+      "original_sha256": "a5a58fdcded6119075076b3aa713f84d0f8670073f34bb11e41bcb5cae870845",
+      "sha256": "e5d5bf0d3866a61d31236ebdb8a3e42d5bd03574b37edb91ba4a3477aa1d65e9",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/review_managed_update.py",
+      "original_sha256": "57e998571b7f68b9481dc8f9baa2c18b44337d5a4ab27cd1abfbfd11044d2f56",
+      "sha256": "57e998571b7f68b9481dc8f9baa2c18b44337d5a4ab27cd1abfbfd11044d2f56",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/signed_fixed_update.py",
+      "original_sha256": "f03aef62419d59b193d909039a996e2cfd4a1a9d56957fc3e6e32ef6c2cea574",
+      "sha256": "d4d35552528d322727376c5a71b35bc025682f1dc53ca8400e199d60c749961c",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/runner/upgrade.py",
+      "original_sha256": "59ebe80c33989eb76e71025be492bfc567b0203029e597b38412a4487cbcad1a",
+      "sha256": "2b2d4c469767d522a15bfba42293cb0b3b526f9931b89be53b57e77181224d03",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/work_pilot/build_source_capsule.py",
+      "original_sha256": "8aedff6cd783cb411323ace61c66d2374567878302720598724b0efa833d8dfc",
+      "sha256": "8aedff6cd783cb411323ace61c66d2374567878302720598724b0efa833d8dfc",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/work_pilot/prepare_handoff.py",
+      "original_sha256": "ff96021ab5efc212651147fc1932f0de8ebcaea5f4b5e9a7c1469850e0c93f19",
+      "sha256": "21488e1d92564909b730dfa9bb5a2941de42d56ca2ba07c15d5d3f58bf3f97a6",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "ops/work_pilot/work_source_preflight.py",
+      "original_sha256": "d14260084e5afafa6ffaab612a08045e3746299695394d364f4c366ce5606b4c",
+      "sha256": "a3fafdbbfb9e801c980173f104c0a4a4192cbdc73b0778a87de3fbc1ec2240e7",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "organizer_hybrid_audit.py",
+      "original_sha256": "64654d2e60afb36aa053659f22d71c9784cdb4c25279e79823829d9e2edef92f",
+      "sha256": "64654d2e60afb36aa053659f22d71c9784cdb4c25279e79823829d9e2edef92f",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "organizer_metadata_watch.py",
+      "original_sha256": "fa2edf11b16a499d135a9f8838870ac12b924b49f76f579cc51514a34eb3ff16",
+      "sha256": "fa2edf11b16a499d135a9f8838870ac12b924b49f76f579cc51514a34eb3ff16",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "organizer_model_bench.py",
+      "original_sha256": "b51e0d75e5327954499516a7c38d407a7eeccc72c342a9975e5289d0253ffa72",
+      "sha256": "b51e0d75e5327954499516a7c38d407a7eeccc72c342a9975e5289d0253ffa72",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "organizer_policy.py",
+      "original_sha256": "449dc9011353a0fc25959ed2c731b539be329dee3d45ac8ab14f54905080be3c",
+      "sha256": "449dc9011353a0fc25959ed2c731b539be329dee3d45ac8ab14f54905080be3c",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "organizer_risk_gate.py",
+      "original_sha256": "968c85ce98b534b83b837a1723fc4867b70cc9e4fddaba7a0dddb9223cc246da",
+      "sha256": "968c85ce98b534b83b837a1723fc4867b70cc9e4fddaba7a0dddb9223cc246da",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "planner_preview.py",
+      "original_sha256": "ebe04c73be0d4ec8c527a8ad9600e977b62a75b8b4a66ed1f89f8ff7be5f625b",
+      "sha256": "4923587c794ffdb892650e62ed2a60224f257290e7fffaa2c3814b9e903adbb7",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "planning_batch.py",
+      "original_sha256": "5fcc4503da1acf8486e539fe433a68db250d589d7b4b16f8beb6ad4e54402ec2",
+      "sha256": "5fcc4503da1acf8486e539fe433a68db250d589d7b4b16f8beb6ad4e54402ec2",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_delivery_review.py",
+      "original_sha256": "ff468cb1b78c9a193f8e8458cbc11ebcbf3c6ee82e46136f4f24bc5582ac6752",
+      "sha256": "ff468cb1b78c9a193f8e8458cbc11ebcbf3c6ee82e46136f4f24bc5582ac6752",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_development.py",
+      "original_sha256": "7af4b9e25b75a7b96e19655c0dd5a5e4f8e3bf02fb8b47989af341fb280eade1",
+      "sha256": "7af4b9e25b75a7b96e19655c0dd5a5e4f8e3bf02fb8b47989af341fb280eade1",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_host_evidence.py",
+      "original_sha256": "36dffdf1ededf8eccb021bfcc569c70c3c3cc6d53a48f5fd868b05da2d460700",
+      "sha256": "36dffdf1ededf8eccb021bfcc569c70c3c3cc6d53a48f5fd868b05da2d460700",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_host_review.py",
+      "original_sha256": "6190d880f4c89a1f10f92b404467be6c6626d5dc896df848f4c7ae3c2f6c5a43",
+      "sha256": "6190d880f4c89a1f10f92b404467be6c6626d5dc896df848f4c7ae3c2f6c5a43",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_integration.py",
+      "original_sha256": "232ccc677445ec0168fee141f9c3ff2dba683a9af243f57b6475b17c6fdbfb19",
+      "sha256": "232ccc677445ec0168fee141f9c3ff2dba683a9af243f57b6475b17c6fdbfb19",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_isolation_observer.py",
+      "original_sha256": "0e0093386a9bdbd1982221adb15da083422bd33fa14df3de9a57c3a0f7de7ada",
+      "sha256": "0e0093386a9bdbd1982221adb15da083422bd33fa14df3de9a57c3a0f7de7ada",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_jodiag_profile.py",
+      "original_sha256": "f5f36e5e0a5a97bade33ee90766f14036dfb2f62f1a6aa67ea09f8876c6093aa",
+      "sha256": "f5f36e5e0a5a97bade33ee90766f14036dfb2f62f1a6aa67ea09f8876c6093aa",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_kernel_review.py",
+      "original_sha256": "4471e4e77d9c807352ecd3d62cdb73525ecb4d6df472c73a428892c5773988e3",
+      "sha256": "4471e4e77d9c807352ecd3d62cdb73525ecb4d6df472c73a428892c5773988e3",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_mobile.py",
+      "original_sha256": "4540eb8365f793c629317df26bfb70a4f00efd45cdac37aa486de1f4e48cff4f",
+      "sha256": "4540eb8365f793c629317df26bfb70a4f00efd45cdac37aa486de1f4e48cff4f",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_passive_health.py",
+      "original_sha256": "37bef69e1cd2ed782ed9772ff59a2bbf52a0edc07479ce128f83570f06949785",
+      "sha256": "37bef69e1cd2ed782ed9772ff59a2bbf52a0edc07479ce128f83570f06949785",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_pinned_launcher.py",
+      "original_sha256": "b5b64d2926befc3df0e9b79e65a0cfea0024c985a12acbd6534ca314e530b46b",
+      "sha256": "b5b64d2926befc3df0e9b79e65a0cfea0024c985a12acbd6534ca314e530b46b",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_prelaunch_contract.py",
+      "original_sha256": "59b927fd35c06cbc82723dbc46f3fe97b4a24e14c15d97038f63244a727e6ee1",
+      "sha256": "59b927fd35c06cbc82723dbc46f3fe97b4a24e14c15d97038f63244a727e6ee1",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_prelaunch_decision.py",
+      "original_sha256": "00e19b651c10c3769a1d284250bdfa730a388a1541e89aaba86d309130bb194f",
+      "sha256": "00e19b651c10c3769a1d284250bdfa730a388a1541e89aaba86d309130bb194f",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_prelaunch_journal.py",
+      "original_sha256": "57c9ff7b8303b07f0d60d016f2638d47075df315e98244126b26479cb800cb80",
+      "sha256": "57c9ff7b8303b07f0d60d016f2638d47075df315e98244126b26479cb800cb80",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_prelaunch_owner_binding.py",
+      "original_sha256": "c98abd582488bc920e5b3f28e4454e4a2ae74a3aa44332830b0a525ea43e9abd",
+      "sha256": "c98abd582488bc920e5b3f28e4454e4a2ae74a3aa44332830b0a525ea43e9abd",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_regression.py",
+      "original_sha256": "682d1e9f957ac318642ce98ed4ecc2d1715e3c077cf747b1f634a8bd7425b5a6",
+      "sha256": "4088241c10cd1d983563fe107af2c8b9d2fb3bcab619d19570142ee814ace5fe",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_remote.py",
+      "original_sha256": "ee9515a4951e7da4ea89f63ac2d12c8d0e0d1bfc84ef8a631b7d4346278a4053",
+      "sha256": "ee9515a4951e7da4ea89f63ac2d12c8d0e0d1bfc84ef8a631b7d4346278a4053",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_resource_gate.py",
+      "original_sha256": "09153be9497b33966c9311f10afa5e269a9373159a9c06d2a62539086f698a2b",
+      "sha256": "09153be9497b33966c9311f10afa5e269a9373159a9c06d2a62539086f698a2b",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_schedule.py",
+      "original_sha256": "64dcba3a496685f84023963612bdcdef2d2947fe6f579034d8de1bccf7696a2f",
+      "sha256": "64dcba3a496685f84023963612bdcdef2d2947fe6f579034d8de1bccf7696a2f",
+      "adapted": false,
+      "license": "MIT",
+      "previous_public_path": "JoTasks/project_schedule.py",
+      "previous_grants_preserved": true
+    },
+    {
+      "path": "project_schedule_owner.py",
+      "original_sha256": "83fd5071e79a470fa81d1d12c7611edc8f4cc9a0aa557bb6b6e84766036e3523",
+      "sha256": "83fd5071e79a470fa81d1d12c7611edc8f4cc9a0aa557bb6b6e84766036e3523",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_scope_audit.py",
+      "original_sha256": "025c1960e4187686f60dae2f8b4b6d77308b992de1f3ce22eed536c463787780",
+      "sha256": "3b58c0dddd86d7934017a329ce679e491d2c4a720cddecc0c6caff5e783ec288",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_scoped_evidence.py",
+      "original_sha256": "06b8b84b35d0759fecff658ebb9f3d26c62ffdf5fa70affde83367dc34e748ec",
+      "sha256": "06b8b84b35d0759fecff658ebb9f3d26c62ffdf5fa70affde83367dc34e748ec",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_scoped_issuer.py",
+      "original_sha256": "2a2083656fea95f7e0a737a418a3fd3940895a4da54212052e6144c177b0e438",
+      "sha256": "2a2083656fea95f7e0a737a418a3fd3940895a4da54212052e6144c177b0e438",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_scoped_review.py",
+      "original_sha256": "ff966a6d4b80abfb87f9483d4741524a14c195cbdbe34f8ec13b14b61aa39663",
+      "sha256": "ff966a6d4b80abfb87f9483d4741524a14c195cbdbe34f8ec13b14b61aa39663",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_signed_review.py",
+      "original_sha256": "6818ed41a2d0b772f667b08415b8cb68b0ffd1bec810ba5665d025dd36e04c24",
+      "sha256": "6818ed41a2d0b772f667b08415b8cb68b0ffd1bec810ba5665d025dd36e04c24",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_test_suite.py",
+      "original_sha256": "3f8bbc335065d4693f98ceda4462295300ec60b0f0cc7fb35c0ae642b6d7f9cf",
+      "sha256": "3f8bbc335065d4693f98ceda4462295300ec60b0f0cc7fb35c0ae642b6d7f9cf",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_work_binding.py",
+      "original_sha256": "31f492ce3ca68a46a4ad516ebc76973b495b17fac568aebf32d5664a27ed9a5c",
+      "sha256": "1acf889144e8d98ea6506ccff72acf1a0bb74b82b75c2b63460639a1480e6dde",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "project_work_reader.py",
+      "original_sha256": "de9cc3c50334091c00ade3d3ce6023219cae7c29f25b336a870307257c51ab70",
+      "sha256": "7ddbdf64f319c03cfaf301ff4aa262a6dc56b54ceefae6dbd3ecb07cf6cab89f",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "resource_coordination.py",
+      "original_sha256": "c23d2db13b5332319040705b24735489ba3818ba7bd01491539129b1df261b10",
+      "sha256": "5e6114d5d2ba0d284674fa9d8b64a8d14253065b344530251bae147cfde2194d",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "resource_policy.py",
+      "original_sha256": "ceaad079e65e75efdbd32f04e73e15230b948252da9961a9ceb3910078890664",
+      "sha256": "ceaad079e65e75efdbd32f04e73e15230b948252da9961a9ceb3910078890664",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "resource_tick_lock.py",
+      "original_sha256": "f324348b4ea4df562945cd0936c65e0bdd8bd255ad6694db3cbff2bd60c6282f",
+      "sha256": "f324348b4ea4df562945cd0936c65e0bdd8bd255ad6694db3cbff2bd60c6282f",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "resource_workload_guard.py",
+      "original_sha256": "96ad753f218fdfa4aa0e67102da44a9d76976dfb00811b9b80e2984e022996b9",
+      "sha256": "9a3b34cb821d2ae503ff779c14fe243fbecfeab082bde2e80e16a8e2ca6f6c64",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "routine_policy.py",
+      "original_sha256": "daa09fc34ac1499f096bde34ca6b711313c07a5cef0c05302620f37335db09a7",
+      "sha256": "daa09fc34ac1499f096bde34ca6b711313c07a5cef0c05302620f37335db09a7",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "run_history.py",
+      "original_sha256": "689f72848cc817b586dce5a4d9d14ff8b48dcb804b642e7a96ba61e84a09925e",
+      "sha256": "f754835042b34da8f3977f3ef463b8bb540c6f0a13f0bc6cb8074aa1c7c012a9",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "runner_owner.py",
+      "original_sha256": "0debc2272ec543916edb061523c137d853a9d692a68b22aa72f6758444feaee0",
+      "sha256": "9425b003630612a2323d499c07b2ab21917d001d9dc589f8e2f21f3a5d8ea344",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "runner_start.py",
+      "original_sha256": "e8609803035db0aba06cfc270ac0e762656a7adb389923967320358c5097b7c1",
+      "sha256": "e61625d4b05a54d4c4034e02a0937287ddb792741dfbb9287abc0bcc517a0677",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "scripts/run_local_regression.sh",
+      "original_sha256": "35a5b45c72e6018936720f0c0127926252ce3c797dcdd501cd4a4e2569e32b01",
+      "sha256": "35a5b45c72e6018936720f0c0127926252ce3c797dcdd501cd4a4e2569e32b01",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "software_acceptance_config.py",
+      "original_sha256": "00141ee3f4545b552f3553d3890c6bac053caddcce5f337be8715ee32fcd12c7",
+      "sha256": "00141ee3f4545b552f3553d3890c6bac053caddcce5f337be8715ee32fcd12c7",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "software_change_approval_b1.py",
+      "original_sha256": "3b135a3df576a9fb4a26611b1d20903cd405ddba9cc5005b05a22ebc572aa358",
+      "sha256": "8279dc78c15c0841c10fe206d426634d0701ca19683c2ef79f4fd1d024c4c98a",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "software_change_contract.py",
+      "original_sha256": "9e519b519bee771f30873246d75427bc0b80144360a9a368caeeca8563ced5a2",
+      "sha256": "686aabef01eade5f536617cd80c154ad950574dc4faca912d8f4460ffb637485",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "software_change_issuer_b1b.py",
+      "original_sha256": "a6122f4c07aa44370e616f2d839e5c5d5e10c4a8360cd32181138326e7fd2720",
+      "sha256": "d18a7f26ad462a4a5418de858cdabe3aa90ab1808dc7f20f25dd15cea69b6b0c",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "systemd/jotasks-control.service",
+      "original_sha256": "2f8880e45c64fc24d8fa50dc1d3a996cb81388943829efa40c5617737e1a7e25",
+      "sha256": "c7a3595c271a596546cd1815dc67d828d461185981dd460061075620b7bdd36b",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "systemd/jotasks.service",
+      "original_sha256": "1461a3a30867e7d8302194a2f61367b32f1affef026d88c4fee0ccec48978018",
+      "sha256": "a059fc25a36fb064c22864ec946f6cf27a830e0d8bbcfae29d998a251e7821d0",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tap_closeout_observation.py",
+      "original_sha256": "ab641cbfeded5142ab8b2beec7af89594dc0cd1d1d165cc1dbfe87b67d48f4db",
+      "sha256": "ab641cbfeded5142ab8b2beec7af89594dc0cd1d1d165cc1dbfe87b67d48f4db",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tap_observation.py",
+      "original_sha256": "56ee51a19a273a3e3a0c8750dc63e5d731aae8b1e4c604281f6145e3dead2dfc",
+      "sha256": "2d944d3d47639fb502e66bfb811d234523db49a2c48e18133202d5448f1367c2",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "task_telemetry.py",
+      "original_sha256": "813428ad9f86c07e9de96c6cbf5bf821ca747e29dc2b23d5cd9c45e2add5d1d5",
+      "sha256": "813428ad9f86c07e9de96c6cbf5bf821ca747e29dc2b23d5cd9c45e2add5d1d5",
+      "adapted": false,
+      "license": "MIT",
+      "previous_public_path": "JoTasks/telemetry.py",
+      "previous_grants_preserved": true
+    },
+    {
+      "path": "tests/development_copy_ui_node.js",
+      "original_sha256": "187e0641ab9465e2fa183a405fdaa05907665f0f8939204ab8a4503950821ded",
+      "sha256": "187e0641ab9465e2fa183a405fdaa05907665f0f8939204ab8a4503950821ded",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/fixtures/organizer_benchmark_v1.json",
+      "original_sha256": "600a3a561d4a6d4bee1c2520c1c2b710b09167c4391f8ab0b3eb085ecfb34d5f",
+      "sha256": "600a3a561d4a6d4bee1c2520c1c2b710b09167c4391f8ab0b3eb085ecfb34d5f",
+      "adapted": false,
+      "license": "EUPL-1.2",
+      "previous_public_path": "tests/fixtures/organizer_benchmark_v1.json",
+      "previous_grants_preserved": true
+    },
+    {
+      "path": "tests/fixtures/organizer_holdout_v1.json",
+      "original_sha256": "accb81ecdd8b0def12ef090aad45a59bac36a865752d596210d8a2fdee4816c7",
+      "sha256": "accb81ecdd8b0def12ef090aad45a59bac36a865752d596210d8a2fdee4816c7",
+      "adapted": false,
+      "license": "EUPL-1.2",
+      "previous_public_path": "tests/fixtures/organizer_holdout_v1.json",
+      "previous_grants_preserved": true
+    },
+    {
+      "path": "tests/test_agent_router.py",
+      "original_sha256": "c3ef07f86d4a42742a37b6304b48151f53f7eba809e6f3248cf791b700b1f010",
+      "sha256": "c3ef07f86d4a42742a37b6304b48151f53f7eba809e6f3248cf791b700b1f010",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_ai_software.py",
+      "original_sha256": "c005fc05ff023e2551b4dffe5f9fe31adead118e5e3872b80a95dcab6e085d49",
+      "sha256": "e8fa37b38a94d2d167f2c392115da17d51356248a84752e37d5ea054f902386f",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_allocation_contract.py",
+      "original_sha256": "d2bf2be6930af2f57854c276a509d07a7e49d649e110d90ad0ecbe71e110a060",
+      "sha256": "d2bf2be6930af2f57854c276a509d07a7e49d649e110d90ad0ecbe71e110a060",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_allocation_diagnostic.py",
+      "original_sha256": "31f0f087423350a79ca7fcd765536d5568f0f2d6db1e3c784bac77c48aebf0d4",
+      "sha256": "31f0f087423350a79ca7fcd765536d5568f0f2d6db1e3c784bac77c48aebf0d4",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_antigravity_batch.py",
+      "original_sha256": "3bf89da52387f38779ae053937c8c60d834c77a3dc605f7fb826c39f5128bbb6",
+      "sha256": "63d13f7a72c2f041c736154a7fea0dc7aa11c67eff3beb62d319d75b78abd305",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_antigravity_native.py",
+      "original_sha256": "808ddb4f7a32a1d01358d98d7aac9295192d62a4e975318af5e1a8da25d3c7bb",
+      "sha256": "aecf32fe4515230a58acc9637eb0ba3c11cac1b13b6ec39ea2ddd21f4adaa942",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_antigravity_planning.py",
+      "original_sha256": "16bf6ed29b8918e45861dd75b896ae6417af46b125699a48dbc49321a1463030",
+      "sha256": "62b4f79555117941ce331f1db5bc410665588ae792c5e1cc61bacd4032db4314",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_antigravity_preparation.py",
+      "original_sha256": "96a667658fa827cf65197345d32e0cbe5b0f47269f837117e4aafe5759adb29b",
+      "sha256": "b33be76fee5bdc6cfe65b27a435555903c3fc826451af4561b6c0ed76787dfd0",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_antigravity_project.py",
+      "original_sha256": "9ed906497d6fb63b930bd7f71996769516cfb7ac382958fe49f5a1908932d060",
+      "sha256": "8495a70c3f98851efbaebe566c6b5a76f94659e6151e87f290d3283370d22e01",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_antigravity_provider.py",
+      "original_sha256": "798798565c78de6762108e73bdaa5090f2b8344622c3fbbf78fec37eca1941a8",
+      "sha256": "16592fb9049a5bda2949bfc3f5ddd7a91a899479963f0b1ab33a60e47d963f4b",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_antigravity_task_review.py",
+      "original_sha256": "2fbdfa54abc506f354272f6cf3ed05733dfe60c6e03a697e1bc5b62a1817b1f3",
+      "sha256": "2fbdfa54abc506f354272f6cf3ed05733dfe60c6e03a697e1bc5b62a1817b1f3",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_autopilot_v1.py",
+      "original_sha256": "f946acafbefae211cdfff0759b0e848d7f95dfed45b760d53e6c38f6aa3f25d9",
+      "sha256": "f946acafbefae211cdfff0759b0e848d7f95dfed45b760d53e6c38f6aa3f25d9",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_budget_blocker_view.py",
+      "original_sha256": "69f0c23578171040d11f5979668d5ac02fe740d4de584fb1397e997a79dcbff1",
+      "sha256": "7ac795e5802a974c18f57b0d86855dc8e0dc676a55fefaa24e7a9783fc2703dc",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_chatgpt_plan_catalog.py",
+      "original_sha256": "cb2ec10fb6846a475ba31b7ab403776851ca34b2590be35ddd1065c585a59875",
+      "sha256": "cb2ec10fb6846a475ba31b7ab403776851ca34b2590be35ddd1065c585a59875",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_chatgpt_plan_owner.py",
+      "original_sha256": "53d945ec3494deec0f11e0195b8c7a5b5f3513f99041a90cc7d46d2d648089a0",
+      "sha256": "53d945ec3494deec0f11e0195b8c7a5b5f3513f99041a90cc7d46d2d648089a0",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_chatgpt_plan_renewal.py",
+      "original_sha256": "6b8a5b4b3390c45a0c40bc1d1ee84c52d31c73c856dda35389b23bdd3d1b71a2",
+      "sha256": "6b8a5b4b3390c45a0c40bc1d1ee84c52d31c73c856dda35389b23bdd3d1b71a2",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_chatgpt_plan_responses.py",
+      "original_sha256": "18fd6510411ce95f11b707e04a1e3fe0d85c11063c5976599aa8cef898409539",
+      "sha256": "18fd6510411ce95f11b707e04a1e3fe0d85c11063c5976599aa8cef898409539",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_chatgpt_plan_signin.py",
+      "original_sha256": "04eab659a8f8549285b0971c0120b551a85836253ac2ebdece2943f2f82c3d4f",
+      "sha256": "04eab659a8f8549285b0971c0120b551a85836253ac2ebdece2943f2f82c3d4f",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_chatgpt_plan_transport.py",
+      "original_sha256": "f74336f493801ecaca8f17fcc1c4c9d74e15af235a37426ff1fb0c48bcac650c",
+      "sha256": "f74336f493801ecaca8f17fcc1c4c9d74e15af235a37426ff1fb0c48bcac650c",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_ci_profiles.py",
+      "original_sha256": "cd2abf242217d04c764fe9a34db8abe6deff087a85eb83d7348d7da0db66bf88",
+      "sha256": "a31071478ec0cb150ad4e0670cf5dd124b3419ae16d14d954e26f1712e4ffbab",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_codex_appserver.py",
+      "original_sha256": "e35b918aff1050051e32e3a92d600a234cb9e734b8f91131940a3688b94401a0",
+      "sha256": "e35b918aff1050051e32e3a92d600a234cb9e734b8f91131940a3688b94401a0",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_codex_jobs.py",
+      "original_sha256": "f48a2be43593a4bec8a90d19e7bd5633c39e06ecd6a20911932f7cb028092e17",
+      "sha256": "2ca56626b0493ceec56def4345e54b7ab895f367712ac3fc76a82963c689162e",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_codex_native_start.py",
+      "original_sha256": "50dad288ef34bb65615865fb1bf476326ca81653956716221d6abff357515ce2",
+      "sha256": "50dad288ef34bb65615865fb1bf476326ca81653956716221d6abff357515ce2",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_codex_provider.py",
+      "original_sha256": "a74e7515a02faf7277a45aa372fa194346c89f4709e8e8b6dd74d3e734b234f7",
+      "sha256": "a74e7515a02faf7277a45aa372fa194346c89f4709e8e8b6dd74d3e734b234f7",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_control.py",
+      "original_sha256": "f1810ab903749d1cd5c714848a096ad5e6e5d59e2f4d0f23300ec1a9c3587703",
+      "sha256": "49547a9d7df80e311decf25339ddc9b1513af06eb86623de4718c483641ff6fd",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_correction_actual_e2e.py",
+      "original_sha256": "9c26a0f1682a2af362d410f1681657bf77ac65d775d4dee3221b34cb1fb4a0ba",
+      "sha256": "75c478e9b2fd3cabf250b9c366f438019b76597132bc543c182d8d34176f4a7b",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_curl_namespace_trust.py",
+      "original_sha256": "0db40ffbd0ba68e022cc00f892ef2108d79ac69373704fa0301f87e923f20b52",
+      "sha256": "0db40ffbd0ba68e022cc00f892ef2108d79ac69373704fa0301f87e923f20b52",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_development_copy_ui.py",
+      "original_sha256": "1724dc75ebe9717394f3058286c6c1219c2f4a6edd9aa17e9bd3933b6607d3f5",
+      "sha256": "7bfb925215b32a73ffa6fcda6bf6a6f776917fa7c7fc1faf806062d0934d8553",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_development_forms.py",
+      "original_sha256": "eb612e837d47aa4dcc4efa28d1ef4f0ee3c0d389f5c861621efde7a863d4e912",
+      "sha256": "3aac2cd435fe25ad69e3306f9b4c0b2a94726c10bc748e46aec3b7efd464dc19",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_development_owner_api.py",
+      "original_sha256": "3cae29fec13abee8b601d868995d4311c8ec426e409e29f0d33b207b4004ee95",
+      "sha256": "3cae29fec13abee8b601d868995d4311c8ec426e409e29f0d33b207b4004ee95",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_development_readonly_page.py",
+      "original_sha256": "8969fe9d1667b988ce267a378aba3faa71fb47a1dbd49302954d9032a78b4854",
+      "sha256": "8969fe9d1667b988ce267a378aba3faa71fb47a1dbd49302954d9032a78b4854",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_external_acceptance.py",
+      "original_sha256": "4af75d9a21266a0eed393896b9b68c4bef9007a19360c4f4de45145a08b757d5",
+      "sha256": "9598823d6f99173f0f4036cd61d939b0cbfe795bc33faaf90b056a660609270e",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_failure_feedback.py",
+      "original_sha256": "73dfd9b71f237943385c2d8092773a89bd2ae26b4cdd910110a2111793a7e629",
+      "sha256": "73dfd9b71f237943385c2d8092773a89bd2ae26b4cdd910110a2111793a7e629",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_feedback_execution.py",
+      "original_sha256": "821f1ece45bbdf7115cd68e12d04484fc1ce442562c29f1386b37f96a73b14c5",
+      "sha256": "10e5ba4fd0978699fd1fb723673a9fa55eafe116a953d10bb2fbe8dd8c0c4ce5",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_feedback_task_failure.py",
+      "original_sha256": "d7d10f2ad804425a8c40ecb6b1514004ffdeedd2d6e313e8b14404406364f944",
+      "sha256": "d7d10f2ad804425a8c40ecb6b1514004ffdeedd2d6e313e8b14404406364f944",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_functional_quality_gate.py",
+      "original_sha256": "c09414a46a9d2af24fc2b2e469f9fa5bc9ca58b765e5ae35353b200e8d5d0b24",
+      "sha256": "c09414a46a9d2af24fc2b2e469f9fa5bc9ca58b765e5ae35353b200e8d5d0b24",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_git_status_inventory.py",
+      "original_sha256": "b5a4d37d88d7f0e9b4c13f71ebb4ff96442e5f82620d30538a861ae11ff6762f",
+      "sha256": "61c714cb3d69ce7f3af8f6c05df77b81175a3d1842f09c213435ac86e65ab474",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_github_broker.py",
+      "original_sha256": "8be8f2bab25f4b226a343fc90cc350b6e8a4ff28385b47beb8d1a73108bfda27",
+      "sha256": "260a74f4003cc7793207345165e151ca996286405b4dd498ff97ba2a9c470d06",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_github_delivery.py",
+      "original_sha256": "a6156685aff1faf65ab241de8cfca6c2514b0cb1675779f695a52973ba0bd1a2",
+      "sha256": "0aff8ad18496698c7bd6fb5c6f8b3a8bf0ad7b42f1a7b4a45a0fb4a039d63e09",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_github_poll_isolation.py",
+      "original_sha256": "629f84481fc3289338ef381b9ff8c1dc7c5513be32f66802b9dcf6fd5b27f6a6",
+      "sha256": "8563466dcfc4751b6edf4c41c4dbc38a254cad379cfa3ec7aea7ad437901d972",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_github_result_sync.py",
+      "original_sha256": "e524b3a754de697d1be46c70b7233fb63b494ffdf7a4297a7de58901b7de7b81",
+      "sha256": "a9d49b1d54a7edaf2c49148204738578b9e92bc6c67d66a8fed94c7d718832f5",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_handoff_ci_observation.py",
+      "original_sha256": "43809328d935dec5065597332412e01ff6a95d8f5a3b455e78ac118cf0830684",
+      "sha256": "8a529557404c5f8a2660ccd2edb5e723e1b7fab28d11e85e3e0f1ff20ab315fd",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_host_acceptance_pr44.py",
+      "original_sha256": "4aada1fc8e5f52bc8e4248ff1cd14cff69c3b5ac65759e416d237d6c97460b50",
+      "sha256": "4aada1fc8e5f52bc8e4248ff1cd14cff69c3b5ac65759e416d237d6c97460b50",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_host_observation.py",
+      "original_sha256": "7b4739cabd94d50e5c1c66d8041281d7f6ce37167a3e8fe2e5d13cc9fc8f41b4",
+      "sha256": "7b4739cabd94d50e5c1c66d8041281d7f6ce37167a3e8fe2e5d13cc9fc8f41b4",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_host_tool_event_diagnostic_pr44.py",
+      "original_sha256": "32c4fce8d7c92ac51683c866da016fd4a224eb2f508a5cfa9599fca5469e8a8a",
+      "sha256": "32c4fce8d7c92ac51683c866da016fd4a224eb2f508a5cfa9599fca5469e8a8a",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_http_diagnostic_claim.py",
+      "original_sha256": "5933bd5e71435da44df13e1116a341b13fdf74eca2c795d8294ae783b8ca14cb",
+      "sha256": "5933bd5e71435da44df13e1116a341b13fdf74eca2c795d8294ae783b8ca14cb",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_http_diagnostic_owner.py",
+      "original_sha256": "bca02a4ddbeed7680d5d3ab05a56f30a740d51d4f01e7e61a3aee1d03f7a8f3e",
+      "sha256": "bca02a4ddbeed7680d5d3ab05a56f30a740d51d4f01e7e61a3aee1d03f7a8f3e",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_http_diagnostic_retention.py",
+      "original_sha256": "7aec1f0944a904696d4d0f80cfc1a7589e06ab2177e5febd220480c49acf3784",
+      "sha256": "7aec1f0944a904696d4d0f80cfc1a7589e06ab2177e5febd220480c49acf3784",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_intervals_ci_contract.py",
+      "original_sha256": "207d4d2b496913086b79d3bc1d3db15c0a93b2b53478bfca844e4fd0662eedee",
+      "sha256": "0e52f12afbd6a85ca3799b066f447c3046132a93800914d79a7e028da2c2234a",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_intervals_delivery.py",
+      "original_sha256": "5f449a394a5850fc03c98b50ff04750c35995030b28dd1339d2a68ccaf0bfcf3",
+      "sha256": "5f449a394a5850fc03c98b50ff04750c35995030b28dd1339d2a68ccaf0bfcf3",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_intervals_functional.py",
+      "original_sha256": "d196833694affd5ed9d12f61b3b988c2c9615eb9ede0a23ae9a286685f1dcca6",
+      "sha256": "782f35c07e628dc35b2a62120c20fdae7b8a82f14e698dd8683774868984b457",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_intervals_transport.py",
+      "original_sha256": "f28627c6b4be118b0ddae72f743d4b128fb9414a10a1d3d94b76fbacc2630c37",
+      "sha256": "f28627c6b4be118b0ddae72f743d4b128fb9414a10a1d3d94b76fbacc2630c37",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jocontrol_approval_http.py",
+      "original_sha256": "f04cb5c9d7f838581702c979a0a7e0cf1c2c2986c75796a271c952f87f6d8811",
+      "sha256": "f1d0bb4c139ea07da164dbccecce1daa5001aca98c3f63f9aec44b0e33cc2ea2",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jocontrol_owner_approval_b1c.py",
+      "original_sha256": "7bb4b787e986fb8b74ac7a83cf15f78f66e152a3270c9960c4b2bdfc19e26242",
+      "sha256": "eded318f3c3a5c9a7f3de3efe006afe1166f566dfaf24403972e568aabef4877",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jocontrol_plans_a3.py",
+      "original_sha256": "8d19b6424b6e10dee90a218baea4f7078b52d49af49082df6f14b9d8a82b63cb",
+      "sha256": "8d19b6424b6e10dee90a218baea4f7078b52d49af49082df6f14b9d8a82b63cb",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jocontrol_software_scope.py",
+      "original_sha256": "2f684935f62a45f39a8e2863ea1ecf81b6e6f8cc98f28d7c8d8fb0593b0f67ec",
+      "sha256": "b2fd52a6f57509cdba1424bfc22d87868241266686ad9909661906fb1964a876",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jocontrol_workflow_a2.py",
+      "original_sha256": "318e18622a697d14837b8fe460e20241ca862c41d72ad176d0e1eb64c4a915c4",
+      "sha256": "318e18622a697d14837b8fe460e20241ca862c41d72ad176d0e1eb64c4a915c4",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jodata_scope_review.py",
+      "original_sha256": "1e88178f4c717747e8735c1fbb208b5093e7dd110eb4c92b3f84ab800b1ee420",
+      "sha256": "2f7c55a83560430b78ac91ec350ce507b220e7512407ebcf1f211adb0b43089d",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jomcp_drive_budget.py",
+      "original_sha256": "ebd1eb815900b2323867ddfb20fa88b8e45109a48d20621731fe1248cae13f8c",
+      "sha256": "ebd1eb815900b2323867ddfb20fa88b8e45109a48d20621731fe1248cae13f8c",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jomcp_drive_journal.py",
+      "original_sha256": "4f7a26c871ad5b99aa505bcdc7d08aa60ed6566c496e4670bbfb3fa69317b445",
+      "sha256": "4f7a26c871ad5b99aa505bcdc7d08aa60ed6566c496e4670bbfb3fa69317b445",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jomcp_drive_status.py",
+      "original_sha256": "05e2433e54f5f9e4aaf4bcf0319137eca9b4bf0ef199258e73818089e4b8a738",
+      "sha256": "05e2433e54f5f9e4aaf4bcf0319137eca9b4bf0ef199258e73818089e4b8a738",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jomcp_status_export.py",
+      "original_sha256": "effbde01968c6e85aa3b60bb2b2af82d0c126f06d5843f9669f36d6367002d5a",
+      "sha256": "0973506f2660e0ac43c1514674da6aa537b96f37ad2ae7e9cf377956d0864197",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jomcp_status_refresh.py",
+      "original_sha256": "26922806830b792f1b778e763f8a096c8f5709f69fc78f768622e107aef53c35",
+      "sha256": "26922806830b792f1b778e763f8a096c8f5709f69fc78f768622e107aef53c35",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jomcp_status_request.py",
+      "original_sha256": "3aa583011ac243cf245026a1023c7e6a91dcbc22123de58032e0a1c4c16d3b1c",
+      "sha256": "3aa583011ac243cf245026a1023c7e6a91dcbc22123de58032e0a1c4c16d3b1c",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_josystem_ci_compatibility.py",
+      "original_sha256": "2adc1dd34d63a8ba17d59044fcd0fc55678e8e49c5369a71c11bf1fb376bd75d",
+      "sha256": "2adc1dd34d63a8ba17d59044fcd0fc55678e8e49c5369a71c11bf1fb376bd75d",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jotasks.py",
+      "original_sha256": "1744f5887ab4c0c86a85d33aa667e7f2847ba1ae1a07b74beee61c213844bfa2",
+      "sha256": "c4691179ddf38cb8bd8169836398d2867128d8e6f9963cc91723f98a2062f82b",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_kernel_monitor.py",
+      "original_sha256": "cb862033c04d68e85d3ec8c5abb3d036ed2a906ee7904c2cd02d6233c427cc79",
+      "sha256": "cb862033c04d68e85d3ec8c5abb3d036ed2a906ee7904c2cd02d6233c427cc79",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_kernel_observation.py",
+      "original_sha256": "be817bb697f92aa0643194e682593c4b570ee9723760d58c18f5dc65a6e5f857",
+      "sha256": "be817bb697f92aa0643194e682593c4b570ee9723760d58c18f5dc65a6e5f857",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_kernel_qualification.py",
+      "original_sha256": "c770b0bf518fbaa12fc5d34b2f0f21fc593cf709fb15220fa73a861bfae187ce",
+      "sha256": "c770b0bf518fbaa12fc5d34b2f0f21fc593cf709fb15220fa73a861bfae187ce",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_local_ai_profiles.py",
+      "original_sha256": "dc5c15ce2b55ac14025d7ceac650920900badeea93b9a6beb84c98dbba568ff1",
+      "sha256": "0f140a21e4d9c627d73c151b2b778c1b1f9d8401b7e73819883717a06d7348fe",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_local_ai_tools.py",
+      "original_sha256": "634b71d16f948956a445feafda0d5dc9cd8e446d24c9061bdc9dbed46e759632",
+      "sha256": "634b71d16f948956a445feafda0d5dc9cd8e446d24c9061bdc9dbed46e759632",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_managed_codex_layout_review.py",
+      "original_sha256": "d1a0cda29a770b5e9b183adbcd8457de25115e04ba398766203e76d902c364cd",
+      "sha256": "d1a0cda29a770b5e9b183adbcd8457de25115e04ba398766203e76d902c364cd",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_managed_delivery.py",
+      "original_sha256": "0ce78940fd50e339007ee62643b4785a9f6d09c0b8bea4c0e9475766451b73ea",
+      "sha256": "0ce78940fd50e339007ee62643b4785a9f6d09c0b8bea4c0e9475766451b73ea",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_managed_release_review.py",
+      "original_sha256": "f0fd3e5cd7233f3bde2bd3c7a83c9d8c2d6955b0ce66c4f7c70f97b5fdca3169",
+      "sha256": "f0fd3e5cd7233f3bde2bd3c7a83c9d8c2d6955b0ce66c4f7c70f97b5fdca3169",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_managed_update_intake.py",
+      "original_sha256": "55aa8bce7a7998bcb9d12953457c9f0a06882d6daff955a7cf6fae628b3e036c",
+      "sha256": "55aa8bce7a7998bcb9d12953457c9f0a06882d6daff955a7cf6fae628b3e036c",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_managed_update_journal.py",
+      "original_sha256": "f0a469721c53e99edf6e0cab6a6805092c4b5a1451723ad85f7948f11a7f1f09",
+      "sha256": "f0a469721c53e99edf6e0cab6a6805092c4b5a1451723ad85f7948f11a7f1f09",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_managed_update_policy.py",
+      "original_sha256": "f672d02864adce7e9ab038d67a9ecd0e08b7a2c0cc1cef13cdba4b62a713d721",
+      "sha256": "f672d02864adce7e9ab038d67a9ecd0e08b7a2c0cc1cef13cdba4b62a713d721",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_managed_update_review.py",
+      "original_sha256": "a618dad42a76c36093ceeb2fdf3ada068bf8378b3cd9a04386a7a37d0107c32d",
+      "sha256": "a618dad42a76c36093ceeb2fdf3ada068bf8378b3cd9a04386a7a37d0107c32d",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_managed_upgrade.py",
+      "original_sha256": "bf9e70ef4c64e6a56123ca212e499fa42d94358006d238689e81a5a586cb236e",
+      "sha256": "9b386d21256d5ba99e8a6adb64109f097b0f0c8ab3fdad10406fdd109db33a11",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_moved_jocontrol_planner.py",
+      "original_sha256": "689bbc89eefa0981f5c7045397da14a6ec027bd4117627a17a10cb573fbb284b",
+      "sha256": "5c0866a5ea38f5167b774c0fea7a417facd1a69dc9ab29a55536d23a77fe44c4",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_moved_jocontrol_trends.py",
+      "original_sha256": "ed277e3d190397dc06931d17cabf4f70cbf669aaa85506f18440103623a49284",
+      "sha256": "ed277e3d190397dc06931d17cabf4f70cbf669aaa85506f18440103623a49284",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_native_allocation_profile.py",
+      "original_sha256": "7a2fab47658099fd3f601d9932ff6faebbe3a362a857f09a87b8d59747fbca32",
+      "sha256": "7a2fab47658099fd3f601d9932ff6faebbe3a362a857f09a87b8d59747fbca32",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_native_runner.py",
+      "original_sha256": "194c091d927da2ecf9a0a2422dc22e42da8adc616a9ebe0d7eac71e94722192c",
+      "sha256": "7b4b9d7fca792c40c25e82a3a56a7125007f7affebc115285af37db0863ccd28",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_native_systemd_profile.py",
+      "original_sha256": "d0d551964f62ef760463d8c7dbcafc27ddfba5fd718806d456b7be3b28d6cb60",
+      "sha256": "476b8a6f21c413dd8e7043a067c8c765a91d584f770a1d1b82a7feb0205ceb3a",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_native_systemd_worker.py",
+      "original_sha256": "82e38161ca12335e0c903582b5e40034f32c98397075515c2ed415bdcb120493",
+      "sha256": "82e38161ca12335e0c903582b5e40034f32c98397075515c2ed415bdcb120493",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_numeric_ci_repair.py",
+      "original_sha256": "5f59b360b20cc32db9e65b59613f7ce18a183ef1a4cb23ee82beb7ad6e12cb41",
+      "sha256": "5f59b360b20cc32db9e65b59613f7ce18a183ef1a4cb23ee82beb7ad6e12cb41",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_numeric_pr_ci_retry.py",
+      "original_sha256": "9a6b6bcafea2e468e5418546ab3c0d8a45b508d391d6deeed51cde2ddf59b157",
+      "sha256": "9a6b6bcafea2e468e5418546ab3c0d8a45b508d391d6deeed51cde2ddf59b157",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_numeric_scope_recovery.py",
+      "original_sha256": "3c8a5f0218abe1525d9274a545e9e0a9fe078f8f183030f6a54afd1f5575e7eb",
+      "sha256": "3c8a5f0218abe1525d9274a545e9e0a9fe078f8f183030f6a54afd1f5575e7eb",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_offline_http_metadata_discovery.py",
+      "original_sha256": "2c78ed9344362b67d465e8e71acdfb4f9b22601116cb053eccafabbf954ac47d",
+      "sha256": "2c78ed9344362b67d465e8e71acdfb4f9b22601116cb053eccafabbf954ac47d",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_organizer_advice.py",
+      "original_sha256": "e146007b730a569c2b99e3d6c4eeb929eb3447861ec7a7d20c96121ad09221ef",
+      "sha256": "e146007b730a569c2b99e3d6c4eeb929eb3447861ec7a7d20c96121ad09221ef",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_organizer_hybrid_audit.py",
+      "original_sha256": "57c58edb5ce535e429bd4df33e1dba4702ca19842e894bb37cdc886f99cfe89b",
+      "sha256": "57c58edb5ce535e429bd4df33e1dba4702ca19842e894bb37cdc886f99cfe89b",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_organizer_metadata_watch.py",
+      "original_sha256": "4928d533b682307cce6bf93206842adcf9424bac334fa3c662ba83820965d0d8",
+      "sha256": "4928d533b682307cce6bf93206842adcf9424bac334fa3c662ba83820965d0d8",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_organizer_model_bench.py",
+      "original_sha256": "ebb2e75e490c285fd769929024c3953e80e97b423501d189025ba77fa3412b60",
+      "sha256": "ebb2e75e490c285fd769929024c3953e80e97b423501d189025ba77fa3412b60",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_organizer_policy.py",
+      "original_sha256": "98f0ff1ae77011949c2bb0702e3a74a7a5457f52bc6204e02198ed342ee8a970",
+      "sha256": "98f0ff1ae77011949c2bb0702e3a74a7a5457f52bc6204e02198ed342ee8a970",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_organizer_risk_gate.py",
+      "original_sha256": "1519119224ae13912d36e369a08adb7f26e99ddefa1e7be710088a7c904aaa64",
+      "sha256": "4e038375dc0b55b4e2925f9586f564a6b1aec5d67b29f227402625faa2eb5b86",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_owner_router_integration.py",
+      "original_sha256": "3565d2f749518dc67538984239db876aaa46b6c1574acc73beb0e6675b03f81b",
+      "sha256": "3565d2f749518dc67538984239db876aaa46b6c1574acc73beb0e6675b03f81b",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_planner_preview.py",
+      "original_sha256": "274b22975a0ac17f87be1f6473b347114628d16e45fb48a8600af292a7ad95a4",
+      "sha256": "274b22975a0ac17f87be1f6473b347114628d16e45fb48a8600af292a7ad95a4",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_planning_batch.py",
+      "original_sha256": "2ed5d49929109c1bddce87f3c234f224b2a9baae37e2fafa1d35075db019a406",
+      "sha256": "2ed5d49929109c1bddce87f3c234f224b2a9baae37e2fafa1d35075db019a406",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_private_router_owner.py",
+      "original_sha256": "05fedbb9034a4f2669ac14b936de487e46eedc34e1748415ba0bfd66fda51384",
+      "sha256": "05fedbb9034a4f2669ac14b936de487e46eedc34e1748415ba0bfd66fda51384",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_candidate_preflight.py",
+      "original_sha256": "71fb55cc0b37727e775ea946ec5e756e7a04395968fb6270ddf5c7f7efc02247",
+      "sha256": "71fb55cc0b37727e775ea946ec5e756e7a04395968fb6270ddf5c7f7efc02247",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_delivery_review.py",
+      "original_sha256": "31042da5ea3f0f09e86b5b13eb293abb40d520bb46ed71c16580a2429250ef78",
+      "sha256": "5eb5da6361a35b59f8d2df7be84c6faa8fe20c5330c1369b1489aae395e0ddf1",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_development.py",
+      "original_sha256": "10e449a66318dbe783ff53d4ec8e741edbdeeb9f75379f830f4c991c354e4130",
+      "sha256": "10e449a66318dbe783ff53d4ec8e741edbdeeb9f75379f830f4c991c354e4130",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_held_identity_session.py",
+      "original_sha256": "d8d4dd26339b0bf4db7ab63946ada5f1678140037407c7a6df5305c707095ee5",
+      "sha256": "d8d4dd26339b0bf4db7ab63946ada5f1678140037407c7a6df5305c707095ee5",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_held_probe.py",
+      "original_sha256": "8bec66da3ef3e5f94086f9ada7ae97eb5e55ee95a307cda6b523a7daac5a6240",
+      "sha256": "8bec66da3ef3e5f94086f9ada7ae97eb5e55ee95a307cda6b523a7daac5a6240",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_host_evidence.py",
+      "original_sha256": "12bbbd3739a0526a2f3ee51ceeece157d3b9329e02844bbd7ce47dd26c9b5a88",
+      "sha256": "12bbbd3739a0526a2f3ee51ceeece157d3b9329e02844bbd7ce47dd26c9b5a88",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_host_review.py",
+      "original_sha256": "a240d3e0ba8d203f1b316dd6b1f2e6ddff0772dbff4123cb244a091a18f4a604",
+      "sha256": "a240d3e0ba8d203f1b316dd6b1f2e6ddff0772dbff4123cb244a091a18f4a604",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_initial_evidence.py",
+      "original_sha256": "6952792e4350dc43e639e994cfef78a42dc0707c2c9358b28c2538bce788a6a6",
+      "sha256": "ec99c4b5b1a0c4dfaa9619cfaf2e5f4f4b23aa96d8b5626f1adf7d9e36cbed7b",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_integration.py",
+      "original_sha256": "79c748ca2e8f51a54809f8c4db74b75e542291147d21c1275ad487a66f85a917",
+      "sha256": "4ea01a1bbc25087ea78bc76442461f9ba2be84696e4d1f520860f481e3fe1a0f",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_isolation_identity.py",
+      "original_sha256": "ad6e675337620584fb1c33734ec1d506d2ec44ff93f43ff682d1d48ac00747b4",
+      "sha256": "ad6e675337620584fb1c33734ec1d506d2ec44ff93f43ff682d1d48ac00747b4",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_isolation_observer.py",
+      "original_sha256": "92a35699336b8f68a8eb3b3a6a1c8d92fc6148528ef3db639fd3a29ba26fa34b",
+      "sha256": "92a35699336b8f68a8eb3b3a6a1c8d92fc6148528ef3db639fd3a29ba26fa34b",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_jodiag_profile.py",
+      "original_sha256": "d78040d1af33b46c374dc60f479131b151f84abffcc4db1472b114327038096a",
+      "sha256": "d78040d1af33b46c374dc60f479131b151f84abffcc4db1472b114327038096a",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_kernel_review.py",
+      "original_sha256": "3adf19a3d676f5bb4fb6202a8c38ccc26573ce8bbd7a1c1468f1bcea8536cfe9",
+      "sha256": "8aa0d8bee70b796acb43f8d57adb526dee2f9d1bd3d4f3cef66bf0d3bd932123",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_mobile.py",
+      "original_sha256": "25f3ec5a25baaf211e4f236f3dfe9dad306ce864998fdd364bf327092f874db3",
+      "sha256": "f85613ff19fa21e64ca1d99dee25a6a7683ab16894715c001779ced1708d8bb7",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_numeric_guards.py",
+      "original_sha256": "9571e96be5f5ff567bf8e70bf0778a589c8dbd6ec38b68616572dc2438d3607f",
+      "sha256": "9571e96be5f5ff567bf8e70bf0778a589c8dbd6ec38b68616572dc2438d3607f",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_numeric_integration.py",
+      "original_sha256": "3e1b3673e82998b921f89bd8c8d7ed1ad2eb5205771d770a249a2915949952bc",
+      "sha256": "3e1b3673e82998b921f89bd8c8d7ed1ad2eb5205771d770a249a2915949952bc",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_owner_review.py",
+      "original_sha256": "e078ccc75edb8f1aa7af96fa2abbfedbad13e3f458f1c5fc11955d99937620e6",
+      "sha256": "91aa5201708d7c5ec228af4301b029b10fb61b5a69ade159a4729668d130bdc0",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_parallel_start.py",
+      "original_sha256": "3f550730a5d54103d53b5be3b9b7beebc10e84c41b360391a0bc346603385bf0",
+      "sha256": "3f550730a5d54103d53b5be3b9b7beebc10e84c41b360391a0bc346603385bf0",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_passive_health.py",
+      "original_sha256": "f5043793d6998872732c64f18f8c9a13f07727f7581ae3b1b302881887a02756",
+      "sha256": "f5043793d6998872732c64f18f8c9a13f07727f7581ae3b1b302881887a02756",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_pinned_launcher.py",
+      "original_sha256": "0d1713fe76629068826e040c60c2b4c7c83b9e0e2bbaa0898f3fe9d3fcf76198",
+      "sha256": "0d1713fe76629068826e040c60c2b4c7c83b9e0e2bbaa0898f3fe9d3fcf76198",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_prelaunch_contract.py",
+      "original_sha256": "69c420228a512120e4ec7ebc0029d1eb358b20c9b9810f8d4cf7c2b7178b1aed",
+      "sha256": "69c420228a512120e4ec7ebc0029d1eb358b20c9b9810f8d4cf7c2b7178b1aed",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_prelaunch_decision.py",
+      "original_sha256": "d365ced498857d3f84eae7a61cf7f7672e9826602cd6e6dd2d07802f9cbf7eae",
+      "sha256": "d365ced498857d3f84eae7a61cf7f7672e9826602cd6e6dd2d07802f9cbf7eae",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_prelaunch_journal.py",
+      "original_sha256": "45261bbbe318b5a27909c67cd770ca7727612e20e3a55e6f773d45f09c7684ec",
+      "sha256": "45261bbbe318b5a27909c67cd770ca7727612e20e3a55e6f773d45f09c7684ec",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_prelaunch_owner_binding.py",
+      "original_sha256": "eb35d31a40f35d1946d0689d2c476fd04f60249a3329d1699c62e86b7534a333",
+      "sha256": "eb35d31a40f35d1946d0689d2c476fd04f60249a3329d1699c62e86b7534a333",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_regression.py",
+      "original_sha256": "332d6e8f4cb56dd92c7ec8fcf2446f78156169bcf154407b191febec7827956c",
+      "sha256": "332d6e8f4cb56dd92c7ec8fcf2446f78156169bcf154407b191febec7827956c",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_remote.py",
+      "original_sha256": "bc5f213d94ddb018c36614a38c8415408cdd5aca2d2258280fbaa013c143f3c5",
+      "sha256": "9b8e462aaebe9ec33ac5f2ca2b624e35552de4e1dc6e65bbbfdc66cda9938ed5",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_resource_gate.py",
+      "original_sha256": "055edb9cfc2c34cf2b3ed54b7f25c8f7a54b4f07e4353a5c26b093dd6955aed0",
+      "sha256": "055edb9cfc2c34cf2b3ed54b7f25c8f7a54b4f07e4353a5c26b093dd6955aed0",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_review_forms.py",
+      "original_sha256": "2653945e7ac12b80c14eefb2cddc291899eb88075d4deec1678aabbe39b09ab8",
+      "sha256": "89cf4089739bc5381f8ac4422fc64b078ba1aadb558d9f2de02d0b86c184bc7c",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_routine.py",
+      "original_sha256": "6763fd80fdcabf3346706987066dfba8a20b89b99ddb7821f1426fa46139e7d0",
+      "sha256": "6763fd80fdcabf3346706987066dfba8a20b89b99ddb7821f1426fa46139e7d0",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_schedule.py",
+      "original_sha256": "b9f807183a9f770ab5b7eadcd59e20643893dd21a5f5bc9a6d9da5fee1189b85",
+      "sha256": "b9f807183a9f770ab5b7eadcd59e20643893dd21a5f5bc9a6d9da5fee1189b85",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_schedule_owner.py",
+      "original_sha256": "c3baf0c2655ca5926651b67d705ef1987ae48c1c85b239c4d401028133682971",
+      "sha256": "c3baf0c2655ca5926651b67d705ef1987ae48c1c85b239c4d401028133682971",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_scope_audit.py",
+      "original_sha256": "bb1c6657395350305e838ca2df8d2bca8fbcf29d8bb6e699511ac210dd941749",
+      "sha256": "bb1c6657395350305e838ca2df8d2bca8fbcf29d8bb6e699511ac210dd941749",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_scoped_evidence.py",
+      "original_sha256": "fb61d1847d51caab0eb1472cb9bace93e214c93f03c0102d54da610655b3a27e",
+      "sha256": "fb61d1847d51caab0eb1472cb9bace93e214c93f03c0102d54da610655b3a27e",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_scoped_issuer.py",
+      "original_sha256": "b28b396fd129853040cdf5d33545a320f9ca8c8f9d7c87e7cdaefebf28d9c1a2",
+      "sha256": "b28b396fd129853040cdf5d33545a320f9ca8c8f9d7c87e7cdaefebf28d9c1a2",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_scoped_review.py",
+      "original_sha256": "5929d9b8f44b15af44940de07e438e6bcc94f4e9a45ea749968305cef4782d61",
+      "sha256": "5929d9b8f44b15af44940de07e438e6bcc94f4e9a45ea749968305cef4782d61",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_scoped_schedule.py",
+      "original_sha256": "f794ede683366777bd8773f5e94e1a3a576cb63565030b26aa49f8356facf6ab",
+      "sha256": "f794ede683366777bd8773f5e94e1a3a576cb63565030b26aa49f8356facf6ab",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_signed_review.py",
+      "original_sha256": "4e0e2739a88c63fb8248de9cde96eb26490fdd8433723023b3167605e809968d",
+      "sha256": "4e0e2739a88c63fb8248de9cde96eb26490fdd8433723023b3167605e809968d",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_source_capsule.py",
+      "original_sha256": "73bb5e4da7a92462dd810270318c7565b2c21df90dc8bab2652ba60fef48e105",
+      "sha256": "69c545193e633e107b8ade9234207e02a917a838b66a30be56cac790c36cf815",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_tick_window.py",
+      "original_sha256": "f125d0977e3ad2e91f9fa6f9952742a9d7ee19dbacca6993753e71f4fb939a2e",
+      "sha256": "f125d0977e3ad2e91f9fa6f9952742a9d7ee19dbacca6993753e71f4fb939a2e",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_project_work_binding.py",
+      "original_sha256": "030e2f44ab713262f0c196853af84ad2853cc574c6c89a568012de073a988776",
+      "sha256": "27af1233bee3533630688ae9a153ba45455066c2642db850463cb27bed95cf88",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_provider_health_view.py",
+      "original_sha256": "ae08fbd2fd8f84562dc4e2f5ddd217cd460e0efe3f92a03ee52434e590f9bc48",
+      "sha256": "ae08fbd2fd8f84562dc4e2f5ddd217cd460e0efe3f92a03ee52434e590f9bc48",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_public_reference_profile.py",
+      "sha256": "ad5eb480a279dae9e81d8e9d91dcba0f0e0b0144c0379524f60531e12df6a07d",
+      "adapted": false,
+      "license": "EUPL-1.2",
+      "provenance": "new release-specific regression"
+    },
+    {
+      "path": "tests/test_real_worker_contract.py",
+      "original_sha256": "636ae97622dd2202fed2683fef761c89cbcc47376e8a4ae38ccda6d86232eb39",
+      "sha256": "636ae97622dd2202fed2683fef761c89cbcc47376e8a4ae38ccda6d86232eb39",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_reference_owner_planner_paths.py",
+      "sha256": "1e9809f0ae2fd42f149a3856f1168d70bea79129d2b3931868e5db56218d7464",
+      "adapted": false,
+      "license": "EUPL-1.2",
+      "provenance": "new release-specific regression"
+    },
+    {
+      "path": "tests/test_regression_entrypoint.py",
+      "original_sha256": "b2a968361715125458bbbae85bb41e17f7e4951a766114955a7c25595711f4ad",
+      "sha256": "b2a968361715125458bbbae85bb41e17f7e4951a766114955a7c25595711f4ad",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_resource_coordination.py",
+      "original_sha256": "2737c506ab9140879a1e91775973005b7d149e068692adc9bf67cf7a30ef954d",
+      "sha256": "e93d9df68e06b5544eb28345afb26428c4fe6a0984f1f8e2d4a70b44ee463d9a",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_resource_policy.py",
+      "original_sha256": "fa6d9e07a867479c077c6e5bf63670b3d91c4d18a58dc40386ebc398d39569ad",
+      "sha256": "fa6d9e07a867479c077c6e5bf63670b3d91c4d18a58dc40386ebc398d39569ad",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_resource_tick_lock.py",
+      "original_sha256": "78f98aff8e72b6eaf60409092ef577f881748ed61d39958182a7a31292dd089e",
+      "sha256": "78f98aff8e72b6eaf60409092ef577f881748ed61d39958182a7a31292dd089e",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_resource_workload_guard.py",
+      "original_sha256": "ccc7ae55196f8b042f0c04dc73ba00889241df79f666ed50c44e1a7989f03603",
+      "sha256": "ccc7ae55196f8b042f0c04dc73ba00889241df79f666ed50c44e1a7989f03603",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_response_contract.py",
+      "original_sha256": "cf5a4d652a4440df1f94904d2faa2acb51ea679becffda2c733875c77ffddf7e",
+      "sha256": "cf5a4d652a4440df1f94904d2faa2acb51ea679becffda2c733875c77ffddf7e",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_response_once.py",
+      "original_sha256": "0f47a6a9f069e9be2f083607d81b8b6162a7719aff17ed7df7416d80e9e57bd0",
+      "sha256": "0f47a6a9f069e9be2f083607d81b8b6162a7719aff17ed7df7416d80e9e57bd0",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_run_history.py",
+      "original_sha256": "0f7eb5d05004a53dbb24355e5d69508dce8767aa8f694f2652e507447e744eaf",
+      "sha256": "0f7eb5d05004a53dbb24355e5d69508dce8767aa8f694f2652e507447e744eaf",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_runner_backend.py",
+      "original_sha256": "cde0233ca92ee9177e53c16f8d459881bc237f4de81ada5b3b9f97c277de7b0a",
+      "sha256": "ce30813a1cabdf8fc4b6e4744c57a2f60207e61860d6d71e2e4e932ce4001c1c",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_runner_endpoint.py",
+      "original_sha256": "dc29c37f411d544ac5085adc5da1ff16aa4e134dc3be2287cbedc12dacb7b731",
+      "sha256": "dc29c37f411d544ac5085adc5da1ff16aa4e134dc3be2287cbedc12dacb7b731",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_runner_installer.py",
+      "original_sha256": "e8eac2411e062ac3d6176262dfe4b809d7cfed6bed9f953e9635086066b898fd",
+      "sha256": "9a485b67ddb90d7a2af99b69cbc69de572697ebc792d74a82f5d013e9a3423d5",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_runner_managed.py",
+      "original_sha256": "2d46e76d2a6b5eb884a3400e6d885eb7e6b75d9410af8d8ff5d327b1eac08d82",
+      "sha256": "2d46e76d2a6b5eb884a3400e6d885eb7e6b75d9410af8d8ff5d327b1eac08d82",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_runner_owner.py",
+      "original_sha256": "856b4ecd63231c44b98288af520dc0afbe9097c6fae43fe01ba4419103f001ce",
+      "sha256": "856b4ecd63231c44b98288af520dc0afbe9097c6fae43fe01ba4419103f001ce",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_runner_start.py",
+      "original_sha256": "7bd9c918e576bf5a6b8fc52ecc997cde35f29ac32452b3a024459752c34b23be",
+      "sha256": "df64646b81a453e0367ddd447646c92a27980ea2d32bf49abe0cb81e9805101a",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_runner_upgrade.py",
+      "original_sha256": "0f366d80bc5a213a7497d8490a511c524c13d7ef02eefad0a5f961a258ec3e2d",
+      "sha256": "9f23da770dd349845fd4566a5d7f3689a7a5236242241a3cacd7ab7fc29ec84f",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_runner_wal_reader.py",
+      "original_sha256": "cc284250cc6adaaaa4c23f26175672681df6d784b9e9f0a33145f33fd9a5ae37",
+      "sha256": "cc284250cc6adaaaa4c23f26175672681df6d784b9e9f0a33145f33fd9a5ae37",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_schedule_worker.py",
+      "original_sha256": "9fe26cd30195bf89c086ffd9d0385115abf5fdf0ab2e078c87cda2f8f11d8304",
+      "sha256": "9fe26cd30195bf89c086ffd9d0385115abf5fdf0ab2e078c87cda2f8f11d8304",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_self_hosted_acceptance.py",
+      "original_sha256": "da042a4949c752d4eceed552ace6a185ac10acca60bac4bb294b5403d9f1ee5e",
+      "sha256": "01c9a9c074d83d50b3c11c578f6f77c185702893e3e91dff8af0031631667004",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_signed_fixed_update.py",
+      "original_sha256": "48bb7d897ec539345b06a28e9b64e65270ada7ae8663544785615b554d98bdab",
+      "sha256": "48bb7d897ec539345b06a28e9b64e65270ada7ae8663544785615b554d98bdab",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_simple_native_admission.py",
+      "original_sha256": "1ef5bca78dd3ac707add428ad68d6c1b098ad680d4717c00608fb56061c4ef2c",
+      "sha256": "1ef5bca78dd3ac707add428ad68d6c1b098ad680d4717c00608fb56061c4ef2c",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_software_acceptance_config.py",
+      "original_sha256": "2be8cd3ea1d3dbf41fc0f75fb42e831ddf542cf7be46a3581dc5ee32a476c61a",
+      "sha256": "e955df4809f291679d45760f94b2ec307d3f5585c19068e6539fd120bafcf823",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_software_change_approval_b1.py",
+      "original_sha256": "756db103a03f03e454ed5895b74c171a8046362c40d24427bdd866b54b4805ec",
+      "sha256": "1881f24ea79f273bc45a7f8b613f416182f03ae705a180a0a7f168f800b1f6e7",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_software_change_contract_b0.py",
+      "original_sha256": "13d7c2776b283d2b2b46d6b865ded9db1347a883f94d49083f56151ddcd5871a",
+      "sha256": "1958a5730c4c8044425115222e6d7bda377596b4b80fb2f55d324024706edcc3",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_software_change_issuer_b1b.py",
+      "original_sha256": "3d5300667223cbc90ea9473e37d320bbdf0e88f82e3dc27f534ac16efef1d63d",
+      "sha256": "9a67c6f309698cd51907b79cbe3cdea5de0b4c4a72c27e1c8c702489ac4059c7",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_tap_closeout_observation.py",
+      "original_sha256": "1b4b2dd92a2ddf71c1456de7a32f409adb6e2c35804f5e1b95d45125248dd924",
+      "sha256": "1b4b2dd92a2ddf71c1456de7a32f409adb6e2c35804f5e1b95d45125248dd924",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_tap_observation.py",
+      "original_sha256": "612dee2ecc1b156a300e5e729c86b656256fffd2cef3ec6376f24c79f40d0d21",
+      "sha256": "612dee2ecc1b156a300e5e729c86b656256fffd2cef3ec6376f24c79f40d0d21",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_trusted_post_origin.py",
+      "original_sha256": "d0285bcb29dc131af3282ba6d52c99f371d6ebfe6885872970fb6c6dc469bc10",
+      "sha256": "d47195b9071b3d62a1159b2931a54011de8bc342ddc9a1ee3b26edf00a0b4e79",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_work_handoff_plan.py",
+      "original_sha256": "19f567c6a42ef0d081331967d9811cc749b60ce23f75b6a9d60ee108dedd024e",
+      "sha256": "8f07bfdc18649ee7c5ac6d761b12c9de13130a23d5541578bdd5ce055cd7a6e3",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_work_issue_preview.py",
+      "original_sha256": "08a8c90a024633f29d9de1d001b70f1fceec340b73c558407b4e69ade39098c1",
+      "sha256": "336b6d40eabd3af36cb7eed9f479b4855f4d3dc355104af88f89308599c01074",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_work_preparation_inspection.py",
+      "original_sha256": "90804633e938055d92d46edfa0407d0f7f61c4a47f55cdaf0ff05a84c752dbd4",
+      "sha256": "90804633e938055d92d46edfa0407d0f7f61c4a47f55cdaf0ff05a84c752dbd4",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_work_proposal_transport.py",
+      "original_sha256": "3065b88649d37ff86f6223977d87645ab56c47ac4ccfb5101ebb509c69ad5d3a",
+      "sha256": "3065b88649d37ff86f6223977d87645ab56c47ac4ccfb5101ebb509c69ad5d3a",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_work_source_capsule.py",
+      "original_sha256": "588776972301a9500ffa47f1e7b8952f41ed2aac596c4a409b21bc119611e7ef",
+      "sha256": "588776972301a9500ffa47f1e7b8952f41ed2aac596c4a409b21bc119611e7ef",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_workflow_integration.py",
+      "original_sha256": "c8f6f42cde29775465ed576a5a6cd90c07d7ac91deb244d744cc943db21f37e4",
+      "sha256": "f14fcfe243c0f50681b4f880a1d74409b1dd93246159c440dfc600aa38f57a3a",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tools/jomcp_drive_budget.py",
+      "original_sha256": "bc33e99d41627c44a9ff165fd7b7cc21f83c7d73cefdab77fe312a96688feda7",
+      "sha256": "bc33e99d41627c44a9ff165fd7b7cc21f83c7d73cefdab77fe312a96688feda7",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tools/jomcp_drive_journal.py",
+      "original_sha256": "2f7a77d88805a0c4cb9f2a3a8c6dea83de4e0a427b93a3eae8ec3fd5fd1ad74f",
+      "sha256": "2f7a77d88805a0c4cb9f2a3a8c6dea83de4e0a427b93a3eae8ec3fd5fd1ad74f",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tools/jomcp_drive_status.py",
+      "original_sha256": "191f6782b37553818eaf33ad020693191a2f05a9abac3da5bfe48f1b2e0dcac4",
+      "sha256": "191f6782b37553818eaf33ad020693191a2f05a9abac3da5bfe48f1b2e0dcac4",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tools/jomcp_status_export.py",
+      "original_sha256": "ab7089cb4ea8109ee1182791e8672f75d490a4ffe01c87539d230477da2e7f1b",
+      "sha256": "c931e33049009b91112c2e4a5dd1ab3bbeddbc36dc8776b2421a0d192469ec58",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tools/jomcp_status_refresh.py",
+      "original_sha256": "a8986d62368fedd0d746a29cd49fcb4bcf5e103f4d7e6ab308ec27e0367b14f2",
+      "sha256": "a8986d62368fedd0d746a29cd49fcb4bcf5e103f4d7e6ab308ec27e0367b14f2",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tools/jomcp_status_request.py",
+      "original_sha256": "330995e598dc213cf65f3e2c6c8c0fab7f66f9e57e93864e9adc0075a0c67e59",
+      "sha256": "330995e598dc213cf65f3e2c6c8c0fab7f66f9e57e93864e9adc0075a0c67e59",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tools/jomcp_status_server.mjs",
+      "original_sha256": "16e5e927eb551d27005d60cb51b0d0d9721b57661aeceb5aa41b8e884d1e975d",
+      "sha256": "16e5e927eb551d27005d60cb51b0d0d9721b57661aeceb5aa41b8e884d1e975d",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "web/app.css",
+      "original_sha256": "1bf24cd473be8b3f1c69fc2e674c81795ca3cdb26c11de9d92414ae40ca5e680",
+      "sha256": "1bf24cd473be8b3f1c69fc2e674c81795ca3cdb26c11de9d92414ae40ca5e680",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "web/app.js",
+      "original_sha256": "f0d9fe5b56a1c302c5bfda901e914f79cec4f071018a38523911545c46181f3d",
+      "sha256": "6e8b8867f991d235f15e313e2d6f635701f881306b67a9b7b55278dc0dd5a628",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "web/development.js",
+      "original_sha256": "cc494fa844358d395439eeb978269c308a1e2aa0cec9ca6b8ef386f552ba63fb",
+      "sha256": "cc494fa844358d395439eeb978269c308a1e2aa0cec9ca6b8ef386f552ba63fb",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "web/index.html",
+      "original_sha256": "b062b6796991669532dce1bee75b725a5d70dd214e04193fb58f82cf96fec95b",
+      "sha256": "a002a12a1d364e2e28f6b939dce622b421dd46ab3d1dc8b4487b4599e11f2831",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "work_proposal_transport.py",
+      "original_sha256": "99af63e4c068a7320f1d6ad628428ffeddb98806f99139299a20e27ad3ed06b3",
+      "sha256": "eac5ba7762172dfc7b7e1b48d16e7987bd7607fd72c22a46ab7472ede69d704b",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    }
+  ]
+}

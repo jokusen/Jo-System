@@ -1,0 +1,14 @@
+[Unit]
+Description=JoControl curated model catalog scan (metadata only, no weights)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+NoNewPrivileges=true
+MemoryMax=256M
+CPUQuota=25%
+TasksMax=32
+WorkingDirectory=/opt/jotasks-managed/owner
+ExecStart=/usr/bin/python3 /opt/jotasks-managed/owner/organizer_model_bench.py discover --report-dir=%h/.local/state/jotasks/model-candidates

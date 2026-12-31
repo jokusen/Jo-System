@@ -1,0 +1,9 @@
+[Unit]
+Description=Monthly benchmark of a pre-approved local model
+[Timer]
+OnCalendar=*-*-01 04:30:00
+RandomizedDelaySec=3600
+Persistent=false
+Unit=jocontrol-approved-model-bench.service
+[Install]
+WantedBy=timers.target

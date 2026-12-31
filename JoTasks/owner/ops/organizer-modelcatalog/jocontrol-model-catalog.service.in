@@ -1,0 +1,32 @@
+[Unit]
+Description=JoControl official Qwen model metadata watch (no weights, no AI execution)
+Documentation=https://github.com/jo-reference-owner/JoTasks
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONNOUSERSITE=1
+WorkingDirectory=__RELEASE_DIR__
+ExecStart=/usr/bin/python3 __RELEASE_DIR__/organizer_metadata_watch.py
+TimeoutStartSec=55
+NoNewPrivileges=yes
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=read-only
+InaccessiblePaths=-%h/.ssh -%h/.gnupg -%h/.config -%h/.local/share/keyrings
+ReadWritePaths=__STATE_DIR__
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryMax=128M
+CPUQuota=25%
+TasksMax=24
+Nice=15
+IOSchedulingClass=idle

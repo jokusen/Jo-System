@@ -1,0 +1,40 @@
+[Unit]
+Description=JoTasks independent kernel journal observer (no authorization)
+After=systemd-journald.service
+Requires=systemd-journald.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/bin/python3 -B -I /usr/local/lib/jotasks-host-monitor/kernel_monitor.py
+Restart=no
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYSLOG
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+DevicePolicy=closed
+DeviceAllow=/dev/kmsg r
+ReadOnlyPaths=/dev/kmsg
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+TasksMax=8
+MemoryMax=128M
+CPUQuota=20%
+StandardOutput=journal
+StandardError=journal
+TimeoutStopSec=10s
+
+[Install]
+WantedBy=multi-user.target

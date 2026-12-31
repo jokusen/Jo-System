@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly curated JoControl model discovery
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00
+RandomizedDelaySec=3600
+Persistent=false
+Unit=jocontrol-model-catalog.service
+[Install]
+WantedBy=timers.target

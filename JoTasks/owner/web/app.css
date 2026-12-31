@@ -1,0 +1,31 @@
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#182335;background:#f2f5f8}*{box-sizing:border-box}main{width:min(920px,95vw);margin:25px auto}header,.inline{display:flex;gap:14px;align-items:center;justify-content:space-between}header{margin:0 0 28px}h1{font-size:2.2rem;margin:0;color:#20466e}h2{font-size:1.2rem;margin:0 0 16px}p{color:#536277}header p{margin:4px 0}section.panel{background:#fff;padding:22px;border-radius:15px;box-shadow:0 3px 16px #193b5d10;margin:20px 0}label{display:block;font-size:.9rem;font-weight:550;margin:8px 0 13px;flex:1}input,select{display:block;margin:7px 0;width:100%;padding:11px;border:1px solid #ccd4de;border-radius:9px;font-size:1rem;background:white;color:inherit}button{border:0;border-radius:9px;background:#235f99;color:white;padding:11px 15px;font-size:.93rem;cursor:pointer}button.secondary{background:#eaf0f6;color:#194369}.chip{border-radius:20px;background:#e0ecf5;color:#245280;padding:7px 12px;font-size:.8rem}small,footer{color:#637285}.job{border-top:1px solid #e3e9ee;padding:16px 0}.job strong{display:block;margin-bottom:4px}.job .meta{font-size:.81rem;color:#607084}.job pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7fa;padding:12px;border-radius:8px;max-height:245px;overflow:auto;font-size:.77rem}.job button{margin:8px 6px 0 0;padding:7px 11px}.status{display:inline-block;padding:2px 9px;border-radius:15px;background:#e9eff4;color:#40566d;margin-left:8px;font-size:.78rem}.status.done{background:#e3f5e6;color:#27753a}.status.failed{background:#ffebea;color:#a22b23}.status.running{background:#e7f2ff;color:#2366a8}#msg{min-height:25px;color:#a22b23}footer{margin:30px 0;text-align:center;font-size:.75rem}@media(max-width:600px){.inline{flex-wrap:wrap}header{align-items:flex-start}section.panel{padding:15px}}
+
+/* The handoff prompt and result fields must fit narrow or split windows. */
+textarea{display:block;width:100%;max-width:100%;min-width:0;min-height:9rem;margin:7px 0 12px;padding:11px;border:1px solid #ccd4de;border-radius:9px;font:inherit;line-height:1.45;color:inherit;background:#f8fafc;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical}
+input,select{min-width:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid #247acc;outline-offset:2px}
+.handoff-copy{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.handoff-copy [role=status]{font-size:.88rem;color:#40566d}
+@media(max-width:440px){.handoff-copy button{width:100%}}
+
+.project-permissions{width:min(42rem, calc(100% - 2rem));margin:1.5rem auto}
+.project-permissions nav{margin-bottom:1rem}
+.project-permissions h1{font-size:clamp(1.65rem,6vw,2.2rem)}
+.project-permissions p{line-height:1.5}
+.permission-card{border:1px solid #dce5ef;border-radius:12px;padding:1rem;margin-block:0.75rem}
+.permission-heading{display:flex;align-items:baseline;justify-content:space-between;gap:0.5rem;flex-wrap:wrap}
+.permission-heading h3{margin:0;min-width:0;overflow-wrap:anywhere}
+.permission-state{border-radius:1rem;padding:0.28rem 0.62rem;font-size:0.88rem;font-weight:600}
+.permission-state--active{background:#e3f5e6;color:#14602d}
+.permission-state--locked{background:#e9eff4;color:#344a61}
+.permission-routine{margin-block:0.45rem 0.75rem}
+.permission-card summary{min-height:44px;padding:0.7rem 0;color:#194369;font-weight:600;cursor:pointer}
+.permission-card summary:focus-visible{outline:3px solid #247acc;outline-offset:3px}
+.permission-card details:not([open]) > :not(summary){display:none}
+.permission-card details p{margin-block:0.1rem 0.65rem}
+.permission-card button{min-height:44px;width:100%;font-size:1rem}
+/* Keep the current action readable on narrow displays; old diagnostics are optional. */
+details.panel{background:#fff;padding:15px;border-radius:15px;margin:20px 0}
+details.panel>summary{min-height:44px;padding:12px 0;font-weight:600;cursor:pointer;color:#20466e}
+.job p,.job code,.job .meta{overflow-wrap:anywhere}
+@media(max-width:600px){.job button{min-height:44px;max-width:100%}details.panel[open]{padding:10px}}
