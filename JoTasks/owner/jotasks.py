@@ -848,6 +848,8 @@ def run_next():
         _DELIVERY_NEXT_POLL = time.monotonic() + 30
         if intervals_delivery.tick(db, INTERVALS_DELIVERY_RUNTIME):
             return True
+    if antigravity_project.promote_waiting(db, CFG, now()):
+        return True
     project_runtime = _PROJECT_DEVELOPMENT
     # Compare priority in the existing queue; the batch is not a second
     # scheduler. Each tick either executes one admitted turn or reads CI.
@@ -1706,6 +1708,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except (ValueError,TypeError,KeyError,OSError,sqlite3.Error,RuntimeError,subprocess.SubprocessError):
                 self.development_response(409,jocontrol_view.form_notice("Öffentliche Auftragsvorbereitung nicht aufgenommen."))
             return
+        if path=="/development/native/backlog":
+            if not _development_write_allowed():
+                self.development_response(429,jocontrol_view.form_notice("Zu viele Anfragen."))
+                return
+            try:
+                key=jocontrol_approval_http.read_key(CFG)
+                if set(fields)=={"goal","request_id"}:
+                    antigravity_project.admit_waiting(db,CFG,fields["goal"].strip(),fields["request_id"],session_check=self.authorized,origin_verified=True,key=key,at=now())
+                elif set(fields)=={"job_id","operation"} and re.fullmatch(r"[1-9][0-9]{0,17}",fields["job_id"]):
+                    antigravity_project.change_waiting(db,int(fields["job_id"]),fields["operation"],session_check=self.authorized,origin_verified=True,key=key,at=now())
+                else:raise ValueError("PROJECT_BACKLOG_SCOPE")
+                self.development_response(303,location="/development")
+            except (ValueError,TypeError,KeyError,OSError,sqlite3.Error,RuntimeError,subprocess.SubprocessError) as exc:
+                msg={"PROJECT_BACKLOG_DUPLICATE":"Dieser Auftrag ist bereits vorgemerkt oder aktiv.","PROJECT_BACKLOG_CHANGED":"Der Auftrag wartet nicht mehr; bitte Status aktualisieren.","PROJECT_PROVIDERS_UNAVAILABLE":"Kein KI-Anbieter verfügbar."}.get(str(exc),"Auftrag nicht vorgemerkt. Projekt, Umfang und Anbieter prüfen.")
+                self.development_response(409,jocontrol_view.form_notice(msg))
+            return
         if path=="/development/native/plan":
             if not _development_write_allowed():
                 self.development_response(429,jocontrol_view.form_notice("Zu viele Anfragen."))
@@ -2037,7 +2055,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     "/development/handoff/project-register",
                     "/development/approval/preview",
                     "/development/approval/confirm",
-                    "/development/native/preview","/development/native/confirm","/development/native/permission","/development/native/plan","/development/native/prepare-drafts",
+                    "/development/native/preview","/development/native/confirm","/development/native/permission","/development/native/plan","/development/native/backlog","/development/native/prepare-drafts",
                     "/development/project-scope/preview","/development/project-scope/confirm",
                     "/development/correction/preview","/development/correction/confirm"):
             self.development_post(path)

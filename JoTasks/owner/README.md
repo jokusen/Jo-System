@@ -53,6 +53,8 @@ Die [geschützte projektübergreifende Arbeitsliste](docs/JOTASKS_WORKLIST.md) u
 
 Die geprüfte Wiederverwendung vorhandener Pull Requests aus dem nachfolgenden ursprünglichen Quellstand `5cb3fa1` unterstützt eine exakte, unveränderliche Basis-, Kopf- und Baumbindung mit eigener lokaler Betreiberfreigabe. Die vorhandene Warteschlange und geschützte CI-/Merge-Prüfung werden wiederverwendet; kein Modellaufruf für bereits geprüfte Änderungen, keine Erweiterung bestehender Freigaben. Die öffentliche Referenz verwendet ausschließlich die synthetischen Repository-Bindungen; der echte Transport wird in Tests nur simuliert.
 
+Die Entwicklungswarteliste aus dem nachfolgenden ursprünglichen Quellstand `668cb92` nimmt weitere reguläre, authentifizierte Entwurfsaufträge während eines laufenden Auftrags an. Dieselbe SQLite-Warteschlange und derselbe Worker erhalten Prioritätsänderungen, Abbruch vor dem Start und sequenzielle Abarbeitung. Die Warteliste gewährt weder eine geschützte Übernahme noch eine Installation; die praktische Abnahme bleibt von der öffentlichen Quellprüfung getrennt.
+
 Historische private Betriebsakten, Rohprotokolle, Konfigurationen,
 Schlüssel, Datenbanken, private Repository-Historie und Modelle fehlen
 bewusst. Die bisherigen öffentlich nutzbaren read-only Adapter im
