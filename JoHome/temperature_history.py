@@ -8,9 +8,12 @@ import sqlite3
 import sys
 import time
 
+from JoHealth.device_freshness import TEMPERATURES, FAST_AGE_SECONDS
+
 WINDOWS = {"6h": 21600, "24h": 86400, "7d": 604800}
 ROOMS = ("wohnzimmer", "kinderzimmer", "badezimmer", "draußen")
 LG = ("flow_c", "return_c", "heating_target_c", "outdoor_c")
+LG_BOUNDS = {name: (minimum, maximum) for name, minimum, maximum in TEMPERATURES.values()}
 MAX_ROWS = 12000
 CLOUD_ROW_DELAY = 60
 
@@ -40,6 +43,17 @@ def json_object(value):
         return {}
 
 
+def lg_point(data, name, row_time, *, require_fresh=False):
+    """Apply the existing Health writer's field-specific bounds to stored data."""
+    data = object_value(data)
+    if (require_fresh or "fresh" in data) and data.get("fresh") is not True:
+        return None, None
+    reading = object_value(object_value(data.get("temperatures")).get(name))
+    stamp = number(reading.get("observed_at"), row_time - FAST_AGE_SECONDS, row_time)
+    value = number(reading.get("value_c"), *LG_BOUNDS[name])
+    return stamp, value
+
+
 def add_point(points, previous, name, stamp, value, row_time, start, end):
     if value is None or stamp is None or not start <= stamp <= end:
         if points and points[-1][1] is not None:
@@ -56,7 +70,7 @@ def temperature_history(window, *, db, heating_key, now=None):
     if (not isinstance(heating_key, str) or not 1 <= len(heating_key) <= 10
             or any(c not in "0123456789" for c in heating_key)):
         raise ValueError("Heating key must be an explicit numeric schema key")
-    heating_path = f'$.joenergy."{heating_key}".temperatures'
+    heating_path = f'$.joenergy."{heating_key}"'
     end = int(time.time() if now is None else now)
     start = end - WINDOWS[window]
     series = {name: [] for name in (*ROOMS, *LG)}
@@ -86,9 +100,7 @@ def temperature_history(window, *, db, heating_key, now=None):
                 append_rooms(json_object(room_json), ts, start, end, series, previous)
                 data = json_object(lg_json)
                 for name in LG:
-                    reading = object_value(data.get(name))
-                    stamp = number(reading.get("observed_at"), ts - 35, ts)
-                    value = number(reading.get("value_c"), -60, 90)
+                    stamp, value = lg_point(data, name, ts)
                     add_point(series[name], previous, name, stamp, value, ts, start, end)
     except (sqlite3.Error, OSError, ValueError) as exc:
         raise RuntimeError("History unavailable") from exc

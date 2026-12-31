@@ -53,7 +53,13 @@ veraltetem Zeitstempel werden nicht als gültige Temperatur gewertet.
 `not_due` ist kein Raum-Messfehler. Vollständig fehlende Quellenzeilen
 werden nicht rekonstruiert. Raumwerte verwenden den Cloud-Abfragezeitpunkt,
 nicht einen bestätigten physischen Sensorzeitpunkt. Heizwerte verwenden den
-passiv beobachteten Registerzeitpunkt. Die Ausgabe belegt keine
+passiv beobachteten Registerzeitpunkt. Vorlauf/Rücklauf, Sollwert und
+Außentemperatur verwenden die jeweiligen bestehenden Plausibilitätsgrenzen
+des Health-Writers (−30…90, 0…90 bzw. −60…80 °C). Ein ausdrücklich
+unfrischer oder ungültiger Gerätebefund bleibt eine Lücke, keine Messung.
+Ältere Verlaufskopien ohne das Gerätefeld `fresh` bleiben lesbar;
+die 14-Tage-Abdeckung erfordert weiterhin ausdrücklich `fresh: true`.
+Die Ausgabe belegt keine
 Wärmepumpen-Regelwirkung und ändert keine Einstellungen.
 
 Der JSON-Export geht auf die lokale Standardausgabe und kann persönliche
