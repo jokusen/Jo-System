@@ -75,11 +75,11 @@
     },
     {
       "path": "antigravity_project.py",
-      "original_sha256": "be84c67b1974e6efb4719c455e82ca6b6fe797445e454266b69a555e87afffb4",
-      "sha256": "be84c67b1974e6efb4719c455e82ca6b6fe797445e454266b69a555e87afffb4",
+      "original_sha256": "69c25ce826260601b2294a61804e95df02d7cabe7a91f6a14be42243bf3cfe61",
+      "sha256": "69c25ce826260601b2294a61804e95df02d7cabe7a91f6a14be42243bf3cfe61",
       "adapted": false,
       "license": "EUPL-1.2",
-      "source_revision": "5cb3fa147bc14dc2f64d3d192e511394f9bcc914"
+      "source_revision": "668cb92bd717d28c9a642be93471a9f523689efc"
     },
     {
       "path": "antigravity_provider.py",
@@ -430,11 +430,11 @@
     },
     {
       "path": "jocontrol_tasks.py",
-      "original_sha256": "594b7998d9cce049ccf659e19269d657fcfb0f01b398db46267847af6f63e7a6",
-      "sha256": "ef868547e12d994b1f56ab05cdc19cf20b9baa63eb71d49dda47ef8da3780794",
+      "original_sha256": "4dae972da72efee1ed3186e03a7bdebb8e1dc64140d3f12fd06005fdb8eb4c1a",
+      "sha256": "8f08e96cf8b6add61e0d423b9d1e5dcc68b9bfd5c95b8ca64d72bb5da5fc1338",
       "adapted": true,
       "license": "EUPL-1.2",
-      "source_revision": "5dca6879ed35d0eecdfc26be9003665d0cc4e835"
+      "source_revision": "668cb92bd717d28c9a642be93471a9f523689efc"
     },
     {
       "path": "jocontrol_trends.py",
@@ -446,11 +446,11 @@
     },
     {
       "path": "jocontrol_view.py",
-      "original_sha256": "85e0ac27aba46f135ec3d29b373fe2fc521aeb5cbafa7d3ae8f8f1ced93e9561",
-      "sha256": "e860abfd9d6faa134f42e23799fcb876d8065aa454382a36686ce36aa41d532d",
+      "original_sha256": "932a95b1a2301ad97c00f8dc5e86a0323d7e3d166ee90ed35b771ef298adb5b0",
+      "sha256": "8f32ef26fc0b51fa6462ac22fdc3d5a42fcd08d76a9314905b1c4ca6e04d5b6d",
       "adapted": true,
       "license": "EUPL-1.2",
-      "source_revision": "5cb3fa147bc14dc2f64d3d192e511394f9bcc914"
+      "source_revision": "668cb92bd717d28c9a642be93471a9f523689efc"
     },
     {
       "path": "jocontrol_work_pilot.py",
@@ -468,11 +468,11 @@
     },
     {
       "path": "jotasks.py",
-      "original_sha256": "92ad33d4d4c182aaac0707ff7e469a9ac6b44745c7317c978d9594b04022fbb2",
-      "sha256": "5b968bddece3e96c56dbc6c1dbac9f3df70de6d6d2b26bbef785530dc365698c",
+      "original_sha256": "003ef4925c7b76cfda46538a783986bb30f582a8f18b828c3cc3928e0a79e515",
+      "sha256": "c1358845a6781b47b5487001603eaca0c6be7f04dcf83085c0c315a3baac17a4",
       "adapted": true,
       "license": "EUPL-1.2",
-      "source_revision": "5cb3fa147bc14dc2f64d3d192e511394f9bcc914"
+      "source_revision": "668cb92bd717d28c9a642be93471a9f523689efc"
     },
     {
       "path": "kernel_observation.py",
@@ -1280,10 +1280,11 @@
     },
     {
       "path": "tests/test_antigravity_planning.py",
-      "original_sha256": "16bf6ed29b8918e45861dd75b896ae6417af46b125699a48dbc49321a1463030",
-      "sha256": "62b4f79555117941ce331f1db5bc410665588ae792c5e1cc61bacd4032db4314",
+      "original_sha256": "f2bfcfb1ca67529015212929a7f39ffe0a85290f865ca5f061924eca33e08839",
+      "sha256": "298ba2ba077737f36dd9142bbda524d93336abf91fdeaac014eda4cd1a8fe69e",
       "adapted": true,
-      "license": "EUPL-1.2"
+      "license": "EUPL-1.2",
+      "source_revision": "668cb92bd717d28c9a642be93471a9f523689efc"
     },
     {
       "path": "tests/test_antigravity_preparation.py",
@@ -1424,6 +1425,14 @@
       "sha256": "0db40ffbd0ba68e022cc00f892ef2108d79ac69373704fa0301f87e923f20b52",
       "adapted": false,
       "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_development_backlog.py",
+      "original_sha256": "757f74e0ad01670d24fc18848acf174c141c1dd257453830cfd6914a628ed3a1",
+      "sha256": "757f74e0ad01670d24fc18848acf174c141c1dd257453830cfd6914a628ed3a1",
+      "adapted": false,
+      "license": "EUPL-1.2",
+      "source_revision": "668cb92bd717d28c9a642be93471a9f523689efc"
     },
     {
       "path": "tests/test_development_copy_ui.py",

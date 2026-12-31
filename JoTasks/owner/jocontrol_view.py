@@ -741,7 +741,7 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
         entries.insert(0, (focus, True))
     active_focus = (isinstance(focus, dict)
                     and focus.get("status") in ("queued", "running"))
-    auto_refresh = (active_focus and handoff is None and job_filter == "all"
+    auto_refresh = (not csrf and active_focus and handoff is None and job_filter == "all"
                     and snapshot.get("job_page", 1) == 1)
     for job, is_focus in entries:
         if not isinstance(job, dict):
@@ -1218,9 +1218,26 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                    '<form method="post" action="/development/native/plan">'+hidden("csrf",csrf)+hidden("request_id",pending_list["request_id"])+hidden("goal",pending_list["goal"])+
                    '<button name="automatic" value="on">Vorbereitete Arbeitsliste starten</button></form>')
         html+=panel("Priorisierte Arbeitsliste",body)
+    if csrf and handoff is None:
+        body=('<form method="post" action="/development/native/backlog">'+hidden("csrf",csrf)+hidden("request_id",secrets.token_hex(16))+
+              '<label>Neuer Entwicklungsauftrag<textarea name="goal" maxlength="1000" required></textarea></label>'
+              '<p>Nach dem aktuellen Auftrag automatisch als geprüften Entwurf bearbeiten. Keine automatische Übernahme, Installation oder Datenlöschung.</p>'
+              '<button>Zur Arbeitsliste hinzufügen</button></form>')
+        backlog=snapshot.get("development_backlog",[])
+        if backlog:
+            body+='<h3>Wartende Aufträge</h3><ol>'
+            for entry in backlog:
+                body+='<li>'+text(entry["goal"])+' · '+text(PRIORITIES.get(entry["priority"],"Unbekannt"))
+                body+=('<form method="post" action="/development/native/backlog">'+hidden("csrf",csrf)+hidden("job_id",entry["id"])+
+                       '<button name="operation" value="high">Hoch</button> <button name="operation" value="normal">Normal</button> '
+                       '<button name="operation" value="low">Niedrig</button> <button name="operation" value="cancel">Entfernen</button></form></li>')
+            body+='</ol>'
+        else:body+='<p>Keine wartenden Entwicklungsaufträge.</p>'
+        body+='<p><a href="/development">Status aktualisieren</a></p>'
+        html+=panel("Arbeitsliste",body)
     if csrf and handoff is None and active_focus:
         html += panel("Was soll erledigt werden?",
-                      "<p>Ein Entwicklungsauftrag ist bereits aktiv. Sobald er beendet ist, kannst du hier einen neuen Auftrag starten.</p>")
+                      "<p>Ein Entwicklungsauftrag ist aktiv. Weitere Ziele kannst du in der Arbeitsliste vormerken.</p>")
     elif csrf and handoff is None:
         html += panel("Was soll erledigt werden?",
             '<form method="post" action="/development/native/plan">'+hidden("csrf",csrf)+

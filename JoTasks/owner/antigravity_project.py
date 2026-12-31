@@ -525,6 +525,87 @@ def insert_project(conn,project,goal,nonce,action,provider,routing,key,at,order=
     return parent
 
 
+WAITING_OUTCOME="project_backlog_waiting"
+
+
+def admit_waiting(db,cfg,goal,nonce,*,session_check,origin_verified,key,at):
+    """One ordinary authenticated draft-only project request, held until idle.
+
+    Use the original signed grant and jobs table; no worker/model invocation
+    at submission. Existing protected merge and ordered admission stay intact.
+    """
+    need(session_check() is True and origin_verified is True,"PROJECT_AUTH")
+    batch.require_runtime()
+    project=project_for(goal)
+    need(project is not None and type(nonce) is str and profile.ID.fullmatch(nonce)
+         and not ORDER_SEPARATOR.search(goal) and not goal.startswith(WORKLIST_PREFIX)
+         and not integration.REVIEW_REFERENCE.fullmatch(goal) and integration.reviewed_pin(goal) is None,
+         "PROJECT_BACKLOG_SCOPE")
+    profile.project_request(project,goal,"0"*40,0,nonce,["README.md"],provider=preference_v1(goal)[0])
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        need(session_check() is True,"PROJECT_AUTH")
+        prior=c.execute("SELECT * FROM jobs WHERE source_ref=?",(PREFIX+nonce,)).fetchone()
+        if prior is not None:
+            old=load(prior,key);g=old["grant"]
+            need(g["goal"]==goal and g["action"]==integration.DRAFT and g.get("backlog") is True,"PROJECT_DUPLICATE")
+            return prior["id"]
+        for row in c.execute("SELECT * FROM jobs WHERE kind=? AND status IN ('queued','running','paused')",(KIND,)):
+            old=load(row,key)
+            if old["grant"]["goal"]==goal:raise ValueError("PROJECT_BACKLOG_DUPLICATE")
+        provider,routing=choose_provider(cfg,goal)
+        parent=insert_project(c,project,goal,nonce,integration.DRAFT,provider,routing,key,at,automatic_fallback=True)
+        row=c.execute("SELECT * FROM jobs WHERE id=?",(parent,)).fetchone()
+        state=load(row,key);state["grant"]["backlog"]=True
+        change(c,row,state,"paused",at,WAITING_OUTCOME,key)
+        return parent
+
+
+def waiting_state(row,key):
+    state=load(row,key);g=state["grant"]
+    need(row["status"]=="paused" and row["last_outcome"]==WAITING_OUTCOME
+         and row["attempts"]==0 and state["phase"]=="catalog" and g.get("backlog") is True
+         and g["action"]==integration.DRAFT and "order" not in g and "decompose" not in g,
+         "PROJECT_BACKLOG_CHANGED")
+    return state
+
+
+def change_waiting(db,job_id,operation,*,session_check,origin_verified,key,at):
+    need(session_check() is True and origin_verified is True,"PROJECT_AUTH")
+    need(type(job_id) is int and job_id>0 and operation in ("high","normal","low","cancel"),"PROJECT_BACKLOG_SCOPE")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        need(session_check() is True,"PROJECT_AUTH")
+        row=c.execute("SELECT * FROM jobs WHERE id=?",(job_id,)).fetchone()
+        need(row is not None,"PROJECT_BACKLOG_CHANGED")
+        state=waiting_state(row,key)
+        if operation=="cancel":
+            change(c,row,state|{"phase":"cancelled"},"cancelled",at,"cancelled",key)
+        else:
+            c.execute("UPDATE jobs SET priority=? WHERE id=?",({"high":70,"normal":50,"low":30}[operation],job_id))
+
+
+def promote_waiting(db,cfg,at):
+    """Promote one already-authorized draft only when the owner is idle.
+
+    The transaction keeps the active-job invariant, including CI waits and
+    atomic successors of ordered jobs. A missing provider holds the entry.
+    No failed or uncertain job can enter this path.
+    """
+    import jocontrol_approval_http
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if c.execute("SELECT 1 FROM jobs WHERE kind IN (?,?,?) AND status IN ('queued','running')",ACTIVE_KINDS).fetchone():return False
+        row=c.execute("SELECT * FROM jobs WHERE kind=? AND status='paused' AND last_outcome=? ORDER BY priority DESC,id LIMIT 1",(KIND,WAITING_OUTCOME)).fetchone()
+        if row is None:return False
+        batch.require_runtime()
+        key=jocontrol_approval_http.read_key(cfg)
+        state=waiting_state(row,key)
+        if not provider_ready(cfg,state["grant"]["provider"]):return False
+        change(c,row,state,"queued",at,"project_backlog_started",key)
+        return True
+
+
 def finish_order_step(db,cfg,row,state,key,at,clock):
     """Complete one exact main-CI proof and enqueue its successor atomically.
 

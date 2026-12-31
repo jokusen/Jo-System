@@ -120,7 +120,9 @@ class PlanningTests(unittest.TestCase):
         snap=jocontrol_tasks.tasks_snapshot(jotasks.DB)
         self.assertEqual(snap["current_development"]["id"],parent)
         page=jocontrol_view.render(snap,pages.PLANNER,pages.PROVIDERS,csrf="synthetic").decode()
-        self.assertIn('<meta http-equiv="refresh" content="10">',page)
+        self.assertNotIn('<meta http-equiv="refresh" content="10">',page)
+        self.assertIn('Zur Arbeitsliste hinzufügen',page)
+        self.assertIn('Status aktualisieren',page)
         self.assertNotIn('action="/development/native/plan"',page)
         self.assertNotIn('<meta http-equiv="refresh"',jocontrol_view.render(
             snap,pages.PLANNER,pages.PROVIDERS,job_filter="failed",csrf="synthetic").decode())
