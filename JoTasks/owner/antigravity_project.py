@@ -219,6 +219,8 @@ SIMPLE_TEST_ONLY=re.compile(r"\b(?:(?:nur|ausschließlich)\s+(?:(?:neue|zusätzl
 SIMPLE_CHANGE_INTENT=re.compile(r"\b(?:korrigier\w*|beheb\w*|verhinder\w*|verbesser\w*|reparier\w*|fix\w*|schütz\w*|weise\w*)\b",re.I)
 SIMPLE_NO_MERGE=re.compile(r"\b(?:(?:keine?|ohne)\s+(?:automatische\s+)?(?:übernahme|merge\w*)|nicht\s+(?:automatisch\s+)?(?:übernehmen|mergen)|nur\s+(?:als\s+)?entwurf|nur\s+prüfen)\b",re.I)
 SIMPLE_DATA_TARGET=re.compile(r"\b(?:dublett\w*|duplicate_next_page|pagination|seitenfortschritt)\b",re.I)
+SIMPLE_DATA_GUARD_TARGET=re.compile(r"\b(?:duplicate_next_page|dublett\w*[- ]seitenfortschritt)\b",re.I)
+SIMPLE_DATA_GUARD_INTENT=re.compile(r"\b(?:fortschritt\w*|processed|phase\w*|limit\w*|bool\w*|fließkomma\w*|ganzzahl\w*|valueerror)\b",re.I)
 
 
 def simple_admission(goal):
@@ -230,6 +232,9 @@ def simple_admission(goal):
     if project is None or requested_work(goal) or SIMPLE_NO_MERGE.search(goal):return goal,opts
     parts=ORDER_SEPARATOR.split(goal)
     if project=="jodiag" and all(SIMPLE_NUMERIC_TARGET.search(x) and SIMPLE_NUMERIC_INTENT.search(x)
+                                   and SIMPLE_CHANGE_INTENT.search(x) for x in parts) and not SIMPLE_TEST_ONLY.search(goal):
+        opts["integrate_guards"]=True
+    elif project=="jodata" and all(SIMPLE_DATA_GUARD_TARGET.search(x) and SIMPLE_DATA_GUARD_INTENT.search(x)
                                    and SIMPLE_CHANGE_INTENT.search(x) for x in parts) and not SIMPLE_TEST_ONLY.search(goal):
         opts["integrate_guards"]=True
     elif (project=="jodiag" and SIMPLE_NUMERIC_TARGET.search(goal) or project=="jodata" and SIMPLE_DATA_TARGET.search(goal)) and SIMPLE_TEST_ONLY.search(goal):
@@ -316,6 +321,90 @@ def checked_decomposition(grant):
     return True
 
 
+WORKLIST_PREFIX="Arbeitsliste:"
+
+
+def worklist_lines(goal):
+    need(type(goal) is str and goal.startswith(WORKLIST_PREFIX+"\n")
+         and len(goal.encode("utf-8"))<=1000,"PROJECT_WORKLIST_INPUT")
+    lines=goal.splitlines()[1:]
+    need(2<=len(lines)<=profile.MAX_BATCH_TASKS and all(x and x.strip()==x for x in lines)
+         and len({" ".join(x.casefold().split()) for x in lines})==len(lines),"PROJECT_WORKLIST_INPUT")
+    return lines
+
+
+def worklist_items(goal):
+    items=[]
+    for line in worklist_lines(goal):
+        project=project_for(line)
+        need(project in ORDER_ACTIONS and re.match(r"^(JoData|JoDiag)\s*:",line,re.I)
+             and requested_provider(line) is None and not requested_work(line),"PROJECT_WORKLIST_SCOPE")
+        normalized,opts=simple_admission(line)
+        need(normalized==line and not ORDER_SEPARATOR.search(line),"PROJECT_WORKLIST_INPUT")
+        if opts["integrate_guards"]:
+            action=integration.DATA_GUARD_ACTION if project=="jodata" else integration.GUARD_ACTION
+        elif opts["integrate_tests"]:action=ORDER_ACTIONS[project]
+        else:raise ValueError("PROJECT_WORKLIST_SCOPE")
+        profile.project_request(project,integration.goal_for({"action":action},line),"0"*40,0,"0"*32,["README.md"],provider="codex")
+        items.append({"project":project,"action":action,"goal":line})
+    return items
+
+
+def prepared_worklist(cfg,db):
+    """Private, read-only snapshot from the existing priority plan.
+
+    This is not a queue or a grant. Only the authenticated form may admit
+    the exact visible text. The same snapshot has one stable submission ID.
+    No remote document access or extra credentials are needed in the owner.
+    """
+    try:
+        fd=os.open(os.fspath(cfg/"project-worklist.json"),os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        with os.fdopen(fd,"rb") as f:
+            info=os.fstat(f.fileno())
+            need(stat.S_ISREG(info.st_mode) and info.st_uid==os.getuid() and info.st_nlink==1
+                 and not (info.st_mode&0o077) and 0<info.st_size<=8192,"PROJECT_WORKLIST_SNAPSHOT")
+            raw=f.read(8193)
+        need(len(raw)<=8192,"PROJECT_WORKLIST_SNAPSHOT")
+        data=json.loads(raw,object_pairs_hook=batch.pilot._unique_pairs)
+        need(type(data) is dict and set(data)=={"schema","as_of","goal"}
+             and data["schema"]=="jotasks-worklist-snapshot-v1"
+             and type(data["as_of"]) is str and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}",data["as_of"]),"PROJECT_WORKLIST_SNAPSHOT")
+        items=worklist_items(data["goal"])
+        nonce=hashlib.sha256(("jotasks-worklist-snapshot-v1:"+data["goal"]).encode()).hexdigest()[:32]
+        with db() as c:
+            prior=c.execute("SELECT id FROM jobs WHERE source_ref=?",(PREFIX+nonce,)).fetchone()
+        return {"as_of":data["as_of"],"goal":data["goal"],"items":[x["goal"] for x in items],
+                "request_id":nonce,"admitted":prior is not None}
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,sqlite3.Error):
+        return None
+
+
+def checked_worklist(grant,o):
+    need(set(o)=={"version","nonce","goal","index","previous","items"}
+         and type(o["nonce"]) is str and profile.ID.fullmatch(o["nonce"])
+         and type(o["index"]) is int and type(o["items"]) is list and type(o["previous"]) is list,
+         "PROJECT_ORDER_GRANT")
+    goals=worklist_lines(o["goal"]);items=o["items"]
+    need(len(goals)==len(items) and 0<=o["index"]<len(items)
+         and len(o["previous"])==o["index"] and grant["nonce"]==order_nonce(o["nonce"],o["index"]),"PROJECT_ORDER_GRANT")
+    for line,item in zip(goals,items):
+        need(type(item) is dict and set(item)=={"project","action","goal"} and item["goal"]==line
+             and project_for(line)==item["project"] and item["project"] in ORDER_ACTIONS
+             and item["action"] in ({ORDER_ACTIONS[item["project"]]}|{a for a in integration.SOURCE_ACTIONS if integration.SCOPES[a]["project"]==item["project"]})
+             and not requested_work(line) and requested_provider(line) is None and not ORDER_SEPARATOR.search(line),"PROJECT_ORDER_GRANT")
+    current=items[o["index"]]
+    need(all(grant[k]==current[k] for k in current),"PROJECT_ORDER_GRANT")
+    ids=[]
+    for i,r in enumerate(o["previous"]):
+        need(type(r) is dict and set(r)=={"id","pr","merged_sha","main_run","main_attempt","project"}
+             and r["project"]==items[i]["project"]
+             and all(type(r[k]) is int and r[k]>0 for k in ("id","pr","main_run","main_attempt"))
+             and type(r["merged_sha"]) is str and profile.PROJECT_SHA.fullmatch(r["merged_sha"]),"PROJECT_ORDER_GRANT")
+        ids.append(r["id"])
+    need(ids==sorted(set(ids)) and all(i<grant["id"] for i in ids),"PROJECT_ORDER_GRANT")
+    return goals
+
+
 def order_nonce(nonce,index):
     return nonce if index==0 else hashlib.sha256(
         ("jotasks-project-order-v1:"+nonce+":"+str(index)).encode("ascii")).hexdigest()[:32]
@@ -328,13 +417,16 @@ def order_receipt(state):
          and type(proof["run"]) is int and proof["run"]>0
          and type(proof["attempt"]) is int and proof["attempt"]>0
          and profile.PROJECT_SHA.fullmatch(state["merged_sha"]),"PROJECT_ORDER_PROOF")
-    return {"id":g["id"],"pr":d["pr"],"merged_sha":state["merged_sha"],
+    receipt={"id":g["id"],"pr":d["pr"],"merged_sha":state["merged_sha"],
             "main_run":proof["run"],"main_attempt":proof["attempt"]}
+    if g.get("order",{}).get("version")==3:receipt["project"]=g["project"]
+    return receipt
 
 
 def checked_order(grant):
     o=grant.get("order")
     if o is None:return None
+    if type(o) is dict and type(o.get("version")) is int and o["version"]==3:return checked_worklist(grant,o)
     need(type(o) is dict and type(o.get("version")) is int and o["version"] in (1,2)
          and set(o)==({"version","nonce","goal","index","previous"} |
                       ({"plan"} if o["version"]==2 else set()))
@@ -342,7 +434,8 @@ def checked_order(grant):
          and type(o["goal"]) is str and type(o["index"]) is int
          and type(o["previous"]) is list and grant["project"] in ORDER_ACTIONS
          and (grant["action"]==ORDER_ACTIONS[grant["project"]]
-              or (grant["project"]=="jodiag" and grant["action"] in integration.SOURCE_ACTIONS and o["version"]==1)),
+              or (grant["action"] in integration.SOURCE_ACTIONS and o["version"]==1
+                  and integration.SCOPES[grant["action"]]["project"]==grant["project"])),
          "PROJECT_ORDER_GRANT")
     if o["version"]==1:
         goals=order_goals(o["goal"],grant["project"],action=grant["action"])
@@ -382,8 +475,9 @@ def check_order_history(conn,state,key):
         row=conn.execute("SELECT * FROM jobs WHERE id=?",(receipt["id"],)).fetchone()
         need(row is not None and row["status"]=="done","PROJECT_ORDER_HISTORY")
         old=load(row,key);og=old["grant"]
+        item=o["items"][index] if o["version"]==3 else g
         need(old["phase"]=="done" and og.get("order")==o|{"index":index,"previous":o["previous"][:index]}
-             and og["project"]==g["project"] and og["action"]==g["action"]
+             and og["project"]==item["project"] and og["action"]==item["action"]
              and order_receipt(old)==receipt,"PROJECT_ORDER_HISTORY")
 
 
@@ -425,7 +519,8 @@ def finish_order_step(db,cfg,row,state,key,at,clock):
         return
     receipt=order_receipt(state)
     index=o["index"]+1;goal=goals[index];nonce=order_nonce(o["nonce"],index)
-    try:provider,routing=choose_provider(cfg,goal,allowed=("gemini","codex") if g["action"] in integration.SOURCE_ACTIONS else None)
+    item=o["items"][index] if o["version"]==3 else g
+    try:provider,routing=choose_provider(cfg,goal,allowed=("gemini","codex") if item["action"] in integration.SOURCE_ACTIONS or o["version"]==3 else None)
     except ValueError as exc:
         if str(exc) not in ("PROJECT_WORK_DISABLED","PROJECT_SELECTED_PROVIDER_UNAVAILABLE","PROJECT_PROVIDERS_UNAVAILABLE"):raise
         with db() as c:change(c,row,state|{"phase":"order_wait"},"queued",at,
@@ -442,9 +537,9 @@ def finish_order_step(db,cfg,row,state,key,at,clock):
         need(not c.execute("SELECT 1 FROM jobs WHERE source_ref=?",(PREFIX+nonce,)).fetchone(),
              "PROJECT_ORDER_DUPLICATE")
         change(c,row,done,"done",at,"done",key)
-        insert_project(c,g["project"],goal,nonce,g["action"],provider,routing,key,at,
+        insert_project(c,item["project"],goal,nonce,item["action"],provider,routing,key,at,
                        o|{"index":index,"previous":o["previous"]+[receipt]},
-                       automatic_fallback=g.get("automatic_fallback",False))
+                       automatic_fallback=True if o["version"]==3 else g.get("automatic_fallback",False))
 
 
 def signed(state, key):
@@ -498,9 +593,9 @@ def admit(db, cfg, goal, nonce, *, session_check, origin_verified, key, at, inte
     need(type(integrate_code) is bool and type(integrate_guards) is bool
          and not (integrate_code and integrate_guards),"PROJECT_CODE_SCOPE")
     source_merge=integrate_code or integrate_guards
-    need(not source_merge or (project=="jodiag" and not integrate_tests and not decompose
-         and not requested_work(goal)),"PROJECT_CODE_SCOPE")
-    action=(integration.GUARD_ACTION if integrate_guards else integration.CODE_ACTION if integrate_code
+    need(not source_merge or ((project=="jodiag" or (project=="jodata" and integrate_guards))
+         and not integrate_tests and not decompose and not requested_work(goal)),"PROJECT_CODE_SCOPE")
+    action=((integration.DATA_GUARD_ACTION if project=="jodata" else integration.GUARD_ACTION) if integrate_guards else integration.CODE_ACTION if integrate_code
             else integration.NEW_ACTIONS[project] if integrate_tests else integration.DRAFT)
     need(type(nonce) is str and profile.ID.fullmatch(nonce), "PROJECT_INPUT")
     need(type(decompose) is bool,"PROJECT_DECOMPOSITION_SCOPE")
@@ -539,6 +634,26 @@ def admit(db, cfg, goal, nonce, *, session_check, origin_verified, key, at, inte
         provider,routing=choose_provider(cfg,goal,allowed=("gemini","codex")) if decompose or source_merge else choose_provider(cfg,goal)
         parent=insert_project(c,project,goal,nonce,action,provider,routing,key,at,order,decompose=decompose,automatic_fallback=automatic_fallback)
     return parent
+
+
+def admit_worklist(db,cfg,goal,nonce,*,session_check,origin_verified,key,at):
+    """One authenticated, explicit prioritized list. No implicit Drive grant."""
+    need(session_check() is True and origin_verified is True,"PROJECT_AUTH")
+    batch.require_runtime()
+    need(type(nonce) is str and profile.ID.fullmatch(nonce),"PROJECT_INPUT")
+    items=worklist_items(goal);first=items[0]
+    order={"version":3,"nonce":nonce,"goal":goal,"index":0,"previous":[],"items":items}
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        need(session_check() is True,"PROJECT_AUTH")
+        prior=c.execute("SELECT * FROM jobs WHERE source_ref=?",(PREFIX+nonce,)).fetchone()
+        if prior is not None:
+            old=load(prior,key)["grant"]
+            need(old.get("order")==order and all(old[k]==first[k] for k in first),"PROJECT_DUPLICATE")
+            return prior["id"]
+        need(not c.execute("SELECT 1 FROM jobs WHERE kind IN (?,?,?) AND status IN ('queued','running')",ACTIVE_KINDS).fetchone(),"NATIVE_PLAN_BUSY")
+        provider,routing=choose_provider(cfg,first["goal"],allowed=("gemini","codex"))
+        return insert_project(c,first["project"],first["goal"],nonce,first["action"],provider,routing,key,at,order,automatic_fallback=True)
 
 
 def repair_goal(state):
@@ -1956,6 +2071,8 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
         elif state["phase"]=="catalog":
             previous=g.get("order",{}).get("previous",[])
             planned=planned_task(g)
+            if g.get("order",{}).get("version")==3:
+                previous=[r for r in previous if r["project"]==g["project"]]
             pin=previous[-1]["merged_sha"] if previous else g["order"]["plan"]["base"] if planned else None
             switch=state.get("native_switch")
             if switch is not None:
@@ -2197,7 +2314,7 @@ def summary(raw):
                 completed.append(order_receipt(s))
             result["order"]={"goal":order["goal"],"index":order["index"],"total":len(goals),
                              "completed":completed}
-            if order["version"]==2:
+            if order["version"] in (2,3):
                 result["order"]["planned"]=True
                 result["order"]["objectives"]=goals
             if s["phase"]=="order_wait" and order["index"]+1<len(goals):
@@ -2209,6 +2326,7 @@ def summary(raw):
             result["integration"]=True
             if g["action"] in integration.SOURCE_ACTIONS:result["numeric_code_integration"]=True
             if g["action"]==integration.GUARD_ACTION:result["numeric_guard_integration"]=True
+            if g["action"]==integration.DATA_GUARD_ACTION:result["data_guard_integration"]=True
             if s.get("merge_readiness_recovered"):result["merge_readiness_recovered"]=True
             if s.get("context_recovery"):result["context_recovered"]=True
             correction=s.get("scope_correction",{})

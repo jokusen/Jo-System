@@ -4,7 +4,7 @@ Dieser Quellbaum enthält den tatsächlichen bestehenden JoTasks-Owner mit
 SQLite-Warteschlange, JoControl-Oberfläche, Entwicklungsplanung, Anbieter-
 und Work-Übergabeverträgen, Ergebnis-/CI-Verifikation, Ressourcen- und
 Sicherheitsprüfungen, sowie der zugehörigen ursprünglichen Regressionssuite.
-Er stammt aus dem nachweislich verwendeten Quellstand `5de33ee` und ist
+Er stammt aus dem vollständig CI-geprüften vorbereiteten Quellstand `ccd1a61` und ist
 keine zweite Warteschlange oder alternative Implementierung.
 
 ## Referenzprofil und Betrieb
@@ -49,10 +49,12 @@ Geräte-/Anbieterabnahme.
 
 `SOURCE_ORIGINS.json` führt die übernommenen Originaldateien, SHA-256-Werte,
 gezielten Profilanpassungen und neuen Regressionen nachvollziehbar auf.
+Die [geschützte projektübergreifende Arbeitsliste](docs/JOTASKS_WORKLIST.md) und die eng begrenzten JoData-Eingabeprüfungen sind mit den ursprünglichen Tests enthalten. Der neue Quellstand ist nicht als produktiv installiert bestätigt.
+
 Historische private Betriebsakten, Rohprotokolle, Konfigurationen,
 Schlüssel, Datenbanken, private Repository-Historie und Modelle fehlen
 bewusst. Die bisherigen öffentlich nutzbaren read-only Adapter im
 übergeordneten JoTasks-Verzeichnis bleiben als Kompatibilitätsoberflächen
 bestehen und werden nicht als zweiter Owner betrieben.
 
-[Lizenzzuordnung](LICENSE.md)
+[Öffentliche Entwicklung und Projektgrenzen](docs/PUBLIC_DEVELOPMENT.md) · [Lizenzzuordnung](LICENSE.md)
