@@ -78,6 +78,12 @@ Kalibrierungsinformationen in öffentliche Issues hochladen.
 
 - Positive saldierte Leistung bedeutet Netzbezug, negative Einspeisung;
   die vorhandene `integrate_grid`-Funktion berechnet beide getrennt.
+- Bei modernen, eindeutig zugeordneten Shelly-EM-Messungen ist ausschließlich
+  `total_active_power_w` die Wirkleistung; bei Shelly Switch ist es
+  `active_power_w`. Ein fremdes Feld ersetzt keinen fehlenden Messwert,
+  auch nicht bei der historischen L2-Korrektur oder in der Display-Kopie.
+  Nur ausdrücklich gewählte ältere quellfreie Haushaltskopien behalten
+  die bisherige Feldalias-Regel.
 - Fehlende/ungültige Messwerte, Offline-Zeilen, zu große Messabstände
   (Standard 60 s, explizit bis 300 s) und Kalibrierungs-/Konfigurationswechsel
   unterbrechen die Integration. Kein Überbrücken oder Hochrechnen.
