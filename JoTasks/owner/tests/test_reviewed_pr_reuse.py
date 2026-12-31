@@ -137,6 +137,15 @@ class ReviewedReuseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'PROJECT_EXISTING_TEST_CHANGED'):i.review_snapshot(self.remote,7)
         self.existing(extra={'tests/test_existing.py':original},files={'tests/test_existing.py':original+'    def test_another(self): self.assertEqual(1,1)\n'})
         self.assertEqual(i.review_snapshot(self.remote,7)['paths'],['tests/test_existing.py'])
+    def test_invalid_existing_test_syntax_rejects_preview_and_finishes_queued_job(self):
+        original='import unittest\nclass Proof(unittest.TestCase):\n    def test_verified(self): self.assertTrue(True)\n'
+        self.existing(extra={'tests/test_existing.py':original},files={'tests/test_existing.py':'def test_broken(:\n'})
+        with self.assertRaisesRegex(ValueError,'PROJECT_REVIEW_TEST_SYNTAX'):
+            i.review_snapshot(self.remote,7)
+        self.admit();self.assertTrue(self.tick())
+        self.assertEqual(self.row()['status'],'failed')
+        self.assertEqual(self.row()['last_outcome'],'PROJECT_REVIEW_TEST_SYNTAX')
+        self.assertEqual(self.gh.writes,[])
     def test_ready_ci_failure_does_not_dispatch_or_merge(self):
         self.existing();self.admit();self.pre();self.tick();self.tick();self.gh.pre_failed=True
         self.assertTrue(self.tick());self.assertEqual(self.row()['status'],'failed')
@@ -178,4 +187,4 @@ class ReferenceReviewedTransportTests(unittest.TestCase):
                     transport.mark_reviewed_ready(repo,number)
             invoke.assert_not_called()
             transport.mark_reviewed_ready('jo-reference-owner/JoDiag',7)
-            invoke.assert_called_once_with(['/synthetic/gh','pr','ready','7','--repo','jo-reference-owner/JoDiag'],capture_output=True,text=True,timeout=15,shell=False)
+            invoke.assert_called_once_with(['/synthetic/gh','pr','ready','7','--repo','github.com/jo-reference-owner/JoDiag'],capture_output=True,text=True,timeout=15,shell=False)

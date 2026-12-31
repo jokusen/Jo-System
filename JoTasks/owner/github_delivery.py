@@ -280,7 +280,7 @@ class GitHubCLI:
             raise ValueError("PROJECT_REVIEW_SCOPE")
         if self.expected_sha256 is not None:
             GitHubCLI(self.executable,expected_sha256=self.expected_sha256)
-        result=subprocess.run([self.executable,"pr","ready",str(number),"--repo",repository],
+        result=subprocess.run([self.executable,"pr","ready",str(number),"--repo","github.com/"+repository],
                               capture_output=True,text=True,timeout=15,shell=False)
         if result.returncode:raise RuntimeError("GITHUB_REQUEST_FAILED")
 

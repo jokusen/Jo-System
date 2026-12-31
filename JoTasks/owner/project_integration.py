@@ -843,16 +843,19 @@ def review_snapshot(remote,number,expected=None):
     need(all(profile.project_path(remote.project,k) or (remote.project=="jodata" and k==COUNT_DRIVER) for k in changed),"PROJECT_REVIEW_SCOPE")
     need(not any(k.startswith("runtime/systemd/") or k.startswith("runtime/ops/") for k in changed),"PROJECT_REVIEW_SCOPE")
     existing_tests=[k for k in changed if k in old and k.endswith(".py") and (k.startswith("tests/") or "/tests/" in k)]
-    if existing_tests:
-        previous=remote.source(before,existing_tests);proposed=remote.source(after,existing_tests)
-        for path in existing_tests:
-            prior=test_methods(previous[path]);current=test_methods(proposed[path])
-            need(all(current.get(k)==v for k,v in prior.items()),"PROJECT_EXISTING_TEST_CHANGED")
-    if COUNT_DRIVER in changed:
-        paths=[k for k in changed if k.startswith("runtime/tests/")]
-        baseline=remote.source(before,paths);updated=remote.source(after,paths)
-        original=remote.count_driver(before)
-        need(remote.count_driver(after)==count_driver_update(original,original,runtime_test_increment(baseline,updated)),"PROJECT_TEST_COUNT_UNCERTAIN")
+    try:
+        if existing_tests:
+            previous=remote.source(before,existing_tests);proposed=remote.source(after,existing_tests)
+            for path in existing_tests:
+                prior=test_methods(previous[path]);current=test_methods(proposed[path])
+                need(all(current.get(k)==v for k,v in prior.items()),"PROJECT_EXISTING_TEST_CHANGED")
+        if COUNT_DRIVER in changed:
+            paths=[k for k in changed if k.startswith("runtime/tests/")]
+            baseline=remote.source(before,paths);updated=remote.source(after,paths)
+            original=remote.count_driver(before)
+            need(remote.count_driver(after)==count_driver_update(original,original,runtime_test_increment(baseline,updated)),"PROJECT_TEST_COUNT_UNCERTAIN")
+    except SyntaxError:
+        raise ValueError("PROJECT_REVIEW_TEST_SYNTAX") from None
     # Re-observe the identity after the tree/ancestry reads. Only the exact
     # signed pin may advance; a later protection check precedes the merge.
     remote.verify(base);latest=remote.api("pulls/"+str(number))

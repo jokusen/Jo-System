@@ -325,7 +325,7 @@
     {
       "path": "github_delivery.py",
       "original_sha256": "547665e4c2ba6965e864cedc28960ce5ff6717ae2837874e768659f1547df510",
-      "sha256": "321d213dca562cbf834c6b682dc6831c50838dc4ed43b88b56a47be74056a6ac",
+      "sha256": "677d078cdbf338057651743a8559c1e8ea570b6a8c99b5fb01123b0e34e2a249",
       "adapted": true,
       "license": "EUPL-1.2",
       "source_revision": "5cb3fa147bc14dc2f64d3d192e511394f9bcc914"
@@ -913,8 +913,8 @@
     {
       "path": "project_integration.py",
       "original_sha256": "8b93c921d7fd52bd1c9dba829aee591b13947adca31f9b2faead7178f65960f8",
-      "sha256": "8b93c921d7fd52bd1c9dba829aee591b13947adca31f9b2faead7178f65960f8",
-      "adapted": false,
+      "sha256": "5d0596d79398bffd73e34f77ff2e25ead2380d47bfdc3b6bc44d360731bc85c8",
+      "adapted": true,
       "license": "EUPL-1.2",
       "source_revision": "5cb3fa147bc14dc2f64d3d192e511394f9bcc914"
     },
@@ -2329,7 +2329,7 @@
     {
       "path": "tests/test_reviewed_pr_reuse.py",
       "original_sha256": "7e8e60c896f495ff3c95bcffb023defaae840bfadd5fc8d5e2de6db845f57ed3",
-      "sha256": "bc3695b0fc8df83417dfd741085ca2646722df3290e9e913fe49615098521b98",
+      "sha256": "70588d4c3fd71e8e34284487a191003ced31de8f6c89f08fbac15cdfac786ad2",
       "adapted": true,
       "license": "EUPL-1.2",
       "source_revision": "5cb3fa147bc14dc2f64d3d192e511394f9bcc914"
