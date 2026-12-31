@@ -58,7 +58,7 @@ PROVIDER_BLOCKERS = {
 LEGACY_SYNC_SCOPE = "j.origin='github' AND j.status IN ('done','failed')"
 LEGACY_SYNC_STATES = ("unsent", "uncertain", "label_pending", "complete",
                       "invalid_ref", "unknown")
-LEGACY_SYNC_STATE_SQL = """CASE WHEN NOT (""" + LEGACY_SYNC_SCOPE + """)
+LEGACY_SYNC_STATE_SQL = """CASE WHEN NOT COALESCE((""" + LEGACY_SYNC_SCOPE + """),0)
     THEN NULL
     WHEN j.source_ref IS NULL OR typeof(j.source_ref)!='text'
       OR length(j.source_ref) NOT BETWEEN 8 AND 23

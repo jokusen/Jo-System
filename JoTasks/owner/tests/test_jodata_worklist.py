@@ -208,19 +208,19 @@ class WorklistFlowTests(unittest.TestCase):
         path=self.fixture.cfg/'project-worklist.json'
         data={'schema':'jotasks-worklist-snapshot-v1','as_of':'2026-12-31','goal':LIST}
         path.write_text(json.dumps(data));path.chmod(0o600)
-        snapshot=p.prepared_worklist(self.fixture.cfg,jotasks.db)
+        snapshot=p.prepared_worklist(self.fixture.cfg,jotasks.DB)
         self.assertEqual(snapshot['items'],LIST.splitlines()[1:]);self.assertEqual(self.fixture.rows(),[])
-        self.assertFalse(snapshot['admitted']);self.assertEqual(snapshot,p.prepared_worklist(self.fixture.cfg,jotasks.db))
+        self.assertFalse(snapshot['admitted']);self.assertEqual(snapshot,p.prepared_worklist(self.fixture.cfg,jotasks.DB))
         html=jocontrol_view.render(jocontrol_tasks.tasks_snapshot(jotasks.DB),f.pages.PLANNER,f.pages.PROVIDERS,csrf='synthetic',prepared_worklist=snapshot).decode()
         self.assertIn('Vorbereitete Arbeitsliste starten',html);self.assertIn(FIRST,html)
         fields={'goal':snapshot['goal'],'request_id':snapshot['request_id'],'csrf':jocontrol_forms.csrf_token(token),'automatic':'on'}
         route='/development/native/plan'
         self.assertEqual(self.fixture.browser_request(route,fields|{'goal':snapshot['goal'].replace('\n','\r\n')},token=token)[0],303)
-        self.assertTrue(p.prepared_worklist(self.fixture.cfg,jotasks.db)['admitted'])
+        self.assertTrue(p.prepared_worklist(self.fixture.cfg,jotasks.DB)['admitted'])
         self.assertEqual(self.fixture.browser_request(route,fields,token=token)[0],303)
         self.assertEqual(len(self.fixture.rows()),1)
-        path.chmod(0o644);self.assertIsNone(p.prepared_worklist(self.fixture.cfg,jotasks.db))
-        path.chmod(0o600);data['goal']+='\nJoData: Lösche Dateien.';path.write_text(json.dumps(data));self.assertIsNone(p.prepared_worklist(self.fixture.cfg,jotasks.db))
+        path.chmod(0o644);self.assertIsNone(p.prepared_worklist(self.fixture.cfg,jotasks.DB))
+        path.chmod(0o600);data['goal']+='\nJoData: Lösche Dateien.';path.write_text(json.dumps(data));self.assertIsNone(p.prepared_worklist(self.fixture.cfg,jotasks.DB))
 
     def test_repeated_project_requires_last_confirmed_main_not_foreign_repository(self):
         self.admit_browser();self.propose(*numeric.proposal(SOURCE_PATH,SOURCE,PROGRESS,TEST1,TEST_TEXT),f.BASE)

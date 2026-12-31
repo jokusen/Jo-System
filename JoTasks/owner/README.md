@@ -49,7 +49,7 @@ Geräte-/Anbieterabnahme.
 
 `SOURCE_ORIGINS.json` führt die übernommenen Originaldateien, SHA-256-Werte,
 gezielten Profilanpassungen und neuen Regressionen nachvollziehbar auf.
-Die [geschützte projektübergreifende Arbeitsliste](docs/JOTASKS_WORKLIST.md) und die eng begrenzten JoData-Eingabeprüfungen sind mit den ursprünglichen Tests enthalten. Der neue Quellstand ist nicht als produktiv installiert bestätigt.
+Die [geschützte projektübergreifende Arbeitsliste](docs/JOTASKS_WORKLIST.md) und die eng begrenzten JoData-Eingabeprüfungen sind mit den ursprünglichen Tests enthalten. Der neue Quellstand ist nicht als produktiv installiert bestätigt. Die spätere geprüfte Quellkorrektur öffnet die Arbeitslistenvorschau mit dem vorhandenen lesenden SQLite-Adapter (keine WAL-Umschaltung oder neue Datenbank) und schließt GitHub-Statuszeilen ohne passende Herkunft aus. Die originale Review-Suite bleibt gemeinsam mit den bereits öffentlichen, strengeren Prüfungen erhalten; die Vorschau ist keine Ausführungsberechtigung.
 
 Historische private Betriebsakten, Rohprotokolle, Konfigurationen,
 Schlüssel, Datenbanken, private Repository-Historie und Modelle fehlen
