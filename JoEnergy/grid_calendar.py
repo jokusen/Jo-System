@@ -63,8 +63,14 @@ def parse_calibration(data):
     return Calibration(data["default_house_l2_reverse"], tuple(times), tuple(flags))
 
 
-def power_value(metrics):
-    value = metrics.get("total_active_power_w", metrics.get("active_power_w"))
+def power_value(metrics, *, backend=None):
+    if backend == "shelly_em":
+        value = metrics.get("total_active_power_w")
+    elif backend == "shelly_switch":
+        value = metrics.get("active_power_w")
+    else:
+        # Legacy source-free copies retain the historical explicit alias.
+        value = metrics.get("total_active_power_w", metrics.get("active_power_w"))
     return float(value) if valid_power(value) else None
 
 
@@ -72,7 +78,7 @@ def _counter(value):
     return type(value) in (int, float) and 0 <= value <= MAX_COUNTER
 
 
-def corrected_metrics(raw, stamp, calibration):
+def corrected_metrics(raw, stamp, calibration, *, backend=None):
     """Correct a selected raw HOUSE_MAIN reading using its historical flag.
 
     The original raw copy is untouched. Counter and power validity are
@@ -89,7 +95,7 @@ def corrected_metrics(raw, stamp, calibration):
         b = None
 
     watts = b.get("active_power_w") if b is not None else None
-    total = power_value(raw)
+    total = power_value(raw, backend=backend)
     corrected = total - 2 * watts if total is not None and valid_power(watts) else None
     result["total_active_power_w"] = corrected if valid_power(corrected) else None
     result["active_power_w"] = None
@@ -239,9 +245,10 @@ def _read_archive(paths, calibration, *, role, source_id, legacy_house_copy, det
                 if _DERIVED_KEYS.intersection(raw):
                     raise ValueError("already corrected archive metrics")
                 usable = row["online"] is True and quality == "raw"
-                metrics = (corrected_metrics(raw, stamp, calibration) if calibration is not None
-                           else raw) if usable else {}
-                power = power_value(metrics)
+                backend = descriptor["backend"] if descriptor is not None else None
+                metrics = (corrected_metrics(raw, stamp, calibration, backend=backend)
+                           if calibration is not None else raw) if usable else {}
+                power = power_value(metrics, backend=backend)
                 if len(samples) >= MAX_SAMPLES:
                     raise ValueError("too many archive samples")
                 if not details:

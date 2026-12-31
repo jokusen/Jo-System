@@ -84,6 +84,17 @@ class ReaderTests(unittest.TestCase):
         raw=modern(at(0));raw["metrics"]["total_active_power_w"]=999
         write_rows(self.a,[raw])
         with self.assertRaises(ValueError): read_samples([self.a],calibration(),source_id="house-test")
+    def test_modern_house_requires_em_total_even_when_reversed(self):
+        for reversed_l2 in (False,True):
+            with self.subTest(reversed_l2=reversed_l2):
+                raw=metrics();del raw["total_active_power_w"];raw["active_power_w"]=999
+                write_rows(self.a,[modern(at(0),raw)])
+                self.assertEqual(read_samples([self.a],calibration(reversed_l2),
+                    source_id="house-test")[0],[(at(0),None)])
+        # Explicit source-free historical copies retain the documented alias.
+        write_rows(self.a,[legacy(at(0),{"active_power_w":0})])
+        self.assertEqual(read_samples([self.a],calibration(),legacy_house_copy=True)[0],[(at(0),0)])
+
     def test_wrong_role_and_changed_descriptor_rejected(self):
         for domain,backend,ro in (("PV","shelly_em",True),("HOUSE_MAIN","shelly_switch",True),("HOUSE_MAIN","shelly_em",False)):
             write_rows(self.a,[modern(at(0),source=PowerSourceDescriptor("house-test",domain,backend,"x","em:0",ro))])

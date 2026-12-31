@@ -41,6 +41,22 @@ class DisplayCopyTests(unittest.TestCase):
         self.assertEqual(data["status"]["solar"]["ac_power_w"],300)
         self.assertNotIn("private-synthetic",json.dumps(data));self.assertNotIn("private-pv",json.dumps(data))
         self.assertIsNone(data["status"]["tariff_eur_per_kwh"])
+    def test_known_meter_backend_controls_display_power_not_other_alias(self):
+        for role,backend,key,wrong in (("ev","shelly_switch","active_power_w","total_active_power_w"),
+                                      ("lab","shelly_em","total_active_power_w","active_power_w")):
+            with self.subTest(role=role,backend=backend):
+                domain={"ev":"EV_CHARGING","lab":"JOLAB_POWER"}[role]
+                desc=PowerSourceDescriptor(role,domain,backend,"synthetic-meter",
+                    "switch:0" if backend=="shelly_switch" else "em:0")
+                def source(t,raw):
+                    return PowerTelemetryRecord(desc,at(t).isoformat(),t,raw,True,"raw").to_dict()
+                records=self.read(role,[source(0,{key:0,wrong:999}),source(30,{wrong:888})])
+                self.assertEqual([x.watts for x in records[0]],[0,None])
+                shown=build_copy({role:records},at(0))["status"]["readings"][role]
+                self.assertEqual(shown["power_w"],0)
+                shown=build_copy({role:records},at(30))["status"]["readings"][role]
+                self.assertIsNone(shown["power_w"])
+
     def test_house_summary_and_separate_counter_deltas(self):
         house=self.read("house",[row(0,power=3600),row(60,power=3600)])
         ev=self.read("ev",[row(0,"ev",imp=1000),row(60,"ev",imp=1100)])
