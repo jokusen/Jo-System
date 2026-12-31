@@ -70,6 +70,46 @@ class ScanImportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_scan(str(p))
 
+    def test_obj_whitespace_vertices_preserve_room_extrema(self):
+        p=self.root/"mixed.obj"
+        p.write_text("v 0 0 0\n  v\t8\t6\t3 # corner\nv 2 2 1\n")
+        scan=load_scan(str(p),up_axis="Z")
+        self.assertEqual((scan.width,scan.depth,scan.height),(8,6,3))
+        self.assertGreater(len(scan.objects),0)
+
+    def test_obj_never_drops_corrupted_vertex_into_smaller_room(self):
+        from JoLight.scan_import import main
+        p=self.root/"mixed.obj"
+        dest=self.root/"converted.json"
+        for bad in ("v 8 broken 3", "v 8 6", "v"):
+            with self.subTest(bad=bad):
+                p.write_text("v 0 0 0\nv 2 2 1\n"+bad+"\n")
+                with self.assertRaises(ValueError):
+                    load_scan(str(p),up_axis="Z")
+                self.assertEqual(main([str(p),"--up-axis","Z","--output",str(dest)]),2)
+                self.assertFalse(dest.exists())
+
+    def test_obj_vertex_limit_matches_ply(self):
+        from unittest.mock import patch
+        p=self.root/"large.obj"
+        p.write_text("v 0 0 0\nv 2 2 1\nv 8 6 3\n")
+        with patch("JoLight.scan_import.MAX_VERTICES",2):
+            with self.assertRaises(ValueError):
+                load_scan(str(p),up_axis="Z")
+
+    def test_roomplan_malformed_geometry_collection_is_rejected(self):
+        from JoLight.scan_import import main
+        p=self.root/"room.json"
+        dest=self.root/"converted.json"
+        for data in ({"walls":[None]},{"walls":"not a list"},
+                     {"objects":{"table":{}}},{"doors":[1]}):
+            with self.subTest(data=data):
+                p.write_text(json.dumps(data))
+                with self.assertRaises(ValueError):
+                    load_scan(str(p))
+                self.assertEqual(main([str(p),"--output",str(dest)]),2)
+                self.assertFalse(dest.exists())
+
     def test_ply_list_vertex_property_rejected(self):
         p=self.ply(properties="property float x\nproperty float y\nproperty float z\nproperty list uchar int extra\n")
         with self.assertRaises(ValueError):
