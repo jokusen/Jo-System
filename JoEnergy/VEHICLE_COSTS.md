@@ -48,6 +48,15 @@ Synthetische Datei `2026-01-01.jsonl` im Zählerordner:
   Datenausfall zwischen Beobachtungen lassen sich nicht ausschließen.
   Explizit ungültige Messpunkte, unerlaubte Reihenfolge, erkannte
   Zählerrücksetzung oder beschädigtes Eingabeformat ergeben keine Schätzung.
+  Vorhandene Qualitätsangaben müssen `raw` sein; ein Fehler- oder
+  abgeleiteter Wert zählt auch bei vorhandener Zahl nicht. Bei älteren,
+  quellfreien Kopien ohne Qualitätsfeld bleibt die explizite Zuordnung
+  durch den Aufrufer erforderlich. Moderne JoPower-Zeilen werden anhand
+  ihres Zeilen-Hashes und einer unveränderten read-only-`EV_CHARGING`-
+  Quellenbeschreibung (Shelly EM oder Switch) geprüft; unvollständige,
+  beschädigte oder im selben Intervall gemischte Formate/Quellen werden
+  abgewiesen. Das Datum der Zeile muss zur UTC-Tagesdatei passen. Diese
+  Prüfungen bestätigen nicht die physische Identität oder Kalibrierung.
   Nicht bewertbare Intervalle und Intervalle mit Lücken werden gesondert
   gezählt; die Gesamtwerte enthalten nur Strecken mit bewertbarer
   Zählerdifferenz. Ein konstantes Preis-Modell berücksichtigt weder

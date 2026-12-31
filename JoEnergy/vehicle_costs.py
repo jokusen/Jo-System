@@ -9,6 +9,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from JoPower.telemetry_record import validate_record
+
 SCHEMA = "joenergy.vehicles/v1"
 MAX_STORE_BYTES = 1024 * 1024
 MAX_METER_DAY_BYTES = 32 * 1024 * 1024
@@ -145,6 +147,8 @@ def remove_entry(store: dict, kind: str, ident: str):
 def _meter_readings(root: Path, start: datetime, end: datetime):
     day = (start - timedelta(seconds=90)).date()
     last = end.date()
+    modern_mode = None
+    descriptor = None
     while day <= last:
         path = root / (day.isoformat() + ".jsonl")
         try:
@@ -162,11 +166,31 @@ def _meter_readings(root: Path, start: datetime, end: datetime):
                 if not isinstance(row, dict) or row.get("schema") != "jolight.power-telemetry/v1":
                     raise ValueError("Unexpected meter schema")
                 stamp = iso_utc(row.get("observed_at_utc"))
+                if stamp.date() != day:
+                    raise ValueError("Meter row does not match UTC day")
                 if not start - timedelta(seconds=90) <= stamp <= end:
                     continue
+                # Preserve the explicit legacy copy format, but never downgrade
+                # a partially described or damaged modern observation to legacy.
+                modern = "source" in row or "record_id" in row
+                if modern_mode is not None and modern != modern_mode:
+                    raise ValueError("Mixed meter formats")
+                modern_mode = modern
+                if modern:
+                    validate_record(row)
+                    source = row["source"]
+                    if (source["domain"] != "EV_CHARGING"
+                            or source["backend"] not in ("shelly_em", "shelly_switch")
+                            or source["read_only"] is not True
+                            or (descriptor is not None and source != descriptor)):
+                        raise ValueError("Meter source mismatch")
+                    descriptor = source
                 metrics = row.get("metrics")
                 wh = metrics.get("energy_import_wh") if isinstance(metrics, dict) else None
-                if type(wh) not in (int, float) or not 0 <= wh <= 1e12 or row.get("online") is not True:
+                # A legacy row without quality keeps the historical meaning.
+                # Explicit error/derived/stale values must not become costs.
+                if (type(wh) not in (int, float) or not 0 <= wh <= 1e12
+                        or row.get("online") is not True or row.get("quality", "raw") != "raw"):
                     yield stamp, None
                 else:
                     yield stamp, float(wh)
@@ -186,7 +210,7 @@ def ev_energy(root: Path, start: datetime, end: datetime):
             points.append(point)
             if len(points) > MAX_POINTS:
                 raise ValueError("Meter point limit exceeded")
-    except (OSError, ValueError, UnicodeError, OverflowError):
+    except (OSError, ValueError, TypeError, UnicodeError, OverflowError, RecursionError):
         return dict(none, reason="invalid_meter_input")
     if not points:
         return none
