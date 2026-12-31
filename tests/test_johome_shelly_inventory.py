@@ -132,6 +132,32 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(row["status"],"stale")
             self.assertIsNone(row["temperature_c"])
 
+    def test_relay_age_checks_both_clocks_at_boundary(self):
+        for page_delta, host_age, status, age in (
+            (120, 480, "recent", 600),
+            (120, 481, "stale", 601),
+            (-120, 600, "recent", 600),
+            (-120, 601, "stale", 601),
+            (-10, 5, "stale", None),
+            (10, -1, "stale", None),
+        ):
+            with self.subTest(page_delta=page_delta,host_age=host_age):
+                result=inventory_snapshot([page((A,NOW-host_age,encoded()),ts=NOW+page_delta)],
+                                          SENSORS,now=NOW)
+                row=result["devices"][0]
+                self.assertEqual(row["status"],status)
+                self.assertEqual(row["gateway_age_seconds"],age)
+                self.assertEqual(row["temperature_c"],22.4 if status=="recent" else None)
+
+    def test_equal_receipts_use_conservative_age_independent_of_page_order(self):
+        pages=[page((A,NOW-550,encoded()),ts=NOW),
+               page((A,NOW-550,encoded()),ts=NOW+100)]
+        for observations in (pages,list(reversed(pages))):
+            row=inventory_snapshot(observations,SENSORS,now=NOW)["devices"][0]
+            self.assertEqual(row["status"],"stale")
+            self.assertEqual(row["gateway_age_seconds"],650)
+            self.assertIsNone(row["temperature_c"])
+
     def test_indoor_plausibility_but_outdoor_range(self):
         result = inventory_snapshot([page((A,NOW-4,encoded(temp=60)),
                                            (B,NOW-4,encoded(temp=60)))],SENSORS,now=NOW)

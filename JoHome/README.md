@@ -152,7 +152,14 @@ eine fehlende Nummer allein ist kein Widerspruch), alte Werte (über 600 Sekunde
 unplausible Werte ergeben keine aktuelle Temperatur. Bei zugeordneten
 Innensensoren gilt zusätzlich der ursprüngliche Innenbereich −30 bis 55 °C.
 Die Seiten müssen vollständig sein; Gateway-Uhrzeit maximal 120 Sekunden
-abweichend von der gewählten Referenzzeit. Eingabe maximal 384 KiB, ein bis
+abweichend von der gewählten Referenzzeit. Für die Frische gilt konservativ
+das größere Alter aus Gateway-Seitenzeit minus Empfangszeit und Host-
+Referenzzeit minus Empfangszeit. Bei mehreren gleichzeitigen Belegen gilt
+das größte Alter unabhängig von der Seitenreihenfolge. Ein Empfang in der
+Zukunft einer der beiden Uhren gilt nicht als aktuell. Das angezeigte
+`gateway_age_seconds` ist somit eine vorsichtige Empfangsalter-Schätzung,
+kein bestätigter physischer Messzeitpunkt; die bestehende Web-Kopie rechnet
+das seit dem Abruf verstrichene Alter zusätzlich an. Eingabe maximal 384 KiB, ein bis
 fünf Seiten mit je höchstens 30 Geräten, bis zu 30 Zuordnungen; höchstens
 20 nicht zugeordnete Einträge in der Ausgabe. `gateways_valid` trennt lesbare
 Seiten von fehlenden oder ungültigen. Gespeicherte und direkt erfasste

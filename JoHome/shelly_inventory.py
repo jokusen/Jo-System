@@ -86,8 +86,9 @@ def _candidates(data, now, allowed_macs, gateway):
         except ValueError:
             rejected.append({"mac": mac.lower(), "received": seen})
             continue
-        # Age is based on a checked gateway clock, never on Shelly Cloud poll time.
-        found.append({"mac": mac.lower(), "received": seen,
+        # Preserve the age on the gateway's own checked clock independently
+        # of the host reference; clock skew must not make old data recent.
+        found.append({"mac": mac.lower(), "received": seen, "page_age": ts - seen,
                       "pid": pid, "battery": battery, "humidity": humidity,
                       "temp": temp, "gateway": gateway})
     return found, rejected
@@ -121,9 +122,14 @@ def _entry(room, outdoor, receipts, rejections, gateway_names, now):
     conflict = len(values) > 1 or len(known_pids) > 1
     rejected_latest = bool(rejections and (not newest or max(
         item["received"] for item in rejections) >= newest["received"]))
-    age = now - newest["received"] if newest else None
+    # For equal receipt times use the conservative age across both clock
+    # references and every tied page, regardless of gateway ordering.
+    # A future receipt on either reference is contradictory.
+    ages = [age for item in latest
+            for age in (now - item["received"], item["page_age"])]
+    age = max(ages) if ages and min(ages) >= 0 else None
     recent = bool(newest and not conflict and not rejected_latest
-                  and 0 <= age <= MAX_AGE_SECONDS)
+                  and age is not None and age <= MAX_AGE_SECONDS)
     if conflict:
         status = "conflict"
     elif rejected_latest:
@@ -150,7 +156,7 @@ def _entry(room, outdoor, receipts, rejections, gateway_names, now):
         "humidity_percent": newest["humidity"] if recent else None,
         "battery_percent": newest["battery"] if recent else None,
         "gateway": gateway_names.get(newest["gateway"]) if newest and not conflict and not rejected_latest else None,
-        "gateway_age_seconds": age if newest and not conflict and not rejected_latest and age >= 0 else None,
+        "gateway_age_seconds": age if newest and not conflict and not rejected_latest else None,
         "decode_rejected_receipts": len(rejections),
         "identity_verified": False,
         "physical_sample_time_verified": False,
