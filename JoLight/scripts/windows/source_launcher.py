@@ -16,7 +16,7 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[3]
 REQUIREMENTS=ROOT/'JoLight/requirements-windows-source.txt'
-SUITES=('test_music_lab_setup_copy.py','test_jolight_desktop_session.py','test_jolight_desktop_ui.py','test_public_vision_lab_ui.py')
+SUITES=('test_jolight_file_identity.py','test_music_lab_setup_copy.py','test_jolight_desktop_session.py','test_jolight_desktop_ui.py','test_public_vision_lab_ui.py')
 
 
 def external_directory(path: Path, *, existing: bool) -> Path:

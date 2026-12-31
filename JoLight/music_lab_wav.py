@@ -10,9 +10,7 @@ import argparse
 from collections import Counter
 from contextlib import contextmanager
 import json
-import os
 from pathlib import Path
-import stat
 import statistics
 from tempfile import TemporaryDirectory
 import wave
@@ -22,6 +20,7 @@ import numpy as np
 from .audio import AudioAnalyzer
 from .audio_file import analyze_pcm
 from .brain import LightingBrain
+from .file_identity import bind_regular_file, is_regular, unchanged_regular_file
 from .fixtures import PROFILES
 from .music_lab import _reference, evaluate_track
 from .offline_frames import OfflineFrameRenderer, decode_fixture_state
@@ -32,11 +31,6 @@ from .setup_model import select_virtual_setup as _select_virtual_setup, load_set
 MAX_SECONDS = 1200
 MAX_BYTES = 192 * 1024 * 1024
 MAX_BLOCKS = 100000
-
-
-def _identity(info):
-    return (info.st_dev, info.st_ino, info.st_size,
-            info.st_mtime_ns, info.st_ctime_ns)
 
 
 AUDIO_FORMATS = {".wav":"WAV", ".flac":"FLAC", ".ogg":"OGG",
@@ -117,11 +111,10 @@ def _analyze_track(path, reference, blocksize, audio_format, *, library=None, se
         raise ValueError("invalid block size")
     path = Path(path)
     before = path.lstat()
-    if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= MAX_BYTES:
+    if not is_regular(before) or not 0 < before.st_size <= MAX_BYTES:
         raise ValueError("regular bounded audio required")
     with path.open("rb") as stream, TemporaryDirectory() as work:
-        if _identity(os.fstat(stream.fileno())) != _identity(before):
-            raise ValueError("audio changed before analysis")
+        opened=bind_regular_file(path,before,stream)
         with _audio_source(stream,blocksize,audio_format) as (rate,frames,features):
             duration = frames / rate
             brain = LightingBrain(str(Path(work)/"unused-learning.json"))
@@ -168,7 +161,7 @@ def _analyze_track(path, reference, blocksize, audio_format, *, library=None, se
                     state=decode_fixture_state(p,frame)
                     unsafe_hits += int(bool(state.get("reset",0) or state.get("auto",0)
                                             or state.get("sound",0)))
-        if _identity(os.fstat(stream.fileno())) != _identity(before):
+        if not unchanged_regular_file(path,before,stream,opened):
             raise ValueError("audio changed during analysis")
     blocks=len(energies)
     metrics=dict(duration=duration,analysis_blocks=blocks,

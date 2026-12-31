@@ -37,7 +37,7 @@
       "original_path": "app.py",
       "original_sha256": "638fb595c3c2279fd866bb46b51427ddd3077146180864b2b422c36a3a455e62",
       "public_path": "JoLight/scripts/windows/source_launcher.py",
-      "sha256": "382ec111b64da417813f549bcdcf6f19f3a39fc576b2e4138fef59e8f4d9dabe",
+      "sha256": "9c58fcc6dc5ba31b625e57c1d387389284ba64798f7b5d60209b4c03c29ea6f5",
       "adapted": true,
       "license": "EUPL-1.2"
     },
