@@ -98,6 +98,23 @@ class ScanEditorTests(unittest.TestCase):
         self.assertEqual(load_room(out),self.model.room)
         self.assertNotIn(str(p),out.read_text())
 
+    def test_corrupted_obj_preview_does_not_adopt_incomplete_room(self):
+        self.path.write_text("v 0 0 0\nv 12 10 5\nv 4 3 2\nv 50 broken 8\n")
+        before=self.model.snapshot()
+        with self.assertRaises(ValueError):
+            self.model.preview_scan(self.path, up_axis="Z",adopt_room_size=True)
+        self.assertEqual(self.model.snapshot(),before)
+        self.assertFalse(self.model.undo())
+
+    def test_malformed_roomplan_is_a_normal_preview_error(self):
+        p=self.path.with_suffix(".json")
+        p.write_text(json.dumps({"walls":[None]}))
+        before=self.model.snapshot()
+        with self.assertRaises(ValueError):
+            self.model.preview_scan(p)
+        self.assertEqual(self.model.snapshot(),before)
+        self.assertFalse(self.model.undo())
+
     def test_invalid_scan_does_not_change_history(self):
         self.path.write_text("v nan 0 0\n")
         before = self.model.snapshot()

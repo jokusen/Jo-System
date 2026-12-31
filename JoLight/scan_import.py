@@ -49,13 +49,20 @@ def _sample(points: list[tuple[float,float,float]], max_points: int = 50000) -> 
 
 def _read_obj(path: str) -> list[tuple[float,float,float]]:
     pts=[]
-    with open(path,'r',encoding='utf-8',errors='ignore') as f:
-        for line in f:
-            if line.startswith('v '):
-                p=line.split()
-                if len(p)>=4:
-                    try: pts.append((float(p[1]),float(p[2]),float(p[3])))
-                    except ValueError: pass
+    with open(path,'r',encoding='utf-8-sig') as f:
+        for line_number,line in enumerate(f,1):
+            # OBJ separates records with whitespace, not just a literal space.
+            p=line.partition('#')[0].split()
+            if not p or p[0]!='v':
+                continue
+            if len(p)<4:
+                raise ValueError(f'Incomplete OBJ vertex at line {line_number}.')
+            if len(pts)>=MAX_VERTICES:
+                raise ValueError('Excessive OBJ vertex count.')
+            try:
+                pts.append((float(p[1]),float(p[2]),float(p[3])))
+            except ValueError as exc:
+                raise ValueError(f'Invalid OBJ vertex at line {line_number}.') from exc
     if not pts: raise ValueError('OBJ enthält keine lesbaren Vertices.')
     return _sample(_check_points(pts))
 
@@ -169,10 +176,14 @@ def _read_roomplan(path: str) -> ScanData:
     with open(path,'r',encoding='utf-8') as f: raw=json.load(f)
     # Apple sample exports can wrap the room/structure.
     data=raw.get('room',raw.get('capturedRoom',raw)) if isinstance(raw,dict) else raw
-    walls=list(data.get('walls',[])) if isinstance(data,dict) else []
-    objs=list(data.get('objects',[])) if isinstance(data,dict) else []
-    doors=list(data.get('doors',[])) if isinstance(data,dict) else []
-    windows=list(data.get('windows',[])) if isinstance(data,dict) else []
+    if not isinstance(data,dict):
+        raise ValueError('Invalid RoomPlan room object.')
+    def geometry(key):
+        rows=data.get(key,[])
+        if not isinstance(rows,list) or any(not isinstance(item,dict) for item in rows):
+            raise ValueError(f'Invalid RoomPlan geometry: {key}.')
+        return rows
+    walls,objs,doors,windows=(geometry(key) for key in ('walls','objects','doors','windows'))
     if not (walls or objs or doors or windows): raise ValueError('JSON sieht nicht wie ein Apple-RoomPlan-Export aus.')
     boxes=[]; pts=[]
     def add_box(item, typ, group, blocking=True):
