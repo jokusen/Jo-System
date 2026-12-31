@@ -157,6 +157,13 @@ def _entry(room, outdoor, receipts, rejections, gateway_names, now):
     }
 
 
+def gateway_state(valid, total):
+    """Classify gateway availability, not sensor health or coverage."""
+    if type(valid) is not int or type(total) is not int or not 1 <= total <= 5 or not 0 <= valid <= total:
+        raise ValueError("invalid gateway counts")
+    return "gateways_unavailable" if valid == 0 else "ok" if valid == total else "partial"
+
+
 def inventory_snapshot(pages, sensors, *, now):
     """Analyze captured pages at an explicit historical reference time.
 
@@ -206,7 +213,7 @@ def inventory_snapshot(pages, sensors, *, now):
     for mac in unknown[:MAX_UNASSIGNED]:
         entries.append(_entry(None, False, groups[mac], rejected_groups.get(mac, []), gateways, now))
     return {
-        "state": "ok" if valid_gateways else "gateways_unavailable",
+        "state": gateway_state(valid_gateways, len(pages)),
         "source": "shelly_local_ble_relay_snapshot",
         "as_of": now,
         "gateway_count": len(pages),

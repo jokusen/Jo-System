@@ -149,6 +149,32 @@ class InventoryTests(unittest.TestCase):
         for bad in (dict(page(),offset=False),dict(page(),offset=0.0),dict(page(),total=1)):
             self.assertEqual(inventory_snapshot([bad],SENSORS,now=NOW)["state"],"gateways_unavailable")
 
+    def test_saved_partial_gateway_keeps_valid_sensor_and_reports_partial(self):
+        for bad in (None, dict(page(), total=1)):
+            with self.subTest(bad=bad):
+                result = inventory_snapshot([bad, page((A,NOW-5,encoded()))],SENSORS,now=NOW)
+                self.assertEqual(result["state"],"partial")
+                self.assertEqual((result["gateway_count"],result["gateways_valid"]),(2,1))
+                self.assertEqual(result["devices"][0]["temperature_c"],22.4)
+                self.assertIsNone(result["devices"][1]["temperature_c"])
+        self.assertEqual(inventory_snapshot([page(),page()],SENSORS,now=NOW)["state"],"ok")
+        self.assertEqual(inventory_snapshot([None,None],SENSORS,now=NOW)["state"],"gateways_unavailable")
+
+    def test_partial_saved_snapshot_cli_keeps_exit_success_and_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"snapshot.json"
+            p.write_text(json.dumps({"as_of":NOW,
+                "pages":[None,page((A,NOW-5,encoded()))],"sensors":SENSORS}))
+            before=p.read_bytes()
+            run=subprocess.run([sys.executable,"-B","-m","JoHome.shelly_inventory",str(p)],
+                               capture_output=True,text=True,check=True)
+            data=json.loads(run.stdout)
+            self.assertEqual(data["state"],"partial")
+            self.assertEqual(data["devices"][0]["temperature_c"],22.4)
+            self.assertIsNone(data["devices"][1]["temperature_c"])
+            self.assertEqual(p.read_bytes(),before)
+            self.assertNotIn(A,run.stdout)
+
     def test_bounded_unassigned(self):
         pairs=[(f"02:00:00:00:01:{i:02x}",NOW-3,encoded()) for i in range(26)]
         result=inventory_snapshot([page(*pairs)],SENSORS,now=NOW)
