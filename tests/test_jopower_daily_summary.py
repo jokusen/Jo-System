@@ -143,3 +143,68 @@ class DailySummaryTests(unittest.TestCase):
         self.assertEqual(proc.returncode,1)
         self.assertTrue(json.loads(proc.stdout)["day_has_samples"])
         self.assertEqual(path.read_bytes(),before)
+
+    def write_pv(self, rows):
+        folder=self.root/"PV_GENERATION"/"example-pv"
+        folder.mkdir(parents=True,exist_ok=True)
+        path=folder/(DATE+".jsonl")
+        path.write_text("".join(json.dumps(row)+"\n" for row in rows))
+        return path
+
+    def pv(self, stamp, watts):
+        return dict(schema="joenergy.pv-ac/v1",read_only=True,online=watts is not None,
+                    observed_at_utc=stamp,ac_power_w=watts,sample_period_seconds=900)
+
+    def test_legacy_pv_journal_is_separate_and_missing_is_not_zero(self):
+        self.write([self.record(DATE+"T12:00:00Z",25)])
+        p=self.write_pv([self.pv(DATE+"T12:00:00Z",0),
+                         self.pv(DATE+"T12:15:00Z",None),
+                         self.pv(DATE+"T12:30:00Z",80)])
+        before=p.read_bytes()
+        report=self.legacy()
+        self.assertTrue(report["all_discovered_files_valid"])
+        self.assertFalse(report["all_selected_fingerprints_present"])
+        self.assertTrue(report["all_telemetry_fingerprints_present"])
+        pv=next(x for x in report["sources"] if x["domain"]=="PV_GENERATION")
+        self.assertEqual(pv["status"],"pv_sampled")
+        self.assertEqual(pv["summary"]["power_samples"],2)
+        self.assertEqual(pv["summary"]["missing_samples"],1)
+        self.assertEqual(pv["summary"]["ac_power_w"],{"min":0,"mean":40,"max":80})
+        self.assertFalse(pv["summary"]["provenance_verified"])
+        self.assertEqual(p.read_bytes(),before)
+        proc=subprocess.run([sys.executable,"-B","-m","JoPower.daily_summary",
+            "--root",str(self.root),"--date",DATE],capture_output=True,text=True)
+        self.assertEqual(proc.returncode,0,proc.stderr)
+
+    def test_pv_invalid_rows_are_not_silently_discarded(self):
+        self.write([self.record(DATE+"T12:00:00Z",25)])
+        first=self.pv(DATE+"T12:00:00Z",0)
+        for bad in (self.pv("2026-01-03T00:00:00Z",1),first,
+                    dict(self.pv(DATE+"T12:15:00Z",None),online=True),
+                    dict(self.pv(DATE+"T12:15:00Z",5),read_only=False),
+                    self.record(DATE+"T12:15:00Z").to_dict()):
+            with self.subTest(bad=bad):
+                self.write_pv([first,bad])
+                report=self.legacy()
+                self.assertFalse(report["all_discovered_files_valid"])
+                self.assertEqual([x["status"] for x in report["sources"]],["summarized","invalid"])
+
+    def test_pv_only_missing_measurements_are_not_a_verified_meter(self):
+        self.write_pv([self.pv(DATE+"T12:00:00Z",None)])
+        r=self.legacy()
+        self.assertTrue(r["all_discovered_files_valid"])
+        self.assertTrue(r["day_has_samples"])
+        self.assertFalse(r["all_selected_fingerprints_present"])
+        self.assertFalse(r["all_telemetry_fingerprints_present"])
+        self.assertIsNone(r["sources"][0]["summary"]["ac_power_w"])
+        self.assertEqual(r["sources"][0]["summary"]["missing_samples"],1)
+
+    def test_pv_does_not_excuse_missing_meter_fingerprints(self):
+        self.write([self.record(DATE+"T12:00:00Z",25,fp=False)])
+        self.write_pv([self.pv(DATE+"T12:00:00Z",0)])
+        r=self.legacy()
+        self.assertTrue(r["all_discovered_files_valid"])
+        self.assertFalse(r["telemetry_fingerprint_requirements_met"])
+        proc=subprocess.run([sys.executable,"-B","-m","JoPower.daily_summary",
+            "--root",str(self.root),"--date",DATE],capture_output=True,text=True)
+        self.assertEqual(proc.returncode,1)
