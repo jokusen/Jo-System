@@ -7,6 +7,7 @@ these descriptors. Keep the existing CI runner profile unchanged.
 """
 import json
 import hashlib
+from fnmatch import fnmatchcase
 from pathlib import Path
 import re
 
@@ -105,14 +106,46 @@ PROJECTS = {
     "jo-system": {"repository": "jo-reference-owner/Jo-System", "repository_id": 990000000008,
                "branch": "main", "workflow_id": 990000000003,
                "workflow": ".github/workflows/offline.yml",
-               "workflow_blob": "96d48261c3672c6c7e4f2bbbc385aa306a738403",
-               # PR 188 main and independently inspected PR 189 variant:
-               # adds OpenCV and the actual VisionLab display tests. The
-               # variant is accepted only when present on the observed main.
-               "workflow_alternatives": ("6f1db4209fc0834fd5623180548129f4074169e3",),
-               "conditional_workflows": ((473177775, ".github/workflows/calcam-firmware.yml",
-                                           "6cd6fc998a5d6e11769f1265cfa0b5bb564d4833"),),
-               "ci_jobs": ("offline-checks", "JoLight Desktop (virtuelles Display)"),
+               # Exact reviewed Jo-System main aa43cde90d56adc718a7be90b8eaf6ad575d28b8.
+               # Old primary blobs have a different job contract and are not alternatives.
+               "workflow_blob": "2d1a189cd48a255d51f018d1f80960a6088d3e95",
+               "conditional_workflows": (
+                   (473177775, ".github/workflows/calcam-firmware.yml", "6cd6fc998a5d6e11769f1265cfa0b5bb564d4833"),
+                   (473952719, ".github/workflows/beatthis-offline.yml", "06255455c415a4bbaa77743ae1940baccfd19763"),
+                   (473983228, ".github/workflows/context-models-offline.yml", "f14445e36dceef46d1eb5644f8bd19edda74411d"),
+                   (474048677, ".github/workflows/jodiag-source-review.yml", "a98e588aeeb533250ba5d320296009a37599f29c"),
+                   (475375014, ".github/workflows/jolight-linux-stage.yml", "c5fa344e7951044d18ac50cc7e09b887114a5eeb"),
+                   (475359274, ".github/workflows/jolight-software-acceptance.yml", "d56c30ad260933117cc1bda421d0a77f63013351"),
+                   (475382103, ".github/workflows/jolight-windows-source.yml", "59c1296416f925a627574752e8fea0d787fdff98"),
+                   (475334478, ".github/workflows/jotasks-owner-reference.yml", "8df4945108c0ec36a10a1eaed10e3a2aa93852b2"),
+               ),
+               # GitHub can retain an active registry entry after removal from main.
+               # Accept this exact retired identity only with verified source absence.
+               "retired_workflows": ((474387986, ".github/workflows/joenergy-snapshot-view.yml"),),
+               "ci_jobs": ("offline-checks", "JoLight Desktop (virtuelles Display)",
+                           "JoMeasure ideal SPICE models", "JoEnergy and JoStage local snapshot browser"),
+               # The proposal proof currently binds one general workflow.
+               # Until specialist run evidence is supported, exclude its triggering paths.
+               # These positive globs conservatively overmatch rather than miss a trigger.
+               "unqualified_workflow_paths": (
+                   "JoLight/firmware/calcam/**",
+                   "JoLight/music_research/beatthis/**", "JoLight/music_research/session_protocol.py",
+                   "JoLight/music_research/local_child.py", "JoLight/music_research/session_driver.py",
+                   "JoLight/music_research/history_comparison.py", "JoLight/music_research/slow_worker.py",
+                   "JoLight/music_research/shadow.py", "JoLight/music_research/preview.py",
+                   "JoLight/rhythm_*.py", "JoLight/music_research/context_models/**",
+                   "JoTasks/project_jodiag_profile.py", "JoTasks/project_source_tree.py",
+                   "JoTasks/project_host_evidence.py", "JoTasks/work_source_preflight.py",
+                   "tests/test_jodiag_offline_review.py",
+                   "JoLight/scripts/linux/**", "JoLight/software_acceptance.py",
+                   "JoLight/selftest_guard/**", "tests/test_jolight_stage_test_release.py",
+                   "tests/test_jolight_software_acceptance.py",
+                   "JoLight/scripts/windows/**", "JoLight/requirements-windows-source.txt",
+                   "JoLight/app_ui.py", "JoLight/desktop_session.py", "JoLight/file_identity.py",
+                   "JoLight/setup_model.py", "JoLight/music_lab_wav.py", "JoLight/music_lab_ui.py",
+                   "tests/test_music_lab_setup_copy.py", "tests/test_jolight_file_identity.py",
+                   "tests/test_jolight_windows_source.py", "JoTasks/owner/**",
+               ),
                "roots": ("JoCam", "JoControl", "JoData", "JoEnergy", "JoHealth",
                          "JoHome", "JoLamp", "JoLight", "JoMCP", "JoMeasure",
                          "JoPower", "JoPrint", "JoTasks", "JoTune", "JoZoe-RDKS", "tests"),
@@ -134,6 +167,8 @@ def project_path(project, path):
     # CalCam firmware has a path-filtered, separate build. This software
     # proposal route does not qualify firmware edits or their build evidence.
     if project=="jo-system" and path.startswith("JoLight/firmware/"):
+        return False
+    if any(fnmatchcase(path, pattern) for pattern in PROJECTS[project].get("unqualified_workflow_paths", ())):
         return False
     if path == "README.md":
         return True

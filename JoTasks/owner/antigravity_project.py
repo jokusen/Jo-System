@@ -1191,9 +1191,16 @@ class GitHub:
         active=[w for w in workflows["workflows"] if w.get("state")=="active"]
         conditional=p.get("conditional_workflows",())
         expected={(p["workflow_id"],p["workflow"])}|{(i,path) for i,path,_ in conditional}
+        retired=set(p.get("retired_workflows",()))
+        observed={(w["id"],w["path"]) for w in active}
         need(workflows["total_count"]==len(workflows["workflows"])
-             and len(active)==len(expected)
-             and {(w["id"],w["path"]) for w in active}==expected,"PROJECT_CI_CHANGED")
+             and len(active)==len(observed)
+             and not (expected & retired)
+             and expected<=observed and observed<=expected|retired,"PROJECT_CI_CHANGED")
+        # A reviewed retirement is not an allowance for executable CI.
+        # Unknown identities and reintroduced source fail closed.
+        for _,path in sorted(retired):
+            need(self.api("contents/"+path+"?ref="+head,absent=True) is None,"PROJECT_CI_CHANGED")
         # No discovery of new executable CI policy from repository content.
         # Only exact independently reviewed workflow blobs are accepted.
         pins=[(p["workflow"],{p["workflow_blob"],*p.get("workflow_alternatives",())})]
