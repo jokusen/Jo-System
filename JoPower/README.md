@@ -338,7 +338,12 @@ No interval duration, missing intervals or derived total is inferred.
 
 The caller supplies the actual capture timestamp and monotonic clock value;
 the provider's timezone-aware `t` is separate, and its reported age relative
-to capture is informational. Missing, invalid or later provider timestamps
+to capture uses the same conservative 120-second limit as the live reader.
+Older points retain their values for diagnosis but are marked
+`stale_provider_timestamp` and excluded from valid summaries. Historical
+capture-only raw records are reassessed from their stored timestamps
+without rewriting their files; their summary quality counts reflect that
+assessment. Missing, invalid or later provider timestamps
 are rejected rather than replaced by the current time. Version 2 is required.
 Invalid directional metrics are null, genuine numerical zeros are retained,
 and quality indicates invalid fields or missing metrics. Numeric bounds are
@@ -605,7 +610,7 @@ beide Arten von Quellen. In der HEMS-Erfassung ist der Referenzwert
 für `power_samples` die Standort-Verbrauchsleistung `consumption_w`,
 bei Shelly weiterhin die jeweilige Wirkleistung. Fehlerhafte, fehlende
 oder als veraltet markierte Werte zählen nicht als gültige Messung.
-Der live gelesene Anbieter-Zeitstempel muss vorhanden, zeitzonenbezogen
+Der gelesene oder offline übergebene Anbieter-Zeitstempel muss vorhanden, zeitzonenbezogen
 und nicht später als die Erfassungszeit sein. Ein Alter von mehr als
 120 Sekunden führt zur Qualität `stale_provider_timestamp` (bewusst
 konservative Software-Freshness-Regel, keine Herstellerspezifikation);

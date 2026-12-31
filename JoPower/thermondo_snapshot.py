@@ -12,7 +12,7 @@ from pathlib import Path
 import stat
 import sys
 
-from .telemetry_record import PowerTelemetryRecord, PowerSourceDescriptor, PowerDomain, _number, _stamp
+from .telemetry_record import PowerTelemetryRecord, PowerSourceDescriptor, PowerDomain, HEMS_MAX_POINT_AGE_S, _number, _stamp
 from .telemetry_summary import _unique_pairs, _invalid_constant
 
 _FIELDS = {
@@ -49,7 +49,8 @@ def point_record(source, point, *, observed_at_utc, monotonic_s):
                for key, target in _FIELDS.items()}
     invalid = any(key in point and point[key] is not None and metrics[target] is None
                   for key, target in _FIELDS.items())
-    quality = ("invalid_metrics" if invalid else
+    quality = ("stale_provider_timestamp" if age > HEMS_MAX_POINT_AGE_S else
+               "invalid_metrics" if invalid else
                "raw" if any(v is not None for v in metrics.values()) else "no_metrics")
     return PowerTelemetryRecord(
         source=source, observed_at_utc=observed_at_utc, monotonic_s=monotonic_s,
@@ -57,6 +58,7 @@ def point_record(source, point, *, observed_at_utc, monotonic_s):
         extra={"api_version":2,
                "provider_reported_at_utc":reported.isoformat().replace("+00:00","Z"),
                "reported_age_seconds":age,
+               "provider_freshness_limit_s":HEMS_MAX_POINT_AGE_S,
                "physical_sample_time_verified":False,
                "device_identity_verified":False,
                "capture_only":True,

@@ -21,8 +21,6 @@ from .telemetry_summary import _unique_pairs, _invalid_constant
 from .thermondo_snapshot import point_record
 
 _MAX_RESPONSE = 256 * 1024
-# Conservative reader freshness policy, not a provider timing specification.
-_MAX_POINT_AGE_S = 120
 _KEY_ENV = "JOPOWER_THERMONDO_API_KEY"
 
 
@@ -109,12 +107,9 @@ class ThermondoSmartLocalSource:
         record=point_record(self.source,payload,
                             observed_at_utc=datetime.now(timezone.utc).isoformat(),
                             monotonic_s=time.monotonic())
-        stale=record.extra["reported_age_seconds"]>_MAX_POINT_AGE_S
         return replace(record,
-                       quality="stale_provider_timestamp" if stale else record.quality,
                        extra={**record.extra,"capture_only":False,
-                              "device_authenticated":False,
-                              "provider_freshness_limit_s":_MAX_POINT_AGE_S})
+                              "device_authenticated":False})
 
 
 def main():

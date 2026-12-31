@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 import subprocess
 import sys
@@ -54,6 +55,58 @@ class ThermondoSnapshotTests(unittest.TestCase):
             s["point"]["t"] = bad
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 parse_snapshot(s)
+
+    def test_snapshot_applies_live_freshness_limit(self):
+        for observed, expected in (
+                ("2020-01-01T10:02:00Z", "raw"),
+                ("2020-01-01T10:02:00.001Z", "stale_provider_timestamp"),
+                ("2020-01-01T12:00:00Z", "stale_provider_timestamp")):
+            s = snapshot()
+            s["observed_at_utc"] = observed
+            with self.subTest(observed=observed):
+                record = parse_snapshot(s)
+                self.assertEqual(record.quality, expected)
+                self.assertEqual(record.metrics["consumption_w"], 850)
+                self.assertEqual(record.metrics["battery_discharge_w"], 0)
+
+    def test_summary_excludes_stale_new_and_historical_snapshots(self):
+        fresh = snapshot()
+        fresh["point"]["cW"] = 0
+        stale = snapshot()
+        stale["observed_at_utc"] = "2020-01-01T10:05:00Z"
+        later = snapshot()
+        later["observed_at_utc"] = "2020-01-01T10:07:00Z"
+        # Older normalizers wrote raw-quality capture-only records even
+        # when provider time was stale. Reproduce their exact semantics.
+        historical = replace(parse_snapshot(later), quality="raw")
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)/"test.jsonl"
+            with PowerTelemetryRecorder(p) as rec:
+                rec.append(parse_snapshot(fresh))
+                rec.append(parse_snapshot(stale))
+                rec.append(historical)
+            report = summarize_telemetry_file(p)
+            self.assertEqual(report["samples"], 3)
+            self.assertEqual(report["online_samples"], 3)
+            self.assertEqual(report["power_samples"], 1)
+            self.assertEqual(report["hems"]["consumption_w"],
+                             {"samples":1, "min":0, "max":0, "mean":0})
+            self.assertEqual(report["quality_counts"],
+                             {"raw":1, "stale_provider_timestamp":2})
+
+    def test_historical_snapshot_timestamp_must_be_valid_for_summary(self):
+        for bad in (None, "not-a-time", "2020-01-01T10:01:00Z"):
+            with self.subTest(bad=bad), tempfile.TemporaryDirectory() as td:
+                record = parse_snapshot(snapshot())
+                historical = replace(record, extra={
+                    **record.extra, "provider_reported_at_utc":bad})
+                p = Path(td)/"test.jsonl"
+                with PowerTelemetryRecorder(p) as rec:
+                    rec.append(historical)
+                report = summarize_telemetry_file(p)
+                self.assertEqual(report["power_samples"], 0)
+                self.assertIsNone(report["hems"]["consumption_w"])
+                self.assertEqual(report["quality_counts"], {"invalid_provider_timestamp":1})
 
     def test_version_role_and_error_response(self):
         for changes in ({"v":3},{"v":True},{"error":"not_available"}):
