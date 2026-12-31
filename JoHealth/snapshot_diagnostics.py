@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 import sys
 
+from JoTasks.smart_record import MAX_SMART_AGE_SECONDS
+
 MAX_SNAPSHOT_AGE = 180
 MAX_COMPARISON_SECONDS = 600
 
@@ -28,6 +30,18 @@ def _mapping(value):
     if any(not isinstance(key,str) or not key or len(key)>256 for key in value):
         return None
     return value
+
+
+def smart_cache_state(smart, *, snapshot_ts, as_of):
+    """Distinguish cached measurements from the enclosing snapshot time."""
+    reported = smart.get("SmartUpdated")
+    if type(reported) is int and reported > snapshot_ts:
+        return None, "invalid_time"
+    if type(reported) is not int or not 0 < reported <= snapshot_ts <= as_of:
+        return None, "unknown"
+    if as_of-reported > MAX_SMART_AGE_SECONDS:
+        return reported, "stale"
+    return reported, "reported_cache"
 
 
 def _pair_rates(current, previous, elapsed, fields, labels):
@@ -128,20 +142,29 @@ def diagnose(current, previous=None, *, as_of, same_counter_sources=False):
             unavailable.add("smart")
             continue
         sm = d["smart"]
+        stamp, quality = smart_cache_state(sm,snapshot_ts=ts,as_of=at)
         bad = _counter(sm.get("SmartNumBadSectors"))
-        if bad is None or type(sm.get("SmartFailing")) is not bool:
+        if quality != "reported_cache" or bad is None or type(sm.get("SmartFailing")) is not bool:
             unavailable.add("smart")
+        # A future cache cannot be part of this snapshot. Older positive
+        # reports may still warn, but cannot establish a fresh increase.
+        if quality == "invalid_time":
+            continue
         if bad:
             finding("WARNING","smart_bad",dev,bad)
         prior = old_smart.get(dev)
         serial = d.get("serial")
         # A device name can be reassigned. Compare only records explicitly
-        # identifying the same disk, and only in chronological order.
-        if (chronological and isinstance(serial,str) and serial.strip()
+        # identifying the same disk and distinct, ordered cache observations.
+        if (chronological and quality == "reported_cache"
+                and isinstance(serial,str) and serial.strip()
                 and isinstance(prior,dict) and prior.get("serial")==serial
                 and isinstance(prior.get("smart"),dict)):
+            previous_stamp, previous_quality = smart_cache_state(
+                prior["smart"],snapshot_ts=old_ts,as_of=old_ts)
             prev = _counter(prior["smart"].get("SmartNumBadSectors"))
-            if bad is not None and prev is not None and bad>prev:
+            if (previous_quality == "reported_cache" and previous_stamp < stamp
+                    and bad is not None and prev is not None and bad>prev):
                 finding("CRITICAL","smart_increase",dev,bad-prev)
         if sm.get("SmartFailing") is True:
             finding("CRITICAL","smart_failing",dev)

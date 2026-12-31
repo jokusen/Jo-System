@@ -40,9 +40,15 @@ Ein fehlender Wert, ein Zählerrückgang in einer der beiden Richtungen
 oder ein ungeeigneter Zeitabstand unterbindet die betreffende
 Berechnung. Null ist nur ein tatsächlich unveränderter Zähler,
 nicht der Ersatz für einen fehlenden Wert. SMART-Zunahmen werden
-nur bei älterem Vergleichssatz und gleicher angegebener
-Laufwerksseriennummer gemeldet; sie bleiben Hinweise aus dem Bericht,
-kein neuer SMART-Test.
+nur bei älterem Vergleichssatz, gleicher angegebener
+Laufwerksseriennummer und zwei gültigen, zeitlich ansteigenden
+SMART-Cache-Zeitstempeln gemeldet. Der vorhandene Altersgrenzwert
+von 3700 Sekunden gilt für den aktuellen und den Vergleichscache
+(zur jeweiligen Bezugszeit). Fehlende oder alte Cache-Zeitstempel
+kennzeichnen den SMART-Abschnitt als unverfügbar; ältere positive
+Warnhinweise bleiben sichtbar. Ein Cache-Zeitstempel nach dem
+maßgeblichen Snapshot verwirft dessen SMART-Angaben. Die Diagnose
+bleibt ein Hinweis aus dem Bericht, kein neuer SMART-Test.
 
 Maximal 4 MiB JSON, 1024 Einträge je ausgewerteter Zuordnung, explizite
 Bezugszeit. Exit 0 bedeutet lesbare Auswertung, **nicht**, dass Systeme
