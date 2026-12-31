@@ -1,0 +1,54 @@
+name: JoLight exact Linux test stage
+on:
+  pull_request:
+    paths:
+      - 'JoLight/scripts/linux/**'
+      - 'JoLight/software_acceptance.py'
+      - 'JoLight/selftest_guard/**'
+      - 'tests/test_jolight_stage_test_release.py'
+      - '.github/workflows/jolight-linux-stage.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'JoLight/scripts/linux/**'
+      - 'JoLight/software_acceptance.py'
+      - 'JoLight/selftest_guard/**'
+      - 'tests/test_jolight_stage_test_release.py'
+      - '.github/workflows/jolight-linux-stage.yml'
+permissions:
+  contents: read
+jobs:
+  stage:
+    name: JoLight exact staged source acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install existing offline dependencies outside checkout
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-tk
+          python3 -m venv "$RUNNER_TEMP/jolight-stage-venv"
+          "$RUNNER_TEMP/jolight-stage-venv/bin/python" -m pip install -r JoLight/requirements-audio.txt -r JoLight/requirements-camera-serial.txt -r JoLight/requirements-camera-opencv.txt
+      - name: Fresh exact source stage, no activation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          bash JoLight/scripts/linux/stage_test_release.sh "$PWD" "$SOURCE_SHA" "$RUNNER_TEMP/jolight-stage-result" "$RUNNER_TEMP/jolight-stage-venv/bin/python"
+          "$RUNNER_TEMP/jolight-stage-venv/bin/python" - "$RUNNER_TEMP/jolight-stage-result" "$SOURCE_SHA" <<'PY'
+          import json, pathlib, sys
+          root=pathlib.Path(sys.argv[1]);sha=sys.argv[2]
+          r=json.loads((root/'stage.json').read_text());a=json.loads((root/'acceptance/selftest.json').read_text())
+          assert r['source_sha']==sha and r['status']=='PASS' and r['verified_blobs']>0
+          assert r['started'] is False and r['physical_acceptance'] is False
+          assert a['source_sha']==sha and a['overall']=='PASS' and len(a['steps'])==19
+          release=root/'releases'/sha
+          assert release.is_dir() and not (release/'.git').exists() and not (root/'current').exists()
+          print('Verified exact source stage:',r['verified_blobs'],'blobs;',len(a['steps']),'acceptance steps')
+          PY
