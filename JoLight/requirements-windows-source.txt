@@ -1,0 +1,7 @@
+# Original Windows source dependencies, using the existing public groups.
+-r requirements-audio.txt
+-r requirements-camera-serial.txt
+-r requirements-camera-opencv.txt
+soundcard>=0.4.3,<0.5
+PyAudioWPatch>=0.2.12.6; platform_system == "Windows"
+requests>=2.31,<3

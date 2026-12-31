@@ -1,0 +1,67 @@
+name: JoLight Windows source preview
+on:
+  pull_request:
+    paths:
+      - 'JoLight/scripts/windows/**'
+      - 'JoLight/requirements-windows-source.txt'
+      - 'JoLight/app_ui.py'
+      - 'JoLight/desktop_session.py'
+      - 'tests/test_jolight_windows_source.py'
+      - '.github/workflows/jolight-windows-source.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'JoLight/scripts/windows/**'
+      - 'JoLight/requirements-windows-source.txt'
+      - 'JoLight/app_ui.py'
+      - 'JoLight/desktop_session.py'
+      - 'tests/test_jolight_windows_source.py'
+      - '.github/workflows/jolight-windows-source.yml'
+permissions:
+  contents: read
+jobs:
+  windows-source:
+    name: JoLight Windows source launcher and Tk preview
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - name: Confirm exact source and actual Windows interpreter
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD).Trim() -ne $env:SOURCE_SHA) { throw 'Source SHA mismatch' }
+          python -B -c "import sys,tkinter; assert sys.platform=='win32'; print(sys.version,tkinter.TkVersion)"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Run original source installation entrypoint in a new venv
+        shell: cmd
+        run: |
+          call JoLight\scripts\windows\install_windows.bat "%RUNNER_TEMP%\JoLight source venv" "%pythonLocation%\python.exe"
+          if errorlevel 1 exit /b 1
+      - name: Existing venv must not be overwritten
+        shell: cmd
+        run: |
+          call JoLight\scripts\windows\install_windows.bat "%RUNNER_TEMP%\JoLight source venv" "%pythonLocation%\python.exe"
+          if not errorlevel 1 exit /b 1
+          exit /b 0
+      - name: Offline doctor through the actual batch launcher
+        shell: cmd
+        run: |
+          call JoLight\scripts\windows\run_doctor_windows.bat "%RUNNER_TEMP%\JoLight source venv" > "%RUNNER_TEMP%\jolight-doctor.json"
+          if errorlevel 1 exit /b 1
+          "%RUNNER_TEMP%\JoLight source venv\Scripts\python.exe" -B -c "import json,sys;r=json.load(open(sys.argv[1]));assert r['success'] and r['strict_dependency_presence'] and not r['hardware_verified'];print('Windows source doctor PASS')" "%RUNNER_TEMP%\jolight-doctor.json"
+          if errorlevel 1 exit /b 1
+      - name: Actual desktop and VisionLab tests (no devices)
+        shell: cmd
+        run: |
+          call JoLight\scripts\windows\run_tests_windows.bat "%RUNNER_TEMP%\JoLight source venv"
+          if errorlevel 1 exit /b 1
+          "%RUNNER_TEMP%\JoLight source venv\Scripts\python.exe" -B -m unittest discover -s tests -p test_jolight_windows_source.py -v
+          if errorlevel 1 exit /b 1
