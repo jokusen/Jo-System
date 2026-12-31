@@ -3,7 +3,9 @@
 Read the original domain/source/date tree, or a single explicit private
 capture directory. No network, acquisition, device changes or source writes.
 Hashes and matched receipts are not proof of device authenticity or full
-daily measurement coverage. Reports stay local/private.
+daily measurement coverage. Reports stay local/private. The legacy PV_GENERATION
+journal uses a distinct sampled-AC schema without JoPower fingerprints. Its
+structural validity does not establish source identity, fingerprints or coverage.
 """
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ import argparse
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -20,6 +23,7 @@ from .telemetry_record import PowerDomain, PowerSourceDescriptor
 from .telemetry_summary import (_read_telemetry_file, _summarize_rows,
                                _unique_pairs, _invalid_constant, _capture_power_number)
 from .thermondo_local import validate_source
+from JoEnergy.pv_journal import _stamp as _pv_stamp, JournalDenied
 
 _SHA=re.compile(r"sha256:[0-9a-f]{64}\Z")
 _SOFTWARE=re.compile(r"(?:sha256:[0-9a-f]{64}|git:(?:[0-9a-f]{40}|[0-9a-f]{64}))\Z")
@@ -56,14 +60,17 @@ def _provenance(rows):
 
 def _result(day,layout,sources):
     relevant=[x for x in sources if x["status"]!="disabled"]
-    valid=bool(relevant) and all(x["status"] in ("summarized","no_samples_for_date")
+    valid=bool(relevant) and all(x["status"] in ("summarized","no_samples_for_date","pv_sampled")
                                  for x in relevant)
     selected=[x for x in relevant if x["status"]=="summarized"]
+    pv=[x for x in relevant if x["status"]=="pv_sampled"]
+    fingerprints_ok=all(x["provenance"]["all_fingerprints_present"] for x in selected)
     return dict(schema="jolight.power-daily-summary/v1",date_utc=day.isoformat(),
                 layout=layout,sources=sources,all_discovered_files_valid=valid,
-                day_has_samples=bool(selected),
-                all_selected_fingerprints_present=(bool(selected) and all(
-                    x["provenance"]["all_fingerprints_present"] for x in selected)),
+                day_has_samples=bool(selected or pv),
+                all_selected_fingerprints_present=bool(selected) and not pv and fingerprints_ok,
+                all_telemetry_fingerprints_present=bool(selected) and fingerprints_ok,
+                telemetry_fingerprint_requirements_met=fingerprints_ok,
                 daily_coverage_verified=False,control_enabled=False)
 
 
@@ -86,13 +93,63 @@ def _bounded_directories(path):
     return sorted(result)
 
 
+def _pv_journal_entry(path, day, folder):
+    """Read the exact existing inverter journal, not a JoPower meter record."""
+    def identity(info):
+        return (info.st_dev,info.st_ino,info.st_mode,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+    before=path.lstat()
+    if not stat.S_ISREG(before.st_mode):
+        raise ValueError("regular PV input required")
+    first=previous=None
+    count=0
+    values=[]
+    total=0
+    with path.open("rb") as stream:
+        if identity(os.fstat(stream.fileno()))!=identity(before):
+            raise ValueError("PV input changed before read")
+        for line_no in range(1,100001):
+            raw=stream.readline(1025)
+            if not raw:
+                break
+            total+=len(raw)
+            if total>16*1024*1024 or len(raw)>1024:
+                raise ValueError("PV input limit exceeded")
+            if not raw.strip():
+                continue
+            row=json.loads(raw,object_pairs_hook=_unique_pairs,parse_constant=_invalid_constant)
+            stamp=_pv_stamp(row)
+            if stamp.date()!=day or (previous is not None and stamp<=previous):
+                raise ValueError("PV date or ordering mismatch")
+            first=first or stamp
+            previous=stamp
+            count+=1
+            if row["online"] is True:
+                values.append(row["ac_power_w"])
+        else:
+            if stream.read(1):
+                raise ValueError("PV row limit exceeded")
+        if (identity(os.fstat(stream.fileno()))!=identity(before)
+                or identity(path.lstat())!=identity(before)):
+            raise ValueError("PV input changed during read")
+    if not count:
+        raise ValueError("PV file contains no samples")
+    return dict(domain="PV_GENERATION",source_id=folder,status="pv_sampled",
+                file_samples=count,source_identity_verified=False,
+                summary=dict(schema="joenergy.pv-sampled-summary/v1",
+                    samples=count,power_samples=len(values),missing_samples=count-len(values),
+                    first_observed_at_utc=first.isoformat(),last_observed_at_utc=previous.isoformat(),
+                    ac_power_w=dict(min=min(values),mean=math.fsum(values)/len(values),
+                                    max=max(values)) if values else None,
+                    provenance_verified=False,daily_coverage_verified=False,control_enabled=False))
+
+
 def summarize_telemetry_tree(root,date):
     """The existing domain/source/YYYY-MM-DD.jsonl layout, grouped by source."""
     wanted=_day(date)
     root=_root(root)
     sources=[]
     seen=set()
-    for domain in sorted(d.value for d in PowerDomain):
+    for domain in sorted({d.value for d in PowerDomain}|{"PV_GENERATION"}):
         dom=root/domain
         try:
             if not stat.S_ISDIR(dom.lstat().st_mode):
@@ -117,18 +174,21 @@ def summarize_telemetry_tree(root,date):
                 if info.st_ino and identity in seen:
                     raise ValueError("duplicate telemetry file")
                 seen.add(identity)
-                source,rows=_read_telemetry_file(path)
-                if (source["domain"]!=domain or source["source_id"]!=directory.name
-                        or any(r["stamp"].date()!=wanted for r in rows)):
-                    raise ValueError("record does not match daily source layout")
-                sources.append(_summary_entry(source,rows,wanted))
+                if domain=="PV_GENERATION":
+                    sources.append(_pv_journal_entry(path,wanted,directory.name))
+                else:
+                    source,rows=_read_telemetry_file(path)
+                    if (source["domain"]!=domain or source["source_id"]!=directory.name
+                            or any(r["stamp"].date()!=wanted for r in rows)):
+                        raise ValueError("record does not match daily source layout")
+                    sources.append(_summary_entry(source,rows,wanted))
             except FileNotFoundError:
                 # The original tree has one file per observed day; absence is
                 # not proof of zero power or of an expected scheduled source.
                 if found:
                     sources.append(dict(default,status="invalid"))
                 continue
-            except (OSError,ValueError,TypeError,OverflowError,RecursionError):
+            except (OSError,ValueError,TypeError,OverflowError,RecursionError,JournalDenied):
                 sources.append(dict(default,status="invalid"))
             if len(sources)>4096:
                 raise ValueError("too many daily sources")
@@ -259,7 +319,7 @@ def main():
     except (OSError,ValueError,TypeError,OverflowError,RecursionError):
         parser.exit(2,"Daily summary failed: invalid or unavailable private input.\n")
     return 0 if (report["all_discovered_files_valid"] and report["day_has_samples"]
-                 and report["all_selected_fingerprints_present"]
+                 and report["telemetry_fingerprint_requirements_met"]
                  and report.get("capture_receipt_consistent",True)) else 1
 
 

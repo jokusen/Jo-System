@@ -694,3 +694,15 @@ produktive Installation oder Freigabe behauptet.
 python3 -B -m unittest discover -s tests -p test_jopower_shelly_switch.py
 python3 -B -m unittest discover -s tests -p test_jopower_meter_protocol.py
 ```
+
+### Legacy inverter daily journals
+
+The legacy daily tree can also contain `PV_GENERATION/<folder>/YYYY-MM-DD.jsonl`
+with the actual read-only `joenergy.pv-ac/v1` journal schema. The daily reader
+validates that schema separately, rather than expecting a JoPower meter source
+descriptor. It reports sampled AC watts and unavailable observations separately
+(no energy or coverage claim); a measured zero remains zero. The folder label
+is not authenticated source identity, and no missing fingerprint is invented.
+A malformed/mixed/out-of-order PV journal is still an invalid input. A complete
+structurally valid read can succeed without claiming that the PV journal has
+meter fingerprints; conventional meter fingerprint requirements are unchanged.
