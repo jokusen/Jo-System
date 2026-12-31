@@ -1,0 +1,30 @@
+{
+  "source_revision": "bb7b10a2e935562137fdf4a150cdab294e90ebc0",
+  "files": [
+    {
+      "original_path": "scripts/linux/stage_test_release.sh",
+      "original_sha256": "638b20284a7b192993577ba6978b0dcbef7dfc43f063e15d6f2b6aa10b4fc88d",
+      "public_path": "JoLight/scripts/linux/stage_test_release.sh",
+      "sha256": "7e4a1f154e60ff04f451e581b6a9b84612ad66d25e61717914570098252f27d1",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "original_path": "scripts/linux/stage_test_release.sh",
+      "original_sha256": "638b20284a7b192993577ba6978b0dcbef7dfc43f063e15d6f2b6aa10b4fc88d",
+      "public_path": "JoLight/scripts/linux/stage_test_release.py",
+      "sha256": "fe4a78e2f84ac730d02e6c2cb8df166837b2682e1098b593fe6ca0d3dd6a5660",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "original_path": "tests/test_linux_test_platform.py",
+      "original_sha256": "a56da8e688b3883ae87881bafe6f4eb2890a0dc79e3e1fb48f5e8563b3ef472d",
+      "public_path": "tests/test_jolight_stage_test_release.py",
+      "sha256": "57c7c4942886145b1fb6f42e01b312ef26e0cf60e46e74aff5ee508c75cf70fd",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    }
+  ],
+  "notes": "Original exact Linux staging and selected regression contract adapted to the public source tree. Fresh local shallow checkout, exact blob comparison, existing guarded acceptance and write-protected history-free result; no current-link activation, no deletion/reuse of existing stages."
+}
