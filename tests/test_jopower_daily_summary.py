@@ -47,6 +47,24 @@ class DailySummaryTests(unittest.TestCase):
                          {"HOUSE_MAIN":0,"JOLAB_POWER":35})
         self.assertNotIn(str(self.root),json.dumps(r))
 
+    def test_daily_report_excludes_error_values_but_keeps_quality_counts(self):
+        first=self.record(DATE+"T12:00:00Z",0)
+        first=replace(first,metrics={"active_power_w":0,"energy_import_wh":100})
+        invalid=replace(self.record(DATE+"T12:01:00Z",999),quality="reported_error",
+                        metrics={"active_power_w":999,"energy_import_wh":999})
+        last=replace(self.record(DATE+"T12:02:00Z",20),
+                     metrics={"active_power_w":20,"energy_import_wh":110})
+        path=self.write([first,invalid,last])
+        before=path.read_bytes()
+        run=subprocess.run([sys.executable,"-B","-m","JoPower.daily_summary",
+            "--root",str(self.root),"--date",DATE],capture_output=True,text=True,check=True)
+        s=json.loads(run.stdout)["sources"][0]["summary"]
+        self.assertEqual(s["online_samples"],3)
+        self.assertEqual(s["quality_counts"],{"raw":2,"reported_error":1})
+        self.assertEqual(s["active_power_w"],{"min":0,"mean":10,"max":20})
+        self.assertEqual(s["energy_import_delta_wh"],10)
+        self.assertEqual(path.read_bytes(),before)
+
     def test_legacy_reject_cross_day_but_keep_other_source(self):
         self.write([self.record("2026-01-03T00:00:00Z")])
         other=PowerSourceDescriptor("separate","JOLAB_POWER","shelly_switch","second","switch:0")

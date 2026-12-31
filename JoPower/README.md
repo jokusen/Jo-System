@@ -30,13 +30,18 @@ des Messgeräts oder des Erfassungszeitpunkts.
 
 Die Auswertung liefert Anzahl und Anteil als online gemeldeter
 Messungen, Qualitätsverteilung, Zeitbereich und Minimum/Mittel/Maximum
-der vorhandenen numerischen Wirkleistungswerte aus Online-Zeilen.
+der vorhandenen numerischen Wirkleistungswerte ausschließlich aus Online-Zeilen
+mit `quality=raw`, wie beim Belegabgleich der Aufnahme. Fehler-,
+veraltete und abgeleitete Werte bleiben als Qualitätsbefund erhalten,
+werden aber nicht als Messwerte aggregiert. Shelly Switch verwendet
+`active_power_w`, Shelly EM ausschließlich `total_active_power_w`; bei
+bekanntem Backend ist ein anders benanntes Leistungsfeld kein Ersatz.
 Das Mittel ist ein **arithmetisches Stichprobenmittel**, kein
 zeitgewichteter Verbrauch. Positive und negative Leistung bleiben
 unverändert; ein fehlender oder ungültiger Messwert ist keine echte 0.
 Import- und Exportzähler (`energy_import_wh`, `energy_export_wh`) werden
 getrennt als Differenz des letzten und ersten vorhandenen gültigen
-Online-Zählerwerts angegeben. Bei weniger als zwei Werten oder einem
+rohen Online-Zählerwerts angegeben. Bei weniger als zwei Werten oder einem
 erkannten Zählerrückgang bleibt die jeweilige Differenz null. Verdeckte
 Zählerwechsel in Messlücken können damit nicht ausgeschlossen werden.
 Keine Verbrauchsintegration, kein vollständiger Tagesnachweis und
@@ -157,7 +162,9 @@ Bei zeitlich aufeinanderfolgenden, nicht überlappenden Abfragen derselben
 Quelle liefert die vorhandene Auswertung die getrennten Zählerdifferenzen.
 Keine Synchronisierung, Interpolation oder Berechnung fehlender Phasen.
 Reportierte Komponenten-/Phasenfehler sperren konservativ die Messwerte;
-EMData-Fehler sperren die Energiezähler, aber nicht fehlerfreie Statuswerte.
+EMData-Fehler sperren die Energiezähler, aber nicht fehlerfreie Statuswerte
+im Einzelrecord. Die Summenauswertung berücksichtigt konservativ nur
+Online-Zeilen mit Rohdatenqualität; Fehler-Records bleiben diagnostisch erhalten.
 Ungültige, nicht endliche oder fehlende Werte bleiben null; echte numerische
 Nullen bleiben erhalten. Die breiten Zahlenbereiche sind Softwaregrenzen,
 keine Geräte- oder Kalibrierungsspezifikation. `online=true` bedeutet hier
