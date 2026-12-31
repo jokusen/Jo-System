@@ -82,6 +82,24 @@ class HeatingPanelTests(unittest.TestCase):
         self.assertEqual(r["rooms"][0]["local"]["temperature_c"],20.1)
         self.assertEqual(r["rooms"][0]["cloud"]["temperature_c"],19.8)
         self.assertEqual(r["rooms"][0]["local_minus_cloud_k"],0.3)
+    def test_old_local_snapshot_partial_count_remains_visible(self):
+        # Older offline inventory used "ok" whenever at least one gateway read.
+        local=dict(LOCAL,source="shelly_local_ble_relay_snapshot",state="ok",
+                   gateway_count=2,gateways_valid=1)
+        result=report(local=local)
+        self.assertEqual(result["room_source"]["local"],"partial")
+        self.assertEqual(result["rooms"][0]["local"]["temperature_c"],20.1)
+        self.assertFalse(result["control_enabled"])
+
+    def test_contradictory_local_gateway_counts_rejected(self):
+        for fields in ({"state":"ok","gateway_count":2,"gateways_valid":0},
+                       {"state":"partial","gateway_count":2,"gateways_valid":2},
+                       {"state":"partial","gateway_count":2,"gateways_valid":True},
+                       {"state":"partial","gateway_count":2},
+                       {"state":"ok","gateway_count":1,"gateways_valid":2}):
+            with self.subTest(fields=fields),self.assertRaises(ValueError):
+                report(local=LOCAL|fields)
+
     def test_cloud_timestamp_conflict(self):
         cloud=dict(CLOUD,readings=[CLOUD["readings"][0],dict(CLOUD["readings"][1],cloud_status_updated_at="2020-01-01T11:40:00+00:00")])
         self.assertIsNone(report(cloud=cloud)["rooms"][0]["cloud"]["temperature_c"])

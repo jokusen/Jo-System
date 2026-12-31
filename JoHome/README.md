@@ -149,9 +149,15 @@ Die Seiten müssen vollständig sein; Gateway-Uhrzeit maximal 120 Sekunden
 abweichend von der gewählten Referenzzeit. Eingabe maximal 384 KiB, ein bis
 fünf Seiten mit je höchstens 30 Geräten, bis zu 30 Zuordnungen; höchstens
 20 nicht zugeordnete Einträge in der Ausgabe. `gateways_valid` trennt lesbare
-Seiten von fehlenden oder ungültigen. `state=ok` und Exit 0 bedeuten mindestens
-eine gültige Seite, nicht fehlerfreie Sensoren oder vollständige Abdeckung.
-Exit 2 bedeutet keine gültige Seite oder kein auswertbarer Eingang.
+Seiten von fehlenden oder ungültigen. Gespeicherte und direkt erfasste
+Relay-Seiten melden einheitlich `ok` bei allen gültigen Seiten, `partial`
+bei einem Teilausfall und `gateways_unavailable` ohne gültige Seite.
+Exit 0 bedeutet mindestens eine gültige Seite, nicht fehlerfreie Sensoren
+oder vollständige Abdeckung. Exit 2 bedeutet keine gültige Seite oder kein
+auswertbarer Eingang. Die Heizungsübersicht erkennt ältere gespeicherte
+Inventare mit `ok` und weniger gültigen als angefragten Seiten anhand ihrer
+Zähler als `partial`; widersprüchliche Zähler/Status werden abgewiesen.
+Gültige Werte der übrigen Gateways bleiben dabei erhalten.
 `decode_rejected_receipts` zählt nicht dekodierbare FCD2-Einträge aus gültigen
 Seiten mit plausiblem Empfangszeitstempel und gültiger BLE-Adresse, insgesamt
 und je ausgegebenem Sensor. Das sind Relay-Beobachtungen, keine eindeutigen

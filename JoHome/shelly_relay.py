@@ -97,8 +97,6 @@ def capture(config):
         if results[index]=="valid" and (now < start or not _valid_relay_page(data,now)):
             pages[index],results[index] = None,"invalid_page"
     report = inventory_snapshot(pages,config["sensors"],now=now)
-    if 0 < report["gateways_valid"] < len(endpoints):
-        report["state"] = "partial"
     report.update({"source":"shelly_local_ble_relay",
                    "gateway_results":results,
                    "capture_started_at":start,

@@ -13,7 +13,7 @@ import re
 import stat
 
 from JoEnergy.heating_snapshot import evaluate, reference, timestamp, unique_pairs, invalid_constant
-from JoHome.shelly_inventory import MAX_AGE_SECONDS
+from JoHome.shelly_inventory import MAX_AGE_SECONDS, gateway_state
 from JoHome.shelly_cloud_status import CLOUD_STATUS_MAX_AGE_SECONDS
 
 
@@ -79,6 +79,14 @@ def _index_report(report, source, now):
     allowed = {"ok", "partial", "gateways_unavailable"} if local else {"ok"}
     if state not in allowed:
         raise ValueError("invalid climate state")
+    if local and ("gateway_count" in report or "gateways_valid" in report):
+        actual = gateway_state(report.get("gateways_valid"), report.get("gateway_count"))
+        # Historical saved inventories used ok for any nonzero valid count.
+        if (state == "ok" and actual == "partial"
+                and report["source"] == "shelly_local_ble_relay_snapshot"):
+            state = actual
+        elif state != actual:
+            raise ValueError("contradictory gateway state")
     index = {}
     for row in rows:
         if not isinstance(row, dict):
