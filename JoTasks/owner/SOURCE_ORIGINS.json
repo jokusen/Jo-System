@@ -174,9 +174,10 @@
     {
       "path": "control.py",
       "original_sha256": "ba5e7f82d9aa9bf4091fb18dcc6723baa8e941bd5674b31bbfd0fdad12c28b2d",
-      "sha256": "3e392bd80e9e2a53b1193d7d549421fb9afeca542817222513cf37d017cadfcd",
+      "sha256": "7543909ecc3f3907b71da2242aa6d16e00a2582d842bffa2e20b6eb7b4dc6ae1",
       "adapted": true,
-      "license": "EUPL-1.2"
+      "license": "EUPL-1.2",
+      "public_review_fix": "JR-037"
     },
     {
       "path": "diagnostics/offline_http_metadata/response_metadata.py",
@@ -435,9 +436,10 @@
     {
       "path": "jocontrol_trends.py",
       "original_sha256": "51423829ed58ed3aa0228dbbd445863a6c2f15b1b539ae705fc67bfd5e9b0506",
-      "sha256": "51423829ed58ed3aa0228dbbd445863a6c2f15b1b539ae705fc67bfd5e9b0506",
-      "adapted": false,
-      "license": "EUPL-1.2"
+      "sha256": "23807a6b0165ac202c936eda956d01428636e5af0080256f4898521a9808ddba",
+      "adapted": true,
+      "license": "EUPL-1.2",
+      "public_review_fix": "JR-035"
     },
     {
       "path": "jocontrol_view.py",
@@ -848,16 +850,18 @@
     {
       "path": "organizer_policy.py",
       "original_sha256": "449dc9011353a0fc25959ed2c731b539be329dee3d45ac8ab14f54905080be3c",
-      "sha256": "449dc9011353a0fc25959ed2c731b539be329dee3d45ac8ab14f54905080be3c",
-      "adapted": false,
-      "license": "EUPL-1.2"
+      "sha256": "f74fbb13b192fae38f0d6c68130d27f3482f104625906c7178fd8f09bf04e54d",
+      "adapted": true,
+      "license": "EUPL-1.2",
+      "public_review_fix": "JR-039"
     },
     {
       "path": "organizer_risk_gate.py",
       "original_sha256": "968c85ce98b534b83b837a1723fc4867b70cc9e4fddaba7a0dddb9223cc246da",
-      "sha256": "968c85ce98b534b83b837a1723fc4867b70cc9e4fddaba7a0dddb9223cc246da",
-      "adapted": false,
-      "license": "EUPL-1.2"
+      "sha256": "3a3649843df8070763d824456d2ce84ac0575e8284aafcf7c1814605f25c4d46",
+      "adapted": true,
+      "license": "EUPL-1.2",
+      "public_review_fix": "JR-038"
     },
     {
       "path": "planner_preview.py",
@@ -1074,9 +1078,10 @@
     {
       "path": "resource_coordination.py",
       "original_sha256": "c23d2db13b5332319040705b24735489ba3818ba7bd01491539129b1df261b10",
-      "sha256": "5e6114d5d2ba0d284674fa9d8b64a8d14253065b344530251bae147cfde2194d",
+      "sha256": "d0cacdb0510484a7d63ec869f03139ace9bade7816d660d4f61a960b2d438a3f",
       "adapted": true,
-      "license": "EUPL-1.2"
+      "license": "EUPL-1.2",
+      "public_review_fix": "JR-042"
     },
     {
       "path": "resource_policy.py",
@@ -1109,9 +1114,10 @@
     {
       "path": "run_history.py",
       "original_sha256": "689f72848cc817b586dce5a4d9d14ff8b48dcb804b642e7a96ba61e84a09925e",
-      "sha256": "f754835042b34da8f3977f3ef463b8bb540c6f0a13f0bc6cb8074aa1c7c012a9",
+      "sha256": "9e08f08dcd16c4b4e24139f5c5b77dc98acf80c22583c34ad6b98811c74470e6",
       "adapted": true,
-      "license": "EUPL-1.2"
+      "license": "EUPL-1.2",
+      "public_review_fix": "JR-040"
     },
     {
       "path": "runner_owner.py",
@@ -2208,6 +2214,22 @@
       "path": "tests/test_provider_health_view.py",
       "original_sha256": "ae08fbd2fd8f84562dc4e2f5ddd217cd460e0efe3f92a03ee52434e590f9bc48",
       "sha256": "ae08fbd2fd8f84562dc4e2f5ddd217cd460e0efe3f92a03ee52434e590f9bc48",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_public_owner_review_regressions.py",
+      "sha256": "dfa9800bd1e2ba29f3e9555ec070eb8f8fc22ae7fd5bc6cf76bcca2180e95d6e",
+      "original_sha256": null,
+      "origin": "public owner regression tests for previously reviewed behavior",
+      "public_review_fix": [
+        "JR-035",
+        "JR-037",
+        "JR-038",
+        "JR-039",
+        "JR-040",
+        "JR-042"
+      ],
       "adapted": false,
       "license": "EUPL-1.2"
     },

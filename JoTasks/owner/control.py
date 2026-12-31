@@ -33,9 +33,10 @@ def validate_queue(msg):
     if msg["action"] != "queue" or type(msg["kind"]) is not str or msg["kind"] not in KINDS | {SOFTWARE_KIND}:
         raise ValueError("Auftragstyp nicht freigegeben")
     if type(msg["title"]) is not str or len(msg["title"]) > 80 or any(
-        ord(c) in (10, 13) for c in msg["title"]
+        ord(c) < 32 or ord(c) == 127 for c in msg["title"]
     ):
         raise ValueError("Titel")
+    msg["title"].encode("utf-8")  # Reject unpaired surrogates consistently.
     if type(msg["priority"]) is not int or msg["priority"] not in (30, 50, 70):
         raise ValueError("Priorität")
     if type(msg["repeat_seconds"]) is not int or msg["repeat_seconds"] not in (0, 86400):
@@ -63,7 +64,7 @@ def forward(kind, title, priority, repeat_seconds, *, origin, source_ref):
         raise RuntimeError("Worker-Socket nicht vertrauenswürdig")
     msg = dict(action="queue", kind=kind, title=title, priority=priority,
                repeat_seconds=repeat_seconds, request_id=source_ref[len("jocontrol:"):])
-    payload = json.dumps(msg, separators=(",", ":")).encode("utf-8") + b"\n"
+    payload = json.dumps(msg, separators=(",", ":"), ensure_ascii=False).encode("utf-8") + b"\n"
     if len(payload) > 1024:
         raise RuntimeError("Auftrag zu groß")
     try:

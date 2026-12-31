@@ -75,7 +75,7 @@ def plan(data, tasks, tasks_running, reasons, now):
                 (not number(finished) or finished>now))):
             raise ValueError("TASK_QUEUE")
         counts["short_due"]+=int(status=="queued" and due<=now and matched==1)
-        if status=="done" and finished is not None:
+        if status=="done" and matched==1 and finished is not None:
             last_short=finished if last_short is None else max(last_short,finished)
     if counts["data_running"] or tasks_running:
         preference="FINISH_CURRENT_TICK"
@@ -117,7 +117,8 @@ def read():
         data,=query(DATA_DB,[("SELECT name,group_name,priority,due,state,last_finished "
                              "FROM jobs LIMIT ?",(LIMIT+1,))])
         tasks,running=query(TASK_DB,[
-          ("""SELECT j.status,j.due,j.finished,CASE WHEN j.attempts=0 AND
+          ("""SELECT j.status,j.due,j.finished,CASE WHEN ((j.status='queued' AND j.attempts=0) OR
+                (j.status='done' AND j.attempts=1)) AND
                 a.active=1 AND a.revoke_pending=0 AND a.generation=p.generation
                 AND a.policy=p.policy THEN 1 ELSE 0 END
               FROM jobs j JOIN project_development_jobs p ON p.job_id=j.id

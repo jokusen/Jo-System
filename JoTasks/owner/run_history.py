@@ -1,49 +1,79 @@
 """JoTasks run history for safe synthetic CPU tests."""
 import hashlib
+import math
 from pathlib import Path
 import re
 import subprocess
 
 ROOT = Path("/home/jo-operator/JoStage/JoLightAI")
 FILES = ("tests/test_camera_observation.py", "tests/test_vision_fusion.py", "tests/test_vision_cpu_profiles.py")
-SUMMARY = re.compile(r"(?m)^([^\n]*?\bin\s+(\d+(?:\.\d+)?)s)\s*$")
-COUNT = re.compile(r"(\d+)\s+(passed|failed|errors?|skipped)\b")
 KIND = "jolight_cpu_smoke"
 
+MAX_LOG = 2 * 1024 * 1024
+MAX_LINE = 256
+COUNT = re.compile(r"([0-9]+) (passed|failed|errors?|skipped|warnings?)")
+DURATION = re.compile(r"([0-9]+(?:\.[0-9]+)?)s(?: \((?:[0-9]+ days?, )?[0-9]+:[0-5][0-9]:[0-5][0-9]\))?")
+FIELDS = ("passed", "failed", "errors", "skipped")
+SGR = re.compile(r"\x1b\[[0-9;:]*m")
+
+
 def _last_pytest_summary(result):
-    if not isinstance(result, str):
+    if not isinstance(result, str) or len(result) > MAX_LOG:
         return None
     matched = None
-    for candidate in SUMMARY.finditer(result):
-        if COUNT.search(candidate.group(1)):
-            matched = candidate
+    for line in result.splitlines():
+        # Normalize only terminal text styling; never interpret cursor commands.
+        candidate = SGR.sub("", line).strip().strip("=").strip()
+        head, sep, elapsed = candidate.rpartition(" in ")
+        if sep and head == "no tests ran":
+            matched = None
+        elif sep and re.match(r"[0-9]+ [A-Za-z]+", head):
+            # Keep the last summary-shaped record even if unsupported: do not
+            # silently fall back to a preceding valid/green summary.
+            matched = (head, elapsed) if len(candidate) <= MAX_LINE else None
     return matched
+
+
+def _summary_values(result):
+    m = _last_pytest_summary(result)
+    if m is None:
+        return None
+    head, elapsed = m
+    duration = DURATION.fullmatch(elapsed)
+    if duration is None:
+        return None
+    seconds = float(duration.group(1))
+    if not math.isfinite(seconds) or not 0 <= seconds <= 86400:
+        return None
+    counts = dict.fromkeys(FIELDS, 0)
+    pieces = []
+    seen = set()
+    for part in head.split(", "):
+        match = COUNT.fullmatch(part)
+        if match is None:
+            return None
+        number, kind = match.groups()
+        key = "errors" if kind in ("error", "errors") else "warnings" if kind in ("warning", "warnings") else kind
+        if key in seen or len(number) > 7 or int(number) > 1_000_000:
+            return None
+        seen.add(key)
+        if key != "warnings":
+            counts[key] = int(number)
+            pieces.append(f"{int(number)} {kind}")
+    if not sum(counts.values()):
+        return None
+    return {**counts, "duration_ms": round(seconds * 1000)}, ", ".join(pieces) + " in " + duration.group(1) + "s"
 
 
 def sanitized_pytest_summary(result):
     """Only numeric pytest outcome counts and duration; never raw output."""
-    m = _last_pytest_summary(result)
-    if m is None or len(m.group(1)) > 256:
-        return ""
-    pieces = [str(int(number)) + " " + kind for number, kind in COUNT.findall(m.group(1))]
-    summary = ", ".join(pieces) + " in " + m.group(2) + "s"
-    return summary if len(summary) <= 160 else ""
+    value = _summary_values(result)
+    return value[1] if value is not None else ""
 
 
 def parse_result(result):
-    if not isinstance(result, str):
-        result = ""
-    m = _last_pytest_summary(result)
-    if not m:
-        return {"passed": None, "failed": None, "errors": None, "skipped": None, "duration_ms": None}
-    counts = {"passed": 0, "failed": 0, "errors": 0, "skipped": 0}
-    found = False
-    for n, kind in COUNT.findall(m.group(1)):
-        found = True
-        counts["errors" if kind in ("error", "errors") else kind] += int(n)
-    if not found:
-        return {key: None for key in (*counts, "duration_ms")}
-    return {**counts, "duration_ms": round(float(m.group(2)) * 1000)}
+    value = _summary_values(result)
+    return value[0] if value is not None else dict.fromkeys((*FIELDS, "duration_ms"))
 
 def provenance():
     """Bind comparison to selected test contents and current local source."""
