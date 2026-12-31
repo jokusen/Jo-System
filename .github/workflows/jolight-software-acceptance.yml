@@ -26,14 +26,22 @@ jobs:
           persist-credentials: false
       - name: Install existing offline dependencies outside checkout
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-tk
           python3 -m venv "$RUNNER_TEMP/jolight-acceptance-venv"
           "$RUNNER_TEMP/jolight-acceptance-venv/bin/python" -m pip install -r JoLight/requirements-audio.txt -r JoLight/requirements-camera-serial.txt -r JoLight/requirements-camera-opencv.txt
+          "$RUNNER_TEMP/jolight-acceptance-venv/bin/python" -B -c "import tkinter"
       - name: Exact-source guarded acceptance
         shell: bash
         run: |
           set -euo pipefail
           export JOLIGHT_SOURCE_SHA="$(git rev-parse HEAD)"
-          "$RUNNER_TEMP/jolight-acceptance-venv/bin/python" -B -m JoLight.software_acceptance --output-dir "$RUNNER_TEMP/jolight-software-report"
+          if ! "$RUNNER_TEMP/jolight-acceptance-venv/bin/python" -B -m JoLight.software_acceptance --output-dir "$RUNNER_TEMP/jolight-software-report"; then
+            # Only the synthetic CI checkout has these logs; never publish local operator reports.
+            smoke="$RUNNER_TEMP/jolight-software-report/logs/deployment-import-and-nulloutput-idle-smoke.log"
+            if [[ -f "$smoke" ]]; then tail -n 40 "$smoke"; fi
+            exit 1
+          fi
           "$RUNNER_TEMP/jolight-acceptance-venv/bin/python" - "$RUNNER_TEMP/jolight-software-report/selftest.json" <<'PY'
           import json,sys
           with open(sys.argv[1]) as f: r=json.load(f)

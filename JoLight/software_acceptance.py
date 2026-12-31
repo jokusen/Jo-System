@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -191,15 +192,33 @@ def _run_step(name: str, command: list[str], *, log_dir: Path, home: Path, timeo
     returncode = None
     note = ''
     try:
-        proc = subprocess.run(command, cwd=ROOT, text=True, errors='replace',
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              timeout=timeout, check=False, env=_guarded_env(home))
-        output = proc.stdout or ''
+        # A fresh POSIX session owns the entire fixed test process group.
+        proc = subprocess.Popen(command, cwd=ROOT, text=True, errors='replace',
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                env=_guarded_env(home), start_new_session=True)
+        try:
+            output, _ = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired as exc:
+            # Kill nested test commands as well as their immediate parent.
+            # Fixed tests do not create new sessions; this is not an OS sandbox.
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            try:
+                output, _ = proc.communicate(timeout=2)
+            except subprocess.TimeoutExpired:
+                output = exc.stdout.decode(errors='replace') if isinstance(exc.stdout, bytes) else (exc.stdout or '')
+                if proc.stdout is not None:
+                    proc.stdout.close()
+                proc.wait(timeout=2)
+            note = f'timeout after {timeout}s'
+        output = output or ''
         returncode = proc.returncode
         # A pattern matching zero tests is not a successful acceptance.
-        if 'unittest' in command and not re.search(r'Ran [1-9][0-9]* tests?\b', output):
+        if not note and 'unittest' in command and not re.search(r'Ran [1-9][0-9]* tests?\b', output):
             note = 'no tests executed'
-        elif returncode:
+        elif not note and returncode:
             note = f'return code {returncode}'
     except subprocess.TimeoutExpired as exc:
         output = exc.stdout.decode(errors='replace') if isinstance(exc.stdout, bytes) else (exc.stdout or '')
@@ -249,7 +268,8 @@ def main(argv=None) -> int:
     started=time.strftime('%Y-%m-%dT%H:%M:%S%z')
     actual=_git_head();expected=os.environ.get('JOLIGHT_SOURCE_SHA','').strip().lower() or None
     results=[];deadline=time.monotonic()+args.time_budget
-    problem=('Python optimization disables safety assertions' if sys.flags.optimize else
+    problem=('POSIX process-group support required for bounded acceptance' if os.name != 'posix' else
+             'Python optimization disables safety assertions' if sys.flags.optimize else
              'Git source revision missing or does not match expected SHA' if not actual or (expected and expected!=actual)
              else _git_worktree_issue())
     if problem:

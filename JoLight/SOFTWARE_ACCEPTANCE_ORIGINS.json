@@ -5,7 +5,7 @@
       "original_path": "jolight_selftest.py",
       "original_sha256": "3b4357a060d41aeef60fc01a2155e1f27e87074d106e35694f3032ee4af20c25",
       "public_path": "JoLight/software_acceptance.py",
-      "sha256": "4283abbb7ce3f86e69cbd9b44d84461dd085d86e4e302a87730f74a77d5716d3",
+      "sha256": "4934627489c9be220e14caa91362fa43e45c364d015543134371966f357efe73",
       "adapted": true,
       "license": "EUPL-1.2"
     },
@@ -21,7 +21,7 @@
       "original_path": "tests/test_selftest_acceptance_guards.py",
       "original_sha256": "b0f45a22a009af0da2d8ce0ac0b44427ce31519e8ceb7f25b55e96bbca2a9a8d",
       "public_path": "tests/test_jolight_software_acceptance.py",
-      "sha256": "a77b419fcb55a4b19033642b699476ef725351c79e4c6d02822c9fefdd7731b1",
+      "sha256": "76e866ea48428a19a7dacb01735275524721f7b26d96f43a29f3b2990103a3f2",
       "adapted": true,
       "license": "EUPL-1.2"
     }

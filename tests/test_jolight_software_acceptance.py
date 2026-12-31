@@ -6,12 +6,14 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
 from JoLight import software_acceptance as a
 
 
+@unittest.skipUnless(os.name == "posix", "guarded acceptance requires POSIX process groups")
 class SoftwareAcceptanceTests(unittest.TestCase):
     def test_existing_report_and_checkout_are_never_deleted_or_reused(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -42,11 +44,22 @@ class SoftwareAcceptanceTests(unittest.TestCase):
         self.assertIn('[PASS] hardware-free network guard active',proc.stdout)
 
     def test_zero_discovered_tests_cannot_pass(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.object(a.subprocess,'run',return_value=
-                subprocess.CompletedProcess([],0,'Ran 0 tests in 0s\nOK')):
+        with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);log=root/'logs';log.mkdir()
-            out=a._run_step('fixture',[sys.executable,'-m','unittest'],log_dir=log,home=root,timeout=2)
+            out=a._run_step('fixture',[sys.executable,'-c',"print('Ran 0 tests in 0s')",'unittest'],log_dir=log,home=root,timeout=2)
             self.assertEqual(out.status,'FAIL');self.assertIn('no tests',out.note)
+
+    @unittest.skipUnless(os.name == 'posix', 'POSIX process groups')
+    def test_timed_out_step_stops_nested_child(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); log=root/'logs'; log.mkdir(); marker=root/'late-marker'
+            child="import time,pathlib,sys; time.sleep(0.7); pathlib.Path(sys.argv[1]).write_text('late')"
+            parent="import subprocess,sys,time; subprocess.Popen([sys.executable,'-c',sys.argv[1],sys.argv[2]]); time.sleep(3)"
+            result=a._run_step('nested', [sys.executable,'-c',parent,child,str(marker)],
+                               log_dir=log,home=root,timeout=0.25)
+            self.assertEqual(result.status,'FAIL'); self.assertIn('timeout',result.note)
+            time.sleep(0.9)
+            self.assertFalse(marker.exists(),'timed-out descendant kept running')
 
     def test_quick_is_incomplete_even_when_all_selected_steps_pass(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(a,'_git_head',return_value='a'*40), \

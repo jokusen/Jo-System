@@ -6,7 +6,7 @@ keine reale Leuchte, Kamera oder Freigabe und startet weder Spotify noch
 einen Modellanbieter. Er nutzt die bereits bestehenden Regressionstests
 statt eine zweite Test- oder Lichtsteuerung aufzubauen.
 
-In einem sauberen Git-Checkout mit den bestehenden JoLight-Abhängigkeiten:
+In einem sauberen Git-Checkout unter Linux/POSIX mit den bestehenden JoLight-Abhängigkeiten und Tk (Ubuntu: `python3-tk`):
 
 ```sh
 python3 -B -m JoLight.software_acceptance --output-dir /tmp/jolight-software-check-001
@@ -37,7 +37,7 @@ Kein Audio-/Musiktitel wird aus einem externen Dienst bezogen.
 - `selftest.md`: kompakte lesbare Ergebnisübersicht
 - `logs/`: private, bounded Schrittprotokolle
 - `--quick`: nur erste Sicherheitsgruppen, ausdrücklich **INCOMPLETE**, nicht PASS
-- `--time-budget`: globales Zeitbudget; bei Timeout kein Weiterlaufen
+- `--time-budget`: globales Zeitbudget; bei Timeout wird die gesamte Test-Prozessgruppe beendet
 
 PASS bedeutet ausschließlich, dass die festgelegten öffentlichen
 Softwaretests in diesem Lauf bestanden wurden. Er erteilt keine
