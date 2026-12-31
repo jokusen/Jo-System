@@ -8,9 +8,8 @@ from datetime import datetime, timezone
 import json
 import re
 
-from .snapshot_diagnostics import _mapping, _number
+from .snapshot_diagnostics import _mapping, _number, smart_cache_state
 from .hardware_details import project
-from JoTasks.smart_record import MAX_SMART_AGE_SECONDS
 
 MAX_MONITOR_ROWS=5000
 MAX_MONITOR_BYTES=2*1024*1024
@@ -39,12 +38,8 @@ def drive_data(snapshot, *, now, snapshot_ts):
         bad=_counter(smart.get('SmartNumBadSectors'))
         failing=smart.get('SmartFailing') if type(smart.get('SmartFailing')) is bool else None
         temperature=_number(smart.get('temp_c'),-40,130)
-        reported=smart.get('SmartUpdated')
-        invalid_time=type(reported) is int and reported>snapshot_ts
-        updated=reported if type(reported) is int and 0<reported<=snapshot_ts<=now else None
-        quality=('invalid_time' if invalid_time else 'unknown' if updated is None
-                 else 'stale' if now-updated>MAX_SMART_AGE_SECONDS else 'reported_cache')
-        if invalid_time:
+        updated,quality=smart_cache_state(smart,snapshot_ts=snapshot_ts,as_of=now)
+        if quality=='invalid_time':
             bad=failing=temperature=None
         elif quality!='reported_cache':
             # Older positive warnings are still visible but stale/missing

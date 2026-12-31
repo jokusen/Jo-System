@@ -54,6 +54,8 @@ class SnapshotTests(unittest.TestCase):
 
     def test_smart_device_replacement_is_not_increase(self):
         old=snapshot(1000); curr=snapshot(1060)
+        old["smart"]["disk"]["smart"]["SmartUpdated"]=990
+        curr["smart"]["disk"]["smart"]["SmartUpdated"]=1050
         curr["smart"]["disk"]["serial"]="replacement"
         curr["smart"]["disk"]["smart"]["SmartNumBadSectors"]=2
         r=run(curr,old)
@@ -61,6 +63,58 @@ class SnapshotTests(unittest.TestCase):
         self.assertNotIn("smart_increase",self.codes(r))
         curr["smart"]["disk"]["serial"]="synthetic-serial"
         self.assertIn("smart_increase",self.codes(run(curr,old)))
+
+    def smart_pair(self):
+        old=snapshot(10000); curr=snapshot(10060)
+        old["smart"]["disk"]["smart"].update(SmartUpdated=9990)
+        curr["smart"]["disk"]["smart"].update(SmartUpdated=10050, SmartNumBadSectors=2)
+        return old,curr
+
+    def test_smart_increase_requires_ordered_cache_observations(self):
+        for old_stamp, new_stamp in ((9990,9990),(9990,9980),(None,10050),
+                                     (9990,None),(9990,10061),(10001,10050),
+                                     (6000,10050),
+                                     (False,10050)):
+            with self.subTest(old_stamp=old_stamp,new_stamp=new_stamp):
+                old,curr=self.smart_pair()
+                old["smart"]["disk"]["smart"]["SmartUpdated"]=old_stamp
+                curr["smart"]["disk"]["smart"]["SmartUpdated"]=new_stamp
+                self.assertNotIn("smart_increase",self.codes(run(curr,old,as_of=10060)))
+
+    def test_smart_current_age_and_contradictory_future(self):
+        for stamp in (None,False,10061,6000):
+            with self.subTest(stamp=stamp):
+                _,curr=self.smart_pair()
+                curr["smart"]["disk"]["smart"].update(SmartUpdated=stamp,SmartNumBadSectors=0)
+                self.assertIn("smart",run(curr,as_of=10060)["unavailable_sections"])
+        _,curr=self.smart_pair()
+        curr["smart"]["disk"]["smart"].update(SmartUpdated=10061,SmartFailing=True)
+        self.assertNotIn("smart_failing",self.codes(run(curr,as_of=10060)))
+        self.assertNotIn("smart_bad",self.codes(run(curr,as_of=10060)))
+        curr["smart"]["disk"]["smart"]["SmartUpdated"]=6000
+        r=run(curr,as_of=10060)
+        self.assertIn("smart_bad",self.codes(r))
+        self.assertIn("smart_failing",self.codes(r))
+        self.assertIn("smart",r["unavailable_sections"])
+
+    def test_smart_cache_expiry_is_independent_of_snapshot_age(self):
+        old,curr=self.smart_pair()
+        r=run(curr,old,as_of=10050+3700)
+        self.assertIn("smart_increase",self.codes(r))
+        self.assertNotIn("smart",r["unavailable_sections"])
+        r=run(curr,old,as_of=10050+3701)
+        self.assertNotIn("smart_increase",self.codes(r))
+        self.assertIn("smart_bad",self.codes(r))
+        self.assertIn("smart",r["unavailable_sections"])
+
+    def test_valid_smart_progress_and_no_warning_for_confirmed_zero(self):
+        old,curr=self.smart_pair()
+        self.assertIn("smart_increase",self.codes(run(curr,old,as_of=10060)))
+        curr["smart"]["disk"]["smart"]["SmartNumBadSectors"]=0
+        r=run(curr,old,as_of=10060)
+        self.assertNotIn("smart",r["unavailable_sections"])
+        self.assertNotIn("smart_bad",self.codes(r))
+        self.assertNotIn("smart_increase",self.codes(r))
 
     def test_missing_service_and_stale_report_not_healthy(self):
         curr=snapshot(1000); curr["services"]["example.service"]="unavailable"
