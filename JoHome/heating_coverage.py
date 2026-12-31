@@ -13,7 +13,7 @@ from pathlib import Path
 import sqlite3
 import time
 
-from .temperature_history import json_object, cloud_timestamp
+from .temperature_history import json_object, cloud_timestamp, lg_point
 
 ROOMS = ("wohnzimmer", "kinderzimmer", "badezimmer", "draußen")
 INDOORS = ("wohnzimmer", "kinderzimmer", "badezimmer")
@@ -134,21 +134,13 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
                                         and start <= physical < end):
                                     verified_days[room].add(int((physical - start) // 86400))
                 lg = json_object(lg_json)
-                if lg.get("fresh") is True:
-                    measurements = lg.get("temperatures")
-                    if isinstance(measurements, dict):
-                        days = []
-                        for name in ("flow_c", "return_c", "outdoor_c"):
-                            obs = measurements.get(name)
-                            if not isinstance(obs, dict):
-                                continue
-                            instant = _number(obs.get("observed_at"), ts - 35, ts)
-                            temp = _number(obs.get("value_c"), -60, 90)
-                            if (instant is not None and temp is not None
-                                    and start <= instant < end):
-                                days.append(int((instant - start) // 86400))
-                        if len(days) == 3 and len(set(days)) == 1:
-                            lg_days.add(days[0])
+                days = []
+                for name in ("flow_c", "return_c", "outdoor_c"):
+                    instant, temp = lg_point(lg, name, ts, require_fresh=True)
+                    if instant is not None and temp is not None and start <= instant < end:
+                        days.append(int((instant - start) // 86400))
+                if len(days) == 3 and len(set(days)) == 1:
+                    lg_days.add(days[0])
     except (sqlite3.Error, OSError, ValueError, TypeError, RecursionError, OverflowError):
         return _empty("Vorhandenes Temperaturarchiv nicht sicher lesbar.", start=start, end=end)
 

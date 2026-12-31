@@ -121,6 +121,22 @@ class ShadowHistoryTests(unittest.TestCase):
         self.assertEqual(r["room_cloud_days"]["wohnzimmer"], 1)
         self.assertEqual(r["lg_valid_days"], 0)
 
+    def test_invalid_metric_ranges_do_not_create_covered_days(self):
+        for index,(name,value) in enumerate((("flow_c",-31),("return_c",-31),("outdoor_c",81))):
+            t=self.now-100-index*86400
+            payload=self.payload(t)
+            payload["joenergy"]["7"]["temperatures"][name]["value_c"]=value
+            self.put(t,payload)
+        t=self.now-100-3*86400
+        payload=self.payload(t)
+        for name,value in (("flow_c",0),("return_c",-30),("outdoor_c",-60)):
+            payload["joenergy"]["7"]["temperatures"][name]["value_c"]=value
+        self.put(t,payload)
+        r=history_evidence(db=self.db,heating_key="7",now=self.now)
+        self.assertEqual(r["lg_valid_days"],1)
+        self.assertEqual(r["room_cloud_days"]["wohnzimmer"],4)
+        self.assertFalse(r["control_enabled"])
+
     def test_missing_outdoor_or_mixed_day_triple_not_valid(self):
         day_start = self.now - 86400
         t = day_start + 1

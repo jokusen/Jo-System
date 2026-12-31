@@ -94,6 +94,24 @@ class TemperatureHistoryTests(unittest.TestCase):
         result = archive.temperature_history("6h", db=self.db, heating_key="7", now=self.now)
         self.assertEqual(result["series"]["wohnzimmer"], [[start + 1, 21.8]])
 
+    def test_temperature_fields_use_writer_bounds_and_explicit_freshness(self):
+        for offset, readings, fresh in (
+            (-600, {"flow_c": 0, "return_c": -30,"heating_target_c": 0,"outdoor_c": -60}, True),
+            (-540, {"flow_c": -31,"return_c": -31,"heating_target_c": -1,"outdoor_c": 81}, True),
+            (-480, {"flow_c": 40,"return_c": 35,"heating_target_c": 40,"outdoor_c": 10}, False),
+            (-420, {"flow_c": 40,"return_c": 35,"heating_target_c": 40,"outdoor_c": 10}, "yes"),
+            (-360, {"flow_c": 90,"return_c": 90,"heating_target_c": 90,"outdoor_c": 80}, True),
+        ):
+            self.insert(offset, {"joenergy":{"7":{"fresh":fresh,"temperatures":{
+                name:{"value_c":v,"observed_at":self.now+offset} for name,v in readings.items()
+            }}}})
+        series=archive.temperature_history("6h",db=self.db,heating_key="7",now=self.now)["series"]
+        for name, low, high in (("flow_c",0,90),("return_c",-30,90),
+                                ("heating_target_c",0,90),("outdoor_c",-60,80)):
+            with self.subTest(name=name):
+                self.assertEqual(series[name],[[self.now-600,low],
+                    [self.now-540,None],[self.now-360,high]])
+
     def test_window_bounds_and_database_unavailable(self):
         self.insert(-100000, {"joenergy": {"7": {"temperatures": {
             "flow_c": {"value_c": 38, "observed_at": self.now - 100000},
