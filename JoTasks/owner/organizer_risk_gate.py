@@ -12,7 +12,9 @@ import unicodedata
 
 
 def _pattern(expression: str):
-    return re.compile(expression, re.IGNORECASE | re.UNICODE)
+    # Input is casefolded (German ß becomes ss). Normalize literal ß
+    # in the patterns too, without changing regular-expression escapes.
+    return re.compile(expression.replace("ß", "ss"), re.IGNORECASE | re.UNICODE)
 
 
 # Categories intentionally overlap. Safety-sensitive actions must never be
