@@ -18,7 +18,8 @@ from typing import Any, Mapping
 _HEMS_POWER_FIELDS=("consumption_w","production_w","battery_charge_w","battery_discharge_w")
 
 from .telemetry_record import (
-    PowerDomain, MAX_BYTES, MAX_LINE, MAX_ROWS, _number, validate_record,
+    PowerDomain, MAX_BYTES, MAX_LINE, MAX_ROWS, HEMS_MAX_POINT_AGE_S,
+    _number, _stamp, validate_record,
 )
 
 def _unique_pairs(pairs):
@@ -96,10 +97,26 @@ def _read_telemetry_file(path):
             if source is None:
                 source = row["source"]
             previous = stamp
+            quality = row["quality"]
+            extra = row.get("extra")
+            # Older offline point normalizers recorded age but marked stale
+            # values raw. Reassess capture-only samples from the original
+            # timestamps; do not modify the source file or live receipts.
+            if (descriptor["backend"] == "thermondo_local" and quality == "raw"
+                    and isinstance(extra, dict) and extra.get("capture_only") is True):
+                try:
+                    age = (stamp - _stamp(extra.get("provider_reported_at_utc"))).total_seconds()
+                except (ValueError, TypeError, OverflowError):
+                    quality = "invalid_provider_timestamp"
+                else:
+                    if age < 0:
+                        quality = "invalid_provider_timestamp"
+                    elif age > HEMS_MAX_POINT_AGE_S:
+                        quality = "stale_provider_timestamp"
             # Retain only the fields needed by the original summary.
             rows.append({"stamp":stamp, "software_fingerprint":row.get("software_fingerprint"),
                          "config_fingerprint":row.get("config_fingerprint"),
-                         "online":row["online"], "quality":row["quality"],
+                         "online":row["online"], "quality":quality,
                          "metrics":{k:row["metrics"][k] for k in
                                     ("active_power_w","total_active_power_w",
                                      "energy_import_wh","energy_export_wh",*_HEMS_POWER_FIELDS)

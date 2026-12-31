@@ -6,6 +6,11 @@ from enum import Enum
 import hashlib, json, os
 from pathlib import Path
 from typing import Any, Mapping
+
+# Conservative reader policy, not a provider timing specification.
+HEMS_MAX_POINT_AGE_S = 120
+
+
 class PowerDomain(str, Enum):
     JOLAB_POWER = "JOLAB_POWER"
     HOUSE_MAIN = "HOUSE_MAIN"
