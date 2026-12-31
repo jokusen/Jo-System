@@ -55,6 +55,8 @@ Die geprüfte Wiederverwendung vorhandener Pull Requests aus dem nachfolgenden u
 
 Die Entwicklungswarteliste aus dem nachfolgenden ursprünglichen Quellstand `668cb92` nimmt weitere reguläre, authentifizierte Entwurfsaufträge während eines laufenden Auftrags an. Dieselbe SQLite-Warteschlange und derselbe Worker erhalten Prioritätsänderungen, Abbruch vor dem Start und sequenzielle Abarbeitung. Die Warteliste gewährt weder eine geschützte Übernahme noch eine Installation; die praktische Abnahme bleibt von der öffentlichen Quellprüfung getrennt.
 
+Die nächste ursprüngliche Version `c88732f` korrigiert die Anbieterauswahl für neue Aufträge: Codeänderungen bevorzugen Codex, Analyse und Dokumentation Gemini; Work ist nur ausdrücklich auswählbar. Signierte historische Routing-Versionen behalten ihre bisherige Bedeutung, unbestätigte Work-Ergebnisse werden nicht automatisch wiederholt. Die mobile Entwicklungsansicht hat einen Auftragseingang, getrennte Entwurfs- und Direktstartaktionen, eine priorisierte Warteliste sowie klare Status- und Historienanzeigen. Bestehende Schutzregeln und explizite Berechtigungen bleiben unverändert.
+
 Historische private Betriebsakten, Rohprotokolle, Konfigurationen,
 Schlüssel, Datenbanken, private Repository-Historie und Modelle fehlen
 bewusst. Die bisherigen öffentlich nutzbaren read-only Adapter im

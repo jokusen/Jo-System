@@ -29,3 +29,8 @@ details.panel{background:#fff;padding:15px;border-radius:15px;margin:20px 0}
 details.panel>summary{min-height:44px;padding:12px 0;font-weight:600;cursor:pointer;color:#20466e}
 .job p,.job code,.job .meta{overflow-wrap:anywhere}
 @media(max-width:600px){.job button{min-height:44px;max-width:100%}details.panel[open]{padding:10px}}
+
+/* Keep goal text, hashes and action buttons inside narrow panels. */
+.panel li,.panel p,.panel code,.panel a{overflow-wrap:anywhere}
+.panel button{max-width:100%;white-space:normal;margin-block:4px}
+@media(max-width:600px){.panel button{min-height:44px}}

@@ -302,20 +302,22 @@ class ProjectTests(unittest.TestCase):
         for goal,preferred in [
             ("JoData: ergänze Regressionstests","codex"),
             ("JoDiag: Dokumentiere die Messwerte","gemini"),
-            ("Jo-System: analysiere die Architektur","work"),
+            ("Jo-System: analysiere die Architektur","gemini"),
             ("Work: JoDiag: ergänze Regressionstests","work"),
         ]:
             with self.subTest(goal=goal):
                 provider,route=p.choose_provider(self.fixture.cfg,goal)
                 self.assertEqual(provider,preferred)
-                self.assertEqual(route["version"],3)
+                self.assertEqual(route["version"],4)
                 self.assertTrue(p.valid_provider_grant({"goal":goal,"provider":provider,"routing":route}))
         self.readiness.side_effect=lambda cfg,provider:provider=="work"
-        provider,route=p.choose_provider(self.fixture.cfg,"JoData: ergänze Tests")
-        self.assertEqual(provider,"work")
-        self.assertEqual(route,{"version":3,"preferred":"codex","reason":"local-unavailable"})
-        self.assertTrue(p.valid_provider_grant({"goal":"JoData: ergänze Tests","provider":provider,"routing":route}))
-        self.assertFalse(p.valid_provider_grant({"goal":"Codex: JoData: ergänze Tests","provider":provider,"routing":route}))
+        # No implicit Work fallback in v4; retain the exact historical v3 interpretation.
+        with self.assertRaisesRegex(ValueError,"PROJECT_PROVIDERS_UNAVAILABLE"):
+            p.choose_provider(self.fixture.cfg,"JoData: ergänze Tests")
+        route={"version":3,"preferred":"codex","reason":"local-unavailable"}
+        self.assertTrue(p.valid_provider_grant({"goal":"JoData: ergänze Tests","provider":"work","routing":route}))
+        self.assertFalse(p.valid_provider_grant({"goal":"JoData: ergänze Tests","provider":"work","routing":route|{"version":4}}))
+        self.assertFalse(p.valid_provider_grant({"goal":"Codex: JoData: ergänze Tests","provider":"work","routing":route}))
         self.assertTrue(p.valid_provider_grant({"goal":"Work: JoDiag: ergänze Tests","provider":"work",
             "routing":{"version":2,"preferred":"work","reason":"manual"}}))
         self.assertTrue(p.valid_provider_grant({"goal":"JoData: ergänze Tests","provider":"gemini",
@@ -439,7 +441,7 @@ class ProjectTests(unittest.TestCase):
         parent=self.admit(goal)
         state=p.load(self.row(),fixtures.KEY)
         self.assertEqual(state["grant"]["provider"],"gemini")
-        self.assertEqual(state["grant"]["routing"],{"version":3,"preferred":"codex","reason":"local-unavailable"})
+        self.assertEqual(state["grant"]["routing"],{"version":4,"preferred":"codex","reason":"local-unavailable"})
         self.assertEqual(self.readiness.call_count,2)
         self.readiness.side_effect=lambda cfg,provider:provider=="codex"
         self.assertEqual(self.admit(goal),parent)

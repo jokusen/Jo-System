@@ -149,7 +149,7 @@ def valid_action(grant):
                 and "automatic_fallback" not in grant and "decompose" not in grant)
     return grant.get("action")==DRAFT or (enabled(grant) and
         grant.get("project")==SCOPES[grant["action"]]["project"]
-        and type(grant.get("routing")) is dict and grant["routing"].get("version")==3
+        and type(grant.get("routing")) is dict and grant["routing"].get("version") in (3,4)
         and (grant.get("action") not in SOURCE_ACTIONS or grant.get("provider") in ("gemini","codex")))
 
 
