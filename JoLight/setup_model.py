@@ -5,11 +5,10 @@ import argparse
 from copy import deepcopy
 import json
 import math
-import os
-import stat
 from pathlib import Path
 import sys
 
+from .file_identity import bind_regular_file, is_regular, unchanged_regular_file
 from .fixtures import (FixturePatch, SpotOne11, WashQ14, CrownFX22, SuperflyXS5,
                        Hz200, validate_patch)
 
@@ -255,23 +254,17 @@ def select_virtual_setup(setup):
                                      disabled=len(patch)-len(active))
 
 
-def _setup_identity(info):
-    return (info.st_dev, info.st_ino, info.st_size,
-            info.st_mtime_ns, info.st_ctime_ns)
-
-
 def load_setup_copy(path):
     """Read one explicitly specified regular setup snapshot, never active defaults."""
     path = Path(path)
     before = path.lstat()
     limit = 1024*1024
-    if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= limit:
+    if not is_regular(before) or not 0 < before.st_size <= limit:
         raise ValueError("regular bounded setup copy required")
     with path.open("rb") as stream:
-        if _setup_identity(os.fstat(stream.fileno())) != _setup_identity(before):
-            raise ValueError("setup copy changed before read")
+        opened=bind_regular_file(path,before,stream)
         data = stream.read(limit+1)
-        if len(data) > limit or _setup_identity(os.fstat(stream.fileno())) != _setup_identity(before):
+        if len(data) > limit or not unchanged_regular_file(path,before,stream,opened):
             raise ValueError("setup copy changed during read")
     raw = json.loads(data, object_pairs_hook=_unique_pairs, parse_constant=_reject_constant)
     if not isinstance(raw,dict):

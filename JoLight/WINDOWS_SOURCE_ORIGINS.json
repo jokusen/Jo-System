@@ -1,0 +1,54 @@
+{
+  "source_revision": "bb7b10a2e935562137fdf4a150cdab294e90ebc0",
+  "files": [
+    {
+      "original_path": "install_windows.bat",
+      "original_sha256": "2b6b5466efb335ff2bb0be131c835c5f3afae0264373aacbb4924405519e7086",
+      "public_path": "JoLight/scripts/windows/install_windows.bat",
+      "sha256": "76d75d94c5b8d27c9ed045c9dc7037c633bae4a37f50832889682634c0effff8",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "original_path": "start_windows.bat",
+      "original_sha256": "1779cd79d8e1ed5bb1f14e3b82cce612037b55cab12990d7e030dac7ecde7f97",
+      "public_path": "JoLight/scripts/windows/start_windows.bat",
+      "sha256": "4a03637d041f5b7a70e338209c2a1a65e32d16a4935614c53d3982f107ab4a20",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "original_path": "run_doctor_windows.bat",
+      "original_sha256": "879452050ca1bd4719aafad2cf21bfe27b6e62fe5458ff4e97ce96079e2d7283",
+      "public_path": "JoLight/scripts/windows/run_doctor_windows.bat",
+      "sha256": "7f9057c8460e5befe88b1af1ed7da103bb67ad7ac29c151dd0dadc2a0fdcce52",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "original_path": "run_tests_windows.bat",
+      "original_sha256": "620a3dbe76b75b3595c47029e8106d5a65c4c8f4ceb544d8e8402ae4514c200b",
+      "public_path": "JoLight/scripts/windows/run_tests_windows.bat",
+      "sha256": "97f90e2d586d6bb46269f56ee7a3e22ccc9d0b954e2e3eac8b3b423b1ca08a8b",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "original_path": "app.py",
+      "original_sha256": "638fb595c3c2279fd866bb46b51427ddd3077146180864b2b422c36a3a455e62",
+      "public_path": "JoLight/scripts/windows/source_launcher.py",
+      "sha256": "9c58fcc6dc5ba31b625e57c1d387389284ba64798f7b5d60209b4c03c29ea6f5",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "original_path": "requirements.txt",
+      "original_sha256": "6b0e23d8c0adfbf8964be06ef6d3bf2a6ca3566f80fd1bb625f96e96b8fb6eb8",
+      "public_path": "JoLight/requirements-windows-source.txt",
+      "sha256": "ffadea728814447ddbff45001615e66afbca65553721865eca25eb332ce76b97",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    }
+  ],
+  "notes": "Original Windows source-install/start/doctor/test entrypoints adapted to public desktop and source requirements; explicit isolated venv and private state; no automatic output, no frozen EXE, no device or operator profiles."
+}

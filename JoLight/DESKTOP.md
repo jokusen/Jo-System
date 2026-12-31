@@ -97,3 +97,48 @@ Desktop-Tests verwenden echte Tk-Fenster, tatsächliches Lichtgehirn und
 Engine mit virtueller Ausgabe. Der optionale Art-Net-Pfad wird an der
 Transportgrenze mit einem Aufzeichnungsbackend getestet. Eine praktische
 Abnahme am realen Rig ist davon getrennt.
+
+## Windows-Quellstart mit den ursprünglichen Batch-Einstiegen
+
+Für Windows (Python 3.11 oder neuer mit Tk) gibt es die ursprünglichen
+Installations-, Start-, Diagnose- und Test-Einstiege nun für den aktuellen
+öffentlichen Quellbaum. Die Installation erzeugt eine **neue**, ausdrücklich
+angegebene virtuelle Python-Umgebung außerhalb des Git-Checkouts. Sie
+installiert die vorhandenen Audio-/Kameraabhängigkeiten und die ursprünglichen
+Windows-Zusatzpakete in diese Umgebung, nicht in die globale Python-Installation.
+Vorhandene Umgebungen werden nicht verändert oder automatisch aktualisiert.
+Die Installation benötigt den Paketdownload; die Diagnose und der Start
+benötigen keine externen Datenquellen. Verwende vertrauenswürdige lokale
+Ordner ohne Symlinks/Junctions und eine explizit gewählte Basis-Python-EXE.
+
+Beispiel in `cmd.exe` im Repository-Hauptordner (Pfade anpassen):
+
+```bat
+mkdir "%LOCALAPPDATA%\JoLight-Public"
+mkdir "%LOCALAPPDATA%\JoLight-Public\state"
+where python
+JoLight\scripts\windows\install_windows.bat "%LOCALAPPDATA%\JoLight-Public\venv" "C:\Path\To\Python\python.exe"
+JoLight\scripts\windows\run_doctor_windows.bat "%LOCALAPPDATA%\JoLight-Public\venv"
+JoLight\scripts\windows\start_windows.bat "%LOCALAPPDATA%\JoLight-Public\venv" "%LOCALAPPDATA%\JoLight-Public\state"
+```
+
+Wähle die von `where python` passende tatsächliche Basisinstallation, nicht
+lediglich einen Store-Alias. Der Start öffnet die vorhandene App ausschließlich
+in der virtuellen Vorschau (NullOutput), ohne Gerätefreigabe, ohne
+Audioaufnahme, ohne Art-Net-Route und ohne produktive Konfiguration. Die
+private Arbeitsablage muss bereits existieren und darf nicht in der
+virtuellen Umgebung oder im Quellbaum liegen. Die bewusst getrennten
+Geräte- und Ausgabewege bleiben wie oben beschrieben manuell.
+
+```bat
+JoLight\scripts\windows\run_tests_windows.bat "%LOCALAPPDATA%\JoLight-Public\venv"
+```
+
+Der Test-Einstieg verwendet die vorhandenen Music-Lab-Aufbau-, DesktopSession-, Tk- und
+VisionLab-Suites, keine zweite Testumgebung. Die Windows-CI prüft den
+frischen Batch-Installationsweg, die lokale Diagnose und die tatsächlichen
+Desktop-Tests. Der POSIX-Selbsttest bleibt separat. Eine erfolgreiche
+Softwareprüfung ist keine reale Geräte-/Audioabnahme. Die frühere PyInstaller-
+EXE-Variante ist hier nicht enthalten, da die öffentlichen Desktop-Untertools
+weiterhin reguläre Python-Modulaufrufe benutzen; diese Quellinstallation
+behauptet keine funktionsfähige eingefrorene EXE.
