@@ -752,6 +752,12 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             "done": "erledigt", "failed": "fehlgeschlagen",
             "cancelled": "abgebrochen"}.get(status, "unbekannt")
         outcome = job.get("last_outcome", "")
+        project = job.get("native_project")
+        work_unconfirmed = (job.get("kind")=="native_project_development_v1"
+                            and status=="failed" and outcome=="PROJECT_WORK_REPLY_NOT_OBSERVED"
+                            and type(project) is dict and project.get("provider")=="work"
+                            and project.get("phase")=="failed")
+        if work_unconfirmed:label="Work-Rückmeldung fehlt"
         if job.get("kind")=="native_development_plan_v1" and status=="done":
             label="Plan erstellt · Entwicklung noch nicht ausgeführt"
         if job.get("kind") == "codex_owner_v1" and status == "done" and outcome == "delivered":
@@ -817,7 +823,7 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             elif status == "cancelled":
                 desc = "abgebrochen · Keine weitere Bearbeitung dieses Auftrags."
             extra += '<a href="/development?handoff=' + text(handoff_ref) + '">Übergabe öffnen</a>'
-        elif status in ("paused", "failed") and not (type(blocker) is str and blocker in blockers):
+        elif status in ("paused", "failed") and not work_unconfirmed and not (type(blocker) is str and blocker in blockers):
             extra += '<p class="meta">Keine bestätigte Fehler- oder Pausenursache in dieser Übersicht.</p>'
         if not handoff_ref:
             # Only the read-only adapter's matching owner receipt supplies a
@@ -825,7 +831,7 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             reason = blocker if job.get("kind") == "codex_owner_v1" else None
             if type(reason) is not str or reason not in blockers:
                 reason = None
-            extra += recovery_notice(status, reason)
+            if not work_unconfirmed:extra += recovery_notice(status, reason)
             draft = job.get("correction_draft")
             if (reason == "FUNCTIONAL_TEST_REJECTED" and status == "paused"
                     and type(draft) is dict and draft.get("schema") == "jotasks-correction-draft-v1"
@@ -913,7 +919,6 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                             extra+="<p>Konfigurationswechsel unbestätigt. Aktive Konfiguration mit Sicherung und Plan abgleichen.</p>"
                         elif draft.get("config_event")=="config_installed":
                             extra+="<p>Konfigurationswechsel protokolliert. Abschluss der Vorbereitung unbestätigt.</p>"
-        project = job.get("native_project")
         if type(project) is dict:
             from ops.runner.native_systemd import PROJECTS
             repos={p["repository"] for p in PROJECTS.values()}
@@ -985,6 +990,9 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             extra += "<p>"+text(phase_label.get(project["phase"],"Status unbekannt"))+"</p>"
             if project.get("test_correction"):
                 extra += "<p>Testschutz hat einen Vorschlag abgelehnt. Einmalige Korrektur im unveränderten Auftragsumfang.</p>"
+            if (csrf and project.get("provider")=="work" and type(project.get("work_pr")) is int
+                    and 1<=project["work_pr"]<=9999999):
+                extra += '<p><a href="https://github.com/jo-reference-owner/JoTasks/pull/'+text(project["work_pr"])+'">Gespeicherte Work-Übergabe prüfen</a></p>'
             if type(project.get("repairs")) is int and project["repairs"]>0:
                 extra += "<p>"+text("Automatische Korrekturrunde "+str(project["repairs"]))+"</p>"
             if repo in repos and type(project.get("pr")) is int and project["pr"]>0:
@@ -1115,7 +1123,7 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                 "PROJECT_BASE_CHANGED": "Die Ausgangsversion hat sich während des Auftrags geändert.",
                 "NATIVE_ROOT_TURN_UNCONFIRMED": "Das Ergebnis der KI-Ausführung konnte nicht sicher bestätigt werden.",
                 "PROJECT_WORK_DISABLED": "Work-Auftragsweg nicht aktiviert oder widerrufen.",
-                "PROJECT_WORK_REPLY_NOT_OBSERVED": "Work-Rückmeldung nicht bestätigt; kein neuer Auftrag ausgelöst.",
+                "PROJECT_WORK_REPLY_NOT_OBSERVED": "Bis zum Ablauf der Übergabefrist wurde kein gültiger Work-Vorschlag bestätigt. Prüfe die vorhandene Work-Übergabe und den Laufbericht; die konkrete Ursache ist hier nicht belegt. Kein automatischer Neustart und keine Übernahme.",
                 "PROJECT_WORK_AMBIGUOUS_REPLY": "Mehrere Work-Rückmeldungen. Keine übernommen.",
                 "PROJECT_WORK_TRANSPORT_CHANGED": "Work-Auftragsbindung hat sich geändert. Keine Übernahme.",
                 "NATIVE_CODEX_PREFLIGHT": "Codex-Laufzeit oder Isolation nicht bestätigt. Kein ungeschützter Ersatzstart.",
@@ -1208,59 +1216,52 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             '<p>Unabhängige Entwicklungsübersicht · JoTasks-Owner auf jo-operator</p></div>'
             '<span class="chip">Entwicklung</span></header>'
             '<p>Entwicklungsaufträge, Fortschritt und Ergebnisse an einem Ort.</p>')
-    if csrf and handoff is None and not active_focus and type(prepared_worklist) is dict:
-        pending_list=prepared_worklist
-        body='<p>Vorbereitete Teilziele aus der priorisierten Abarbeitungsliste, Stand '+text(pending_list["as_of"])+'</p><ol>'+"".join('<li>'+text(g)+'</li>' for g in pending_list["items"])+'</ol>'
-        if pending_list["admitted"]:
-            body+='<p>Diese Arbeitsliste wurde bereits eingereicht. Keine automatische Wiederholung.</p>'
-        else:
-            body+=('<p>Mit dem Start erlaubst du die oben sichtbaren unterstützten Offline-Änderungen und die Übernahme exakt genannter, von dir bereits fachlich geprüfter PR-Fassungen mit erneuter CI auf main. Keine Installation oder Löschung.</p>'
-                   '<form method="post" action="/development/native/plan">'+hidden("csrf",csrf)+hidden("request_id",pending_list["request_id"])+hidden("goal",pending_list["goal"])+
-                   '<button name="automatic" value="on">Vorbereitete Arbeitsliste starten</button></form>')
-        html+=panel("Priorisierte Arbeitsliste",body)
+    if handoff is None:
+        html += panel("Aktueller Entwicklungsauftrag", "".join(focus_rows) or
+                      "<p>Kein aktueller Entwicklungsauftrag erfasst.</p>")
     if csrf and handoff is None:
         body=('<form method="post" action="/development/native/backlog">'+hidden("csrf",csrf)+hidden("request_id",secrets.token_hex(16))+
-              '<label>Neuer Entwicklungsauftrag<textarea name="goal" maxlength="1000" required></textarea></label>'
-              '<p>Nach dem aktuellen Auftrag automatisch als geprüften Entwurf bearbeiten. Keine automatische Übernahme, Installation oder Datenlöschung.</p>'
-              '<button>Zur Arbeitsliste hinzufügen</button></form>')
+              '<label>Entwicklungsziel<textarea name="goal" maxlength="1000" required></textarea></label>'
+              '<p>Nenne das Projekt und das gewünschte Ergebnis. Keine Passwörter oder privaten Daten eingeben.</p>'
+              '<p>Arbeitsliste: automatisch als geprüften Entwurf bearbeiten, keine automatische Übernahme, Installation oder Datenlöschung.</p>'
+              '<button type="submit">Zur Arbeitsliste hinzufügen</button>')
+        if active_focus:
+            body+='<p>Ein Entwicklungsauftrag ist aktiv. Weitere Ziele kannst du hier vormerken.</p>'
+        else:
+            body+=('<p>Direktstart: Bei unterstützten Offline-Zahlenkorrekturen, JoData-Eingabeprüfungen in duplicate_next_page und reinen Offline-Testaufträgen erlaubst du auch die geschützte Übernahme und die Prüfung auf main. Andere Änderungen bleiben Entwürfe. Keine Installation oder Löschung.</p>'
+                   '<button type="submit" formaction="/development/native/plan" name="automatic" value="on">Auftrag direkt starten</button>'
+                   '<details><summary>Erweiterte Einstellungen</summary>'
+                   '<p>JoData, JoDiag und öffentliche Offline-Module von Jo-System: Python- und Dokumentationsänderungen. JoTasks: bisheriger begrenzter Testauftragsweg. Codex oder Gemini werden automatisch gewählt; Work nur bei ausdrücklicher Auswahl. Optional: Codex:, Gemini: oder Work: am Anfang des Ziels.</p>'
+                   '<p>Für mehrere unterstützte Ziele: Beginne mit „Arbeitsliste:“ und schreibe je Zeile ein JoData- oder JoDiag-Ziel. Nutze den Direktstart. Nicht unterstützte Listen werden abgewiesen. Vorhandene Arbeit: „JoDiag: PR #24 übernehmen“ führt beim Direktstart zur exakten Übernahmevorschau.</p>'
+                   '<p>Nur neue Offline-Testdateien im bestehenden JoDiag-/JoData-Umfang, geschützter Merge und erneute CI auf main; bei bestätigtem Fehler Rückbauentwurf, keine Installation.</p>'
+                   '<button type="submit" formaction="/development/native/plan" name="integrate_tests" value="on">Tests entwickeln und geschützt übernehmen</button>'
+                   '<p>Nur begrenzte JoDiag-Zahlenkorrekturen in Diagramm/Messdatenvergleich oder JoData-Eingabeprüfungen für processed, phase und limit in duplicate_next_page, mit neuen Tests und erneuter CI. Kein Hardwareeingriff oder Installation.</p>'
+                   '<button type="submit" formaction="/development/native/plan" name="integrate_guards" value="on">Zahlenkorrektur geschützt übernehmen</button>'
+                   '<p>Für einen Gesamtauftrag zu Offline-Tests in JoDiag oder JoData kann die KI Teilziele bilden. Der folgende Start erlaubt die geschützte Übernahme der neuen Tests innerhalb des oben beschriebenen Umfangs.</p>'
+                   '<button type="submit" formaction="/development/native/plan" name="decompose_tests" value="on">Gesamtauftrag automatisch bearbeiten</button>'
+                   '<p>Teilziele selbst vorgeben: Mit „; danach “ trennen und die passende automatische Übernahme auswählen.</p>'
+                   '<button type="submit" formaction="/development/native/plan">Direkt als Entwurf starten</button></details>')
+        body+='</form>'
+        html+=panel("Was soll erledigt werden?",body)
         backlog=snapshot.get("development_backlog",[])
         if backlog:
-            body+='<h3>Wartende Aufträge</h3><ol>'
+            body='<ol>'
             for entry in backlog:
                 body+='<li>'+text(entry["goal"])+' · '+text(PRIORITIES.get(entry["priority"],"Unbekannt"))
                 body+=('<form method="post" action="/development/native/backlog">'+hidden("csrf",csrf)+hidden("job_id",entry["id"])+
                        '<button name="operation" value="high">Hoch</button> <button name="operation" value="normal">Normal</button> '
                        '<button name="operation" value="low">Niedrig</button> <button name="operation" value="cancel">Entfernen</button></form></li>')
             body+='</ol>'
-        else:body+='<p>Keine wartenden Entwicklungsaufträge.</p>'
+        else:body='<p>Keine wartenden Entwicklungsaufträge.</p>'
         body+='<p><a href="/development">Status aktualisieren</a></p>'
         html+=panel("Arbeitsliste",body)
-    if csrf and handoff is None and active_focus:
-        html += panel("Was soll erledigt werden?",
-                      "<p>Ein Entwicklungsauftrag ist aktiv. Weitere Ziele kannst du in der Arbeitsliste vormerken.</p>")
-    elif csrf and handoff is None:
-        html += panel("Was soll erledigt werden?",
-            '<form method="post" action="/development/native/plan">'+hidden("csrf",csrf)+
-            hidden("request_id",secrets.token_hex(16))+
-            '<label>Entwicklungsziel<textarea name="goal" maxlength="1000" required></textarea></label>'
-            '<p>Nenne das Projekt und das gewünschte Ergebnis. JoTasks wählt die KI, entwickelt und prüft selbstständig. Bei unterstützten JoDiag-Offline-Zahlenkorrekturen, JoData-Eingabeprüfungen in duplicate_next_page und reinen Offline-Testaufträgen in JoDiag/JoData erlaubst du mit dem Start auch die geschützte Übernahme und die Prüfung auf main. Andere Änderungen bleiben geprüfte Entwürfe. Keine Installation oder privaten Daten.</p>'
-            '<p>Mehrere Projekte in einem Auftrag: Beginne mit „Arbeitsliste:“ und schreibe je Zeile ein unterstütztes JoData- oder JoDiag-Ziel in gewünschter Reihenfolge. Jede Änderung wird einzeln geschützt übernommen und auf main geprüft, erst dann folgt die nächste. Nicht unterstützte Listen werden vor dem Start abgewiesen.</p>'
-            '<p>Vorhandene Arbeit nutzen: z. B. „JoDiag: PR #24 übernehmen“. JoControl zeigt die genaue Fassung zur fachlichen Übernahmefreigabe. Alte Freigaben werden nicht erweitert.</p>'
-            '<button name="automatic" value="on">Auftrag starten</button>'
-            '<details><summary>Erweiterte Einstellungen</summary>'
-            '<p>JoData, JoDiag und die öffentlichen Offline-Module von Jo-System: Python- und Dokumentationsänderungen automatisch entwickeln und prüfen. '
-            'JoTasks: bisheriger begrenzter Testauftragsweg. Nenne das Projekt im Auftrag. '
-            'JoTasks wählt die KI für öffentliche Projekte automatisch. Optional: Codex:, Gemini: oder Work: am Anfang des Ziels. Mit dem Start erlaubst du der gewählten KI die Bearbeitung und bei öffentlichen Projekten einen öffentlichen Entwurf mit regulärer GitHub-CI. '
-            'Standardmäßig keine Übernahme oder Installation. Keine Passwörter oder privaten Daten eingeben.</p>'
-            '<label><input type="checkbox" name="integrate_tests" value="on"> Geprüfte neue Offline-Testdatei automatisch in main übernehmen (JoDiag: Telemetrie, Messdatenprüfung und Zeitvergleich; JoData: Dubletten-Seitenfortschritt) (nur bei strengem Branch-Schutz; erneute CI auf main; bei bestätigtem Fehler Rückbauentwurf, keine Installation).</label>'
-            '<label><input type="checkbox" name="integrate_guards" value="on"> JoDiag: begrenzte Offline-Zahlenkorrekturen (Zahlenwerte, Operatoren mit Zahlenliteral oder reine Zahlen-Schutzprüfungen in Diagramm und Messdatenvergleich) oder JoData: Eingabeprüfungen für processed, phase und limit in duplicate_next_page; jeweils neue Tests nach bestandener CI geschützt übernehmen. Keine Hardware, Installation oder anderen Programmänderungen. Bei Fehler keine Folgeaufgabe. Nicht mit Testübernahme kombinieren.</label>'
-            '<button>Auftrag mit gewählten Einstellungen starten</button>'
-            '<p>Für einen Gesamtauftrag zu Offline-Tests in JoDiag oder JoData kann die KI die Teilziele selbst bilden. Mit dem folgenden Start erlaubst du zugleich die geschützte Übernahme der neuen Tests innerhalb des oben beschriebenen Umfangs.</p>'
-            '<button name="decompose_tests" value="on">Gesamtauftrag automatisch bearbeiten</button>'
-            '<details><summary>Teilziele selbst vorgeben</summary><p>Mit „; danach “ trennen und die passende automatische Übernahme auswählen.</p></details></details></form>')
-    if handoff is None:
-        html += panel("Aktueller Entwicklungsauftrag", "".join(focus_rows) or
-                      "<p>Kein aktueller Entwicklungsauftrag erfasst.</p>")
+    if csrf and handoff is None and not active_focus and type(prepared_worklist) is dict and not prepared_worklist["admitted"]:
+        pending_list=prepared_worklist
+        body='<p>Vorbereitete Teilziele aus der priorisierten Abarbeitungsliste, Stand '+text(pending_list["as_of"])+'</p><ol>'+"".join('<li>'+text(g)+'</li>' for g in pending_list["items"])+'</ol>'
+        body+=('<p>Mit dem Start erlaubst du die oben sichtbaren unterstützten Offline-Änderungen und die Übernahme exakt genannter, von dir bereits fachlich geprüfter PR-Fassungen mit erneuter CI auf main. Keine Installation oder Löschung.</p>'
+               '<form method="post" action="/development/native/plan">'+hidden("csrf",csrf)+hidden("request_id",pending_list["request_id"])+hidden("goal",pending_list["goal"])+
+               '<button name="automatic" value="on">Vorbereitete Arbeitsliste starten</button></form>')
+        html+=panel("Priorisierte Arbeitsliste",body)
     if handoff is not None:
         html += manual_work_detail(handoff, handoff_id, csrf,
                                    approval_ready=approval_ready,
@@ -1302,6 +1303,10 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             links.append('<a href="' + prefix + str(job_page + 1) + '">Weiter</a>')
         coverage += '<nav aria-label="Auftragsseiten">' + " · ".join(links) + '</nav>'
     html += '<details class="panel"' + (' open' if job_filter != "all" or (type(job_page) is int and job_page > 1) else '') + '><summary>Auftragshistorie und technische Details</summary>'
+    if csrf and handoff is None and type(prepared_worklist) is dict and prepared_worklist["admitted"]:
+        html += ('<details><summary>Bereits eingereichte priorisierte Arbeitsliste</summary><p>Stand '+text(prepared_worklist["as_of"])+'</p><ol>'+
+                 "".join('<li>'+text(g)+'</li>' for g in prepared_worklist["items"])+
+                 '</ol><p>Diese Arbeitsliste wurde bereits eingereicht. Keine automatische Wiederholung. Einzelstatus in der Auftragshistorie.</p></details>')
     html += panel("Entwicklungsaufträge", stats + filter_links(job_filter) + coverage +
                   ("".join(rows) if rows else "<p>Keine Aufträge in dieser Ansicht.</p>"))
     html += legacy_sync_panel(snapshot)

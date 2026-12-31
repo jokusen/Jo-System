@@ -152,11 +152,30 @@ def routing_candidates(preferred,reason):
             "work":("work","codex","gemini")}[preferred]
 
 
+# v4 applies to new admissions only. A source identifier such as review_page
+# is not a request for a review. Work remains available only by explicit
+# selection until its complete proposal/receipt round trip is qualified again.
+CHANGE_HINT=re.compile(r"\b(?:korrigier\w*|beheb\w*|reparier\w*|änder\w*|ergänz\w*|erweiter\w*|fix\w*|correct\w*|repair\w*|add|update)\b",re.I)
+
+
+def preference_v4(goal):
+    if requested_work(goal) or requested_provider(goal):return preference_v3(goal)
+    if CODE_STRONG.search(goal) or (CHANGE_HINT.search(goal) and CODE_HINT.search(goal)):
+        return "codex","implementation"
+    if REVIEW_HINT.search(goal):return "gemini","review"
+    return preference_v1(goal)
+
+
+def routing_candidates_v4(preferred,reason):
+    if reason=="manual":return (preferred,)
+    return {"codex":("codex","gemini"),"gemini":("gemini","codex")}[preferred]
+
+
 def choose_provider(cfg,goal,*,allowed=None):
-    preferred,reason=preference_v3(goal)
-    for provider in routing_candidates(preferred,reason):
+    preferred,reason=preference_v4(goal)
+    for provider in routing_candidates_v4(preferred,reason):
         if (allowed is None or provider in allowed) and provider_ready(cfg,provider):
-            return provider,{"version":3,"preferred":preferred,
+            return provider,{"version":4,"preferred":preferred,
                              "reason":reason if provider==preferred else "local-unavailable"}
     if reason=="manual":
         raise ValueError("PROJECT_WORK_DISABLED" if preferred=="work" else
@@ -175,12 +194,14 @@ def valid_provider_grant(grant):
         return (type(route["version"]) is int and
                 route=={"version":2,"preferred":"work","reason":"manual"}
                 and provider=="work" and requested_work(grant["goal"]))
-    if type(route) is dict and route.get("version")==3:
+    if type(route) is dict and route.get("version") in (3,4):
         if (set(route)!={"version","preferred","reason"} or
                 type(route["version"]) is not int):
             return False
-        preferred,reason=preference_v3(grant["goal"])
-        if route["preferred"]!=preferred or provider not in routing_candidates(preferred,reason):
+        # Never reinterpret a previously signed v3 grant using the v4 policy.
+        preference,candidates=(preference_v3,routing_candidates) if route["version"]==3 else (preference_v4,routing_candidates_v4)
+        preferred,reason=preference(grant["goal"])
+        if route["preferred"]!=preferred or provider not in candidates(preferred,reason):
             return False
         if provider==preferred:return route["reason"]==reason
         return reason!="manual" and route["reason"]=="local-unavailable"
@@ -664,7 +685,7 @@ def load(row, key):
          and valid_provider_grant(g), "PROJECT_GRANT")
     if "automatic_fallback" in g:
         need(g["automatic_fallback"] is True and g.get("provider") in ("gemini","codex")
-             and g.get("routing",{}).get("version")==3 and g["routing"]["reason"]!="manual", "PROJECT_PROVIDER_SWITCH")
+             and g.get("routing",{}).get("version") in (3,4) and g["routing"]["reason"]!="manual", "PROJECT_PROVIDER_SWITCH")
     if "native_switch" in state:effective_provider(state)
     checked_order(g)
     checked_decomposition(g)

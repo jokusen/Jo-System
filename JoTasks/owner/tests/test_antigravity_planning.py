@@ -106,8 +106,8 @@ class PlanningTests(unittest.TestCase):
                 self.assertIn('<button type="submit" name="public_ack" value="on">Teilaufgaben öffentlich vorbereiten</button>', primary)
                 self.assertNotIn('type="checkbox" name="public_ack"', primary)
                 self.assertEqual(html.count('action="/development/native/prepare-drafts"'),1)
-                self.assertLess(primary.index("Was soll erledigt werden?"),
-                                primary.index("Aktueller Entwicklungsauftrag"))
+                self.assertLess(primary.index("Aktueller Entwicklungsauftrag"),
+                                primary.index("Was soll erledigt werden?"))
                 self.assertLess(primary.index("Aktueller Entwicklungsauftrag"),
                                 primary.index("Weitere Werkzeuge und Freigaben"))
                 self.assertNotIn(json.loads(self.row()["result"])["mac"],html)
