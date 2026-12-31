@@ -1,0 +1,58 @@
+# JoTasks / JoControl Owner – öffentlicher Quellstand
+
+Dieser Quellbaum enthält den tatsächlichen bestehenden JoTasks-Owner mit
+SQLite-Warteschlange, JoControl-Oberfläche, Entwicklungsplanung, Anbieter-
+und Work-Übergabeverträgen, Ergebnis-/CI-Verifikation, Ressourcen- und
+Sicherheitsprüfungen, sowie der zugehörigen ursprünglichen Regressionssuite.
+Er stammt aus dem nachweislich verwendeten Quellstand `5de33ee` und ist
+keine zweite Warteschlange oder alternative Implementierung.
+
+## Referenzprofil und Betrieb
+
+Die Quellfreigabe enthält ein **lokales, synthetisches Referenzprofil**.
+Private Host-, Konto-, Repository-, CI-, Auftrags- und historische
+Deploymentbindungen wurden in konsistente Beispielwerte überführt.
+Die öffentliche Fassung ist deshalb kein signiertes produktives Update,
+kein Beleg für Freigaben eines realen Betreibers und kein Ersatz für die
+private Installationskonfiguration. Lokale Authentifizierung, getrennte
+Owner-Schreibrechte, exakte Bindungen, Scope-Kontrollen und Fail-closed-
+Prüfungen bleiben wirksam. Der eingebaute Listener ist bei diesem Profil
+auf `127.0.0.1` beschränkt; die voreingestellten Daten- und Konfigurations-
+verzeichnisse heißen `jotasks-reference` und sind vom produktiven Owner getrennt.
+
+Die Python-Standardbibliothek und Linux sind die Ausgangsumgebung.
+In einer **frischen, isolierten** Testumgebung ohne produktive Konfiguration
+können die lokalen Befehle nachvollzogen werden:
+
+```sh
+python3 -B jotasks.py --help
+sh scripts/run_local_regression.sh --environment
+sh scripts/run_local_regression.sh
+```
+
+Für einen rein lokalen Grundtest in einem neuen Testbenutzerprofil stehen
+`init`, `list`, `setup-code` und `serve` zur Verfügung. Benutze dafür keine
+vorhandene JoTasks-Datenbank, Authentifizierung, produktiven Dienste oder
+Root-Installer. Die mitgelieferten Systemd-/Upgrade-/Provider-Quellen sind
+Teil des überprüfbaren Programmcodes, jedoch nicht zur unbesehenen
+Installation bestimmt. Ein realer Anbieter-/GitHub-Weg benötigt weiterhin
+separat eingerichtete, vertrauenswürdige und exakt gebundene lokale
+Konfigurationen. Beispiel-Identitäten sind absichtlich keine realen
+Ausführungsberechtigungen. Die `docs/`-Dateien beschreiben ausgewählte
+historische Vertragsentwürfe; sie sind keine aktuelle Freigabe.
+
+Die CI nutzt disposable Ubuntu-Runners, die ursprüngliche vollständige
+Unittest-Suite und den UID-1000-Dateimodus der bestehenden Prüfumgebung.
+Der Code startet in CI keine produktiven Jo-Systeme, Dienste oder Anbieter.
+Erfolgreiche CI ist nicht gleichbedeutend mit einer Installation oder
+Geräte-/Anbieterabnahme.
+
+`SOURCE_ORIGINS.json` führt die übernommenen Originaldateien, SHA-256-Werte,
+gezielten Profilanpassungen und neuen Regressionen nachvollziehbar auf.
+Historische private Betriebsakten, Rohprotokolle, Konfigurationen,
+Schlüssel, Datenbanken, private Repository-Historie und Modelle fehlen
+bewusst. Die bisherigen öffentlich nutzbaren read-only Adapter im
+übergeordneten JoTasks-Verzeichnis bleiben als Kompatibilitätsoberflächen
+bestehen und werden nicht als zweiter Owner betrieben.
+
+[Lizenzzuordnung](LICENSE.md)

@@ -1,0 +1,23 @@
+[Unit]
+Description=JoTasks private queue endpoint for JoControl
+After=jotasks.service
+Requires=jotasks.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/jo-operator/JoTasks
+ExecStart=/usr/bin/python3 -u /home/jo-operator/JoTasks/control.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/jo-operator/.local/share/jotasks-reference
+PrivateTmp=true
+UMask=0077
+Nice=10
+CPUQuota=10%
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=default.target

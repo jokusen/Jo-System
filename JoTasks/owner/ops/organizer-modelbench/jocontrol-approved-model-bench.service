@@ -1,0 +1,17 @@
+[Unit]
+Description=JoControl approved local model benchmark (no deployment)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+UMask=0077
+NoNewPrivileges=true
+PrivateNetwork=true
+MemoryMax=5G
+CPUQuota=200%
+TasksMax=32
+Nice=15
+IOSchedulingClass=idle
+EnvironmentFile=%h/.config/jotasks-reference/organizer-bench.env
+WorkingDirectory=/opt/jotasks-managed/owner
+ExecStart=/usr/bin/python3 /opt/jotasks-managed/owner/organizer_model_bench.py benchmark --model-id=${MODEL_ID} --model-path=${MODEL_FILE} --binary-path=${ENGINE_FILE} --prompt-profile=${PROMPT_PROFILE} --threads=2 --report-dir=%h/.local/state/jotasks/model-bench-results

@@ -1,0 +1,44 @@
+name: JoTasks owner reference regression
+on:
+  pull_request:
+    paths:
+      - 'JoTasks/owner/**'
+      - '.github/workflows/jotasks-owner-reference.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'JoTasks/owner/**'
+      - '.github/workflows/jotasks-owner-reference.yml'
+permissions:
+  contents: read
+jobs:
+  owner-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Original tests on disposable UID-1000 checkout
+        run: |
+          umask 0022
+          python_bin="$(command -v python)"
+          test_root="$(mktemp -d)"
+          trap 'sudo -u "#1000" -- rm -rf -- "$test_root"' EXIT
+          cp -a "$GITHUB_WORKSPACE/JoTasks/owner/." "$test_root/"
+          sudo chown -R 1000:1000 "$test_root"
+          cd "$test_root"
+          sudo -H -u "#1000" -- env PATH="$PATH" /bin/bash -euc '
+            umask 0022
+            test "$(id -u)" = 1000
+            test "$(umask)" = 0022
+            "$1" --version
+            exec "$1" -B -m unittest discover -s tests -v
+          ' -- "$python_bin"
