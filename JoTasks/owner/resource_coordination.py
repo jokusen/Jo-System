@@ -1,14 +1,18 @@
 """Read-only cross-project resource planning. No queue writes or execution authority."""
 from contextlib import closing
+from datetime import datetime
 import math
+import re
 from pathlib import Path
 import sqlite3
 import time
 
+from control import DB as OWNER_DB
+
 SCHEMA = "jo-resource-coordination-v1"
 LIMIT = 256
 DATA_DB = Path.home() / "JoData/berichte/aufgaben.sqlite3"
-TASK_DB = Path.home() / ".local/share/jotasks-reference/jobs.sqlite3"
+TASK_DB = OWNER_DB.absolute()
 READY = {"READY", "CONTINUE", "DONE", "RETRY"}
 WAITING = {"WAIT_RESOURCES", "WAIT_MEDIA", "WAIT_PROOF", "WAIT_APPROVAL"}
 DATA_STATES = READY | WAITING | {"RUNNING"}
@@ -16,6 +20,22 @@ TASK_STATES = {"queued", "running", "done", "failed", "cancelled", "paused"}
 
 def number(value):
     return type(value) in (int,float) and math.isfinite(value) and 0 <= value <= 2**53-1
+
+def stored_completion(value):
+    """Normalize the existing owner's timezone-qualified ISO timestamp at read time."""
+    if value is None or number(value):
+        return value
+    if (type(value) is not str or len(value) > 40 or not re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+            r"(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})", value)):
+        raise ValueError("TASK_QUEUE")
+    parsed = datetime.fromisoformat(value)
+    if parsed.utcoffset() is None:
+        raise ValueError("TASK_QUEUE")
+    seconds = parsed.timestamp()
+    if not number(seconds):
+        raise ValueError("TASK_QUEUE")
+    return seconds
 
 def analysis_job(name, group):
     # Only existing read/analysis classes; no migration/deletion/copy approval.
@@ -106,6 +126,8 @@ def read():
               AND j.source_ref LIKE 'project-schedule-v1:%' AND p.case_name=?
               AND p.input_value IS NULL LIMIT ?""",(regression.CASE,LIMIT+1)),
           ("SELECT count(*) FROM jobs WHERE status='running'",())])
+        tasks = [(status, due, stored_completion(finished), matched)
+                 for status, due, finished, matched in tasks]
         return plan(data,tasks,running[0][0],gate.reasons(),time.time())
     except (OSError,ValueError,TypeError,OverflowError,sqlite3.Error,IndexError):
         return unknown()

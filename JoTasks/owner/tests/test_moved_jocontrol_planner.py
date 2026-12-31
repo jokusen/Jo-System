@@ -48,6 +48,16 @@ class PlannerAdapterTests(unittest.TestCase):
         self.assertFalse(run.call_args.kwargs["shell"])
         self.assertEqual(run.call_args.args[0][1], str(self.path))
 
+    def test_history_row_count_is_not_tap_closeout_dictionary_size(self):
+        payload = self.payload()
+        for count in (0, 3):
+            with self.subTest(count=count):
+                payload["history"] = [{} for _ in range(count)]
+                with patch.object(jocontrol_planner.subprocess, "run",
+                        return_value=subprocess.CompletedProcess([], 0, json.dumps(payload).encode())):
+                    result = jocontrol_planner.planner_snapshot(self.path)
+                self.assertEqual(result["history_rows_seen"], count)
+
     def test_invalid_route_rejected(self):
         payload = self.payload()
         payload["jobs"][0]["recommendation"] = "execute"

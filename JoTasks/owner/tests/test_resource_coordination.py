@@ -48,3 +48,41 @@ class CoordinationTests(unittest.TestCase):
             with self.assertRaises(sqlite3.Error):c.query(p,[("insert into jobs values (1)",())])
             with patch.object(c,"DATA_DB",p.with_name("missing")):
                 self.assertEqual(c.read(),c.unknown())
+
+
+class CoordinationStoredCompletionTests(unittest.TestCase):
+    def test_actual_owner_completion_timestamp_is_normalized_at_read_boundary(self):
+        import project_development as owner
+        import project_regression as regression
+        import project_resource_gate as gate
+        with tempfile.TemporaryDirectory() as tmp:
+            data_path, tasks_path = Path(tmp)/'data.db', Path(tmp)/'tasks.db'
+            with sqlite3.connect(data_path) as db:
+                db.execute('CREATE TABLE jobs (name,group_name,priority,due,state,last_finished)')
+                db.execute('INSERT INTO jobs VALUES (?,?,?,?,?,?)',data())
+            with sqlite3.connect(tasks_path) as db:
+                db.execute('CREATE TABLE jobs (id INTEGER PRIMARY KEY,status,due,finished TEXT,attempts,kind,origin,source_ref,last_outcome,result)')
+                db.execute('CREATE TABLE project_development_jobs (job_id,project,generation,policy,case_name,input_value)')
+                db.execute('CREATE TABLE project_development_permissions (project,active,revoke_pending,generation,policy)')
+                db.execute("INSERT INTO project_development_permissions VALUES ('fixture',1,0,1,'policy')")
+                for jid in range(1,5):
+                    db.execute('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?)',
+                        (jid,'queued',900,None,int(jid!=1),owner.KIND,owner.ORIGIN,'project-schedule-v1:'+str(jid),None,None))
+                    db.execute('INSERT INTO project_development_jobs VALUES (?,?,?,?,?,?)',
+                        (jid,'fixture',1,'policy',regression.CASE,None))
+                for jid,status,stamp in ((2,'done','1970-01-01T00:16:00+00:00'),
+                        (3,'failed','1970-01-01T00:16:10+00:00'),
+                        (4,'cancelled','1970-01-01T00:16:20+00:00')):
+                    owner.finish(db,lambda stamp=stamp:stamp,jid,status,'FIXTURE')
+            raw_before=tasks_path.read_bytes()
+            with patch.object(c,'DATA_DB',data_path), patch.object(c,'TASK_DB',tasks_path), \
+                    patch.object(gate,'reasons',return_value=()), patch.object(c.time,'time',return_value=NOW):
+                report=c.read()
+                self.assertEqual(report['preference'],'DATA_TICK_WINDOW')
+                self.assertEqual(report['short_due'],1)
+                self.assertFalse(report['authorizes_execution'])
+                self.assertEqual(tasks_path.read_bytes(),raw_before)
+                for invalid in ('1970-01-01T00:16:00','garbage','1970-01-01T00:17:00+00:00'):
+                    with sqlite3.connect(tasks_path) as db:
+                        db.execute('UPDATE jobs SET finished=? WHERE id=2',(invalid,))
+                    self.assertEqual(c.read(),c.unknown())

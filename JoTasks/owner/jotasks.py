@@ -1879,7 +1879,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.reply(503,{'error':'Entwicklungsauftraege nicht lesbar'})
                 return
             try:
-                planner=planner_snapshot()
+                planner=planner_snapshot(data_dir=DATA)
             except RuntimeError:
                 planner={'schema':'jocontrol-preview-v1','mode':'read_only_dry_run',
                          'jobs':[],'host_verified_stable':False,
@@ -1978,7 +1978,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif path=='/api/development/planner':
             from jocontrol_planner import planner_snapshot
             try:
-                self.reply(200,planner_snapshot())
+                self.reply(200,planner_snapshot(data_dir=DATA))
             except RuntimeError:
                 self.reply(503,{'error':'Planervorschau nicht verfuegbar'})
         elif path=='/api/info':

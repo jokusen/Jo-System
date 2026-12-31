@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import control
 import host_observation
 import kernel_observation
 import tap_observation
@@ -18,17 +19,21 @@ MAX_OUTPUT = 48_000
 MAX_ROWS = 20
 
 
-def planner_snapshot(path: Path = PLANNER) -> dict:
+def planner_snapshot(path: Path = PLANNER, *, data_dir: Path | None = None) -> dict:
     """Run only the trusted fixed preview script, never the worker or a shell."""
     path = Path(path)
     if not path.is_file() or path.is_symlink():
         raise RuntimeError("JoTasks-Planner nicht installiert")
+    # Only the existing owner-selected directory is forwarded; no inherited
+    # credentials or other process environment and no request-supplied path.
+    selected_data = Path(control.DATA if data_dir is None else data_dir).absolute()
     try:
         completed = subprocess.run(
             [sys.executable, str(path)], shell=False,
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, timeout=3, check=False,
-            env={"PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1"},
+            env={"PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1",
+                 "JOTASKS_DATA": str(selected_data)},
         )
         if completed.returncode != 0 or len(completed.stdout) > MAX_OUTPUT:
             raise RuntimeError("JoTasks-Planner nicht verfügbar")
@@ -62,13 +67,13 @@ def planner_snapshot(path: Path = PLANNER) -> dict:
     except (ValueError, TypeError, OverflowError) as exc:
         raise RuntimeError("JoTasks-Planner liefert ungültige Ressourcenmesswerte") from exc
     tap,binding = tap_observation.read_with_binding() if path == PLANNER else (tap_observation.unknown(),None)
-    closeout,history = tap_closeout_observation.read_pair(binding)
+    closeout,tap_history = tap_closeout_observation.read_pair(binding)
     return {
         "host_observation": observed,
         "kernel_observation": kernel_observation.read() if path == PLANNER else kernel_observation.unknown(),
         "tap_observation": tap,
         "tap_closeout_observation": closeout,
-        "tap_closeout_history": history,
+        "tap_closeout_history": tap_history,
         "schema": "jocontrol-preview-v1",
         "mode": "read_only_dry_run",
         "host_verified_stable": data["host_verified_stable"],

@@ -9,6 +9,7 @@ import sqlite3
 import time
 from urllib.parse import quote
 
+from control import DB as OWNER_DB
 from resource_policy import JobSpec, read_linux_snapshot
 from planning_batch import plan_batch
 from task_telemetry import event
@@ -30,7 +31,7 @@ ESTIMATES = {
                                 io_heavy=True, expected_local_seconds=120),
 }
 
-DEFAULT_DB = Path.home() / ".local" / "share" / "jotasks" / "jobs.sqlite3"
+DEFAULT_DB = OWNER_DB
 MAX_ROWS = 20
 
 
