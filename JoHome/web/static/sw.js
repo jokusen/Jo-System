@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 "use strict";
-const CACHE = "johome-shell-v12";
-const ASSETS = ["/","/index.html","/app.css?v=6","/app.js?v=14","/temperature-charts.js?v=3","/manifest.webmanifest","/icon-192.png","/icon-512.png"];
+const CACHE = "johome-shell-v13";
+const ASSETS = ["/","/index.html","/app.css?v=6","/app.js?v=14","/temperature-charts.js?v=4","/manifest.webmanifest","/icon-192.png","/icon-512.png"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });

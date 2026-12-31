@@ -12,7 +12,7 @@ const HISTORY_GROUPS = [
   ]},
 ];
 const historyTime = new Intl.DateTimeFormat("de-DE", {
-  day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit",
+  day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", fractionalSecondDigits:3,
 });
 const historyAxisTime = new Intl.DateTimeFormat("de-DE", {
   day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit",
@@ -53,9 +53,17 @@ function nearestHistoryPoint(points, stamp, maxDistance) {
     else high = middle;
   }
   const before = points[low - 1], after = points[low];
-  const point = before && (!after || stamp - before[0] <= after[0] - stamp) ? before : after;
-  return point && Number.isFinite(point[1]) && Math.abs(point[0] - stamp) <= maxDistance
-    ? point : null;
+  const index = before && (!after || stamp - before[0] <= after[0] - stamp) ? low - 1 : low;
+  const point = points[index];
+  if (!point || Math.abs(point[0] - stamp) > maxDistance) return null;
+  // A gap and a real observation can have the same timestamp. Prefer an
+  // existing value only within that timestamp, never across a distinct gap.
+  let first = index;
+  while (first > 0 && points[first - 1][0] === point[0]) first--;
+  for (let i = first; i < points.length && points[i][0] === point[0]; i++) {
+    if (Number.isFinite(points[i][1])) return points[i];
+  }
+  return null;
 }
 
 function adjacentHistoryPoint(enabled, stamp, direction) {
@@ -63,7 +71,7 @@ function adjacentHistoryPoint(enabled, stamp, direction) {
   for (const {points} of enabled) {
     for (const [time, value] of points) {
       if (!Number.isFinite(time) || !Number.isFinite(value)) continue;
-      const candidate = Math.round(time);
+      const candidate = time;
       if (direction < 0 && candidate < stamp && (best === null || candidate > best)) best = candidate;
       if (direction > 0 && candidate > stamp && (best === null || candidate < best)) best = candidate;
     }
@@ -136,7 +144,7 @@ function drawHistory(group) {
   plot.append(marker);
   slider.min = Math.ceil(start);
   slider.max = Math.floor(end);
-  slider.value = Math.round(historySelections.get(group.id) ?? latest);
+  slider.value = String(Math.max(start,Math.min(end,historySelections.get(group.id) ?? latest)));
   const inspect = stamp => {
     marker.setAttribute("x1",x(stamp));
     marker.setAttribute("x2",x(stamp));
@@ -171,7 +179,7 @@ function drawHistory(group) {
   plot.onpointerdown = event => {
     const bounds = plot.getBoundingClientRect();
     const ratio = (360 * (event.clientX - bounds.left) / bounds.width - left) / (right - left);
-    slider.value = Math.round(start + (end - start) * Math.max(0,Math.min(1,ratio)));
+    slider.value = String(start + (end - start) * Math.max(0,Math.min(1,ratio)));
     slider.oninput();
   };
   inspect(Number(slider.value));
@@ -184,6 +192,43 @@ function clearTemperatureHistory() {
   historySelections.clear();
   $("temperature-history-status").textContent = "";
   for (const group of HISTORY_GROUPS) drawHistory(group);
+}
+
+const HISTORY_WINDOWS = {"6h":21600,"24h":86400,"7d":604800};
+
+function validateHistory(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data) ||
+      !Object.prototype.hasOwnProperty.call(HISTORY_WINDOWS, data.range) ||
+      !Number.isSafeInteger(data.start) || !Number.isSafeInteger(data.end) ||
+      data.start < 0 || data.end > 253402300799 ||
+      data.end - data.start !== HISTORY_WINDOWS[data.range] ||
+      data.unit !== "°C" || data.rooms_time_basis !== "cloud_poll" ||
+      data.rooms_physical_sensor_at !== null ||
+      data.lg_time_basis !== "passive_register_observation" ||
+      !data.series || typeof data.series !== "object" || Array.isArray(data.series)) {
+    throw new Error("HISTORY_SCHEMA");
+  }
+  const keys = HISTORY_GROUPS.flatMap(g => g.curves.map(c => c[0]));
+  if (Object.keys(data.series).length !== keys.length) throw new Error("HISTORY_SERIES");
+  for (const group of HISTORY_GROUPS) {
+    for (const [key] of group.curves) {
+      const points = data.series[key];
+      if (!Array.isArray(points) || points.length > 12000) throw new Error("HISTORY_POINTS");
+      const minimum = group.id === "rooms" ? -40 : -60;
+      const maximum = group.id === "rooms" ? 65 : 90;
+      let previous = data.start;
+      for (const point of points) {
+        if (!Array.isArray(point) || point.length !== 2 ||
+            !Number.isFinite(point[0]) || point[0] < previous || point[0] > data.end ||
+            (point[1] !== null && (!Number.isFinite(point[1]) ||
+                                  point[1] < minimum || point[1] > maximum))) {
+          throw new Error("HISTORY_POINT");
+        }
+        previous = point[0];
+      }
+    }
+  }
+  return data;
 }
 
 async function refreshTemperatureHistory(force = false) {
@@ -202,7 +247,8 @@ async function refreshTemperatureHistory(force = false) {
   try {
     const data = await get("/api/temperature-history?range=" + window);
     if (request !== historyRequest) return;
-    historyData = data;
+    historyData = validateHistory(data);
+    if (historyData.range !== window) throw new Error("HISTORY_RANGE");
     status.textContent = "Zeitangaben in Ortszeit dieses Geräts. Fehlende Werte bleiben als Lücken sichtbar.";
   } catch (_) {
     if (request !== historyRequest) return;

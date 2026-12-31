@@ -54,6 +54,11 @@ Der historische lokale Shelly-Raumklimaweg ist optional über den bestehenden
 und Heizkurvenadapter bleiben nicht eingebunden; diese Ansichten melden
 Datenquelle nicht verfügbar. Die vorhandenen eigenständigen
 öffentlichen JoHome-Auswertungen bleiben unverändert.
+Die Zeitnavigation der Temperaturdiagramme behält die tatsächlichen
+Nachkommastellen der gespeicherten Beobachtungszeit. Ein Null-Lückenmarker
+blendet keine gültige Beobachtung zum exakt gleichen Zeitpunkt aus; über
+getrennte Lücken hinweg werden keine Werte erfunden. Unpassende oder
+fehlerhafte Archivantworten werden verworfen statt angezeigt.
 
 Keine privaten Berichte, Messdaten, Zertifikate, Zugangsdaten oder
 Betriebskonfigurationen in dieses Repository kopieren. Die App-Hülle speichert
