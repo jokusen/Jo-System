@@ -118,6 +118,11 @@ class MusicSetupTests(unittest.TestCase):
         self.assertEqual(run.returncode,0,run.stderr)
         self.assertEqual(json.loads(run.stdout)["metrics"],wav["metrics"])
 
+    def test_regular_setup_copy_can_be_read_by_file_identity(self):
+        target=self.root/"setup.json"
+        target.write_text(json.dumps(snapshot()),encoding="utf-8")
+        self.assertEqual(load_setup_copy(target),snapshot())
+
     def test_copy_loader_rejects_nonregular_or_oversized_input(self):
         target=self.root/"setup.json"
         alias=self.root/"alias.json"

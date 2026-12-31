@@ -134,7 +134,7 @@ Geräte- und Ausgabewege bleiben wie oben beschrieben manuell.
 JoLight\scripts\windows\run_tests_windows.bat "%LOCALAPPDATA%\JoLight-Public\venv"
 ```
 
-Der Test-Einstieg verwendet die vorhandenen DesktopSession-, Tk- und
+Der Test-Einstieg verwendet die vorhandenen Music-Lab-Aufbau-, DesktopSession-, Tk- und
 VisionLab-Suites, keine zweite Testumgebung. Die Windows-CI prüft den
 frischen Batch-Installationsweg, die lokale Diagnose und die tatsächlichen
 Desktop-Tests. Der POSIX-Selbsttest bleibt separat. Eine erfolgreiche
