@@ -1,0 +1,30 @@
+{
+  "source_revision": "bb7b10a2e935562137fdf4a150cdab294e90ebc0",
+  "files": [
+    {
+      "original_path": "jolight_selftest.py",
+      "original_sha256": "3b4357a060d41aeef60fc01a2155e1f27e87074d106e35694f3032ee4af20c25",
+      "public_path": "JoLight/software_acceptance.py",
+      "sha256": "4283abbb7ce3f86e69cbd9b44d84461dd085d86e4e302a87730f74a77d5716d3",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "original_path": "selftest_guard/sitecustomize.py",
+      "original_sha256": "3fa7f056d75efa126442fe832338b54e377da2e89d04037c320164bab12a4013",
+      "public_path": "JoLight/selftest_guard/sitecustomize.py",
+      "sha256": "3fa7f056d75efa126442fe832338b54e377da2e89d04037c320164bab12a4013",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "original_path": "tests/test_selftest_acceptance_guards.py",
+      "original_sha256": "b0f45a22a009af0da2d8ce0ac0b44427ce31519e8ceb7f25b55e96bbca2a9a8d",
+      "public_path": "tests/test_jolight_software_acceptance.py",
+      "sha256": "a77b419fcb55a4b19033642b699476ef725351c79e4c6d02822c9fefdd7731b1",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    }
+  ],
+  "notes": "Original runner/guard/acceptance tests adapted to the public source checkout and actual existing public regression suites. No operational configuration, media, private reports or repository history."
+}

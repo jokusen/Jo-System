@@ -1,0 +1,44 @@
+name: JoLight software acceptance
+on:
+  pull_request:
+    paths:
+      - 'JoLight/software_acceptance.py'
+      - 'JoLight/selftest_guard/**'
+      - 'tests/test_jolight_software_acceptance.py'
+      - '.github/workflows/jolight-software-acceptance.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'JoLight/software_acceptance.py'
+      - 'JoLight/selftest_guard/**'
+      - 'tests/test_jolight_software_acceptance.py'
+      - '.github/workflows/jolight-software-acceptance.yml'
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    name: JoLight guarded software acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install existing offline dependencies outside checkout
+        run: |
+          python3 -m venv "$RUNNER_TEMP/jolight-acceptance-venv"
+          "$RUNNER_TEMP/jolight-acceptance-venv/bin/python" -m pip install -r JoLight/requirements-audio.txt -r JoLight/requirements-camera-serial.txt -r JoLight/requirements-camera-opencv.txt
+      - name: Exact-source guarded acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JOLIGHT_SOURCE_SHA="$(git rev-parse HEAD)"
+          "$RUNNER_TEMP/jolight-acceptance-venv/bin/python" -B -m JoLight.software_acceptance --output-dir "$RUNNER_TEMP/jolight-software-report"
+          "$RUNNER_TEMP/jolight-acceptance-venv/bin/python" - "$RUNNER_TEMP/jolight-software-report/selftest.json" <<'PY'
+          import json,sys
+          with open(sys.argv[1]) as f: r=json.load(f)
+          assert r['overall']=='PASS' and r['hardware_guard_verified'] is True
+          assert r['physical_acceptance'] is False and not r['full_repository_ci']
+          assert len(r['steps'])==19 and all(x['status']=='PASS' for x in r['steps'])
+          print('Public software acceptance:', len(r['steps']), 'steps; source', r['source_sha'])
+          PY
