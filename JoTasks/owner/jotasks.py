@@ -1722,6 +1722,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if sum((integrate,integrate_code,integrate_guards,automatic))>1:raise ValueError("PROJECT_CODE_SCOPE")
                 goal=fields["goal"].strip()
                 fallback=False
+                review=antigravity_project.integration
+                reference=review.REVIEW_REFERENCE.fullmatch(goal)
+                pinned=review.reviewed_pin(goal)
+                if automatic and reference is not None:
+                    remote=antigravity_project.GitHub(reference[1].lower())
+                    preview=review.review_snapshot(remote,int(reference[2]))
+                    self.development_response(200,jocontrol_view.reviewed_pr_preview(preview,fields["request_id"],csrf))
+                    return
+                if automatic and pinned is not None:
+                    antigravity_project.admit_reviewed(db,CFG,goal,fields["request_id"],
+                        session_check=self.authorized,origin_verified=trusted_https_post_origin(self.headers),
+                        key=jocontrol_approval_http.read_key(CFG),at=now())
+                    self.development_response(303,location="/development")
+                    return
+                if reference is not None or pinned is not None:
+                    raise ValueError("PROJECT_REVIEW_PIN_REQUIRED")
                 if automatic and goal.startswith(antigravity_project.WORKLIST_PREFIX):
                     # HTML forms may encode textarea/hidden-value newlines as CRLF.
                     goal=goal.replace("\r\n","\n")
@@ -1765,6 +1781,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     "PROJECT_CODEX_SCOPE": "Codex ist zunächst für die öffentlichen Projekte JoData, JoDiag und Jo-System vorgesehen.",
                     "PROJECT_INTEGRATION_SCOPE": "Automatische Übernahme ist nur für freigegebene neue Offline-Tests in JoDiag und JoData verfügbar. Kein Auftrag gestartet.",
                     "PROJECT_DUPLICATE": "Auftragskennung oder Übernahmefreigabe passt nicht zum vorhandenen Auftrag. Bitte neu öffnen.",
+                    "PROJECT_REVIEW_PIN_REQUIRED": "Vorhandene PRs bitte über die automatische Auftragsvorschau mit exaktem Quellstand freigeben. Kein Auftrag gestartet.",
+                    "PROJECT_REVIEW_CHANGED": "PR, Hauptversion oder Quellstand hat sich geändert. Erneute fachliche Prüfung erforderlich.",
+                    "PROJECT_REVIEW_BASE": "PR ist nicht auf der aktuellen Hauptversion aufgebaut oder hat eine nicht unterstützte Commit-Historie. Kein Auftrag gestartet.",
+                    "PROJECT_REVIEW_SCOPE": "Der PR enthält Änderungen außerhalb des Übernahmeumfangs. Kein Auftrag gestartet.",
                     "PROJECT_WORKLIST_INPUT": "Arbeitsliste: pro Zeile ein konkretes Ziel mit Projektname, mindestens zwei unterschiedliche Ziele, insgesamt höchstens 1000 UTF-8-Bytes.",
                     "PROJECT_WORKLIST_SCOPE": "Arbeitsliste nur für unterstützte JoData-/JoDiag-Offline-Tests und begrenzte Programmkorrekturen. Kein Teilauftrag wurde gestartet.",
                     "PROJECT_MULTIPLE_REPOSITORIES": "Bitte ein Repository pro Entwicklungsauftrag benennen. Mehrere Module im öffentlichen Jo-System sind möglich.",

@@ -79,6 +79,30 @@ def form_notice(message, location="/development"):
             '<a href="' + text(location) + '">Zurück zu JoControl</a></main>').encode("utf-8")
 
 
+def reviewed_pr_preview(snapshot,nonce,csrf):
+    """The operator approves an immutable reviewed diff, not a PR title."""
+    import project_integration as integration
+    from ops.runner.native_systemd import PROJECTS
+    pin=snapshot["pin"];repo=PROJECTS[pin["project"]]["repository"]
+    url="https://github.com/"+repo+"/compare/"+pin["base"]+"..."+pin["head"]
+    html=('<!doctype html><html lang="de"><meta charset="utf-8">'
+          '<meta name="viewport" content="width=device-width,initial-scale=1">'
+          '<title>JoControl · Vorhandenen PR übernehmen</title><link rel="stylesheet" href="/app.css">'
+          '<main><h1>Vorhandenen PR übernehmen</h1><p>'+text(repo+' #'+str(pin["pr"]))+'</p>'
+          '<p><a href="'+text(url)+'">Exakte Änderungen fachlich prüfen</a></p>'
+          '<p>Basis <code>'+text(pin["base"])+'</code></p><p>Kopf <code>'+text(pin["head"])+'</code></p>'
+          '<p>Baum <code>'+text(pin["tree"])+'</code></p><ul>'+"".join('<li>'+text(x)+'</li>' for x in snapshot["paths"])+'</ul>'
+          '<p>Die Vorschau prüft Quellstand und zulässige Pfade, nicht die fachliche Richtigkeit. '
+          'Mit der Freigabe bestätigst du den bereits fachlich geprüften, exakt sichtbaren Quellstand. '
+          'JoTasks prüft die exakte CI und den Branch-Schutz, macht einen Entwurf bei Erfolg bereit, '
+          'übernimmt und prüft main erneut. Bei Drift oder Fehler kein Folgeauftrag; bei bestätigtem Main-Fehler nur Rückbauentwurf. '
+          'Keine KI, keine Änderung der PR-Dateien, kein Rebase, keine Installation und keine Freigabe echter Datenlöschungen.</p>'
+          '<form method="post" action="/development/native/plan">'+hidden("csrf",csrf)+hidden("request_id",nonce)+
+          hidden("goal",integration.reviewed_goal(pin))+'<button name="automatic" value="on">Geprüften PR übernehmen</button></form>'
+          '<a href="/development">Abbrechen</a></main>')
+    return html.encode("utf-8")
+
+
 def correction_preview_page(draft,confirmation,csrf):
     """Show the full fixed scope and explicitly non-executing consent."""
     html=('<!doctype html><html lang="de"><meta charset="utf-8">'
@@ -910,7 +934,10 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                                   '<a href="https://github.com/'+text(target)+'/actions/runs/'+text(done_step["main_run"])+'">Hauptversion geprüft</a></p>')
             else:
                 extra += "<p>"+text(project["goal"])+"</p>"
-            extra += "<p>KI: "+text({"gemini":"Gemini","codex":"Codex","work":"ChatGPT Work"}.get(project.get("provider","gemini"),"Nicht bestätigt"))+"</p>"
+            if project.get("reviewed_pr_integration"):
+                extra += "<p>Vorhandener geprüfter PR – kein KI-Aufruf.</p>"
+            else:
+                extra += "<p>KI: "+text({"gemini":"Gemini","codex":"Codex","work":"ChatGPT Work"}.get(project.get("provider","gemini"),"Nicht bestätigt"))+"</p>"
             native_switch=project.get("native_switch")
             if type(native_switch) is dict:
                 names={"gemini":"Gemini","codex":"Codex"}
@@ -936,7 +963,10 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                         "review":"Automatisch gewählt: Analyse und Qualitätsprüfung",
                         "local-unavailable":"Automatisch gewählt: bevorzugte KI lokal nicht einsatzbereit"}[project["routing"]]
                 extra += "<p>"+text(reason)+"</p>"
-            phase_label={"catalog":"Quellcode wird ermittelt","planning":"Auftrag wird geplant",
+            phase_label={"review_catalog":"Vorhandener PR wird gegen Freigabe geprüft",
+                         "review_ci":"Exakte PR-Prüfung wird bestätigt",
+                         "review_ready_observe":"Bereitschaft des Entwurfs wird beobachtet",
+                         "catalog":"Quellcode wird ermittelt","planning":"Auftrag wird geplant",
                          "decompose_catalog":"Quellen für Gesamtplanung werden ermittelt",
                          "decomposing":"KI zerlegt Gesamtauftrag in Teilziele",
                          "decompose_ready":"Teilziele geprüft – nächste Aktion wird vorbereitet","work_wait":"Work-Vorschlag wird erwartet",
@@ -966,7 +996,8 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             if project.get("integration"):
                 if project.get("numeric_guard_integration"):
                     extra += "<p>Zusätzlich erlaubt: reine Zahlen-Schutzprüfungen in Diagramm und Messdatenvergleich.</p>"
-                extra += ("<p>Freigabe: begrenzte JoDiag-Offline-Zahlenkorrektur und neue Tests; geschützter Merge, keine Installation.</p>"
+                extra += ("<p>Freigabe: exakt geprüfter vorhandener PR; keine weiteren Dateiänderungen, keine Installation.</p>" if project.get("reviewed_pr_integration") else
+                          "<p>Freigabe: begrenzte JoDiag-Offline-Zahlenkorrektur und neue Tests; geschützter Merge, keine Installation.</p>"
                           if project.get("numeric_code_integration") and not project.get("data_guard_integration") else
                           "<p>Freigabe: begrenzte JoData-Offline-Eingabeprüfung und neue Tests; keine Löschung oder Installation.</p>" if project.get("data_guard_integration") else
                           "<p>Freigabe: ausschließlich neue Testdatei im freigegebenen Offline-Umfang, geschützter Merge, keine Installation.</p>")
@@ -1183,7 +1214,7 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
         if pending_list["admitted"]:
             body+='<p>Diese Arbeitsliste wurde bereits eingereicht. Keine automatische Wiederholung.</p>'
         else:
-            body+=('<p>Mit dem Start erlaubst du die oben sichtbaren unterstützten Offline-Änderungen und deren geschützte Übernahme mit erneuter CI auf main. Keine Installation oder Löschung.</p>'
+            body+=('<p>Mit dem Start erlaubst du die oben sichtbaren unterstützten Offline-Änderungen und die Übernahme exakt genannter, von dir bereits fachlich geprüfter PR-Fassungen mit erneuter CI auf main. Keine Installation oder Löschung.</p>'
                    '<form method="post" action="/development/native/plan">'+hidden("csrf",csrf)+hidden("request_id",pending_list["request_id"])+hidden("goal",pending_list["goal"])+
                    '<button name="automatic" value="on">Vorbereitete Arbeitsliste starten</button></form>')
         html+=panel("Priorisierte Arbeitsliste",body)
@@ -1197,6 +1228,7 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             '<label>Entwicklungsziel<textarea name="goal" maxlength="1000" required></textarea></label>'
             '<p>Nenne das Projekt und das gewünschte Ergebnis. JoTasks wählt die KI, entwickelt und prüft selbstständig. Bei unterstützten JoDiag-Offline-Zahlenkorrekturen, JoData-Eingabeprüfungen in duplicate_next_page und reinen Offline-Testaufträgen in JoDiag/JoData erlaubst du mit dem Start auch die geschützte Übernahme und die Prüfung auf main. Andere Änderungen bleiben geprüfte Entwürfe. Keine Installation oder privaten Daten.</p>'
             '<p>Mehrere Projekte in einem Auftrag: Beginne mit „Arbeitsliste:“ und schreibe je Zeile ein unterstütztes JoData- oder JoDiag-Ziel in gewünschter Reihenfolge. Jede Änderung wird einzeln geschützt übernommen und auf main geprüft, erst dann folgt die nächste. Nicht unterstützte Listen werden vor dem Start abgewiesen.</p>'
+            '<p>Vorhandene Arbeit nutzen: z. B. „JoDiag: PR #24 übernehmen“. JoControl zeigt die genaue Fassung zur fachlichen Übernahmefreigabe. Alte Freigaben werden nicht erweitert.</p>'
             '<button name="automatic" value="on">Auftrag starten</button>'
             '<details><summary>Erweiterte Einstellungen</summary>'
             '<p>JoData, JoDiag und die öffentlichen Offline-Module von Jo-System: Python- und Dokumentationsänderungen automatisch entwickeln und prüfen. '
