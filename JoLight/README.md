@@ -2492,3 +2492,7 @@ keine produktive Installation oder Freigabe für gemeinsam genutzte Netze.
 ## Reproduzierbare synthetische Testmusik
 
 Der [ursprüngliche synthetische JoLight-Musikkorpus](../training_music/README.md) kann mit einem eigenen lokalen Zielordner vollständig generiert und direkt im Music Lab analysiert werden. Drei eigene Trainingsreferenzen (Dinner, Rock, Party), keine privaten Audiodateien oder Hardwareausgabe.
+
+## Softwareabnahme ohne Geräte
+
+Der [ursprüngliche Selbsttest](SOFTWARE_ACCEPTANCE.md) bündelt vorhandene Regressionen und erstellt quellgebundene private Ergebnisberichte.
