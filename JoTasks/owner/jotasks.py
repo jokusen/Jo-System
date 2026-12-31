@@ -1722,6 +1722,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if sum((integrate,integrate_code,integrate_guards,automatic))>1:raise ValueError("PROJECT_CODE_SCOPE")
                 goal=fields["goal"].strip()
                 fallback=False
+                if automatic and goal.startswith(antigravity_project.WORKLIST_PREFIX):
+                    # HTML forms may encode textarea/hidden-value newlines as CRLF.
+                    goal=goal.replace("\r\n","\n")
+                    antigravity_project.admit_worklist(db,CFG,goal,fields["request_id"],
+                        session_check=self.authorized,origin_verified=trusted_https_post_origin(self.headers),
+                        key=jocontrol_approval_http.read_key(CFG),at=now())
+                    self.development_response(303,location="/development")
+                    return
                 if automatic:
                     goal,selection=antigravity_project.simple_admission(goal)
                     integrate=selection["integrate_tests"];decompose=selection["decompose"]
@@ -1739,7 +1747,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     raise ValueError("PROJECT_WORK_SCOPE")
                 if integrate and (len(matches)!=1 or matches[0] not in antigravity_project.integration.NEW_ACTIONS):
                     raise ValueError("PROJECT_INTEGRATION_SCOPE")
-                if source_merge and matches!=["jodiag"]:raise ValueError("PROJECT_CODE_SCOPE")
+                if source_merge and not (matches==["jodiag"] or (matches==["jodata"] and integrate_guards)):
+                    raise ValueError("PROJECT_CODE_SCOPE")
                 handler=antigravity_project if matches else antigravity_planning
                 options={"integrate_tests":integrate,"decompose":decompose,"integrate_code":integrate_code,"integrate_guards":integrate_guards,"automatic_fallback":fallback} if matches else {}
                 parent=handler.admit(db,CFG,goal,fields["request_id"],
@@ -1756,10 +1765,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     "PROJECT_CODEX_SCOPE": "Codex ist zunächst für die öffentlichen Projekte JoData, JoDiag und Jo-System vorgesehen.",
                     "PROJECT_INTEGRATION_SCOPE": "Automatische Übernahme ist nur für freigegebene neue Offline-Tests in JoDiag und JoData verfügbar. Kein Auftrag gestartet.",
                     "PROJECT_DUPLICATE": "Auftragskennung oder Übernahmefreigabe passt nicht zum vorhandenen Auftrag. Bitte neu öffnen.",
+                    "PROJECT_WORKLIST_INPUT": "Arbeitsliste: pro Zeile ein konkretes Ziel mit Projektname, mindestens zwei unterschiedliche Ziele, insgesamt höchstens 1000 UTF-8-Bytes.",
+                    "PROJECT_WORKLIST_SCOPE": "Arbeitsliste nur für unterstützte JoData-/JoDiag-Offline-Tests und begrenzte Programmkorrekturen. Kein Teilauftrag wurde gestartet.",
                     "PROJECT_MULTIPLE_REPOSITORIES": "Bitte ein Repository pro Entwicklungsauftrag benennen. Mehrere Module im öffentlichen Jo-System sind möglich.",
                     "PROJECT_DECOMPOSITION_SCOPE": "Freie Planung ist zunächst für einen Gesamtauftrag mit neuen Offline-Tests in JoDiag oder JoData verfügbar (Gemini oder Codex). Keine Produktionsänderungen.",
                     "PROJECT_ORDER_SCOPE": "Auftragsfolgen mit „; danach“ benötigen die passende automatische Offline-Übernahme für JoDiag oder JoData.",
-                    "PROJECT_CODE_SCOPE": "Automatische Zahlenkorrektur ist nur separat für JoDiag und Gemini/Codex freigegeben. Kein Auftrag gestartet.",
+                    "PROJECT_CODE_SCOPE": "Automatische Programmkorrektur ist nur im begrenzten JoDiag-/JoData-Offline-Umfang mit Gemini/Codex verfügbar. Kein Auftrag gestartet.",
                     "PROJECT_ORDER_INPUT": "Teilziele der Auftragsfolge bitte eindeutig und ohne Wiederholung im selben Projekt benennen.",
                     "NATIVE_PLAN_INPUT": "Die Eingabe ist ungültig. Bitte das Entwicklungsziel prüfen.",
                     "NATIVE_PLAN_DUPLICATE_REQUEST": "Diese Auftragskennung gehört bereits zu einem anderen Auftrag. Bitte die Startseite neu öffnen.",
@@ -1945,6 +1956,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                              native_connection=jocontrol_provider_health.read_status(),
                                              native_permission=antigravity_batch.permission_status_readonly(DB),
                                              native_confirmation=native_confirmation,
+                                             prepared_worklist=antigravity_project.prepared_worklist(CFG,db),
                                              job_filter=job_filter, pending=pending, handoff=handoff,
                                              handoff_id=handoff_id,
                                              approval_ready=approval_ready,

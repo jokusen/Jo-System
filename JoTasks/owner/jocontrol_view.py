@@ -694,7 +694,7 @@ def legacy_sync_panel(snapshot):
 def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="",
            handoff=None, handoff_id="", approval_ready=False,
            approval_preview=None, native_connection=None, correction_ready=False, native_permission=None,
-           native_confirmation=None):
+           native_confirmation=None, prepared_worklist=None):
     """Return a bounded HTML dashboard with forms for the authenticated owner."""
     if (type(snapshot) is not dict or snapshot.get("source") != "jotasks_sqlite_read_only"
             or type(snapshot.get("jobs")) is not list
@@ -904,8 +904,10 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                     extra += "<p>Teilauftrag "+text(order["index"]+1)+": "+text(project["goal"])+"</p>"
                 if repo in repos:
                     for done_step in order["completed"]:
-                        extra += ('<p><a href="https://github.com/'+text(repo)+'/pull/'+text(done_step["pr"])+'">Teil-Ergebnis</a> · '
-                                  '<a href="https://github.com/'+text(repo)+'/actions/runs/'+text(done_step["main_run"])+'">Hauptversion geprüft</a></p>')
+                        target=PROJECTS.get(done_step.get("project"),{}).get("repository",repo)
+                        if target not in repos:continue
+                        extra += ('<p><a href="https://github.com/'+text(target)+'/pull/'+text(done_step["pr"])+'">Teil-Ergebnis</a> · '
+                                  '<a href="https://github.com/'+text(target)+'/actions/runs/'+text(done_step["main_run"])+'">Hauptversion geprüft</a></p>')
             else:
                 extra += "<p>"+text(project["goal"])+"</p>"
             extra += "<p>KI: "+text({"gemini":"Gemini","codex":"Codex","work":"ChatGPT Work"}.get(project.get("provider","gemini"),"Nicht bestätigt"))+"</p>"
@@ -965,7 +967,8 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                 if project.get("numeric_guard_integration"):
                     extra += "<p>Zusätzlich erlaubt: reine Zahlen-Schutzprüfungen in Diagramm und Messdatenvergleich.</p>"
                 extra += ("<p>Freigabe: begrenzte JoDiag-Offline-Zahlenkorrektur und neue Tests; geschützter Merge, keine Installation.</p>"
-                          if project.get("numeric_code_integration") else
+                          if project.get("numeric_code_integration") and not project.get("data_guard_integration") else
+                          "<p>Freigabe: begrenzte JoData-Offline-Eingabeprüfung und neue Tests; keine Löschung oder Installation.</p>" if project.get("data_guard_integration") else
                           "<p>Freigabe: ausschließlich neue Testdatei im freigegebenen Offline-Umfang, geschützter Merge, keine Installation.</p>")
                 if project.get("context_recovered"):
                     extra += "<p>Fehlender Quellcode-Kontext ergänzt. Neuer Bearbeitungsschritt mit derselben ursprünglichen Freigabe.</p>"
@@ -1174,6 +1177,16 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             '<p>Unabhängige Entwicklungsübersicht · JoTasks-Owner auf jo-operator</p></div>'
             '<span class="chip">Entwicklung</span></header>'
             '<p>Entwicklungsaufträge, Fortschritt und Ergebnisse an einem Ort.</p>')
+    if csrf and handoff is None and not active_focus and type(prepared_worklist) is dict:
+        pending_list=prepared_worklist
+        body='<p>Vorbereitete Teilziele aus der priorisierten Abarbeitungsliste, Stand '+text(pending_list["as_of"])+'</p><ol>'+"".join('<li>'+text(g)+'</li>' for g in pending_list["items"])+'</ol>'
+        if pending_list["admitted"]:
+            body+='<p>Diese Arbeitsliste wurde bereits eingereicht. Keine automatische Wiederholung.</p>'
+        else:
+            body+=('<p>Mit dem Start erlaubst du die oben sichtbaren unterstützten Offline-Änderungen und deren geschützte Übernahme mit erneuter CI auf main. Keine Installation oder Löschung.</p>'
+                   '<form method="post" action="/development/native/plan">'+hidden("csrf",csrf)+hidden("request_id",pending_list["request_id"])+hidden("goal",pending_list["goal"])+
+                   '<button name="automatic" value="on">Vorbereitete Arbeitsliste starten</button></form>')
+        html+=panel("Priorisierte Arbeitsliste",body)
     if csrf and handoff is None and active_focus:
         html += panel("Was soll erledigt werden?",
                       "<p>Ein Entwicklungsauftrag ist bereits aktiv. Sobald er beendet ist, kannst du hier einen neuen Auftrag starten.</p>")
@@ -1182,7 +1195,8 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             '<form method="post" action="/development/native/plan">'+hidden("csrf",csrf)+
             hidden("request_id",secrets.token_hex(16))+
             '<label>Entwicklungsziel<textarea name="goal" maxlength="1000" required></textarea></label>'
-            '<p>Nenne das Projekt und das gewünschte Ergebnis. JoTasks wählt die KI, entwickelt und prüft selbstständig. Bei unterstützten JoDiag-Offline-Zahlenkorrekturen und reinen Offline-Testaufträgen in JoDiag/JoData erlaubst du mit dem Start auch die geschützte Übernahme und die Prüfung auf main. Andere Änderungen bleiben geprüfte Entwürfe. Keine Installation oder privaten Daten.</p>'
+            '<p>Nenne das Projekt und das gewünschte Ergebnis. JoTasks wählt die KI, entwickelt und prüft selbstständig. Bei unterstützten JoDiag-Offline-Zahlenkorrekturen, JoData-Eingabeprüfungen in duplicate_next_page und reinen Offline-Testaufträgen in JoDiag/JoData erlaubst du mit dem Start auch die geschützte Übernahme und die Prüfung auf main. Andere Änderungen bleiben geprüfte Entwürfe. Keine Installation oder privaten Daten.</p>'
+            '<p>Mehrere Projekte in einem Auftrag: Beginne mit „Arbeitsliste:“ und schreibe je Zeile ein unterstütztes JoData- oder JoDiag-Ziel in gewünschter Reihenfolge. Jede Änderung wird einzeln geschützt übernommen und auf main geprüft, erst dann folgt die nächste. Nicht unterstützte Listen werden vor dem Start abgewiesen.</p>'
             '<button name="automatic" value="on">Auftrag starten</button>'
             '<details><summary>Erweiterte Einstellungen</summary>'
             '<p>JoData, JoDiag und die öffentlichen Offline-Module von Jo-System: Python- und Dokumentationsänderungen automatisch entwickeln und prüfen. '
@@ -1190,7 +1204,7 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             'JoTasks wählt die KI für öffentliche Projekte automatisch. Optional: Codex:, Gemini: oder Work: am Anfang des Ziels. Mit dem Start erlaubst du der gewählten KI die Bearbeitung und bei öffentlichen Projekten einen öffentlichen Entwurf mit regulärer GitHub-CI. '
             'Standardmäßig keine Übernahme oder Installation. Keine Passwörter oder privaten Daten eingeben.</p>'
             '<label><input type="checkbox" name="integrate_tests" value="on"> Geprüfte neue Offline-Testdatei automatisch in main übernehmen (JoDiag: Telemetrie, Messdatenprüfung und Zeitvergleich; JoData: Dubletten-Seitenfortschritt) (nur bei strengem Branch-Schutz; erneute CI auf main; bei bestätigtem Fehler Rückbauentwurf, keine Installation).</label>'
-            '<label><input type="checkbox" name="integrate_guards" value="on"> JoDiag: begrenzte Offline-Zahlenkorrekturen (Zahlenwerte, Operatoren mit Zahlenliteral oder reine Zahlen-Schutzprüfungen in Diagramm und Messdatenvergleich) und neue Tests nach bestandener CI geschützt übernehmen. Keine Hardware, Installation oder anderen Programmänderungen. Bei Fehler keine Folgeaufgabe. Nicht mit Testübernahme kombinieren.</label>'
+            '<label><input type="checkbox" name="integrate_guards" value="on"> JoDiag: begrenzte Offline-Zahlenkorrekturen (Zahlenwerte, Operatoren mit Zahlenliteral oder reine Zahlen-Schutzprüfungen in Diagramm und Messdatenvergleich) oder JoData: Eingabeprüfungen für processed, phase und limit in duplicate_next_page; jeweils neue Tests nach bestandener CI geschützt übernehmen. Keine Hardware, Installation oder anderen Programmänderungen. Bei Fehler keine Folgeaufgabe. Nicht mit Testübernahme kombinieren.</label>'
             '<button>Auftrag mit gewählten Einstellungen starten</button>'
             '<p>Für einen Gesamtauftrag zu Offline-Tests in JoDiag oder JoData kann die KI die Teilziele selbst bilden. Mit dem folgenden Start erlaubst du zugleich die geschützte Übernahme der neuen Tests innerhalb des oben beschriebenen Umfangs.</p>'
             '<button name="decompose_tests" value="on">Gesamtauftrag automatisch bearbeiten</button>'

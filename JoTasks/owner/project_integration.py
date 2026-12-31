@@ -17,7 +17,8 @@ DIAG_ACTION = "public-jodiag-offline-test-protected-merge-v2"
 DATA_ACTION = "public-jodata-pagination-test-protected-merge-v1"
 CODE_ACTION = "public-jodiag-numeric-fix-protected-merge-v1"
 GUARD_ACTION = "public-jodiag-numeric-guard-protected-merge-v2"
-SOURCE_ACTIONS = frozenset((CODE_ACTION, GUARD_ACTION))
+DATA_GUARD_ACTION = "public-jodata-pagination-guard-protected-merge-v1"
+SOURCE_ACTIONS = frozenset((CODE_ACTION, GUARD_ACTION, DATA_GUARD_ACTION))
 ACTIONS_APP = 15368
 INSTRUCTION = ("\nIntegration scope: add exactly ONE new top-level tests/test_*.py "
                "ordinary unittest file for jodiag.telemetry. Import unittest "
@@ -104,6 +105,17 @@ SCOPES[GUARD_ACTION]=dict(SCOPES[CODE_ACTION],instruction=(
     "new functions, imports, other calls or other source files. Add exactly one NEW tests/test_*.py with "
     "ordinary unittest, allowed direct offline function imports and local synthetic data/assertions. Existing "
     "tests read-only. Real source change required. If not possible return unsupported. No hardware, file, network or CI changes."))
+DATA_SOURCE_PATH="jodata/duplicate_pages.py"
+SCOPES[DATA_GUARD_ACTION]=dict(SCOPES[DATA_ACTION],instruction=(
+    "\nProtected JoData offline pagination validation: only strengthen the input guard in duplicate_next_page "
+    "by adding `type(processed) is not int or` to the existing progress condition (same error), or insert guards "
+    "at entry: `if phase not in (\"priority\", \"sweep\"):` raise ValueError(\"DUPLICATE_PAGE_PHASE\"); "
+    "`if type(limit) is not int or not 1 <= limit <= 240:` raise ValueError(\"DUPLICATE_PAGE_LIMIT\"). "
+    "Keep valid behavior, bounds, cursor and completion logic unchanged. "
+    "No database, filesystem, deletion, runtime, installation, imports or unrelated edits. Add exactly one NEW "
+    "tests/test_*.py with plain unittest classes and test_*(self) methods directly calling duplicate_next_page; "
+    "synthetic rows/cursors, local fixtures and assertions only, no class attributes or setup. Existing tests read-only. "
+    "If the complete objective cannot be covered return unsupported."))
 NEW_ACTIONS={"jodiag":DIAG_ACTION,"jodata":DATA_ACTION}
 
 
@@ -220,10 +232,15 @@ def source_correction_instruction(detail):
 def source_retry_goal(grant,detail):
     """Never truncate the operator objective. Compact redundant prompt prose
     only when necessary to stay within the fixed native request size."""
-    full=goal_for(grant,grant["goal"])+source_correction_instruction(detail)
+    if grant["action"]==DATA_GUARD_ACTION and detail=="source_scope":
+        full=goal_for(grant,grant["goal"])+"\nRejected: preserve every original statement except the exact progress type guard or new phase/limit entry rejection. Return full source change AND one new plain unittest file; no class fixtures, setup or existing test edits."
+    else:full=goal_for(grant,grant["goal"])+source_correction_instruction(detail)
     if len(full.encode())<=profile.PLAN_LIMIT:return full
     scope=("\nSame scope: only numeric literals or comparison/arithmetic operators with numeric literal operand "
            "in approved existing pure functions of telemetry.py, measure_import.py, measure_compare.py. ")
+    if grant["action"]==DATA_GUARD_ACTION:
+        scope=("\nSame scope: duplicate_next_page in jodata/duplicate_pages.py only. Strengthen processed exact int validation "
+               "or add phase/limit rejection guards at entry. Preserve all valid behavior and cursor/completion logic. ")
     if grant["action"]==GUARD_ACTION:
         scope+=("Or pure numeric ValueError guards at layout return or prepare metadata; preserve all statements; "
                 "math.isfinite, any/all over combined Series.points. ")
@@ -236,13 +253,16 @@ def source_retry_goal(grant,detail):
            "call":"Only direct domain calls, simple builtins, self assertions/subTest.",
            "method":"Only test_*(self) methods, no helpers, defaults, annotations or decorators.",
            "source_scope":"Preserve all original source except the authorized numeric edit/guard."}
-    return grant["goal"]+scope+"Fix: "+short.get(detail,SOURCE_CORRECTION_HINTS[detail])
+    return grant["goal"]+scope+"Fix: "+("Only strengthen the exact pagination input validation; preserve other statements." if grant["action"]==DATA_GUARD_ACTION and detail=="source_scope" else short.get(detail,SOURCE_CORRECTION_HINTS[detail]))
 
 
 def source_ci_repair_goal(grant,diagnostics):
     """Repair the existing candidate, never rewrite its acceptance tests."""
     scope=("\nConfirmed failed PR tests. Change only previously changed source files, relative to original main: "
            "numeric literals or comparison/arithmetic operators with numeric literal operand in approved pure functions. ")
+    if grant["action"]==DATA_GUARD_ACTION:
+        scope=("\nConfirmed failed PR tests. Change only previously changed duplicate_next_page input guards for exact int processed, "
+               "valid phase and limit. Keep cursor/completion logic and all valid behavior unchanged. ")
     if grant["action"]==GUARD_ACTION:
         scope+=("Or pure numeric ValueError guards at layout return or prepare metadata, preserving all other statements; "
                 "math.isfinite, any/all over combined Series.points. ")
@@ -582,18 +602,65 @@ def guard_source_change(path,before,after):
     return True
 
 
+def source_paths(action):
+    return {DATA_SOURCE_PATH} if action==DATA_GUARD_ACTION else set(CODE_FUNCTIONS)
+
+
+def data_guard_source_change(before,after):
+    """Only exact input-validation edits to the pure pagination function.
+
+    Compare complete AST against original source; no new calls except type(),
+    no cursor advancement or completion changes, no database/deletion paths.
+    Existing invalid-value error codes stay stable. Phase/limit guards are
+    optional and may only reject invalid values at function entry.
+    """
+    need(type(before) is str and type(after) is str,"PROJECT_CODE_SCOPE")
+    try:old=ast.parse(before.encode("utf-8"));new=ast.parse(after.encode("utf-8"))
+    except (SyntaxError,UnicodeError):raise ValueError("PROJECT_CODE_SCOPE") from None
+    need(_dump(old)!=_dump(new),"PROJECT_CODE_SCOPE")
+    def find(tree):
+        hits=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="duplicate_next_page"]
+        need(len(hits)==1,"PROJECT_CODE_SCOPE");return hits[0]
+    a,b=find(old),find(new)
+    original=_dump(ast.parse('if not 0 <= processed <= len(rows):\n    raise ValueError("DUPLICATE_PAGE_PROGRESS")').body[0])
+    def statement(code):return _dump(ast.parse(code).body[0])
+    phase=statement('if phase not in ("priority", "sweep"):\n    raise ValueError("DUPLICATE_PAGE_PHASE")')
+    limit=statement('if type(limit) is not int or not 1 <= limit <= 240:\n    raise ValueError("DUPLICATE_PAGE_LIMIT")')
+    accepted_progress={statement('if type(processed) is not int or not 0 <= processed <= len(rows):\n    raise ValueError("DUPLICATE_PAGE_PROGRESS")'),
+                       statement('if type(processed) != int or not 0 <= processed <= len(rows):\n    raise ValueError("DUPLICATE_PAGE_PROGRESS")')}
+    separate=statement('if type(processed) is not int:\n    raise ValueError("DUPLICATE_PAGE_PROGRESS")')
+    def normalize(fn):
+        at=1 if fn.body and plain_doc(fn.body[0]) else 0
+        seen=[]
+        while at<len(fn.body) and _dump(fn.body[at]) in {phase,limit,separate}:
+            shape=_dump(fn.body[at]);label="phase" if shape==phase else "limit" if shape==limit else "progress"
+            need(label not in seen,"PROJECT_CODE_SCOPE");seen.append(label);del fn.body[at]
+        need(at<len(fn.body),"PROJECT_CODE_SCOPE")
+        shape=_dump(fn.body[at]);need(shape==original or shape in accepted_progress,"PROJECT_CODE_SCOPE")
+        if shape in accepted_progress:
+            need("progress" not in seen,"PROJECT_CODE_SCOPE");seen.append("progress")
+            fn.body[at]=ast.parse('if not 0 <= processed <= len(rows):\n    raise ValueError("DUPLICATE_PAGE_PROGRESS")').body[0]
+        return seen
+    old_checks,new_checks=normalize(a),normalize(b)
+    need(set(old_checks)<set(new_checks) and [x for x in new_checks if x in old_checks]==old_checks
+         and _dump(old)==_dump(new),"PROJECT_CODE_SCOPE")
+    return True
+
+
 def code_candidate_scope(state,files,context):
+    action=state["grant"]["action"]
     selected={p for p,v in context.items() if v is None}
     need(len(selected)==1 and selected<=set(files) and all(test_path(p) for p in selected)
          and bool(set(files)-selected)
-         and set(files)-selected<=set(CODE_FUNCTIONS)&set(context),"PROJECT_CODE_SCOPE")
+         and set(files)-selected<=source_paths(action)&set(context),"PROJECT_CODE_SCOPE")
     for path in set(files)-selected:
-        if state["grant"]["action"]==GUARD_ACTION:
+        if action==DATA_GUARD_ACTION:data_guard_source_change(context[path],files[path])
+        elif action==GUARD_ACTION:
             try:numeric_source_change(path,context[path],files[path])
             except ValueError:guard_source_change(path,context[path],files[path])
         else:numeric_source_change(path,context[path],files[path])
     raw=files[next(iter(selected))]
-    test_source(raw,CODE_ACTION)
+    test_source(raw,DATA_GUARD_ACTION if action==DATA_GUARD_ACTION else CODE_ACTION)
     # The syntax gate must inspect the same program Python would load from
     # its actual UTF-8 blob, including any proposed coding declaration.
     try:
@@ -621,7 +688,7 @@ def source_repair_scope(state,files,baseline,current):
     """
     changed=set(state["changed_paths"])
     need(state["grant"]["action"] in SOURCE_ACTIONS and bool(files)
-         and set(baseline)==set(current) and set(files)<=changed&set(CODE_FUNCTIONS)
+         and set(baseline)==set(current) and set(files)<=changed&source_paths(state["grant"]["action"])
          and {p for p in current if current[p]!=baseline[p]}==changed,
          "PROJECT_CODE_SCOPE")
     old_delta={p:current[p] for p in changed}
@@ -729,7 +796,11 @@ def merge_preflight(remote,state):
              and len(additions)==1 and all(test_path(p) and new[p]["mode"]=="100644" for p in additions)
              and changed==set(state["changed_paths"]) and all(new[k]["mode"]==old[k]["mode"]=="100644" for k in changed-additions),
              "PROJECT_CODE_SCOPE")
-        code_candidate_scope(state,remote.source(after,sorted(changed)),remote.source(before,state["paths"]))
+        candidate=remote.source(after,sorted(changed))
+        # GitHub.source automatically adds the project's read-only AGENTS.md.
+        # Only actual changed paths are candidate edits; the full reference
+        # context still contains AGENTS.md and is checked separately above.
+        code_candidate_scope(state,{path:candidate[path] for path in changed},remote.source(before,state["paths"]))
     else:
         need(root==state["tree"] and candidate==d["tree"] and len(additions)==1
              and all(new.get(k)==v for k,v in old.items())

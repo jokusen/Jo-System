@@ -1,6 +1,6 @@
 {
-  "source_revision": "5de33ee149490b7747b802e95999f16159e496ac",
-  "source_kind": "operator-authorized tracked original source; no private repository history",
+  "source_revision": "ccd1a61264692ae020d5094ef41ad7d3e5ca456c",
+  "source_kind": "operator-authorized tracked original source; source-only prepared revision, no private repository history or deployment claim",
   "profile": "reference; example bindings; not an installation of the production operator",
   "files": [
     {
@@ -75,8 +75,8 @@
     },
     {
       "path": "antigravity_project.py",
-      "original_sha256": "04c8388bdccd2ddf6c04f47ba5482b0e21cebce9422dd9d2715287bbfe6b59ec",
-      "sha256": "04c8388bdccd2ddf6c04f47ba5482b0e21cebce9422dd9d2715287bbfe6b59ec",
+      "original_sha256": "396469e955042ca630bc386fc235c2a2129ec7f8ef7ee4a745ae12b45f4b3b33",
+      "sha256": "396469e955042ca630bc386fc235c2a2129ec7f8ef7ee4a745ae12b45f4b3b33",
       "adapted": false,
       "license": "EUPL-1.2"
     },
@@ -284,6 +284,36 @@
       "license": "CC-BY-SA-4.0"
     },
     {
+      "path": "docs/JOTASKS_WORKLIST.md",
+      "original_path": "docs/PROTECTED_PROJECT_INTEGRATION.md",
+      "original_sha256": "c0ff716d3d2fc4288ec53f7afdac777400b58fce4b429226445513f573504557",
+      "sha256": "3daee2c118bd9f68fbdd8f26e28d0f5593c504a726493b38228bb98bea2c87d9",
+      "adapted": true,
+      "license": "CC-BY-SA-4.0",
+      "excerpt": true
+    },
+    {
+      "path": "docs/PUBLIC_DEVELOPMENT.md",
+      "original_sources": [
+        {
+          "path": "docs/PROVIDER_RESILIENCE.md",
+          "sha256": "170e2fac8a28c1775eb5fa715c9dbc5dce80c863db35701a2456ea57dba85b45"
+        },
+        {
+          "path": "docs/PROJECT_BOUNDARIES.md",
+          "sha256": "9aa50a4637d7f7a9042cd9b243f017bebd4770df3536eb7275526d292c112376"
+        },
+        {
+          "path": "docs/DEVELOPMENT_RELIABILITY.md",
+          "sha256": "36e4caa7103ce4322296413176745e77cb51f8627bdeac161e71732258237aca"
+        }
+      ],
+      "sha256": "f454a9036737a13a2183dfe33bf17aec5db4ae52124d3c961095a04a6c6e415e",
+      "adapted": true,
+      "license": "CC-BY-SA-4.0",
+      "excerpt": true
+    },
+    {
       "path": "github_broker.py",
       "original_sha256": "b78cd2946509fa0dadee0c8f884c6e6844190abbb0fd36cce327d8050c07b0a8",
       "sha256": "b78cd2946509fa0dadee0c8f884c6e6844190abbb0fd36cce327d8050c07b0a8",
@@ -411,8 +441,8 @@
     },
     {
       "path": "jocontrol_view.py",
-      "original_sha256": "b41ca8ad69d2aecceb06f0517d3598bea7d108fdfaf656b2ca0f661991ca3ef1",
-      "sha256": "e0b04cb53a70daf361bd660168b8f98c46858f06e999a2174f1f7674f902285a",
+      "original_sha256": "09d2f2137fbbd4a3caa82cceb92aa953393e613fb6828b9eadfd382a67114722",
+      "sha256": "d67be3bbe8ee55455aea81be9ed534cfb8aa8604514e4a91ecfe33476d2eb6e8",
       "adapted": true,
       "license": "EUPL-1.2"
     },
@@ -432,8 +462,8 @@
     },
     {
       "path": "jotasks.py",
-      "original_sha256": "99d35aa0a92ce44b3158dc4f2c9ebc298c62a5f2b40dc652ad13fc0191f8bc7c",
-      "sha256": "dd1960cc3a609655188be0f2105c081691c414068f38c5082472a725e9cb0869",
+      "original_sha256": "419d83279ae4b6ab31edf66fa8becebf821c2f6d4ddce3c91fbed3c896047ba1",
+      "sha256": "75331eae8220fe3abb43b1e3ed1518294a29689282df5c0e9f04a7eca5c6b856",
       "adapted": true,
       "license": "EUPL-1.2"
     },
@@ -873,8 +903,8 @@
     },
     {
       "path": "project_integration.py",
-      "original_sha256": "232ccc677445ec0168fee141f9c3ff2dba683a9af243f57b6475b17c6fdbfb19",
-      "sha256": "232ccc677445ec0168fee141f9c3ff2dba683a9af243f57b6475b17c6fdbfb19",
+      "original_sha256": "529682c363f7036ec313f3b8830078985cd75a887dece52099294ed7d7bdee85",
+      "sha256": "529682c363f7036ec313f3b8830078985cd75a887dece52099294ed7d7bdee85",
       "adapted": false,
       "license": "EUPL-1.2"
     },
@@ -1597,6 +1627,13 @@
       "path": "tests/test_jodata_scope_review.py",
       "original_sha256": "1e88178f4c717747e8735c1fbb208b5093e7dd110eb4c92b3f84ab800b1ee420",
       "sha256": "2f7c55a83560430b78ac91ec350ce507b220e7512407ebcf1f211adb0b43089d",
+      "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_jodata_worklist.py",
+      "original_sha256": "5d4db05408b669f69e13ec428e12a8b753df9b74d03ccfaa8875029eda099cac",
+      "sha256": "ebfd19f9daf77b0c0499c7d9d04eaff4301800b7753cc8aeebd30672be5d1f6a",
       "adapted": true,
       "license": "EUPL-1.2"
     },
