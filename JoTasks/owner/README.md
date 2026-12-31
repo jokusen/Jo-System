@@ -51,6 +51,8 @@ Geräte-/Anbieterabnahme.
 gezielten Profilanpassungen und neuen Regressionen nachvollziehbar auf.
 Die [geschützte projektübergreifende Arbeitsliste](docs/JOTASKS_WORKLIST.md) und die eng begrenzten JoData-Eingabeprüfungen sind mit den ursprünglichen Tests enthalten. Der neue Quellstand ist nicht als produktiv installiert bestätigt. Die spätere geprüfte Quellkorrektur öffnet die Arbeitslistenvorschau mit dem vorhandenen lesenden SQLite-Adapter (keine WAL-Umschaltung oder neue Datenbank) und schließt GitHub-Statuszeilen ohne passende Herkunft aus. Die originale Review-Suite bleibt gemeinsam mit den bereits öffentlichen, strengeren Prüfungen erhalten; die Vorschau ist keine Ausführungsberechtigung.
 
+Die geprüfte Wiederverwendung vorhandener Pull Requests aus dem nachfolgenden ursprünglichen Quellstand `5cb3fa1` unterstützt eine exakte, unveränderliche Basis-, Kopf- und Baumbindung mit eigener lokaler Betreiberfreigabe. Die vorhandene Warteschlange und geschützte CI-/Merge-Prüfung werden wiederverwendet; kein Modellaufruf für bereits geprüfte Änderungen, keine Erweiterung bestehender Freigaben. Die öffentliche Referenz verwendet ausschließlich die synthetischen Repository-Bindungen; der echte Transport wird in Tests nur simuliert.
+
 Historische private Betriebsakten, Rohprotokolle, Konfigurationen,
 Schlüssel, Datenbanken, private Repository-Historie und Modelle fehlen
 bewusst. Die bisherigen öffentlich nutzbaren read-only Adapter im

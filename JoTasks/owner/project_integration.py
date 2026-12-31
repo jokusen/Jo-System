@@ -19,6 +19,7 @@ CODE_ACTION = "public-jodiag-numeric-fix-protected-merge-v1"
 GUARD_ACTION = "public-jodiag-numeric-guard-protected-merge-v2"
 DATA_GUARD_ACTION = "public-jodata-pagination-guard-protected-merge-v1"
 SOURCE_ACTIONS = frozenset((CODE_ACTION, GUARD_ACTION, DATA_GUARD_ACTION))
+REVIEW_ACTION = "public-exact-reviewed-pr-protected-merge-v1"
 ACTIONS_APP = 15368
 INSTRUCTION = ("\nIntegration scope: add exactly ONE new top-level tests/test_*.py "
                "ordinary unittest file for jodiag.telemetry. Import unittest "
@@ -119,11 +120,33 @@ SCOPES[DATA_GUARD_ACTION]=dict(SCOPES[DATA_ACTION],instruction=(
 NEW_ACTIONS={"jodiag":DIAG_ACTION,"jodata":DATA_ACTION}
 
 
+# This is a separate operator approval of an already reviewed immutable
+# revision, never an extension of a generated-code or draft-only grant.
+REVIEW_REFERENCE = re.compile(r"(JoData|JoDiag): PR #?([1-9][0-9]{0,6}) übernehmen",re.I)
+REVIEW_PIN = re.compile(r"(JoData|JoDiag): PR #([1-9][0-9]{0,6}) übernehmen; Basis ([0-9a-f]{40}); Kopf ([0-9a-f]{40}); Baum ([0-9a-f]{40})")
+
+
+def reviewed_pin(goal):
+    m=REVIEW_PIN.fullmatch(goal) if type(goal) is str else None
+    if not m:return None
+    return {"project":m[1].lower(),"pr":int(m[2]),"base":m[3],"head":m[4],"tree":m[5]}
+
+
+def reviewed_goal(pin):
+    name={"jodata":"JoData","jodiag":"JoDiag"}[pin["project"]]
+    return f'{name}: PR #{pin["pr"]} übernehmen; Basis {pin["base"]}; Kopf {pin["head"]}; Baum {pin["tree"]}'
+
+
 def enabled(grant):
-    return grant.get("action") in SCOPES
+    return grant.get("action") in SCOPES or grant.get("action")==REVIEW_ACTION
 
 
 def valid_action(grant):
+    if grant.get("action")==REVIEW_ACTION:
+        pin=reviewed_pin(grant.get("goal"))
+        return (pin is not None and pin["project"]==grant.get("project")
+                and grant.get("provider")=="reviewed" and "routing" not in grant
+                and "automatic_fallback" not in grant and "decompose" not in grant)
     return grant.get("action")==DRAFT or (enabled(grant) and
         grant.get("project")==SCOPES[grant["action"]]["project"]
         and type(grant.get("routing")) is dict and grant["routing"].get("version")==3
@@ -131,7 +154,7 @@ def valid_action(grant):
 
 
 def goal_for(grant,goal):
-    return goal+SCOPES[grant["action"]]["instruction"] if enabled(grant) else goal
+    return goal+SCOPES[grant["action"]]["instruction"] if grant["action"] in SCOPES else goal
 
 
 def test_path(path):
@@ -780,9 +803,89 @@ class MergeReadinessPending(ValueError):
         super().__init__("PROJECT_INTEGRATION_PENDING")
 
 
+def review_snapshot(remote,number,expected=None):
+    """Only exact, current, same-repository, operator-reviewed PR contents.
+
+    No rebase, replacement PR, source execution or model dispatch. CI/rules,
+    file modes, deletions and non-project paths remain outside the scope.
+    A bounded linear ancestry proof supports multi-commit reviewed packages.
+    """
+    need(remote.project in NEW_ACTIONS and type(number) is int and 0<number<=9999999,"PROJECT_REVIEW_SCOPE")
+    base=remote.verify();protected(remote,base)
+    pr=remote.api("pulls/"+str(number));repo=remote.policy["repository"]
+    head=pr["head"]["sha"];branch=pr["head"]["ref"]
+    need(pr["number"]==number and pr["state"]=="open" and pr.get("merged") is False
+         and type(pr["draft"]) is bool and pr["head"]["repo"]["full_name"]==repo
+         and pr["base"]["repo"]["full_name"]==repo and pr["base"]["sha"]==base and pr["base"]["ref"]=="main"
+         and type(head) is str and profile.PROJECT_SHA.fullmatch(head) and head!=base
+         and type(branch) is str and 0<len(branch)<=180 and re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_./-]*",branch)
+         and all(part not in ("", ".", "..") and not part.startswith(".") for part in branch.split("/"))
+         and branch!="main" and remote.api("git/ref/heads/"+branch)["object"]["sha"]==head,
+         "PROJECT_REVIEW_CHANGED")
+    if expected is not None:
+        need((remote.project,number,base,head)==(expected["project"],expected["pr"],expected["base"],expected["head"]),"PROJECT_REVIEW_CHANGED")
+    cursor=head;seen=set()
+    while cursor!=base:
+        need(cursor not in seen and len(seen)<32,"PROJECT_REVIEW_BASE")
+        seen.add(cursor);c=remote.api("git/commits/"+cursor)
+        need(c["sha"]==cursor and len(c["parents"])==1,"PROJECT_REVIEW_BASE")
+        cursor=c["parents"][0]["sha"]
+        need(type(cursor) is str and profile.PROJECT_SHA.fullmatch(cursor),"PROJECT_REVIEW_BASE")
+    root,before=remote.tree(base);candidate,after=remote.tree(head)
+    pin={"project":remote.project,"pr":number,"base":base,"head":head,"tree":candidate}
+    need(expected is None or pin==expected,"PROJECT_REVIEW_CHANGED")
+    old={x["path"]:x for x in before};new={x["path"]:x for x in after}
+    changed=sorted(k for k in new if new[k]!=old.get(k))
+    need(set(old)<=set(new) and 0<len(changed)<=80 and all(new[k]["mode"]==old.get(k,{"mode":"100644"})["mode"]=="100644" for k in changed),"PROJECT_REVIEW_SCOPE")
+    # The only exceptional CI-support edit is the existing independently
+    # pinned test-count guard, increasing exactly with added runtime tests.
+    from antigravity_project import COUNT_DRIVER, runtime_test_increment, count_driver_update, test_methods
+    need(all(profile.project_path(remote.project,k) or (remote.project=="jodata" and k==COUNT_DRIVER) for k in changed),"PROJECT_REVIEW_SCOPE")
+    need(not any(k.startswith("runtime/systemd/") or k.startswith("runtime/ops/") for k in changed),"PROJECT_REVIEW_SCOPE")
+    existing_tests=[k for k in changed if k in old and k.endswith(".py") and (k.startswith("tests/") or "/tests/" in k)]
+    if existing_tests:
+        previous=remote.source(before,existing_tests);proposed=remote.source(after,existing_tests)
+        for path in existing_tests:
+            prior=test_methods(previous[path]);current=test_methods(proposed[path])
+            need(all(current.get(k)==v for k,v in prior.items()),"PROJECT_EXISTING_TEST_CHANGED")
+    if COUNT_DRIVER in changed:
+        paths=[k for k in changed if k.startswith("runtime/tests/")]
+        baseline=remote.source(before,paths);updated=remote.source(after,paths)
+        original=remote.count_driver(before)
+        need(remote.count_driver(after)==count_driver_update(original,original,runtime_test_increment(baseline,updated)),"PROJECT_TEST_COUNT_UNCERTAIN")
+    # Re-observe the identity after the tree/ancestry reads. Only the exact
+    # signed pin may advance; a later protection check precedes the merge.
+    remote.verify(base);latest=remote.api("pulls/"+str(number))
+    need(latest["state"]=="open" and latest.get("merged") is False and latest["head"]["sha"]==head
+         and latest["head"]["ref"]==branch and latest["base"]["sha"]==base
+         and latest["head"]["repo"]["full_name"]==repo and latest["base"]["repo"]["full_name"]==repo
+         and latest["base"]["ref"]=="main" and latest["draft"] is pr["draft"],"PROJECT_REVIEW_CHANGED")
+    return {"pin":pin,"base_tree":root,"paths":changed,"branch":branch,"draft":pr["draft"]}
+
+
+def verify_review_delivery(remote,state):
+    g=state["grant"];d=state["delivery"];pin=reviewed_pin(g["goal"])
+    need(valid_action(g) and pin is not None and remote.project==pin["project"]
+         and state["base"]==pin["base"] and d["head"]==pin["head"] and d["tree"]==pin["tree"] and d["pr"]==pin["pr"],"PROJECT_REVIEW_CHANGED")
+    # Immutable tree and full scope were inspected at adoption and again at
+    # merge preflight. Polls only need to re-observe exact custody and base.
+    remote.verify(pin["base"])
+    pr=remote.api("pulls/"+str(pin["pr"]));repo=remote.policy["repository"]
+    need(pr["number"]==pin["pr"] and pr["state"]=="open" and pr.get("merged") is False
+         and type(pr["draft"]) is bool and pr["head"]["sha"]==pin["head"]
+         and pr["head"]["ref"]==d["branch"] and pr["base"]["sha"]==pin["base"] and pr["base"]["ref"]=="main"
+         and pr["head"]["repo"]["full_name"]==repo and pr["base"]["repo"]["full_name"]==repo
+         and remote.api("git/ref/heads/"+d["branch"])["object"]["sha"]==pin["head"],"PROJECT_REVIEW_CHANGED")
+    c=remote.api("git/commits/"+pin["head"])
+    need(c["sha"]==pin["head"] and c["tree"]["sha"]==pin["tree"],"PROJECT_REVIEW_CHANGED")
+    if state["phase"] in ("await_ci","merge_ready"):
+        need(pr["draft"] is False,"PROJECT_REVIEW_CHANGED")
+    return {"draft":pr["draft"]}
+
+
 def merge_preflight(remote,state):
     g=state["grant"]
-    need(valid_action(g) and enabled(g) and remote.project==SCOPES[g["action"]]["project"]
+    need(valid_action(g) and enabled(g) and remote.project==g["project"]
          and state["phase"]=="merge_ready","PROJECT_INTEGRATION_SCOPE")
     d=state["delivery"];base=state["base"];proof=state["proof"]
     protected(remote,base)
@@ -790,7 +893,12 @@ def merge_preflight(remote,state):
     root,before=remote.tree(base);candidate,after=remote.tree(d["head"])
     old={x["path"]:x for x in before};new={x["path"]:x for x in after}
     additions=set(new)-set(old)
-    if g["action"] in SOURCE_ACTIONS:
+    if g["action"]==REVIEW_ACTION:
+        need(root==state["tree"] and candidate==d["tree"],"PROJECT_REVIEW_CHANGED")
+        snapshot=review_snapshot(remote,d["pr"],reviewed_pin(g["goal"]))
+        need(snapshot["base_tree"]==state["tree"] and snapshot["paths"]==state["changed_paths"]
+             and snapshot["branch"]==d["branch"] and snapshot["draft"] is False,"PROJECT_REVIEW_CHANGED")
+    elif g["action"] in SOURCE_ACTIONS:
         changed={k for k in new if new[k]!=old.get(k)}
         need(root==state["tree"] and candidate==d["tree"] and set(old)<=set(new)
              and len(additions)==1 and all(test_path(p) and new[p]["mode"]=="100644" for p in additions)
@@ -974,7 +1082,7 @@ def rollback_draft(remote,state,checkpoint):
     need(remote.api("git/ref/heads/"+branch,absent=True) is None,"PROJECT_ROLLBACK_UNCERTAIN")
     d={"branch":branch,"base":sha,"tree":root,"step":"commit_intent"}
     checkpoint(d)
-    c=remote.api("git/commits",{"message":"JoTasks: Rückbau geprüfter Änderung" if state["grant"]["action"] in SOURCE_ACTIONS else "JoTasks: Rückbau geprüfter Testergänzung","tree":root,"parents":[sha]})
+    c=remote.api("git/commits",{"message":"JoTasks: Rückbau geprüfter Änderung" if state["grant"]["action"] in SOURCE_ACTIONS or state["grant"]["action"]==REVIEW_ACTION else "JoTasks: Rückbau geprüfter Testergänzung","tree":root,"parents":[sha]})
     head=c["sha"]
     need(profile.PROJECT_SHA.fullmatch(head) and c["tree"]["sha"]==root
          and [p["sha"] for p in c["parents"]]==[sha],"PROJECT_ROLLBACK_UNCERTAIN")

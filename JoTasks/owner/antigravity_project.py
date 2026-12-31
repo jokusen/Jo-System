@@ -165,6 +165,8 @@ def choose_provider(cfg,goal,*,allowed=None):
 
 
 def valid_provider_grant(grant):
+    if grant.get("action")==integration.REVIEW_ACTION:
+        return grant.get("provider")=="reviewed" and "routing" not in grant
     # Backward compatibility: old grants retain their original fixed provider.
     if "routing" not in grant:
         return ("provider" not in grant or grant["provider"]==provider_for(grant["goal"]))
@@ -334,8 +336,15 @@ def worklist_lines(goal):
 
 
 def worklist_items(goal):
-    items=[]
+    items=[];reviewed=set()
     for line in worklist_lines(goal):
+        pin=integration.reviewed_pin(line)
+        if pin is not None:
+            identity=(pin["project"],pin["pr"])
+            need(identity not in reviewed,"PROJECT_WORKLIST_INPUT");reviewed.add(identity)
+            items.append({"project":pin["project"],"action":integration.REVIEW_ACTION,"goal":line})
+            continue
+        need(not integration.REVIEW_REFERENCE.fullmatch(line),"PROJECT_REVIEW_PIN_REQUIRED")
         project=project_for(line)
         need(project in ORDER_ACTIONS and re.match(r"^(JoData|JoDiag)\s*:",line,re.I)
              and requested_provider(line) is None and not requested_work(line),"PROJECT_WORKLIST_SCOPE")
@@ -390,7 +399,13 @@ def checked_worklist(grant,o):
     goals=worklist_lines(o["goal"]);items=o["items"]
     need(len(goals)==len(items) and 0<=o["index"]<len(items)
          and len(o["previous"])==o["index"] and grant["nonce"]==order_nonce(o["nonce"],o["index"]),"PROJECT_ORDER_GRANT")
+    reviewed=set()
     for line,item in zip(goals,items):
+        if type(item) is dict and item.get("action")==integration.REVIEW_ACTION:
+            pin=integration.reviewed_pin(line)
+            need(pin is not None and item=={"project":pin["project"],"action":integration.REVIEW_ACTION,"goal":line},"PROJECT_ORDER_GRANT")
+            identity=(pin["project"],pin["pr"]);need(identity not in reviewed,"PROJECT_ORDER_GRANT");reviewed.add(identity)
+            continue
         need(type(item) is dict and set(item)=={"project","action","goal"} and item["goal"]==line
              and project_for(line)==item["project"] and item["project"] in ORDER_ACTIONS
              and item["action"] in ({ORDER_ACTIONS[item["project"]]}|{a for a in integration.SOURCE_ACTIONS if integration.SCOPES[a]["project"]==item["project"]})
@@ -489,7 +504,9 @@ def insert_project(conn,project,goal,nonce,action,provider,routing,key,at,order=
         VALUES(?, ?, 50,'queued','jocontrol',?,?)""",
         (KIND,profile.PROJECTS[project]["repository"].split("/")[-1]+": Entwicklungsauftrag",PREFIX+nonce,at)).lastrowid
     grant={"id":parent,"nonce":nonce,"approval":secrets.token_hex(16),
-           "project":project,"goal":goal,"provider":provider,"routing":routing,"action":action}
+           "project":project,"goal":goal,"provider":provider,"action":action}
+    if action!=integration.REVIEW_ACTION:grant["routing"]=routing
+    else:need(provider=="reviewed" and routing is None and integration.valid_action(grant),"PROJECT_REVIEW_SCOPE")
     if automatic_fallback and provider in ("gemini","codex") and routing["reason"]!="manual":
         grant["automatic_fallback"]=True
     if order is not None:
@@ -498,7 +515,7 @@ def insert_project(conn,project,goal,nonce,action,provider,routing,key,at,order=
     if decompose:
         grant["decompose"]=True
         checked_decomposition(grant)
-    state={"grant":grant,"phase":"decompose_catalog" if decompose else "catalog"}
+    state={"grant":grant,"phase":"review_catalog" if action==integration.REVIEW_ACTION else "decompose_catalog" if decompose else "catalog"}
     # Version new generic requests without changing historical signed requests.
     if (action==integration.DRAFT and provider in ("gemini","codex")
             and len((goal+GENERIC_TEST_CONTRACT+GENERIC_TEST_CORRECTION).encode("utf-8"))<=profile.PLAN_LIMIT):
@@ -523,7 +540,8 @@ def finish_order_step(db,cfg,row,state,key,at,clock):
     receipt=order_receipt(state)
     index=o["index"]+1;goal=goals[index];nonce=order_nonce(o["nonce"],index)
     item=o["items"][index] if o["version"]==3 else g
-    try:provider,routing=choose_provider(cfg,goal,allowed=("gemini","codex") if item["action"] in integration.SOURCE_ACTIONS or o["version"]==3 else None)
+    try:
+        provider,routing=("reviewed",None) if item["action"]==integration.REVIEW_ACTION else choose_provider(cfg,goal,allowed=("gemini","codex") if item["action"] in integration.SOURCE_ACTIONS or o["version"]==3 else None)
     except ValueError as exc:
         if str(exc) not in ("PROJECT_WORK_DISABLED","PROJECT_SELECTED_PROVIDER_UNAVAILABLE","PROJECT_PROVIDERS_UNAVAILABLE"):raise
         with db() as c:change(c,row,state|{"phase":"order_wait"},"queued",at,
@@ -655,8 +673,25 @@ def admit_worklist(db,cfg,goal,nonce,*,session_check,origin_verified,key,at):
             need(old.get("order")==order and all(old[k]==first[k] for k in first),"PROJECT_DUPLICATE")
             return prior["id"]
         need(not c.execute("SELECT 1 FROM jobs WHERE kind IN (?,?,?) AND status IN ('queued','running')",ACTIVE_KINDS).fetchone(),"NATIVE_PLAN_BUSY")
-        provider,routing=choose_provider(cfg,first["goal"],allowed=("gemini","codex"))
+        provider,routing=("reviewed",None) if first["action"]==integration.REVIEW_ACTION else choose_provider(cfg,first["goal"],allowed=("gemini","codex"))
         return insert_project(c,first["project"],first["goal"],nonce,first["action"],provider,routing,key,at,order,automatic_fallback=True)
+
+
+def admit_reviewed(db,cfg,goal,nonce,*,session_check,origin_verified,key,at):
+    need(session_check() is True and origin_verified is True,"PROJECT_AUTH")
+    batch.require_runtime()
+    pin=integration.reviewed_pin(goal)
+    need(pin is not None and type(nonce) is str and profile.ID.fullmatch(nonce),"PROJECT_REVIEW_PIN_REQUIRED")
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        need(session_check() is True,"PROJECT_AUTH")
+        prior=c.execute("SELECT * FROM jobs WHERE source_ref=?",(PREFIX+nonce,)).fetchone()
+        if prior is not None:
+            g=load(prior,key)["grant"]
+            need(g["action"]==integration.REVIEW_ACTION and g["goal"]==goal and "order" not in g,"PROJECT_DUPLICATE")
+            return prior["id"]
+        need(not c.execute("SELECT 1 FROM jobs WHERE kind IN (?,?,?) AND status IN ('queued','running')",ACTIVE_KINDS).fetchone(),"NATIVE_PLAN_BUSY")
+        return insert_project(c,pin["project"],goal,nonce,integration.REVIEW_ACTION,"reviewed",None,key,at)
 
 
 def repair_goal(state):
@@ -1219,6 +1254,8 @@ class GitHub:
         return delivery
 
     def verify_delivery(self,state):
+        if state["grant"]["action"]==integration.REVIEW_ACTION:
+            return integration.verify_review_delivery(self,state)
         d=state["delivery"]; base=state["base"]
         need(d["branch"]=="jotasks/development-"+state["grant"]["nonce"],"PROJECT_DELIVERY_CHANGED")
         parent=d.get("parent",base)
@@ -1251,6 +1288,9 @@ class GitHub:
                      and r["id"]>0 and r["id"] not in seen and type(r["run_attempt"]) is int
                      and r["run_attempt"]>0,"PROJECT_CI_UNCERTAIN")
                 seen.add(r["id"])
+                if state["grant"]["action"]==integration.REVIEW_ACTION:
+                    need(r.get("repository",{}).get("id")==p["repository_id"]
+                         and r.get("head_repository",{}).get("id")==p["repository_id"],"PROJECT_CI_UNCERTAIN")
                 associations=r["pull_requests"]
                 need(type(associations) is list and bool(associations)
                      and all(type(a["number"]) is int and profile.PROJECT_SHA.fullmatch(a["head"]["sha"])
@@ -1422,7 +1462,7 @@ def retry_read_only(row, key, error, at):
         return None
     original=load(row,key)
     phase=original["phase"]
-    if phase not in ("catalog","decompose_catalog","decompose_ready","edit_ready","repair_ready","work_wait","await_ci",
+    if phase not in ("catalog","decompose_catalog","decompose_ready","edit_ready","repair_ready","work_wait","await_ci","review_catalog","review_ci","review_ready_observe",
                      "merge_ready","merge_observe","await_main_ci","rollback_ready","order_wait"):
         return None
     first=original.get("read_retry_since",at)
@@ -1430,7 +1470,8 @@ def retry_read_only(row, key, error, at):
         return None
     deadline=first+READ_RETRY_WINDOW
     if phase=="work_wait":deadline=min(deadline,original["work_transport"]["expires_at"])
-    if phase=="await_ci":deadline=min(deadline,original["ci_started"]+1800)
+    if phase in ("await_ci","review_ci"):deadline=min(deadline,original["ci_started"]+1800)
+    if phase=="review_ready_observe":deadline=min(deadline,original["ready_intent"]["at"]+600)
     if phase=="merge_ready":deadline=min(deadline,original["merge_ready_since"]+900)
     if phase=="merge_observe":deadline=min(deadline,original["merge_intent"]["at"]+600)
     if phase in ("await_main_ci","rollback_ready"):deadline=min(deadline,original["main_ci_started"]+1800)
@@ -1447,12 +1488,14 @@ def recover(conn,at):
             s=json.loads(raw)
             observe=(integration.enabled(s["grant"]) and (
                 (s.get("phase")=="merge_observe" and type(s.get("merge_intent")) is dict)
+                or (s.get("phase")=="review_ready_observe" and s["grant"]["action"]==integration.REVIEW_ACTION and type(s.get("ready_intent")) is dict)
                 or (s.get("phase")=="await_main_ci" and type(s.get("main_retry")) is dict)
                 or (s.get("phase")=="await_ci" and s["grant"]["action"] in integration.SOURCE_ACTIONS
                     and type(s.get("pre_retry")) is dict)))
         except (ValueError,TypeError,KeyError,AttributeError):observe=False
         if observe:
-            outcome=("project_pr_ci_retry_wait" if s.get("phase")=="await_ci" else
+            outcome=("project_review_ready_observe" if s.get("phase")=="review_ready_observe" else
+                     "project_pr_ci_retry_wait" if s.get("phase")=="await_ci" else
                      "project_main_ci_retry_wait" if s.get("main_retry") else "project_merge_observe")
             conn.execute("UPDATE jobs SET status='queued',due=0,last_outcome=? WHERE id=? AND status='running' AND result=?",(outcome,job_id,raw))
     conn.execute("UPDATE jobs SET status='failed',finished=?,last_outcome='PROJECT_INTERRUPTED' WHERE kind=? AND status='running'",(at,KIND))
@@ -1762,6 +1805,61 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
         g=state["grant"]
         with db() as c:check_order_history(c,state,key)
         remote=GitHub(g["project"]) if github is None else github
+        if g["action"]==integration.REVIEW_ACTION:
+            # This grant has no model or source-publication phase. No fallback
+            # to the general planning, repair or delivery routes is allowed.
+            need(state["phase"] in ("review_catalog","review_ci","review_ready_observe","await_ci","merge_ready","merge_observe","await_main_ci","rollback_ready","order_wait"),"PROJECT_REVIEW_SCOPE")
+            if state["phase"] in ("review_catalog","review_ci","review_ready_observe"):
+                pin=integration.reviewed_pin(g["goal"])
+                if state["phase"]=="review_catalog":
+                    previous=[r for r in g.get("order",{}).get("previous",[]) if r.get("project")==g["project"]]
+                    need(not previous or previous[-1]["merged_sha"]==pin["base"],"PROJECT_BASE_CHANGED")
+                    snapshot=integration.review_snapshot(remote,pin["pr"],pin)
+                    state=state|{"base":pin["base"],"tree":snapshot["base_tree"],"changed_paths":snapshot["paths"],
+                        "delivery":{"pr":pin["pr"],"branch":snapshot["branch"],"head":pin["head"],"tree":pin["tree"],"step":"ci"},
+                        "phase":"review_ci","ci_started":clock()}
+                    state.pop("read_retry_since",None)
+                    with db() as c:change(c,row,state,"queued",now(),"project_review_ci",key)
+                    return True
+                if state["phase"]=="review_ready_observe":
+                    intent=state["ready_intent"]
+                    need(intent==pin|{"at":intent["at"]},"PROJECT_REVIEW_CHANGED")
+                    observed=remote.verify_delivery(state)
+                    state.pop("read_retry_since",None)
+                    if observed["draft"]:
+                        need(clock()-intent["at"]<=600,"PROJECT_REVIEW_READY_UNCONFIRMED")
+                        with db() as c:change(c,row,state,"queued",now(),"project_review_ready_observe",key,due=clock()+30)
+                    else:
+                        state=state|{"phase":"await_ci","ci_started":clock()}
+                        state.pop("proof",None)
+                        with db() as c:change(c,row,state,"queued",now(),"project_ci_pending",key,due=clock()+30)
+                    return True
+                proof=remote.ci(state)
+                if proof is None:
+                    need(clock()-state["ci_started"]<=1800,"PROJECT_CI_NOT_OBSERVED")
+                    with db() as c:change(c,row,state,"queued",now(),"project_review_ci",key,due=clock()+30)
+                    return True
+                state=state|{"proof":proof};state.pop("read_retry_since",None)
+                if not proof["passed"]:
+                    with db() as c:change(c,row,state|{"phase":"failed","reason":"PROJECT_CI_FAILED"},"failed",now(),"PROJECT_CI_FAILED",key)
+                    return True
+                integration.protected(remote,pin["base"])
+                observed=remote.verify_delivery(state)
+                if not observed["draft"]:
+                    with db() as c:change(c,row,state|{"phase":"merge_ready","merge_ready_since":clock()},"queued",now(),"project_merge_ready",key)
+                    return True
+                # The only draft metadata write: persist intent first. Even
+                # if the response is lost, never repeat the write.
+                state=state|{"phase":"review_ready_observe","ready_intent":pin|{"at":clock()}}
+                with db() as c:row=change(c,row,state,"running",now(),"project_review_ready_observe",key)
+                with db() as c:
+                    active=c.execute("SELECT * FROM jobs WHERE id=?",(row["id"],)).fetchone()
+                    need(active is not None and active["status"]=="running" and active["result"]==row["result"],"PROJECT_STATE_CHANGED")
+                    load(active,jocontrol_approval_http.read_key(cfg))
+                try:remote.transport.mark_reviewed_ready(remote.policy["repository"],pin["pr"])
+                except (RuntimeError,OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError):pass
+                with db() as c:change(c,row,state,"queued",now(),"project_review_ready_observe",key,due=clock()+30)
+                return True
         if state["phase"] in ("decompose_catalog","decompose_ready"):
             need(checked_decomposition(g),"PROJECT_DECOMPOSITION_GRANT")
             if state["phase"]=="decompose_ready":
@@ -1861,7 +1959,7 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
                 try:
                     reply=remote.api("pulls/"+str(intent["pr"])+"/merge",{
                         "sha":intent["head"],"merge_method":"merge",
-                        "commit_title":"JoTasks: geprüfte Offline-Zahlenkorrektur" if g["action"] in integration.SOURCE_ACTIONS else "JoTasks: geprüfte Offline-Testergänzung",
+                        "commit_title":"JoTasks: vorhandenen geprüften PR übernehmen" if g["action"]==integration.REVIEW_ACTION else "JoTasks: geprüfte Offline-Zahlenkorrektur" if g["action"] in integration.SOURCE_ACTIONS else "JoTasks: geprüfte Offline-Testergänzung",
                         "commit_message":"JoTasks-Request: "+g["nonce"]},method="PUT")
                     if type(reply) is dict and reply.get("merged") is True and type(reply.get("sha")) is str and profile.PROJECT_SHA.fullmatch(reply["sha"]):
                         state=state|{"merge_reply":reply["sha"]}
@@ -1986,7 +2084,7 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
                     return True
                 history=state.get("repair_history",[])
                 diagnostics=[]
-                if (not proof["passed"] and proof.get("failed_jobs")
+                if (g["action"]!=integration.REVIEW_ACTION and not proof["passed"] and proof.get("failed_jobs")
                         and len(history)<(1 if g["action"] in integration.SOURCE_ACTIONS else MAX_REPAIRS)):
                     # Only confirmed failures of the exact draft; infrastructure
                     # failures, unknown logs, repeated failures and uncertain
@@ -2327,6 +2425,7 @@ def summary(raw):
             result["preferred_provider"]=g["routing"]["preferred"]
         if integration.enabled(g):
             result["integration"]=True
+            if g["action"]==integration.REVIEW_ACTION:result["reviewed_pr_integration"]=True
             if g["action"] in integration.SOURCE_ACTIONS:result["numeric_code_integration"]=True
             if g["action"]==integration.GUARD_ACTION:result["numeric_guard_integration"]=True
             if g["action"]==integration.DATA_GUARD_ACTION:result["data_guard_integration"]=True

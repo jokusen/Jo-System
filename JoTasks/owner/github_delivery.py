@@ -272,6 +272,18 @@ class GitHubCLI:
             raise RuntimeError('GITHUB_RESPONSE_LIMIT')
         return json.loads(result.stdout)
 
+    def mark_reviewed_ready(self,repository,number):
+        # Narrow metadata transition for the already pinned reviewed PR.
+        # No model controls this call or the executable/repository selection.
+        need_repo=repository in ("jo-reference-owner/JoData","jo-reference-owner/JoDiag")
+        if not need_repo or type(number) is not int or not 0<number<=9999999:
+            raise ValueError("PROJECT_REVIEW_SCOPE")
+        if self.expected_sha256 is not None:
+            GitHubCLI(self.executable,expected_sha256=self.expected_sha256)
+        result=subprocess.run([self.executable,"pr","ready",str(number),"--repo",repository],
+                              capture_output=True,text=True,timeout=15,shell=False)
+        if result.returncode:raise RuntimeError("GITHUB_REQUEST_FAILED")
+
     def inspect(self, runtime, artifact):
         runtime.validate()
         self._ci_evidence=None
