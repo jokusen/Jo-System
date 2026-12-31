@@ -75,6 +75,33 @@ class PowerSummaryTests(unittest.TestCase):
         self.assertEqual(r["online_samples"],2)
         self.assertEqual(r["energy_import_delta_wh"],10)
 
+    def test_nonraw_online_samples_remain_diagnostic_not_measurements(self):
+        for quality in ("reported_error","stale_provider_timestamp","derived","no_metrics"):
+            with self.subTest(quality=quality):
+                r=self.summarize([row(0,0,100,10),row(10,900,900,900,quality=quality),
+                                  row(20,20,110,12)])
+                self.assertEqual(r["online_samples"],3)
+                self.assertEqual(r["quality_counts"],{quality:1,"raw":2})
+                self.assertEqual(r["power_samples"],2)
+                self.assertEqual(r["active_power_w"],{"min":0,"mean":10,"max":20})
+                self.assertEqual(r["energy_import_delta_wh"],10)
+                self.assertEqual(r["energy_export_delta_wh"],2)
+                only=self.summarize([row(0,0,100,10,quality=quality),row(10,0,120,11,quality=quality)])
+                self.assertIsNone(only["active_power_w"])
+                self.assertIsNone(only["energy_import_delta_wh"])
+
+    def test_known_shelly_backend_uses_its_own_power_field(self):
+        for backend,key,other in (("shelly_switch","active_power_w","total_active_power_w"),
+                                  ("shelly_em","total_active_power_w","active_power_w")):
+            with self.subTest(backend=backend):
+                first=row(0,0); first["source"]["backend"]=backend
+                first["metrics"]={key:0,other:999}
+                second=row(10,0);second["source"]["backend"]=backend
+                second["metrics"]={other:888}
+                r=self.summarize([first,second])
+                self.assertEqual(r["power_samples"],1)
+                self.assertEqual(r["active_power_w"],{"min":0,"mean":0,"max":0})
+
     def test_invalid_metric_does_not_count_as_zero(self):
         r=self.summarize([row(0,True),row(10,5)])
         self.assertEqual(r["active_power_w"]["min"],5)

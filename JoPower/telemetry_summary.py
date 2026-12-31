@@ -122,15 +122,23 @@ def _summarize_rows(source, rows):
         raise ValueError("telemetry file contains no samples")
     first,previous=rows[0]["stamp"],rows[-1]["stamp"]
     online = [row for row in rows if row["online"] is True]
+    # Keep online/quality counts for diagnosis, but use the same raw-only
+    # measurement eligibility as capture receipt replay. A record hash does
+    # not turn stale, derived or error metrics into accepted observations.
+    raw = [row for row in online if row["quality"] == "raw"]
     power = []
-    for row in online:
-        value = _metric_number(row, "active_power_w", "total_active_power_w")
+    for row in raw:
+        if source["backend"] in ("shelly_switch", "shelly_em"):
+            value = _capture_power_number(source["backend"], row)
+        else:
+            # Preserve generic historical source metric aliases.
+            value = _metric_number(row, "active_power_w", "total_active_power_w")
         if value is not None:
             power.append(value)
 
     def energy_delta(name: str) -> float | None:
         values = []
-        for row in online:
+        for row in raw:
             value = _metric_number(row, name)
             if value is not None:
                 values.append(value)
@@ -166,8 +174,7 @@ def _summarize_rows(source, rows):
         report["energy_import_delta_wh"]=report["energy_export_delta_wh"]=None
         report["hems"]={}
         for name in _HEMS_POWER_FIELDS:
-            values=[value for row in online if row["quality"]=="raw"
-                    if (value:=_metric_number(row,name)) is not None]
+            values=[value for row in raw if (value:=_metric_number(row,name)) is not None]
             report["hems"][name]=({"samples":len(values),"min":min(values),
                 "mean":math.fsum(values)/len(values),"max":max(values)} if values else None)
         report["power_samples"]=sum(_capture_power_number("thermondo_local",r) is not None for r in rows)
