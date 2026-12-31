@@ -350,7 +350,7 @@ def worklist_items(goal):
     return items
 
 
-def prepared_worklist(cfg,db):
+def prepared_worklist(cfg,db_path):
     """Private, read-only snapshot from the existing priority plan.
 
     This is not a queue or a grant. Only the authenticated form may admit
@@ -371,7 +371,10 @@ def prepared_worklist(cfg,db):
              and type(data["as_of"]) is str and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}",data["as_of"]),"PROJECT_WORKLIST_SNAPSHOT")
         items=worklist_items(data["goal"])
         nonce=hashlib.sha256(("jotasks-worklist-snapshot-v1:"+data["goal"]).encode()).hexdigest()[:32]
-        with db() as c:
+        from contextlib import closing
+        from jocontrol_tasks import open_read_only
+        with closing(open_read_only(db_path)) as c:
+            c.execute("PRAGMA query_only=ON")
             prior=c.execute("SELECT id FROM jobs WHERE source_ref=?",(PREFIX+nonce,)).fetchone()
         return {"as_of":data["as_of"],"goal":data["goal"],"items":[x["goal"] for x in items],
                 "request_id":nonce,"admitted":prior is not None}

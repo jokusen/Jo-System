@@ -1,6 +1,6 @@
 {
   "source_revision": "ccd1a61264692ae020d5094ef41ad7d3e5ca456c",
-  "source_kind": "operator-authorized tracked original source; source-only prepared revision, no private repository history or deployment claim",
+  "source_kind": "operator-authorized tracked original source; base and per-file exact source-only prepared revision updates, no private repository history or deployment claim",
   "profile": "reference; example bindings; not an installation of the production operator",
   "files": [
     {
@@ -75,10 +75,11 @@
     },
     {
       "path": "antigravity_project.py",
-      "original_sha256": "396469e955042ca630bc386fc235c2a2129ec7f8ef7ee4a745ae12b45f4b3b33",
-      "sha256": "396469e955042ca630bc386fc235c2a2129ec7f8ef7ee4a745ae12b45f4b3b33",
+      "original_sha256": "781fa40d9dbb50b594a5adf95ffcf8d6dfa8b121e8d92aef3e73c951047971d8",
+      "sha256": "781fa40d9dbb50b594a5adf95ffcf8d6dfa8b121e8d92aef3e73c951047971d8",
       "adapted": false,
-      "license": "EUPL-1.2"
+      "license": "EUPL-1.2",
+      "source_revision": "5dca6879ed35d0eecdfc26be9003665d0cc4e835"
     },
     {
       "path": "antigravity_provider.py",
@@ -428,10 +429,11 @@
     },
     {
       "path": "jocontrol_tasks.py",
-      "original_sha256": "7a9ac95d0f0ff5b1eec558b740ce240b84154beedee06e4dfae1781ce97fddb8",
-      "sha256": "1b432000026c33589925629196ba41775eeb3694d1db0d03163eb0e726d15f23",
+      "original_sha256": "594b7998d9cce049ccf659e19269d657fcfb0f01b398db46267847af6f63e7a6",
+      "sha256": "ef868547e12d994b1f56ab05cdc19cf20b9baa63eb71d49dda47ef8da3780794",
       "adapted": true,
-      "license": "EUPL-1.2"
+      "license": "EUPL-1.2",
+      "source_revision": "5dca6879ed35d0eecdfc26be9003665d0cc4e835"
     },
     {
       "path": "jocontrol_trends.py",
@@ -464,10 +466,11 @@
     },
     {
       "path": "jotasks.py",
-      "original_sha256": "419d83279ae4b6ab31edf66fa8becebf821c2f6d4ddce3c91fbed3c896047ba1",
-      "sha256": "75331eae8220fe3abb43b1e3ed1518294a29689282df5c0e9f04a7eca5c6b856",
+      "original_sha256": "f598dd5ca154f7f52e1b400799ab5ed2e506fbcebea0ed980e01bbdbf9283c2d",
+      "sha256": "85438b632ebc2dab24191ec4c4a94c645d8c0fc83d0ce8bc784c59f220044240",
       "adapted": true,
-      "license": "EUPL-1.2"
+      "license": "EUPL-1.2",
+      "source_revision": "5dca6879ed35d0eecdfc26be9003665d0cc4e835"
     },
     {
       "path": "kernel_observation.py",
@@ -1638,10 +1641,11 @@
     },
     {
       "path": "tests/test_jodata_worklist.py",
-      "original_sha256": "5d4db05408b669f69e13ec428e12a8b753df9b74d03ccfaa8875029eda099cac",
-      "sha256": "ebfd19f9daf77b0c0499c7d9d04eaff4301800b7753cc8aeebd30672be5d1f6a",
+      "original_sha256": "3e813a061e77e9e04a1b99ff0ca1d3d6c09aae24975edd83a28fec1a9c321c4e",
+      "sha256": "04664855ee6bd1e89f0872c71f0261e6e3c6983a9b896eee43ab9a6fb1c02622",
       "adapted": true,
-      "license": "EUPL-1.2"
+      "license": "EUPL-1.2",
+      "source_revision": "5dca6879ed35d0eecdfc26be9003665d0cc4e835"
     },
     {
       "path": "tests/test_jomcp_drive_budget.py",
@@ -1733,6 +1737,14 @@
       "sha256": "634b71d16f948956a445feafda0d5dc9cd8e446d24c9061bdc9dbed46e759632",
       "adapted": false,
       "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_mail_owner_review.py",
+      "original_sha256": "a2f774a17dd9b0343c85e78b2a4b6583657e5e4154fe7b0065043e527e6a1171",
+      "sha256": "a2f774a17dd9b0343c85e78b2a4b6583657e5e4154fe7b0065043e527e6a1171",
+      "adapted": false,
+      "license": "EUPL-1.2",
+      "source_revision": "5dca6879ed35d0eecdfc26be9003665d0cc4e835"
     },
     {
       "path": "tests/test_managed_codex_layout_review.py",
@@ -1920,6 +1932,14 @@
       "path": "tests/test_planning_batch.py",
       "original_sha256": "2ed5d49929109c1bddce87f3c234f224b2a9baae37e2fafa1d35075db019a406",
       "sha256": "2ed5d49929109c1bddce87f3c234f224b2a9baae37e2fafa1d35075db019a406",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_prepared_worklist_readonly.py",
+      "original_sha256": null,
+      "sha256": "19d8a4fab0cfed7259fae000860b9154b303dda77418415f03e824a0ebba6c85",
+      "origin": "public regression for read-only owner worklist preview",
       "adapted": false,
       "license": "EUPL-1.2"
     },
