@@ -73,6 +73,20 @@ class ClimateRouteTests(unittest.TestCase):
         self.assertIsNone(second["readings"][0]["temperature_c"])
         self.assertEqual(second["readings"][0]["status_quality"],"gateway_stale")
 
+    def test_skewed_gateway_age_propagates_through_api_and_cache(self):
+        self.gateway.side_effect=[page((MAC_A,NOW-479,payload(20)),now=NOW+120),page()]
+        with patch.object(server,"RELAY_CONFIG",self.config),patch("time.time",return_value=NOW),patch("time.monotonic",return_value=100):
+            first=server.snapshot("/api/climate")
+        self.assertEqual(first["readings"][0]["gateway_age_seconds"],599)
+        self.assertEqual(first["readings"][0]["temperature_c"],20)
+        with patch.object(server,"RELAY_CONFIG",self.config),patch("time.time",return_value=NOW+2),patch("time.monotonic",return_value=102):
+            second=server.snapshot("/api/climate")
+        self.assertEqual(self.gateway.call_count,2)
+        self.assertEqual(second["readings"][0]["gateway_age_seconds"],601)
+        self.assertIsNone(second["readings"][0]["temperature_c"])
+        self.assertEqual(second["readings"][0]["status_quality"],"gateway_stale")
+        self.assertIsNone(second["readings"][0]["physical_sample_at"])
+
     def test_conflicts_and_malformed_newer_receipt_never_show_old_value(self):
         for other in (payload(22),"invalid-base64"):
             with self.subTest(other=other):
