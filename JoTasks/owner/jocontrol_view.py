@@ -1239,6 +1239,7 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
               '<label>Entwicklungsziel<textarea name="goal" maxlength="1000" required></textarea></label>'
               '<p>Nenne das Projekt und das gewünschte Ergebnis. Keine Passwörter oder privaten Daten eingeben.</p>'
               '<p>Arbeitsliste: automatisch als geprüften Entwurf bearbeiten, keine automatische Übernahme, Installation oder Datenlöschung.</p>'
+              '<p>Mehrere Ziele: „Arbeitsliste:“ in die erste Zeile, danach je Zeile ein konkretes Projektziel. „Zur Arbeitsliste hinzufügen“ übernimmt sie gemeinsam.</p>'
               '<button type="submit">Zur Arbeitsliste hinzufügen</button>')
         if active_focus:
             body+='<p>Ein Entwicklungsauftrag ist aktiv. Weitere Ziele kannst du hier vormerken.</p>'
@@ -1270,7 +1271,15 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
         else:body='<p>Keine wartenden Entwicklungsaufträge.</p>'
         body+='<p><a href="/development">Status aktualisieren</a></p>'
         html+=panel("Arbeitsliste",body)
-    if csrf and handoff is None and not active_focus and type(prepared_worklist) is dict and not prepared_worklist["admitted"]:
+    if (csrf and handoff is None and type(prepared_worklist) is dict
+            and prepared_worklist.get("mode")=="draft_backlog" and not prepared_worklist["admitted"]):
+        pending_list=prepared_worklist
+        body='<p>Offene Softwareaufgaben aus der priorisierten Abarbeitungsliste, Stand '+text(pending_list["as_of"])+'</p><ol>'+"".join('<li>'+text(g)+'</li>' for g in pending_list["items"])+'</ol>'
+        body+=('<p>Bereits erfasste Ziele werden nicht erneut gestartet. Alle neuen Ziele werden in dieser Reihenfolge als geprüfte Entwürfe bearbeitet; keine automatische Übernahme, Installation oder Datenlöschung.</p>'
+               '<form method="post" action="/development/native/backlog">'+hidden("csrf",csrf)+hidden("request_id",pending_list["request_id"])+hidden("goal",pending_list["goal"])+
+               '<button type="submit">Offene To-do-Aufgaben zur Arbeitsliste hinzufügen</button></form>')
+        html+=panel("Priorisierte To-do-Liste",body)
+    elif csrf and handoff is None and not active_focus and type(prepared_worklist) is dict and not prepared_worklist["admitted"]:
         pending_list=prepared_worklist
         body='<p>Vorbereitete Teilziele aus der priorisierten Abarbeitungsliste, Stand '+text(pending_list["as_of"])+'</p><ol>'+"".join('<li>'+text(g)+'</li>' for g in pending_list["items"])+'</ol>'
         body+=('<p>Mit dem Start erlaubst du die oben sichtbaren unterstützten Offline-Änderungen und die Übernahme exakt genannter, von dir bereits fachlich geprüfter PR-Fassungen mit erneuter CI auf main. Keine Installation oder Löschung.</p>'

@@ -352,13 +352,19 @@ class Client:
 
 
 def project_output_schema(index):
-    if type(index) is not int or index not in (0,1,2):
+    if type(index) is not int or index not in (0,1,2,3,4):
         raise ValueError('APPSERVER_PROJECT_INDEX')
-    field=('paths','edits','tasks')[index]
+    field=('paths','edits','tasks','tasks','edits')[index]
     keys=('function','test_file','objective') if index==2 else ('path','old','new')
-    item={'type':'string'} if index==0 else {
-        'type':'object','properties':{k:{'type':'string'} for k in keys},
-        'required':list(keys),'additionalProperties':False}
+    if index==3:
+        item={'type':'object','properties':{
+            'paths':{'type':'array','items':{'type':'string'}},
+            'objective':{'type':'string'}},
+            'required':['paths','objective'],'additionalProperties':False}
+    else:
+        item={'type':'string'} if index==0 else {
+            'type':'object','properties':{k:{'type':'string'} for k in keys},
+            'required':list(keys),'additionalProperties':False}
     return {'type':'object','properties':{
         'status':{'type':'string','enum':['ready','unsupported']},
         field:{'type':'array','items':item},'reason':{'type':'string'}},

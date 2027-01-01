@@ -93,7 +93,10 @@ for raw in sys.stdin:
 
     def project_peer(self,mode="ok",index=1):
         answer=({"status":"ready","tasks":[{"function":"layout","test_file":"tests/test_new.py","objective":"Prüfe Achsen"}],"reason":""}
-                if index==2 else {"status":"ready","edits":[{"path":"tests/test_example.py","old":"old","new":"x"*10000}],"reason":""})
+                if index==2 else {"status":"ready","tasks":[
+                    {"paths":["jodata/a.py","tests/test_a.py"],"objective":"First synthetic part"},
+                    {"paths":["jodata/b.py","tests/test_b.py"],"objective":"Second synthetic part"}],"reason":""}
+                if index==3 else {"status":"ready","edits":[{"path":"tests/test_example.py","old":"old","new":"x"*10000}],"reason":""})
         script=self.root/'project_peer.py'
         script.write_text("""
 import sys,json
@@ -122,6 +125,9 @@ for line in sys.stdin:
   assert item["additionalProperties"] is False
   assert set(item["required"])==set(answer[field][0])
   assert set(item["properties"])==set(answer[field][0])
+  if "paths" in item["properties"]:
+   assert item["properties"]["paths"]=={"type":"array","items":{"type":"string"}}
+   assert item["properties"]["objective"]=={"type":"string"}
   emit({"method":"turn/started","params":{"threadId":"t","turn":{"id":"u"}}})
   emit({"id":i,"result":{"turn":{"id":"u"}}})
   if mode=="tool":emit({"method":"item/started","params":{"threadId":"t","turnId":"u","item":{"type":"commandExecution"}}});continue
@@ -146,6 +152,19 @@ for line in sys.stdin:
         result=client.run_project({"provider":"codex","prompt":"synthetic public source","index":2},"/tmp")
         self.assertEqual(result["status"],"SUCCEEDED",result)
         self.assertEqual(result["candidate"],answer)
+
+    def test_project_protocol_supports_compound_plan_and_edit_schemas(self):
+        for index in (3,4):
+            with self.subTest(index=index):
+                client,answer=self.project_peer(index=index)
+                result=client.run_project({"provider":"codex","prompt":"synthetic public source","index":index},"/tmp")
+                self.assertEqual(result["status"],"SUCCEEDED",result)
+                self.assertEqual(result["candidate"],answer)
+
+    def test_project_output_schema_rejects_unknown_index_types(self):
+        for index in (-1,5,True,3.0,"3",None):
+            with self.subTest(index=index),self.assertRaisesRegex(ValueError,"APPSERVER_PROJECT_INDEX"):
+                self.api.project_output_schema(index)
 
     def test_project_protocol_denies_api_auth_unsafe_policy_and_tool_events(self):
         for mode,reason in (("api","SUBSCRIPTION_AUTH_REQUIRED"),("unsafe","EFFECTIVE_POLICY_MISMATCH"),("tool","TOOL_ITEM_FORBIDDEN")):
