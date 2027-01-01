@@ -687,6 +687,7 @@ def load(row, key):
         need(g["automatic_fallback"] is True and g.get("provider") in ("gemini","codex")
              and g.get("routing",{}).get("version") in (3,4) and g["routing"]["reason"]!="manual", "PROJECT_PROVIDER_SWITCH")
     if "native_switch" in state:effective_provider(state)
+    checked_context_replan(state)
     checked_order(g)
     checked_decomposition(g)
     return state
@@ -827,6 +828,52 @@ def effective_provider(state):
     return switch["to"]
 
 
+def context_replan_record(state,context):
+    """One read-only, scope-narrowing replan; never replay a provider edit."""
+    g=state["grant"]
+    if (g["action"]!=integration.DRAFT or g.get("provider") not in ("codex","gemini")
+            or "order" in g or "decompose" in g or state["phase"]!="editing"
+            or set(state)-{"read_retry_since","generic_test_contract"}!={"base","catalog","grant","mac","paths","phase","tree"}):
+        return None
+    paths=state["paths"]
+    if not 2<=len(paths)<=12:
+        return None
+    sizes=[len(json.dumps(context[p],ensure_ascii=True).encode("ascii")) for p in paths]
+    return {"paths":list(paths),"sizes":sizes,"base":state["base"],"tree":state["tree"],
+            "context_sha256":hashlib.sha256(batch.wire(context)).hexdigest()}
+
+
+def checked_context_replan(state):
+    old=state.get("context_replan")
+    if old is None:return None
+    g=state["grant"]
+    need(g["action"]==integration.DRAFT and g.get("provider") in ("gemini","codex")
+         and "order" not in g and "decompose" not in g
+         and type(old) is dict and set(old)=={"paths","sizes","base","tree","context_sha256"}
+         and old["base"]==state["base"] and old["tree"]==state["tree"]
+         and type(old["paths"]) is list and 2<=len(old["paths"])<=12
+         and all(profile.project_path(g["project"],p) for p in old["paths"])
+         and old["paths"]==sorted(set(old["paths"]))
+         and type(old["sizes"]) is list and len(old["sizes"])==len(old["paths"])
+         and all(type(n) is int and 1<=n<=4*1024*1024 for n in old["sizes"])
+         and type(old["context_sha256"]) is str and re.fullmatch(r"[a-f0-9]{64}",old["context_sha256"]),
+         "PROJECT_CONTEXT_REPLAN")
+    return old
+
+
+def planning_catalog(state):
+    old=checked_context_replan(state)
+    return old["paths"] if old is not None else state["catalog"]
+
+
+def context_replan_paths(state,paths):
+    old=checked_context_replan(state)
+    if old is not None:
+        need(type(paths) is list and bool(paths) and paths==sorted(set(paths))
+             and set(paths)<set(old["paths"]),"PROJECT_CONTEXT_REPLAN_SCOPE")
+    return paths
+
+
 def turn_parameters(state,index):
     g=state["grant"]
     if state["phase"]=="repairing":
@@ -861,6 +908,13 @@ def turn_parameters(state,index):
              "PROJECT_TEST_CONTRACT")
         goal+=GENERIC_TEST_CONTRACT
         suffix+=":generic-test-contract-v1"
+    replan=checked_context_replan(state)
+    if replan is not None:
+        suffix+=":context-replan-v1:"+replan["context_sha256"]
+        if index==0:
+            goal+=("\nPrevious file selection exceeded the fixed context bound. Select a smaller proper subset "
+                   "of the supplied files; JSON value sizes in catalog order: "+",".join(map(str,replan["sizes"]))+
+                   ". Keep the complete original goal, including tests. If impossible, return unsupported.")
     if index==1 and contract is not None:
         goal=g["goal"]+integration.planned_contract(g)
         suffix+=":test-contract-v1"
@@ -922,6 +976,14 @@ def checked_request(state):
     need(state["phase"] in ("planning","editing","repairing")
          and request["index"]==index, "PROJECT_PHASE")
     goal,base,nonce=turn_parameters(state,index)
+    if checked_context_replan(state) is not None:
+        if index==0:
+            need(request["context"]==planning_catalog(state),"PROJECT_CONTEXT_REPLAN_SCOPE")
+        elif state["phase"]!="repairing":
+            context_replan_paths(state,state["paths"])
+            rules=profile.PROJECTS[g["project"]]["rules"]
+            need(set(request["context"])==set(state["paths"])|({rules} if rules else set()),
+                 "PROJECT_CONTEXT_REPLAN_SCOPE")
     provider=effective_provider(state)
     expected=profile.project_request(g["project"],goal,base,index,nonce,request["context"],
         provider="gemini" if provider=="work" else provider)
@@ -2277,6 +2339,10 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
             if g.get("order",{}).get("version")==3:
                 previous=[r for r in previous if r["project"]==g["project"]]
             pin=previous[-1]["merged_sha"] if previous else g["order"]["plan"]["base"] if planned else None
+            replan=checked_context_replan(state)
+            if replan is not None:
+                need(pin is None or pin==replan["base"],"PROJECT_CONTEXT_REPLAN")
+                pin=replan["base"]
             switch=state.get("native_switch")
             if switch is not None:
                 need(pin is None or pin==switch["base"],"PROJECT_PROVIDER_SWITCH")
@@ -2286,10 +2352,17 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
             if integration.enabled(g):integration.protected(remote,base)
             tree,entries=remote.tree(base)
             catalog=sorted(x["path"] for x in entries if profile.project_path(g["project"],x["path"]))
+            if replan is not None:
+                need(tree==state["tree"] and catalog==state["catalog"],"PROJECT_TREE_CHANGED")
+                original_context=remote.source(entries,replan["paths"])
+                need(hashlib.sha256(batch.wire(original_context)).hexdigest()==replan["context_sha256"]
+                     and [len(json.dumps(original_context[p],ensure_ascii=True).encode("ascii")) for p in replan["paths"]]==replan["sizes"]
+                     and remote.api("git/ref/heads/jotasks/development-"+g["nonce"],absent=True) is None,
+                     "PROJECT_CONTEXT_REPLAN")
             if switch is not None:
                 need(tree==state["tree"] and catalog==state["catalog"],"PROJECT_TREE_CHANGED")
                 previous={k:v for k,v in state.items() if k!="native_switch"}|{"phase":"planning"}
-                original=prepare_turn(previous,0,catalog)
+                original=prepare_turn(previous,0,planning_catalog(previous))
                 need(original["request_id"]==switch["request_id"]
                      and original["request_sha256"]==switch["request_sha256"]
                      and remote.api("git/ref/heads/jotasks/development-"+g["nonce"],absent=True) is None,
@@ -2302,7 +2375,7 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
                 state.pop("read_retry_since",None)
                 with db() as c:change(c,row,state,"queued",now(),"project_edit_ready",key)
                 return True
-            state["request"]=prepare_turn(state,0,catalog)
+            state["request"]=prepare_turn(state,0,planning_catalog(state))
         else:
             remote.verify(state["base"])
             tree,entries=remote.tree(state["base"])
@@ -2334,7 +2407,25 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
                     need(previous["request_id"]==old["request_id"] and previous["request_sha256"]==old["request_sha256"],
                          "PROJECT_REQUEST_CHANGED")
             state=state|{"phase":"editing"}
-            state["request"]=prepare_turn(state,1,context)
+            context_replan_paths(state,state["paths"])
+            try:
+                state["request"]=prepare_turn(state,1,context)
+            except ValueError as exc:
+                if type(exc) is not ValueError or str(exc)!="NATIVE_PROJECT_CONTEXT_TOO_LARGE":
+                    raise
+                old=context_replan_record(state,context)
+                if old is None:raise
+                replacement={k:v for k,v in state.items() if k not in ("paths","read_retry_since")}
+                replacement.update(phase="catalog",context_replan=old)
+                # Prove the next read-only request can be constructed before queuing it.
+                try:
+                    prepare_turn(replacement|{"phase":"planning"},0,planning_catalog(replacement))
+                except ValueError:
+                    # An oversized original goal cannot fit the bounded planning
+                    # hint either. Retain the original diagnostic, no retry.
+                    raise exc
+                with db() as c:change(c,row,replacement,"queued",now(),"project_context_replan_ready",key)
+                return True
         state.pop("read_retry_since",None)
         with db() as c:
             c.execute("BEGIN IMMEDIATE")
@@ -2390,6 +2481,7 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
             current()
             if state["phase"]=="planning":
                 paths=select_paths(answer,state["catalog"],g["project"])
+                context_replan_paths(state,paths)
                 if integration.enabled(g):paths=integration.complete_paths(paths,state["catalog"],g["action"])
                 state=state|{"paths":paths,"phase":"edit_ready"}
                 state.pop("request",None)
@@ -2409,7 +2501,7 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
                 if (str(exc)=="PROJECT_EXISTING_TEST_CHANGED" and not repairing
                         and not integration.enabled(g) and g.get("provider") in ("gemini","codex")
                         and state["phase"]=="editing"
-                        and set(state)-{"native_switch"} in ({"base","catalog","grant","mac","paths","phase","request","tree"},
+                        and set(state)-{"native_switch","context_replan"} in ({"base","catalog","grant","mac","paths","phase","request","tree"},
                                            {"base","catalog","grant","mac","paths","phase","request","tree","generic_test_contract"})):
                     current()
                     replacement=state|{"phase":"edit_ready","test_rejection":{
@@ -2497,6 +2589,8 @@ def summary(raw):
         result={"project":p["repository"],"goal":str(g["goal"])[:2048],"phase":s["phase"],
                 "provider":g.get("provider","gemini"),
                 "paths":[x for x in s.get("changed_paths",[]) if profile.project_path(g["project"],x) or (g["project"]=="jodata" and x==COUNT_DRIVER)]}
+        if checked_context_replan(s) is not None:
+            result["context_replan"]=True
         if "native_switch" in s:
             result["provider"]=effective_provider(s)
             result["native_switch"]={k:s["native_switch"][k] for k in ("from","to","reason")}

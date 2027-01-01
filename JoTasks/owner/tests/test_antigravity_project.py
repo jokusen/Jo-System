@@ -547,6 +547,146 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(self.row()["last_outcome"],"PROJECT_REPOSITORY_NOT_PUBLIC")
         self.assertEqual(self.calls,[]);self.assertEqual(self.transport.writes,[])
 
+    def oversized_selection(self, *, extra_size=110*1024):
+        path="jodata/extra.py"
+        value="#"+("x"*extra_size)+"\n"
+        blob=runner.git_hash("blob",value.encode())
+        self.transport.files[path]=value
+        self.transport.blobs[blob]=value.encode()
+        self.transport.entries.append({"path":path,"mode":"100644","blob":blob})
+        self.transport.root=runner.source_tree(self.transport.entries)
+        return PLAN|{"paths":sorted(PLAN["paths"]+[path])}
+
+    def replan_model(self, first, second):
+        def model(binding):
+            row=self.row();state=p.load(row,fixtures.KEY)
+            request,expected=p.turn_request(row,state)
+            self.assertEqual(binding,expected)
+            self.calls.append(request)
+            answer=first if len(self.calls)==1 else second if len(self.calls)==2 else EDIT
+            if request.get("provider","gemini")=="gemini":return plans.reply(binding,answer)
+            raw=json.dumps(answer).encode()
+            return {"binding":binding,"stdout":base64.b64encode(raw).decode(),"returncode":0,
+                    "output_sha256":hashlib.sha256(raw).hexdigest(),"provider":"codex"}
+        self.model=model
+
+    def test_oversized_context_replans_once_before_any_edit_or_write(self):
+        first=self.oversized_selection();self.replan_model(first,PLAN)
+        self.admit()
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_edit_ready")
+        before=p.load(self.row(),fixtures.KEY)["grant"]
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_context_replan_ready")
+        self.assertEqual(len(self.calls),1);self.assertEqual(self.transport.writes,[])
+        state=p.load(self.row(),fixtures.KEY)
+        self.assertEqual(state["grant"],before)
+        self.assertEqual(state["context_replan"]["paths"],first["paths"])
+        self.assertEqual(state["base"],BASE)
+        snap=jocontrol_tasks.tasks_snapshot(jotasks.DB)
+        self.assertTrue(snap["current_development"]["native_project"]["context_replan"])
+        self.assertIn("einmalige kleinere Dateiauswahl",jocontrol_view.render(snap,pages.PLANNER,pages.PROVIDERS,csrf="synthetic").decode())
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_edit_ready")
+        self.assertEqual(self.calls[1]["context"],first["paths"])
+        self.assertIn(GOAL,self.calls[1]["goal"])
+        self.assertIn("complete original goal",self.calls[1]["goal"])
+        self.assertNotEqual(self.calls[0]["request_id"],self.calls[1]["request_id"])
+        self.assertEqual(self.transport.writes,[])
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_ci_pending",self.row()["last_outcome"])
+        self.assertEqual(self.calls[2]["index"],1)
+        self.assertIn(GOAL,self.calls[2]["goal"])
+        self.assertNotIn("jodata/extra.py",self.calls[2]["context"])
+        self.assertEqual(len(self.calls),3)
+        self.transport.ci_status="completed"
+        self.assertTrue(self.tick());self.assertEqual(self.row()["status"],"done")
+        self.assertEqual(p.load(self.row(),fixtures.KEY)["grant"],before)
+
+    def test_replanned_edit_retains_existing_test_correction_guard(self):
+        first=self.oversized_selection();self.replan_model(first,PLAN)
+        original=self.model
+        def model(binding):
+            if len(self.calls)==2:
+                row=self.row();request,expected=p.turn_request(row,p.load(row,fixtures.KEY))
+                self.assertEqual(binding,expected);self.calls.append(request)
+                weakened={"status":"ready","reason":"","edits":[
+                    {"path":"tests/test_count.py","old":"self.assertTrue(True)","new":"self.assertFalse(False)"}]}
+                if request.get("provider","gemini")=="gemini":return plans.reply(binding,weakened)
+                raw=json.dumps(weakened).encode()
+                return {"binding":binding,"stdout":base64.b64encode(raw).decode(),"returncode":0,
+                        "output_sha256":hashlib.sha256(raw).hexdigest(),"provider":"codex"}
+            return original(binding)
+        self.model=model
+        self.admit()
+        for _ in range(3):self.assertTrue(self.tick())
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_test_correction_ready")
+        self.assertEqual(self.transport.writes,[])
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_ci_pending",self.row()["last_outcome"])
+        self.assertEqual(len(self.calls),4)
+
+    def test_oversized_replan_rejects_same_or_expanded_selection(self):
+        first=self.oversized_selection();self.replan_model(first,first)
+        self.admit();self.assertTrue(self.tick());self.assertTrue(self.tick());self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"PROJECT_CONTEXT_REPLAN_SCOPE")
+        self.assertEqual(len(self.calls),2);self.assertEqual(self.transport.writes,[])
+
+    def test_oversized_replan_cannot_expand_paths(self):
+        first=self.oversized_selection()
+        self.replan_model(first,PLAN|{"paths":["jodata/count.py","tests/test_other.py"]})
+        self.admit();self.assertTrue(self.tick());self.assertTrue(self.tick());self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"PROJECT_CONTEXT_REPLAN_SCOPE")
+        self.assertEqual(len(self.calls),2);self.assertEqual(self.transport.writes,[])
+
+    def test_oversized_replan_can_report_whole_goal_unsupported(self):
+        first=self.oversized_selection()
+        self.replan_model(first,{"status":"unsupported","reason":"needs all source files","paths":[]})
+        self.admit();self.assertTrue(self.tick());self.assertTrue(self.tick());self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"PROJECT_GOAL_UNSUPPORTED")
+        self.assertEqual(len(self.calls),2);self.assertEqual(self.transport.writes,[])
+
+    def test_oversized_replan_uses_existing_planning_provider_fallback(self):
+        first=self.oversized_selection()
+        def model(binding):
+            row=self.row();request,expected=p.turn_request(row,p.load(row,fixtures.KEY))
+            self.assertEqual(binding,expected);self.calls.append(request)
+            if len(self.calls)==2:raise ValueError("NATIVE_MODEL_EXIT_NONZERO")
+            answer=first if len(self.calls)==1 else PLAN if request["index"]==0 else EDIT
+            if request.get("provider","gemini")=="gemini":return plans.reply(binding,answer)
+            raw=json.dumps(answer).encode()
+            return {"binding":binding,"stdout":base64.b64encode(raw).decode(),"returncode":0,
+                    "output_sha256":hashlib.sha256(raw).hexdigest(),"provider":"codex"}
+        self.model=model
+        goal="JoData: ergänze Regressionstests für leere Eingaben"
+        p.admit(jotasks.db,self.fixture.cfg,goal,NONCE,session_check=lambda:True,
+                origin_verified=True,key=fixtures.KEY,at=fixtures.AT,automatic_fallback=True)
+        for _ in range(2):self.assertTrue(self.tick())
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_provider_switched")
+        self.assertEqual(self.transport.writes,[])
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_edit_ready")
+        self.assertEqual(self.calls[2]["context"],first["paths"])
+        self.assertEqual(self.calls[1]["provider"],"codex")
+        self.assertEqual(self.calls[2].get("provider","gemini"),"gemini")
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_ci_pending",self.row()["last_outcome"])
+        self.assertEqual(len(self.calls),4)
+
+    def test_oversized_replan_retains_base_and_stops_on_drift(self):
+        first=self.oversized_selection();self.replan_model(first,PLAN)
+        self.admit();self.assertTrue(self.tick());self.assertTrue(self.tick());self.transport.drift=True
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"PROJECT_BASE_CHANGED")
+        self.assertEqual(len(self.calls),1);self.assertEqual(self.transport.writes,[])
+
+    def test_oversized_replan_second_oversize_stops_without_edit(self):
+        first=self.oversized_selection()
+        self.replan_model(first,PLAN|{"paths":["jodata/extra.py","tests/test_count.py"]})
+        self.admit();self.assertTrue(self.tick());self.assertTrue(self.tick());self.assertTrue(self.tick());self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"NATIVE_PROJECT_CONTEXT_TOO_LARGE")
+        self.assertEqual(len(self.calls),2);self.assertEqual(self.transport.writes,[])
+        self.assertFalse(self.tick())
+
+    def test_oversized_replan_existing_branch_is_not_replayed(self):
+        first=self.oversized_selection();self.replan_model(first,PLAN)
+        self.admit();self.assertTrue(self.tick());self.assertTrue(self.tick())
+        self.transport.ref={"object":{"sha":HEAD}}
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"PROJECT_CONTEXT_REPLAN")
+        self.assertEqual(len(self.calls),1);self.assertEqual(self.transport.writes,[])
+
     def test_base_change_stops_before_candidate_call(self):
         self.admit();self.assertTrue(self.tick());self.transport.drift=True
         self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"PROJECT_BASE_CHANGED")
