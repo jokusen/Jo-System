@@ -51,6 +51,27 @@ def _reference(reference):
     return mode, bpm, set(sections)
 
 
+def _tempo_comparison(detected, expected):
+    """Report raw and folded errors in reference BPM, preferring direct ties."""
+    if expected is None or not detected:
+        return {"bpm_error": None, "bpm_folded_error": None,
+                "bpm_match": None, "bpm_plausible": None if expected is None else False}
+    direct = abs(detected - expected)
+    folded, match = min(((direct, "direct"),
+                         (abs(detected * 2 - expected), "half"),
+                         (abs(detected / 2 - expected), "double")),
+                        key=lambda candidate: candidate[0])
+    # The match describes the detected tempo relative to the reference.
+    # Only an unadjusted zero error is an exact tempo match.
+    plausible = folded <= 12.0
+    if direct == 0:
+        match = "exact"
+    elif not plausible:
+        match = "mismatch"
+    return {"bpm_error": direct, "bpm_folded_error": folded,
+            "bpm_match": match, "bpm_plausible": plausible}
+
+
 def evaluate_track(metrics, reference):
     """Apply the original Music Lab checks and scoring to one complete summary."""
     mode, expected_bpm, expected_sections = _reference(reference)
@@ -86,20 +107,24 @@ def evaluate_track(metrics, reference):
     result = {"hardware_verified": False, "input_provenance_verified": False,
               "score": None, "checks": checks, "safety_ok": None,
               "criteria_ok": False, "section_coverage": None,
-              "bpm_error": abs(median_bpm - expected_bpm) if median_bpm and expected_bpm else None}
+              **_tempo_comparison(median_bpm, expected_bpm)}
     if not checks[0]["ok"]:
         return result
 
     # Original analyze_track() thresholds and score. These are semantic
     # software checks, not physical DMX or strobe qualification.
     ck("Sicherheitskanäle", unsafe_hits == 0, f"{unsafe_hits} unerlaubte Reset/Auto/Sound-Hits")
-    folded = (min(abs(median_bpm-expected_bpm),
-                  abs(median_bpm*2-expected_bpm),
-                  abs(median_bpm/2-expected_bpm))
-              if expected_bpm and median_bpm else None)
+    folded = result["bpm_folded_error"]
     if expected_bpm:
-        ck("BPM plausibel", folded is not None and folded <= 12.0,
-           f"erkannt {median_bpm:.1f}, Referenz {expected_bpm:.1f}")
+        detail = f"erkannt {median_bpm:.1f}, Referenz {expected_bpm:.1f}"
+        if folded is None:
+            detail += ", kein Tempo erkannt"
+        else:
+            label = {"exact": "exakt", "direct": "direkt", "half": "Halbtempo",
+                     "double": "Doppeltempo", "mismatch": "nicht plausibel"}
+            detail += (f", {label[result['bpm_match']]}, Fehler direkt {result['bpm_error']:.1f}"
+                       f" BPM, gefaltet {folded:.1f} BPM")
+        ck("BPM plausibel", result["bpm_plausible"], detail)
     strobe_max = float(prof.data.get("strobe_duty_max_pct", 8.0))
     look_max = float((prof.data.get("color_changes_per_min") or [0.0,12.0])[1])
     ck("Strobe begrenzt", strobe_duty <= strobe_max + 1.0, f"{strobe_duty:.2f}% angefordert")
