@@ -109,3 +109,10 @@ und vorhandene Hausinstallation-Abnahme bleibt separat erforderlich.
 Software/App-Hülle, Manifest und Tests: EUPL-1.2; eigene Icons und diese
 Anleitung: CC-BY-SA-4.0 (Jo-System / jokusen). Die vorhandenen unveränderten
 JoHome-Datenadapter behalten ihre bisherigen Lizenzen.
+
+Für eine bereits geschriebene lokale Raumhistorie ist zusätzlich
+`--room-history-source local` möglich. Ohne dieses ausdrückliche Argument
+bleibt die bisherige Cloud-Historie auswählbar. Beide nutzen dieselbe
+bestehende geschützte Archivschnittstelle und zeigen die tatsächliche
+Zeitbasis an. Der lokale Modus verwendet keine Cloud-Ersatzwerte; eine
+physische Sensorzeit wird nicht behauptet. Kein automatischer Quellwechsel.

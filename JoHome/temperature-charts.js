@@ -206,7 +206,7 @@ function validateHistory(data) {
       !Number.isSafeInteger(data.start) || !Number.isSafeInteger(data.end) ||
       data.start < 0 || data.end > 253402300799 ||
       data.end - data.start !== HISTORY_WINDOWS[data.range] ||
-      data.unit !== "°C" || data.rooms_time_basis !== "cloud_poll" ||
+      data.unit !== "°C" || !["cloud_poll", "local_gateway_receipt"].includes(data.rooms_time_basis) ||
       data.rooms_physical_sensor_at !== null ||
       data.lg_time_basis !== "passive_register_observation" ||
       !data.series || typeof data.series !== "object" || Array.isArray(data.series)) {
@@ -250,7 +250,9 @@ async function loadHistoryFile(file) {
     const format = new Intl.DateTimeFormat("de-DE", {dateStyle:"medium",timeStyle:"short"});
     status.textContent = "Gespeicherter Zeitraum: " +
       format.format(historyData.start * 1000) + " bis " + format.format(historyData.end * 1000) +
-      ". Ortszeit dieses Geräts; fehlende Werte bleiben als Lücken sichtbar.";
+      ". " + (historyData.rooms_time_basis === "local_gateway_receipt" ?
+      "Räume: lokaler Gateway-Empfang (ungefähr). " : "Räume: Cloud-Abfragezeit. ") +
+      "Physischer Messzeitpunkt unbekannt. Ortszeit dieses Geräts; fehlende Werte bleiben Lücken.";
     for (const group of HISTORY_GROUPS) drawHistory(group);
   } catch (_) {
     if (request !== historyRequest) return;

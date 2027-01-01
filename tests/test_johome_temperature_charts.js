@@ -41,6 +41,8 @@ const out = vm.runInContext(`(() => {
     series:Object.fromEntries(keys.map(k=>[k,[]]))};
   good.series.flow_c=[[good.start,40],[good.start+30,null],[good.start+100,42]];
   const valid=validateHistory(good);
+  const local=validateHistory({...good,rooms_time_basis:"local_gateway_receipt"});
+  if(local.rooms_time_basis!=="local_gateway_receipt") throw Error("local source rejected");
   const variants=[
     {...good,start:good.end}, {...good,rooms_time_basis:"invented"},
     {...good,series:{...good.series,flow_c:[[good.start,1000]]}},
