@@ -119,7 +119,7 @@ class Collector:
         self.reset()
 
     def reset(self):
-        self.last_rx=None;self.last_signals=None;self.last_status=None
+        self.last_rx=None;self.last_rx_diagnostics=None;self.last_signals=None;self.last_status=None
         self.last_uptime=None;self.last_release=None
 
     def poll(self,fetch,observed_at):
@@ -149,22 +149,31 @@ class Collector:
                 or self.last_signals is not None and accepted<self.last_signals):
             self.reset()
         out=[]
-        stkey=(release,uptime//60,status["rx_decoded_total"])
+        status_data={"name":"JoZoe-RDKS"}|{k:status[k] for k in STATUS_FIELDS if type(status.get(k)) is int and status[k]>=0}
+        # Keep the minute heartbeat, but capture changed fault counters even
+        # while no sensor message has decoded. Ignore seconds within a minute.
+        stkey=(release,uptime//60,status["rx_decoded_total"],
+               tuple((k,v) for k,v in status_data.items() if k!="uptime_seconds"))
         if stkey!=self.last_status:
-            data={"name":"JoZoe-RDKS"}|{k:status[k] for k in STATUS_FIELDS if type(status.get(k)) is int and status[k]>=0}
-            out.append(_entry("status_snapshot",data,when))
+            out.append(_entry("status_snapshot",status_data,when))
         rxkey=(count,deepcopy(ring))
+        rx_diagnostics={k:rx[k] for k in RX_FIELDS if type(rx.get(k)) is int and rx[k]>=0}
         if rxkey!=self.last_rx:
             delta=None if self.last_rx is None else count-self.last_rx[0]
-            data={k:rx[k] for k in RX_FIELDS if type(rx.get(k)) is int and rx[k]>=0}
+            data=rx_diagnostics.copy()
             data["tpms_messages"]=deepcopy(ring)
             out.append(_entry("rx_snapshot",{"receiver":data,
                 "decoder_groups_in_ring":classify(ring),"new_decodes_since_last_poll":delta,
                 "ring_may_have_rolled_over":None if delta is None else delta>5},when))
+        elif rx_diagnostics!=self.last_rx_diagnostics:
+            # Raw signal windows can change without a new decoded frame. Do
+            # not duplicate the old sensor ring in the analytical archive.
+            out.append(_entry("rx_diagnostic_snapshot",rx_diagnostics,when))
         if accepted!=self.last_signals:
             out.append(_entry("signal_snapshot",{"kind":"passive_rf_pattern_diagnostics",
                 "accepted_trains_total":accepted,"recent":deepcopy(recent),"groups":deepcopy(groups)},when))
         self.last_status=stkey;self.last_rx=rxkey;self.last_signals=accepted
+        self.last_rx_diagnostics=rx_diagnostics
         self.last_uptime=uptime;self.last_release=release
         return out
 

@@ -141,7 +141,12 @@ Auch unveränderte Zähler beweisen keine vollständige Funkaufzeichnung.
 Der Sammler schreibt die vorhandenen `rx_snapshot`, `signal_snapshot`
 und `status_snapshot`-Ereignisse als JSONL und bewahrt die letzten fünf
 dekodierten Nachrichten bzw. zwölf Diagnoseereignisse. Er exportiert
-keine private Basis-URL. Die Auswertung liest auch bereits vorhandene
+keine private Basis-URL. Änderungen an Fehlerzählern werden auch ohne
+neuen Decode erfasst; Änderungen der RX-Diagnosefenster ohne neuen
+Ringstand erscheinen als `rx_diagnostic_snapshot` ohne Sensor-Ring.
+Diese Zeilen zählen nicht als zusätzliche Sensorbeobachtung. Die
+Fensterzähler können unabhängig von einem Neustart zurückspringen.
+Die Auswertung liest auch bereits vorhandene
 ausdrücklich gewählte Kopien solcher JSONL-Archive, zählt byteidentische
 Quelldateien nur einmal, trennt Ring-Vorkommen von Snapshots, und gibt pro
 Decoder-Modell/ID erste und letzte Beobachtung, letzten Messwert und

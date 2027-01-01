@@ -53,6 +53,46 @@ class ReceiverArchive(unittest.TestCase):
         rows=c.poll(fetcher(status(1),rx(81),signal()),"2020-01-01T00:00:03+00:00")
         self.assertIsNone(next(x for x in rows if x["kind"]=="rx_snapshot")["data"]["new_decodes_since_last_poll"])
 
+    def test_quiet_receiver_diagnostic_changes_are_preserved(self):
+        c=a.Collector()
+        first_status=status() | {"rx_queue_drops":0,"flightlog_write_errors":0}
+        first_rx=rx(ring=[]) | {"raw_signal_count_window":10,
+            "unparsed_signal_count_window":3,"queue_drops":0}
+        c.poll(fetcher(first_status,first_rx,signal()),"2020-01-01T00:00:00+00:00")
+        # No decoded messages, but real firmware window and error counters move.
+        new_status=first_status | {"rx_queue_drops":1,"flightlog_write_errors":2}
+        new_rx=first_rx | {"raw_signal_count_window":20,
+            "unparsed_signal_count_window":8,"queue_drops":1}
+        rows=c.poll(fetcher(new_status,new_rx,signal()),"2020-01-01T00:00:02+00:00")
+        self.assertEqual([r["kind"] for r in rows],["status_snapshot","rx_diagnostic_snapshot"])
+        self.assertEqual(rows[0]["data"]["flightlog_write_errors"],2)
+        self.assertEqual(rows[1]["data"]["raw_signal_count_window"],20)
+        self.assertEqual(rows[1]["data"]["unparsed_signal_count_window"],8)
+        self.assertNotIn("tpms_messages",rows[1]["data"])
+        self.assertEqual(c.poll(fetcher(new_status,new_rx,signal()),"2020-01-01T00:00:04+00:00"),[])
+        # These window counters reset after batches; a window reset is not
+        # itself a receiver reboot or loss of the decoded-counter baseline.
+        reset_rx=new_rx | {"raw_signal_count_window":0,"unparsed_signal_count_window":0}
+        rows=c.poll(fetcher(new_status,reset_rx,signal()),"2020-01-01T00:00:06+00:00")
+        self.assertEqual(rows[0]["kind"],"rx_diagnostic_snapshot")
+        self.assertEqual(rows[0]["data"]["raw_signal_count_window"],0)
+        rows=c.poll(fetcher(status(2),rx(2),signal()),"2020-01-01T00:00:08+00:00")
+        record=next(r for r in rows if r["kind"]=="rx_snapshot")
+        self.assertEqual(record["data"]["new_decodes_since_last_poll"],1)
+
+    def test_diagnostic_only_rows_do_not_duplicate_sensor_observations(self):
+        c=a.Collector()
+        initial=rx() | {"raw_signal_count_window":0}
+        records=c.poll(fetcher(status(),initial,signal()),"2020-01-01T00:00:00+00:00")
+        records+=c.poll(fetcher(status(),initial | {"raw_signal_count_window":2},signal()),
+                        "2020-01-01T00:00:02+00:00")
+        self.assertEqual(records[-1]["kind"],"rx_diagnostic_snapshot")
+        p=self.root/"quiet.jsonl"
+        p.write_text("\n".join(map(json.dumps,records))+"\n")
+        report=a.analyze([p])
+        self.assertEqual(report["snapshots"],1)
+        self.assertEqual(report["ring_appearances"],1)
+
     def test_receiver_ring_bound_and_boolean_counts(self):
         c=a.Collector()
         for bad in (rx(True),rx(1,[{}]*6)):
