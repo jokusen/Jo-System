@@ -483,3 +483,14 @@ Zuordnung im Abstand von höchstens 300 Sekunden ergibt nur aggregierte
 Temperaturdifferenzen, keinen Nachweis von Kalibrierung, physischem
 Messzeitpunkt oder vollständiger Abdeckung. Einzelne Temperaturwerte werden
 nicht exportiert. Keine Geräte-/Cloud-Abfrage und keine Abschaltfreigabe.
+
+Mit `--environment` werden im selben begrenzten Durchlauf zusätzlich die
+bereits gespeicherten Luftfeuchte- und Batterie-Prozentwerte verglichen.
+Die Standardausgabe der Temperaturauswertung bleibt unverändert. Jede
+Messgröße hat eigene Gültigkeits-, Konflikt-, Lücken- und Paarzähler;
+fehlende oder ungültige Prozentwerte zählen nicht als Null. Unterschiede
+der Prozentwerte werden in **Prozentpunkten** angegeben, nicht als
+relativer Prozentfehler. Cloud-Umweltwerte benötigen die dokumentierte
+Cloud-Abfragequalität, lokale Umweltwerte dieselbe bereits geprüfte
+Gateway-Empfangszeit wie die Temperatur. Auch dieser Bericht enthält nur
+Aggregate und belegt weder physische Messzeit noch Kalibrierung.
