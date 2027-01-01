@@ -20,6 +20,7 @@ const historyAxisTime = new Intl.DateTimeFormat("de-DE", {
 let historyData = null;
 let historyRequest = 0;
 let historyLoadedAt = 0;
+let historyRoomSource = null;
 const historySelections = new Map();
 
 function historySvg(tag, attrs, label) {
@@ -188,6 +189,7 @@ function drawHistory(group) {
 function clearTemperatureHistory() {
   historyRequest++;
   historyLoadedAt = 0;
+  historyRoomSource = null;
   historyData = null;
   historySelections.clear();
   $("temperature-history-status").textContent = "";
@@ -237,18 +239,23 @@ async function refreshTemperatureHistory(force = false) {
   historyLoadedAt = Date.now();
   const request = ++historyRequest;
   const window = $("temperature-history-range").value;
+  const selected = $("temperature-history-source").value || "configured";
   const status = $("temperature-history-status");
-  if (!historyData || historyData.range !== window) {
+  const basis = {local:"local_gateway_receipt", cloud:"cloud_poll"}[selected];
+  if (!historyData || historyData.range !== window || historyRoomSource !== selected) {
     historySelections.clear();
     historyData = null;
     for (const group of HISTORY_GROUPS) drawHistory(group);
     status.textContent = "Temperaturverläufe werden geladen …";
   }
+  historyRoomSource = selected;
   try {
-    const data = await get("/api/temperature-history?range=" + window);
+    if (!["configured","local","cloud"].includes(selected)) throw new Error("HISTORY_SOURCE");
+    const data = await get("/api/temperature-history?range=" + window + (basis ? "&source=" + selected : ""));
     if (request !== historyRequest) return;
     historyData = validateHistory(data);
     if (historyData.range !== window) throw new Error("HISTORY_RANGE");
+    if (basis && historyData.rooms_time_basis !== basis) throw new Error("HISTORY_SOURCE");
     status.textContent = (historyData.rooms_time_basis === "local_gateway_receipt" ?
       "Räume: lokaler Gateway-Empfang (ungefähr). " : "Räume: Cloud-Abfragezeit. ") +
       "Physischer Messzeitpunkt unbekannt. Ortszeit dieses Geräts; fehlende Werte bleiben Lücken.";
@@ -262,6 +269,7 @@ async function refreshTemperatureHistory(force = false) {
 
 function setupTemperatureHistory() {
   const select = $("temperature-history-range");
+  $("temperature-history-source").addEventListener("change", () => refreshTemperatureHistory(true));
   const periodButtons = [...document.querySelectorAll("[data-history-range]")];
   periodButtons.forEach(button => button.addEventListener("click", () => {
     const next = button.dataset.historyRange;

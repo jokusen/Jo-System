@@ -78,6 +78,28 @@ context.get=async()=>fixture;
   await vm.runInContext("refreshTemperatureHistory(true)",context);
   assert(!("hidden" in plot.attrs));
   assert(nodes.get("temperature-history-status").textContent.includes("Gateway"));
+  const source=nodes.get("temperature-history-source");
+  assert(source);
+  source.value="local";
+  context.get=async url=>{assert.equal(url,"/api/temperature-history?range=6h&source=local");return {...fixture,rooms_time_basis:"local_gateway_receipt"};};
+  await vm.runInContext("refreshTemperatureHistory(true)",context);
+  assert(!("hidden" in plot.attrs));
+  context.get=async()=>fixture; // a cloud reply must never appear under local selection
+  await vm.runInContext("refreshTemperatureHistory(true)",context);
+  assert("hidden" in plot.attrs);
+  source.value="cloud";
+  context.get=async url=>{assert.equal(url,"/api/temperature-history?range=6h&source=cloud");return fixture;};
+  await vm.runInContext("refreshTemperatureHistory(true)",context);
+  assert(!("hidden" in plot.attrs));
+  let resolveCloud;
+  context.get=()=>new Promise(resolve=>{resolveCloud=resolve;});
+  const stale=vm.runInContext("refreshTemperatureHistory(true)",context);
+  source.value="local";
+  context.get=async()=>({...fixture,rooms_time_basis:"local_gateway_receipt"});
+  await vm.runInContext("refreshTemperatureHistory(true)",context);
+  resolveCloud(fixture);await stale;
+  assert(nodes.get("temperature-history-status").textContent.includes("Gateway"));
+  source.value="configured";
   // A malformed or mismatched response must clear the chart rather than crash
   // outside the request handler or keep previous values as current.
   for(const response of [{range:"6h"},{...fixture,range:"24h"},

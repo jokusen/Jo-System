@@ -116,3 +116,10 @@ bleibt die bisherige Cloud-Historie auswählbar. Beide nutzen dieselbe
 bestehende geschützte Archivschnittstelle und zeigen die tatsächliche
 Zeitbasis an. Der lokale Modus verwendet keine Cloud-Ersatzwerte; eine
 physische Sensorzeit wird nicht behauptet. Kein automatischer Quellwechsel.
+
+Im Temperaturverlauf lässt sich „Raumdaten“ zwischen Standard, lokalen
+BLE-Gateway-Empfängen und Shelly-Cloud-Abfragen umschalten. Die Anmeldung
+und bestehende Archivkopie bleiben unverändert. Eine ausdrückliche Auswahl
+nutzt keine Ersatzquelle; ein nicht passender Antwortdatensatz leert die
+Ansicht. Zeitbasis und Messlücken sind beschriftet. Der Umschalter steuert
+weder die Datenerfassung noch die Geräte oder Cloud-Verbindung.

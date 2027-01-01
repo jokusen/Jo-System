@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/app.css?v=6">
   <title>JoHome · Zuhause im Blick</title>
-  <script src="/temperature-charts.js?v=4" defer></script>
+  <script src="/temperature-charts.js?v=5" defer></script>
   <script src="/app.js?v=14" defer></script>
 </head>
 <body>
@@ -142,6 +142,12 @@
               <option value="6h">6 Stunden</option>
               <option value="24h" selected>24 Stunden</option>
               <option value="7d">7 Tage</option>
+            </select>
+            <label for="temperature-history-source">Raumdaten</label>
+            <select id="temperature-history-source">
+              <option value="configured" selected>Standard</option>
+              <option value="local">Lokal (BLE-Gateway)</option>
+              <option value="cloud">Shelly Cloud</option>
             </select>
           </div>
           <p id="temperature-history-status" class="sub" role="status"></p>

@@ -24,7 +24,7 @@ import urllib.request
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qsl
 
 from JoHome.jodata_status import overview as jodata_overview
 from JoHome.temperature_history import WINDOWS, temperature_history
@@ -169,6 +169,21 @@ def joenergy_get(path):
         return obj
     except (OSError, ValueError, UnicodeError, RecursionError):
         raise RuntimeError("JoEnergy liefert zurzeit keine gültigen Daten.") from None
+
+
+def parse_history_query(query, default_source):
+    """Select an existing read-only archive view; no server setting changes."""
+    if len(query)>128:
+        raise ValueError("history query size")
+    pairs=parse_qsl(query,keep_blank_values=True,strict_parsing=True,max_num_fields=2)
+    params=dict(pairs)
+    if len(params)!=len(pairs) or not params.keys()<={"range","source"}:
+        raise ValueError("history query fields")
+    window=params.get("range","24h")
+    source=params.get("source",default_source)
+    if window not in WINDOWS or source not in ("cloud","local"):
+        raise ValueError("history query value")
+    return window,source
 
 
 def snapshot(route: str) -> dict:
@@ -350,16 +365,15 @@ class Handler(BaseHTTPRequestHandler):
             if not self.authorized():
                 self.send_json(401, {"error": "Anmeldung erforderlich"})
                 return
-            window = url.query.removeprefix("range=") if url.query.startswith("range=") else ""
-            if not url.query:
-                window = "24h"
-            if window not in WINDOWS:
-                self.send_json(400, {"error": "Ungültiger Zeitraum"})
+            try:
+                window, room_source = parse_history_query(url.query, ROOM_HISTORY_SOURCE)
+            except ValueError:
+                self.send_json(400, {"error": "Ungültiger Zeitraum oder Datenquelle"})
                 return
             try:
                 if HISTORY_DB is None or HEATING_KEY is None:
                     raise RuntimeError("Temperaturarchiv nicht eingerichtet.")
-                result = temperature_history(window, db=HISTORY_DB, heating_key=HEATING_KEY, room_source=ROOM_HISTORY_SOURCE)
+                result = temperature_history(window, db=HISTORY_DB, heating_key=HEATING_KEY, room_source=room_source)
             except (RuntimeError, ValueError, TypeError, AttributeError, OSError, RecursionError):
                 self.send_json(503, {"error": "Temperaturarchiv derzeit nicht erreichbar"})
                 return

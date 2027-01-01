@@ -155,7 +155,9 @@ class PortableSecurityTests(unittest.TestCase):
                        "rooms":{"wohnzimmer":{"online":True,"quality":"gateway_recent_unverified",
                                 "gateway_received_at":iso(stamp-5),"temperature_c":0,
                                 "physical_sample_at":None,"physical_sample_fresh":False}}}
-                db.execute("INSERT INTO samples VALUES (?,?)",(stamp,json.dumps({"room_climate":local})))
+                cloud={"schema":"joenergy-room-cloud-v1","state":"cloud_ok_age_unverified",
+                       "cloud_polled_at":iso(stamp),"rooms":{"wohnzimmer":{"online":True,"temperature_c":22}}}
+                db.execute("INSERT INTO samples VALUES (?,?)",(stamp,json.dumps({"room_climate":cloud,"room_climate_local":local})))
             before=path.read_bytes()
             with self.server_instance() as (_,base),patch.object(server,"HISTORY_DB",path),patch.object(server,"HEATING_KEY","7"),patch.object(server,"ROOM_HISTORY_SOURCE","local"),patch.object(server,"joenergy_get",side_effect=AssertionError("no cloud or energy request")):
                 with self.assertRaises(urllib.error.HTTPError) as error:
@@ -167,6 +169,17 @@ class PortableSecurityTests(unittest.TestCase):
                 self.assertEqual(data["rooms_time_basis"],"local_gateway_receipt")
                 self.assertEqual(data["series"]["wohnzimmer"],[[stamp-5,0]])
                 self.assertIsNone(data["rooms_physical_sensor_at"])
+                for query, basis, point in (("range=6h&source=cloud","cloud_poll",[stamp,22]),
+                                            ("source=local&range=6h","local_gateway_receipt",[stamp-5,0])):
+                    req=urllib.request.Request(base+"/api/temperature-history?"+query,headers={"Cookie":cookie})
+                    with urllib.request.urlopen(req) as result: selected=json.load(result)
+                    self.assertEqual(selected["rooms_time_basis"],basis)
+                    self.assertEqual(selected["series"]["wohnzimmer"],[point])
+                for query in ("range=6h&source=unknown","range=6h&source=local&source=cloud",
+                              "range=6h&range=24h","source=../local","range=6h&unexpected=local","source="):
+                    with self.subTest(query=query),self.assertRaises(urllib.error.HTTPError) as error:
+                        urllib.request.urlopen(urllib.request.Request(base+"/api/temperature-history?"+query,headers={"Cookie":cookie}))
+                    self.assertEqual(error.exception.code,400);error.exception.close()
             self.assertEqual(path.read_bytes(),before)
 
     def test_bad_freshness_and_calibration(self):
