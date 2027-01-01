@@ -82,6 +82,58 @@ class StatusClientTests(unittest.TestCase):
         self.assertNotIn(KEY, json.dumps(result))
         self.assertNotIn("job", result)
 
+    @patch("JoPrint.joprint_octoprint.load_key", return_value=KEY)
+    def test_print_progress_status_and_time_are_reported_without_job_identity(self, _load_key):
+        self.responses = [
+            (200, {"server":"2.0.2"}),
+            (200, {"current":{"state":"Printing"}}),
+            (200, {"state":{"text":"Printing"}}),
+            (200, {"state":"Printing","job":{"file":{"name":KEY}},
+                   "progress":{"completion":42.5,"printTime":1200,"printTimeLeft":3600}}),
+        ]
+        result = self.client().status()
+        self.assertEqual(result["printer_state"],"Printing")
+        self.assertEqual(result["job_state"],"Printing")
+        self.assertEqual(result["state_agreement"],"matching")
+        self.assertEqual(result["completion_percent"],42.5)
+        self.assertEqual(result["elapsed_seconds"],1200)
+        self.assertEqual(result["estimated_remaining_seconds"],3600)
+        self.assertNotIn(KEY,json.dumps(result))
+        self.assertFalse(result["print_released"])
+        self.assertEqual(len(self.calls),4)
+
+    @patch("JoPrint.joprint_octoprint.load_key", return_value=KEY)
+    def test_sequential_state_disagreement_or_missing_state_visible(self, _load_key):
+        for printer, job, expected in (
+            ((200,{"state":{"text":"Operational"}}),(200,{"state":"Printing"}),"different"),
+            ((409,{}),(200,{"state":"Printing"}),"incomplete"),
+            ((409,{}),(409,{}),"incomplete"),
+            ((200,{"state":{"text":KEY}}),(200,{"state":KEY}),"incomplete"),
+            ((200,{"state":{"text":"Operational"}}),(200,{}),"different"),
+            ((200,{"state":{"text":"Printing"}}),(200,{}),"incomplete"),
+        ):
+            with self.subTest(expected=expected,printer=printer[0],job=job[0]):
+                self.responses = [(200, {"server":"2.0.2"}),
+                    (200, {"current":{"state":"Printing"}}),printer,job]
+                result = self.client().status()
+                self.assertEqual(result["state_agreement"],expected)
+                self.assertNotIn(KEY,json.dumps(result))
+                self.assertIsNone(result["elapsed_seconds"])
+                self.assertIsNone(result["estimated_remaining_seconds"])
+                self.assertFalse(result["print_released"])
+
+    @patch("JoPrint.joprint_octoprint.load_key", return_value=KEY)
+    def test_eta_valid_zero_and_malformed_values(self, _load_key):
+        for value, expected in ((0,0),(True,None),(-1,None),(3.25,None),
+                                (float("nan"),None),("120",None),(10**400,None)):
+            with self.subTest(value=value):
+                self.responses = [(200, {}),(200, {"current":{"state":"Paused"}}),
+                    (200, {"state":{"text":"Paused"}}),
+                    (200, {"state":"Paused","progress":{"printTime":value,"printTimeLeft":value}})]
+                result=self.client().status()
+                self.assertEqual(result["elapsed_seconds"],expected)
+                self.assertEqual(result["estimated_remaining_seconds"],expected)
+
     def test_explicit_verified_https_origin_required(self):
         for endpoint in (None, "http://printer.example.invalid", "https://u:p@printer.example.invalid",
                          "https://printer.example.invalid/path", "https://printer.example.invalid?x=1",
