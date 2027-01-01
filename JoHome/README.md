@@ -463,7 +463,9 @@ python3 -B -m JoHome.room_source_comparison eigene-health-kopie.sqlite3 --start 
 Das Zeitfenster ist maximal 24 Stunden, die Unix-Zeitwerte sind nur Beispiele.
 Die Auswertung zählt Abfrageversuche ohne `not_due`, gültige Werte und
 **unterschiedliche** lokale Gateway-Empfangszeiten pro Raum, Stunden mit
-mindestens einem Empfang und Lücken bis zu den gewählten Fenstergrenzen.
+mindestens einem Empfang und Lücken bis zu den gewählten Fenstergrenzen. Später gespeicherte Zeilen innerhalb der
+beschränkten Nachlaufzeit können einen Empfang im historischen Fenster
+nachweisen; Abfrageversuche zählen ausschließlich im gewählten Intervall.
 Widersprüchliche Werte für denselben Zeitstempel werden ausgeschlossen.
 Cloud-Abfragezeiten bleiben getrennt. Eine chronologische Eins-zu-eins-
 Zuordnung im Abstand von höchstens 300 Sekunden ergibt nur aggregierte

@@ -17,10 +17,13 @@ import statistics
 import sys
 
 from JoHealth.room_history_writer import ROOMS, LOCAL_SCHEMA, SCHEMA
+from JoHome.shelly_inventory import MAX_AGE_SECONDS
 from JoHome.temperature_history import cloud_room_point, local_room_point, json_object, MAX_ROWS
 
 MAX_WINDOW=86400
 MATCH_SECONDS=300
+# Stored rows can follow the receipt or cloud poll by up to 600 seconds.
+ROW_LOOKAHEAD=max(600,MAX_AGE_SECONDS)
 MAX_TIMESTAMP=253402300799
 
 
@@ -80,7 +83,7 @@ def summarize(rows,*,start,end):
     valid={key:Counter() for key in sources}
     states={key:Counter() for key in sources};previous=None
     for index,(ts,cdata,ldata) in enumerate(rows):
-        if (index>=MAX_ROWS or type(ts) not in (int,float) or not start-60<=ts<=end
+        if (index>=MAX_ROWS or type(ts) not in (int,float) or not start-60<=ts<=end+ROW_LOOKAHEAD
                 or not math.isfinite(ts) or (previous is not None and ts<=previous)):
             raise ValueError("Archive row range/order/limit")
         previous=ts
@@ -96,7 +99,7 @@ def summarize(rows,*,start,end):
                 valid[key][name]+=1
                 _remember(sources[key][name],conflicts[key][name],stamp,value)
     result={"schema":"johome.room-source-comparison/v1","start":start,"end":end,
-            "matching_method":"one_to_one_nearest_chronological","max_match_seconds":MATCH_SECONDS,
+            "retrospective_receipt_attribution":True,"matching_method":"one_to_one_nearest_chronological","max_match_seconds":MATCH_SECONDS,
             "local_states":dict(states['local']),"cloud_states":dict(states['cloud']),
             "local_attempts":sum(v for k,v in states['local'].items() if k!='not_due'),
             "cloud_attempts":sum(v for k,v in states['cloud'].items() if k!='not_due'),
@@ -127,7 +130,7 @@ def read_copy(db,*,start,end):
                CASE WHEN json_valid(payload) THEN json_type(payload,'$.room_climate_local') END,
                CASE WHEN json_valid(payload) THEN json_extract(payload,'$.room_climate_local') END
              FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts LIMIT ?
-            """,(start-60,end,MAX_ROWS+1))
+            """,(start-60,end+ROW_LOOKAHEAD,MAX_ROWS+1))
             def decoded():
                 for ts,primary,shadow_type,shadow in rows:
                     p=json_object(primary)

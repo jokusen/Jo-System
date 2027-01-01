@@ -58,3 +58,17 @@ class RoomComparisonTests(unittest.TestCase):
   with self.assertRaises(ValueError):compare.summarize([(START+20,None,None),(START+20,None,None)],start=START,end=START+100)
   report=compare.summarize([],start=START,end=START+100)
   self.assertEqual(report['local_attempts'],0);self.assertEqual(report['rooms']['wohnzimmer']['local_max_gap_seconds'],100)
+
+ def test_historical_window_includes_later_rows_with_in_window_receipts(self):
+  end=START+600
+  with tempfile.TemporaryDirectory() as d:
+   p=Path(d)/'archive.sqlite3'
+   with sqlite3.connect(p) as db:
+    db.execute('CREATE TABLE samples (ts INTEGER PRIMARY KEY,payload TEXT)')
+    t=end+100
+    db.execute('INSERT INTO samples VALUES (?,?)',(t,json.dumps({'room_climate':cloud(end-4),'room_climate_local':local(t,receipt=end-5)})))
+   report=compare.read_copy(p,start=START,end=end)
+   room=report['rooms']['wohnzimmer']
+   self.assertEqual(report['local_attempts'],0);self.assertEqual(report['cloud_attempts'],0)
+   self.assertEqual(room['local_distinct_receipts'],1);self.assertEqual(room['cloud_distinct_polls'],1)
+   self.assertEqual(room['matched_pairs'],1);self.assertEqual(room['local_max_gap_seconds'],595)
