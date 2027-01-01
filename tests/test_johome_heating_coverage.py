@@ -219,6 +219,66 @@ class ShadowHistoryTests(unittest.TestCase):
         self.assertEqual(report["lg_valid_days"],0)
         self.assertEqual(report["room_cloud_days"]["wohnzimmer"],0)
 
+    def test_shared_read_only_connection_counts_local_and_cloud_separately(self):
+        from JoHome import heating_coverage as coverage
+        ts=self.now-100
+        x=self.payload(ts)
+        iso=lambda t:datetime.fromtimestamp(t,timezone.utc).isoformat()
+        x["room_climate_local"]={"schema":"joenergy-room-local-v1","state":"local_ok_age_unverified",
+            "recorded_at":iso(ts),"local_polled_at":iso(ts),"sample_age_confirmed":False,"physical_sensor_at":None,
+            "rooms":{name:{"online":True,"quality":"gateway_recent_unverified","physical_sample_at":None,
+                "physical_sample_fresh":False,"gateway_received_at":iso(ts-5),"temperature_c":20} for name in ROOMS}}
+        self.put(ts,x)
+        archive=history_evidence(db=self.db,heating_key="7",now=self.now)
+        before=self.db.read_bytes()
+        with closing(sqlite3.connect(self.db.as_uri()+"?mode=ro",uri=True)) as reader:
+            reader.execute("PRAGMA query_only=ON")
+            reader.execute("PRAGMA trusted_schema=OFF")
+            report=coverage.history_evidence_from_connection(reader,heating_key="7",now=self.now)
+            self.assertEqual(report,archive)
+            self.assertEqual(reader.execute("SELECT COUNT(*) FROM samples").fetchone()[0],1)
+        self.assertEqual(self.db.read_bytes(),before)
+        self.assertEqual(report["room_local_gateway_days"],dict.fromkeys(ROOMS,1))
+        self.assertEqual(report["room_verified_days"],dict.fromkeys(ROOMS,0))
+        self.assertFalse(report["control_enabled"])
+        self.assertIsNone(report["recommended_shift_k"])
+
+    def test_existing_wal_reader_sees_committed_not_uncommitted_rows(self):
+        from JoHome import heating_coverage as coverage
+        with closing(sqlite3.connect(self.db)) as writer:
+            self.assertEqual(writer.execute("PRAGMA journal_mode=WAL").fetchone()[0],"wal")
+            ts=self.now-100
+            writer.execute("INSERT INTO samples VALUES(?,?)",(ts,json.dumps(self.payload(ts))))
+            writer.commit()
+            second=ts-86400
+            writer.execute("INSERT INTO samples VALUES(?,?)",(second,json.dumps(self.payload(second))))
+            with closing(sqlite3.connect(self.db.as_uri()+"?mode=ro",uri=True)) as reader:
+                reader.execute("PRAGMA query_only=ON")
+                reader.execute("PRAGMA trusted_schema=OFF")
+                report=coverage.history_evidence_from_connection(reader,heating_key="7",now=self.now)
+                self.assertEqual(report["lg_valid_days"],1)
+                self.assertEqual(report["room_cloud_days"]["wohnzimmer"],1)
+                self.assertFalse(reader.in_transaction)
+                writer.commit()
+                report=coverage.history_evidence_from_connection(reader,heating_key="7",now=self.now)
+                self.assertEqual(report["lg_valid_days"],2)
+                self.assertEqual(report["room_cloud_days"]["wohnzimmer"],2)
+                self.assertFalse(report["control_enabled"])
+            self.assertFalse(history_evidence(db=self.db,heating_key="7",now=self.now)["archive_readable"])
+
+    def test_connection_requires_readonly_query_contract_and_does_not_change_connection(self):
+        from JoHome import heating_coverage as coverage
+        with closing(sqlite3.connect(self.db)) as reader:
+            reader.execute("PRAGMA trusted_schema=OFF")
+            report=coverage.history_evidence_from_connection(reader,heating_key="7",now=self.now)
+            self.assertFalse(report["archive_readable"])
+            self.assertEqual(reader.execute("PRAGMA query_only").fetchone()[0],0)
+            reader.execute("PRAGMA query_only=ON")
+            reader.execute("PRAGMA trusted_schema=ON")
+            report=coverage.history_evidence_from_connection(reader,heating_key="7",now=self.now)
+            self.assertFalse(report["archive_readable"])
+            self.assertEqual(reader.execute("PRAGMA trusted_schema").fetchone()[0],1)
+
     def test_cli_explicit_key_and_no_write(self):
         import subprocess
         import sys

@@ -105,6 +105,17 @@ Dasselbe Format und dieselbe Anforderung an eine **konsistente, unveränderliche
 
 Die 14 Abschnitte enden am Bewertungszeitpunkt und sind keine Kalendertage. Raumkurven und Abdeckungsprüfung verwenden dieselben Plausibilitätsgrenzen wie der bestehende Health-Raumklimaschreiber: innen −30 bis 55 °C, außen −40 bis 65 °C. Werte außerhalb bleiben Lücken, keine Messnachweise. Auch 14/14 bedeuten nicht durchgängige Messdaten, ausreichende Messdichte oder 14 Tage kontinuierlichen Betrieb. Die Ausgabe ist keine Heizkurvenbewertung, kein Einsparnachweis und keine Freigabe zur Regelung: `control_enabled` bleibt false, `recommended_shift_k` bleibt null. `archive_readable` gibt an, ob die beschränkte Abfrage vollständig durchgeführt werden konnte (Code 0); Code 2 bedeutet nicht auswertbar. Kein Zugriff auf Modbus, Cloud oder Heizung, keine Änderungen. Die Daten und Ergebnisse bleiben privat.
 
+Die vorhandene JoHome-Installation kann dieselbe Berechnung über
+`history_evidence_from_connection(connection, heating_key=..., now=...)`
+verwenden: ausdrücklich vom lokalen Betreiber bereitgestellte SQLite-Verbindung
+`mode=ro` mit `query_only=ON` und `trusted_schema=OFF` (bei laufendem
+Health-Owner **nicht** `immutable=1`). Ein begrenzter SELECT liest die
+konsistente SQLite-Sicht; die Funktion öffnet keine Datei, verändert die
+Verbindung nicht und schließt lediglich ihren eigenen Cursor. Damit bleiben
+lokale Gateway-Empfangstage, Cloud-Abfragetage und physisch bestätigte
+Messungen auch in der produktiven Oberfläche getrennt. Die CLI akzeptiert
+weiterhin nur eigenständige Archivkopien. Keine neue Erfassung oder Steuerung.
+
 ## Gespeicherte Shelly-BLE-Gateway-Beobachtungen auswerten
 
 Der tatsächliche BTHome-Dekoder und die passive Geräteübersicht aus JoHome

@@ -53,13 +53,7 @@ def _empty(reason, *, start=None, end=None):
     }
 
 
-def history_evidence(*, db: Path, heating_key: str, now: float | None = None) -> dict:
-    """Compute historical coverage without converting cloud polls to sensor samples.
-
-    A future source must carry explicit *per-sensor* physical timestamps and
-    verified quality before the corresponding day can be counted. Even a
-    complete history does not authorize heat-pump control or a curve offset.
-    """
+def _evaluation_window(heating_key, now):
     if (not isinstance(heating_key, str) or not 1 <= len(heating_key) <= 10
             or any(c not in "0123456789" for c in heating_key)):
         raise ValueError("Heating key must be an explicit numeric schema key")
@@ -69,11 +63,12 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
         raise ValueError("Invalid evaluation time")
     end = int(now)
     start = end - WINDOW_SECONDS
-    cloud_days = {room: set() for room in ROOMS}
-    verified_days = {room: set() for room in ROOMS}
-    local_days = {room: set() for room in ROOMS}
-    lg_days = set()
-    seen = 0
+    return heating_path, start, end
+
+
+def history_evidence(*, db: Path, heating_key: str, now: float | None = None) -> dict:
+    """Read only a consistent, standalone SQLite copy; reject all sidecars."""
+    _, start, end = _evaluation_window(heating_key, now)
     try:
         db = Path(db).resolve(strict=True)
         if not db.is_file():
@@ -85,17 +80,42 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
                                      uri=True, timeout=2)) as connection:
             connection.execute("PRAGMA query_only = ON")
             connection.execute("PRAGMA trusted_schema = OFF")
-            cursor = connection.execute("""
-                SELECT ts,
-                  CASE WHEN json_valid(payload) THEN json_extract(payload, '$.room_climate') END,
-                  CASE WHEN json_valid(payload) THEN
-                    CASE WHEN json_type(payload, '$.room_climate_local') IS NULL
-                      THEN json_extract(payload, '$.room_climate')
-                      ELSE json_extract(payload, '$.room_climate_local') END
-                    END,
-                  CASE WHEN json_valid(payload) THEN json_extract(payload, ?) END
-                FROM samples WHERE ts >= ? AND ts < ? ORDER BY ts LIMIT ?
-            """, (heating_path, start - ROW_LOOKBACK, end + ROW_LOOKAHEAD, MAX_ROWS + 1))
+            return history_evidence_from_connection(connection,heating_key=heating_key,now=end)
+    except (sqlite3.Error, OSError, ValueError, TypeError, RecursionError, OverflowError):
+        return _empty("Vorhandenes Temperaturarchiv nicht sicher lesbar.", start=start, end=end)
+
+
+def history_evidence_from_connection(connection, *, heating_key: str, now: float | None = None) -> dict:
+    """Use one bounded SELECT on the caller's trusted existing read-only connection.
+
+    The caller opens its approved local Health database using SQLite mode=ro
+    (not immutable for a live owner) and sets query_only=ON, trusted_schema=OFF.
+    This adapter does not open files, set pragmas, commit, close the connection,
+    or issue device requests. It does not turn receipt time into physical time
+    or grant any control authority. The ordinary CLI still accepts copies only.
+    """
+    heating_path, start, end = _evaluation_window(heating_key, now)
+    cloud_days = {room: set() for room in ROOMS}
+    verified_days = {room: set() for room in ROOMS}
+    local_days = {room: set() for room in ROOMS}
+    lg_days = set()
+    seen = 0
+    try:
+        if (not isinstance(connection, sqlite3.Connection)
+                or connection.execute("PRAGMA query_only").fetchone() != (1,)
+                or connection.execute("PRAGMA trusted_schema").fetchone() != (0,)):
+            return _empty("Lesende Datenbankverbindung nicht bestätigt.", start=start, end=end)
+        with closing(connection.execute("""
+            SELECT ts,
+              CASE WHEN json_valid(payload) THEN json_extract(payload, '$.room_climate') END,
+              CASE WHEN json_valid(payload) THEN
+                CASE WHEN json_type(payload, '$.room_climate_local') IS NULL
+                  THEN json_extract(payload, '$.room_climate')
+                  ELSE json_extract(payload, '$.room_climate_local') END
+                END,
+              CASE WHEN json_valid(payload) THEN json_extract(payload, ?) END
+            FROM samples WHERE ts >= ? AND ts < ? ORDER BY ts LIMIT ?
+        """, (heating_path, start - ROW_LOOKBACK, end + ROW_LOOKAHEAD, MAX_ROWS + 1))) as cursor:
             for ts, room_json, local_json, lg_json in cursor:
                 seen += 1
                 if seen > MAX_ROWS:
