@@ -95,9 +95,13 @@ if it does not exist. When supplied, the capture report's SHA-256, width
 and height must match the exact JPEG bytes being decoded; any contradiction
 rejects the pair as `capture_metadata_mismatch`. Legacy reports with
 missing metadata can still be assessed, but missing checksums are not
-evidence of capture integrity. Repeated but differently encoded images and insufficient
-pose diversity can still invalidate a numerical fit: independently verify the
-capture procedure and real geometry. The output is always provisional,
+evidence of capture integrity. A pair is also rejected as
+`repeated_checkerboard_pose` when either camera's 54 detected corners all
+lie within one pixel of that camera's earlier accepted pose (including
+reversed corner order). Changes in brightness or encoding alone cannot
+add new geometry. Move and tilt the board between pairs; keep it still
+during each pair. The duplicate filter does not establish sufficient
+pose diversity: independently verify the capture procedure and real geometry. The output is always provisional,
 even if the numerical quality gate passes. No live hardware test was made.
 
 License: original CAD sources retain their stated licenses and Seeed

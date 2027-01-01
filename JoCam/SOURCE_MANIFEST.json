@@ -71,8 +71,9 @@
       "license": "MIT",
       "adapted": true,
       "previous_adapted_sha256": "7a812c247e3cb5b6ee02f4fea0835fa80c4440446e202ac0194b581070aa921e",
-      "adaptation": "public port; validate supplied capture JPEG checksums and dimensions before decoding",
-      "sha256": "049ec6f9dd9f66b8da69f504b02a82f103c345b16e899fefce1bdd3e9ff19c6c"
+      "previous_release_sha256": "049ec6f9dd9f66b8da69f504b02a82f103c345b16e899fefce1bdd3e9ff19c6c",
+      "adaptation": "public port; validate supplied capture JPEG checksums and dimensions before decoding; reject repeated detected checkerboard geometry",
+      "sha256": "c4432e67fd9c29b2a259c8a038fdb1c29d9db0035cb11a8dbbc38beba4efc727"
     }
   ],
   "third_party_shell_sha256": "7fe3ef3a36267bd033348ab77cbd773bbcf4f139002e4dc59f67bf5b90968a75",
