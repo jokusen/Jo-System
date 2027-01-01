@@ -418,3 +418,26 @@ ursprüngliche zeitabhängige L2-Korrektur und Tages-, Wochen- und
 Monatsauswertung einschließlich optionalem CSV aus lokalen
 Hauszähler-Messkopien. Die vorherige `grid_summary`-Schnittstelle für
 bereits phasenkorrigierte Rohleistungswerte bleibt unverändert.
+
+## Aktuelle lokale Zählerbeobachtung sicher anzeigen
+
+`JoEnergy.live_meter.read_meter_view` ist der gemeinsame lesende Adapter für
+Haus-, Fahrzeuglade- und Labormessung aus den vorhandenen JoPower-Tagesjournalen.
+Der Aufrufer übergibt die expliziten lokalen Quellenbeschreibungen (inklusive
+Geräte- und Kanalbindung) und höchstens drei absteigende UTC-Tagespfade, keine
+Geräteadressen. Die letzte vollständige Zeile wird mit Dateityp,
+Versions-/Hashprüfung, Quell- und Datumsbindung gelesen. Ein vorhandener,
+aber ungültiger oder noch nicht vollständig geschriebener Datensatz fällt
+nicht auf einen älteren scheinbar gültigen Wert zurück. Fehlende heutige
+Dateien dürfen vorhandene ältere, nicht aktuelle Beobachtungen liefern.
+
+Nur rohe, online gemeldete und höchstens 60 Sekunden alte Werte ohne
+Zukunftszeit werden als aktuelle Leistung ausgegeben. EM-Energiezähler erfordern
+zusätzlich einen gültigen eigenen Erfassungszeitpunkt zwischen Statusabfrage
+und Auswertungszeitpunkt; ohne diesen bleiben die Zählerwerte leer. Für den Hauszähler
+ist die bereits geprüfte, ausdrücklich übergebene Kalibrierungsfunktion
+notwendig; echte Null und fehlender Wert bleiben getrennt. Das Ergebnis enthält
+keine Gerätekennungen, keine Bestätigung der physischen Sensorzeit oder der
+kryptografischen Geräteidentität. Keine neue Messung, Cloud-Abfrage,
+Geräteschaltung oder Dateiveränderung. Installation in der vorhandenen
+Dashboard-Quelle und private Quellzuordnung bleiben getrennt.
