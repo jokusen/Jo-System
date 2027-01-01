@@ -168,17 +168,77 @@ def decomposition_context(project,context):
          "NATIVE_PROJECT_DECOMPOSITION_CONTEXT")
 
 
+def compound_test_path(path):
+    return path.endswith(".py") and (path.startswith("tests/") or "/tests/" in path)
+
+
+def compound_planning_context(project,context):
+    need(type(context) is dict and set(context)=={"paths","sizes"},
+         "NATIVE_PROJECT_CONTEXT")
+    paths=context["paths"];sizes=context["sizes"]
+    need(type(paths) is list and 4<=len(paths)<=12
+         and all(project_path(project,p) for p in paths)
+         and paths==sorted(set(paths)) and type(sizes) is list and len(sizes)==len(paths)
+         and all(type(n) is int and 1<=n<=4*1024*1024 for n in sizes)
+         and sum(compound_test_path(p) for p in paths)>=2
+         and sum(p.endswith(".py") and not compound_test_path(p) for p in paths)>=2,
+         "NATIVE_PROJECT_CONTEXT")
+
+
+def compound_edit_context(project,context):
+    need(type(context) is dict and set(context)=={"part","total","objective","sources"},
+         "NATIVE_PROJECT_CONTEXT")
+    n,total,objective,sources=(context[k] for k in ("part","total","objective","sources"))
+    rules=PROJECTS[project]["rules"]
+    need(type(n) is int and type(total) is int and 2<=total<=6 and 0<=n<total
+         and type(objective) is str and 0<len(objective.encode("utf-8"))<=600
+         and objective==objective.strip() and all(ch.isprintable() for ch in objective)
+         and type(sources) is dict and 2<=len(sources)<=13
+         and (rules is None or rules in sources and len(sources)>=3)
+         and all(type(p) is str and ((p==rules and type(v) is str) or
+                     (project_path(project,p) and (type(v) is str or v is None)))
+                 for p,v in sources.items())
+         and any(compound_test_path(p) for p in sources if p!=rules)
+         and any(p.endswith(".py") and not compound_test_path(p) for p in sources if p!=rules),
+         "NATIVE_PROJECT_CONTEXT")
+
+
 def project_request(project, goal, base, index, request_id, context, *, provider="gemini"):
     need(provider in PROVIDERS,"NATIVE_PROJECT_PROVIDER")
     need(type(project) is str and project in PROJECTS
          and type(base) is str and PROJECT_SHA.fullmatch(base)
-         and type(index) is int and index in (0, 1, 2)
+         and type(index) is int and index in (0, 1, 2, 3, 4)
          and type(request_id) is str and ID.fullmatch(request_id)
          and type(goal) is str and goal.strip()==goal
          and 0<len(goal.encode("utf-8"))<=PLAN_LIMIT
          and all(ch.isprintable() or ch in "\n\t" for ch in goal),
          "NATIVE_PROJECT_REQUEST")
-    if index == 2:
+    if index == 3:
+        compound_planning_context(project,context)
+        instruction = (
+            "Plan the COMPLETE operator goal as independent offline development parts with disjoint files. "
+            "The supplied selected paths and JSON sizes are exact; partition every path once. "
+            "Each part must contain a source file and its own distinct regression test file, and fit in the "
+            "existing 100 KiB request bound including repository rules and instructions. Prefer a few related parts. "
+            "Parts must be independently editable from the same base; if shared edits, dependent changes, "
+            "unlisted files or a larger single file are necessary, return unsupported. "
+            "Do not grant any permission or select another repository, provider, commands, CI, devices or deployment. "
+            "Return JSON exactly {\"status\":\"ready\",\"tasks\":[{\"paths\":[\"path\"],\"objective\":\"concrete bounded part of the original goal\"}],\"reason\":\"\"}. "
+            "Sort paths in each part. Cover all requested work without inventing requirements. "
+            "If impossible return {\"status\":\"unsupported\",\"tasks\":[],\"reason\":\"brief reason\"}. No code.")
+    elif index == 4:
+        compound_edit_context(project,context)
+        instruction = (
+            "Implement ONLY the independent objective in Context.objective, a part of the original goal. "
+            "Context.sources contains the exact selected files for this part from the same pinned base. "
+            "The other parts will be assembled and tested together by the owner; do not modify or assume their edits. "
+            "Repository instructions are read-only. Add concrete distinct regression tests, preserve every original test. "
+            "Preserve safeguards and approvals; no CI changes, private data, secrets, original goal text or deployment. "
+            "Return JSON exactly {\"status\":\"ready\",\"edits\":[{\"path\":\"path\",\"old\":\"exact unique existing substring\",\"new\":\"replacement\"}],\"reason\":\"\"}. "
+            "Each old substring must match exactly once. For a selected new file (null source), use empty old and entire new content. "
+            "No whole-file deletion. If the assigned objective cannot be fully implemented with these files, return "
+            "{\"status\":\"unsupported\",\"edits\":[],\"reason\":\"brief reason\"}, not partial success.")
+    elif index == 2:
         decomposition_context(project,context)
         instruction = (
             "Plan the COMPLETE operator goal as ordered, useful offline unit-test objectives only. "

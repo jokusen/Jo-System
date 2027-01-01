@@ -52,6 +52,30 @@ class ProfileTests(unittest.TestCase):
                 p=self.plan("regression",test_file=file,count=1,methods=methods,mutation=mut)
                 if mut=="normal":self.assertNotIn("mutation.py",p["properties"]["BindReadOnlyPaths"])
                 else:self.assertIn("/src/"+n.TASKS[file]["mutation_target"],p["properties"]["BindReadOnlyPaths"])
+    def test_compound_contexts_remain_bounded_and_project_local(self):
+        plan={"paths":["jodata/a.py","jodata/b.py","tests/test_a.py","tests/test_b.py"],
+              "sizes":[60000,60000,100,100]}
+        part={"part":0,"total":2,"objective":"Synthetic independent change",
+              "sources":{"AGENTS.md":"Offline rules.","jodata/a.py":"def a(): pass","tests/test_a.py":None}}
+        def request(index,context):
+            return n.project_request("jodata","JoData: Synthetic goal", "a"*40,index,ID,context,provider="codex")
+        for index,context in ((3,plan),(4,part)):
+            result=request(index,context)
+            self.assertFalse(result["execution_authorized"])
+            self.assertEqual(result["provider_dispatch"],"NONE")
+        for index,context in (
+            (3,plan|{"paths":["../private.py",*plan["paths"][1:]]}),
+            (3,plan|{"sizes":[True,60000,100,100]}),
+            (3,plan|{"paths":sorted(["jodata/a.py","jodata/b.py","jodata/c.py","tests/test_a.py"])}),
+            (4,part|{"part":2}),
+            (4,part|{"objective":"line\nother"}),
+            (4,part|{"sources":{"AGENTS.md":"rules","jodata/a.py":"a","tests/test_a.py":"x","/etc/passwd":"x"}}),
+            (4,part|{"sources":{"AGENTS.md":"rules","jodata/a.py":"a","jodata/b.py":"b"}})):
+            with self.subTest(index=index,context=context),self.assertRaisesRegex(ValueError,"NATIVE_PROJECT_CONTEXT"):
+                request(index,context)
+        with self.assertRaisesRegex(ValueError,"NATIVE_PROJECT_CONTEXT_TOO_LARGE"):
+            request(4,part|{"sources":part["sources"]|{"jodata/a.py":"x"*101*1024}})
+
     def test_arbitrary_paths_and_commands_rejected(self):
         good=n.build_request(ID,"baseline",test_file=ZIP,count=75)
         for changes in ({"argv":["/bin/sh"]},{"mount":"/"},{"operation":"shell"},
