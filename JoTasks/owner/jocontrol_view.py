@@ -976,6 +976,11 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                          "decomposing":"KI zerlegt Gesamtauftrag in Teilziele",
                          "decompose_ready":"Teilziele geprüft – nächste Aktion wird vorbereitet","work_wait":"Work-Vorschlag wird erwartet",
                          "edit_ready":"Entwicklung vorbereitet","editing":"Codeänderung wird entwickelt",
+                         "compound_plan_ready":"Großer Auftrag – Teilplanung vorbereitet",
+                         "compound_planning":"KI plant unabhängige Arbeitspakete",
+                         "compound_part_ready":"Nächstes Arbeitspaket vorbereitet",
+                         "compound_editing":"Arbeitspaket wird bearbeitet",
+                         "compound_assembled":"Alle Teile für gemeinsame Prüfung zusammengestellt",
                          "publishing":"Entwurf wird erstellt oder überarbeitet","await_ci":"Automatische Prüfung läuft",
                          "repair_ready":"Fehler erkannt – automatische Nacharbeit vorbereitet",
                          "repairing":"Automatische Fehlerkorrektur läuft",
@@ -988,6 +993,9 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                          "done":"Hauptversion geprüft" if project.get("integration") else "Geprüfter Entwurf liegt vor",
                          "failed":"Bearbeitung beendet"}
             extra += "<p>"+text(phase_label.get(project["phase"],"Status unbekannt"))+"</p>"
+            compound=project.get("compound")
+            if type(compound) is dict and type(compound.get("total")) is int and compound["total"]>0:
+                extra += "<p>"+text(str(compound["completed"])+" von "+str(compound["total"])+" Arbeitspaketen vorbereitet; gemeinsame CI-Prüfung aller Änderungen.")+"</p>"
             if project.get("context_replan"):
                 extra += "<p>Zu großer Quellcode-Kontext: einmalige kleinere Dateiauswahl für das unveränderte Gesamtziel.</p>"
             if project.get("test_correction"):
@@ -1120,6 +1128,8 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                 "NATIVE_PROJECT_CONTEXT_TOO_LARGE": "Der geprüfte Quellcode-Kontext ist zu groß. Das vollständige Ziel benötigt kleinere Arbeitspakete; kein unvollständiges Ergebnis veröffentlicht.",
                 "PROJECT_CONTEXT_REPLAN": "Ausgangsstand oder bisherige Dateiauswahl nicht mehr eindeutig. Keine automatische Wiederholung.",
                 "PROJECT_CONTEXT_REPLAN_SCOPE": "Die Dateiauswahl wurde nicht verkleinert oder liegt außerhalb des bisherigen Umfangs. Keine Änderung veröffentlicht.",
+                "PROJECT_COMPOUND_PLAN": "Teilplanung unvollständig, überschneidend oder außerhalb der ursprünglichen Dateiauswahl. Keine Teilveröffentlichung.",
+                "PROJECT_COMPOUND_STATE": "Teilauftragsnachweise oder Ausgangsstand stimmen nicht überein. Keine automatische Wiederholung.",
                 "PROJECT_CI_CHANGED": "Die geprüfte Testpipeline hat sich geändert. Keine automatische Veröffentlichung.",
                 "PROJECT_REPOSITORY_NOT_PUBLIC": "Das Projekt ist nicht mehr als öffentliches, zugelassenes Repository bestätigt.",
                 "PROJECT_NEW_TEST_REQUIRED": "Die Codeänderung enthält keine zusätzlichen, unveränderte Tests ergänzenden Testmethoden.",

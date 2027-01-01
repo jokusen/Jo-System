@@ -265,6 +265,30 @@ class TurnTests(unittest.TestCase):
         self.assertEqual(result["binding"],b)
         self.assertEqual(self.calls,[(0,"native-generate")])
 
+    def test_compound_turns_use_same_text_only_claim_and_refuse_tampering(self):
+        plan={"paths":["jodata/a.py","jodata/b.py","tests/test_a.py","tests/test_b.py"],
+              "sizes":[60000,60000,100,100]}
+        part={"part":0,"total":2,"objective":"Handle empty synthetic input",
+              "sources":{"AGENTS.md":"Offline test rules.","jodata/a.py":"def count(x): return len(x)",
+                         "tests/test_a.py":None}}
+        cases=[(3,plan,"gemini","1"*32),(4,part,"codex","2"*32)]
+        for index,context,provider,nonce in cases:
+            with self.subTest(index=index,provider=provider):
+                request=profile.project_request("jodata","JoData: synthetisches Ziel", "a"*40,index,nonce,context,provider=provider)
+                b=runner.plan_binding(11,"b"*32,nonce,request["request_sha256"])
+                self.assertIs(request["execution_authorized"],False)
+                self.assertEqual(request["provider_dispatch"],"NONE")
+                with patch.object(runner,"helper",return_value={"request":request|{"prompt":"changed"}}):
+                    with self.assertRaisesRegex(ValueError,"NATIVE_PLAN_REQUEST"):runner.run(b)
+                with patch.object(runner,"helper",return_value={"request":request}):
+                    result=runner.run(b)
+                self.assertEqual(result["binding"],b)
+                self.assertEqual(result.get("provider","gemini"),provider)
+                self.assertEqual(runner.read_claim(runner.claim_path(b))["phase"],"COMPLETE_CLEANED")
+                with patch.object(runner,"helper",return_value={"request":request}):
+                    with self.assertRaises(FileExistsError):runner.run(b)
+        self.assertEqual(self.calls,[(0,"native-generate"),(0,"native-generate")])
+
     def test_decomposition_uses_existing_text_only_claim_and_fixed_context(self):
         context={"catalog":["jodata/duplicate_pages.py","tests/test_existing.py"],
                  "sources":{"jodata/duplicate_pages.py":"def duplicate_next_page(*a): pass",

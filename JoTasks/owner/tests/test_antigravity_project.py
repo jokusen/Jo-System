@@ -687,6 +687,180 @@ class ProjectTests(unittest.TestCase):
         self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"PROJECT_CONTEXT_REPLAN")
         self.assertEqual(len(self.calls),1);self.assertEqual(self.transport.writes,[])
 
+    def compound_fixture(self):
+        # Four files, two source/test pairs. Each pair fits the original
+        # transport bound; combined source does not. No actual provider call.
+        files={"jodata/count.py":SOURCE+"#"+("x"*56*1024)+"\n",
+               "jodata/second.py":SOURCE+"#"+("y"*56*1024)+"\n",
+               "tests/test_count.py":TEST,"tests/test_second.py":TEST}
+        self.transport.files.update(files)
+        self.transport.blobs={runner.git_hash("blob",v.encode()):v.encode()
+                              for v in self.transport.files.values()}
+        self.transport.entries=[{"path":path,"mode":"100644","blob":runner.git_hash("blob",value.encode())}
+                                for path,value in self.transport.files.items()]
+        self.transport.root=runner.source_tree(self.transport.entries)
+        first={"status":"ready","reason":"","paths":sorted(files)}
+        plan={"status":"ready","reason":"","tasks":[
+            {"paths":["jodata/count.py","tests/test_count.py"],"objective":"Handle empty first inputs with a regression test"},
+            {"paths":["jodata/second.py","tests/test_second.py"],"objective":"Handle empty second inputs with a regression test"}]}
+        second=copy.deepcopy(EDIT)
+        second["edits"][0]["path"]="jodata/second.py"
+        second["edits"][1]["path"]="tests/test_second.py"
+        return first,plan,second
+
+    def compound_model(self,first,plan,second):
+        def model(binding):
+            row=self.row();request,expected=p.turn_request(row,p.load(row,fixtures.KEY))
+            self.assertEqual(binding,expected);self.calls.append(request)
+            answer=first if request["index"]==0 else plan if request["index"]==3 else EDIT if request["context"]["part"]==0 else second
+            if request.get("provider","gemini")=="gemini":return plans.reply(binding,answer)
+            raw=json.dumps(answer).encode()
+            return {"binding":binding,"stdout":base64.b64encode(raw).decode(),"returncode":0,
+                    "output_sha256":hashlib.sha256(raw).hexdigest(),"provider":"codex"}
+        self.model=model
+
+    def test_compound_draft_all_parts_one_publication_and_ci(self):
+        first,plan,second=self.compound_fixture()
+        self.compound_model(first,plan,second)
+        self.admit();self.assertTrue(self.tick())
+        grant=p.load(self.row(),fixtures.KEY)["grant"]
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_compound_plan_ready")
+        self.assertEqual(len(self.calls),1);self.assertEqual(self.transport.writes,[])
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_compound_part_ready")
+        self.assertEqual(self.calls[1]["context"]["paths"],first["paths"])
+        self.assertEqual(self.transport.writes,[])
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_compound_part_ready")
+        self.assertEqual(self.transport.writes,[])
+        state=p.load(self.row(),fixtures.KEY)
+        self.assertEqual(state["compound"]["completed"],1)
+        self.assertEqual(set(state["compound_files"]),set(plan["tasks"][0]["paths"]))
+        self.assertEqual(state["grant"],grant)
+        snap=jocontrol_tasks.tasks_snapshot(jotasks.DB)
+        self.assertEqual(snap["current_development"]["native_project"]["compound"],{"completed":1,"total":2})
+        self.assertIn("1 von 2 Arbeitspaketen",jocontrol_view.render(snap,pages.PLANNER,pages.PROVIDERS,csrf="synthetic").decode())
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_ci_pending",self.row()["last_outcome"])
+        self.assertEqual([x["index"] for x in self.calls],[0,3,4,4])
+        self.assertEqual(len({x["request_id"] for x in self.calls}),4)
+        self.assertEqual({x["base"] for x in self.calls},{BASE})
+        self.assertTrue(all(GOAL in x["goal"] for x in self.calls))
+        self.assertEqual(set(self.calls[2]["context"]["sources"]),{"AGENTS.md",*plan["tasks"][0]["paths"]})
+        self.assertEqual(set(self.calls[3]["context"]["sources"]),{"AGENTS.md",*plan["tasks"][1]["paths"]})
+        self.assertEqual(len([x for x in self.transport.writes if x[0]=="pulls"]),1)
+        self.assertTrue(self.transport.pull["draft"])
+        self.assertEqual(len([x for x in self.transport.writes if x[0]=="git/blobs"]),4)
+        self.transport.ci_status="completed"
+        self.assertTrue(self.tick());self.assertEqual(self.row()["status"],"done")
+        state=p.load(self.row(),fixtures.KEY)
+        self.assertEqual(state["grant"],grant)
+        self.assertTrue(state["proof"]["passed"]);self.assertEqual(state["compound"]["completed"],2)
+        self.assertNotIn("compound_files",state);self.assertFalse(self.tick())
+
+    def test_compound_plan_must_cover_all_paths_without_overlap(self):
+        first,plan,second=self.compound_fixture()
+        plan["tasks"][1]["paths"]=["jodata/count.py","tests/test_second.py"]
+        self.compound_model(first,plan,second);self.admit()
+        for _ in range(3):self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"PROJECT_COMPOUND_PLAN")
+        self.assertEqual(len(self.calls),2);self.assertEqual(self.transport.writes,[])
+
+    def test_compound_plan_rejects_foreign_path(self):
+        first,plan,second=self.compound_fixture()
+        plan["tasks"][1]["paths"]=["jodata/foreign.py","tests/test_second.py"]
+        self.compound_model(first,plan,second);self.admit()
+        for _ in range(3):self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"PROJECT_COMPOUND_PLAN")
+        self.assertEqual(self.transport.writes,[])
+
+    def test_compound_plan_unsupported_can_use_existing_smaller_replan(self):
+        first,plan,second=self.compound_fixture()
+        self.compound_model(first,{"status":"unsupported","reason":"dependent changes","tasks":[]},second)
+        original=self.model
+        def model(binding):
+            if len(self.calls)==2:
+                row=self.row();request,expected=p.turn_request(row,p.load(row,fixtures.KEY))
+                self.assertEqual(binding,expected);self.calls.append(request)
+                return plans.reply(binding,PLAN)
+            if len(self.calls)==3:
+                row=self.row();request,expected=p.turn_request(row,p.load(row,fixtures.KEY))
+                self.assertEqual(binding,expected);self.calls.append(request)
+                return plans.reply(binding,EDIT)
+            return original(binding)
+        self.model=model;self.admit()
+        for _ in range(3):self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"project_context_replan_ready")
+        self.assertEqual(self.transport.writes,[])
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_edit_ready")
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"project_ci_pending")
+        self.assertEqual([x["index"] for x in self.calls],[0,3,0,1])
+        self.assertEqual(len([x for x in self.transport.writes if x[0]=="pulls"]),1)
+
+    def test_compound_second_part_failure_never_publishes_first(self):
+        first,plan,second=self.compound_fixture()
+        self.compound_model(first,plan,{"status":"unsupported","reason":"cannot implement entire part","edits":[]})
+        self.admit()
+        for _ in range(5):self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"PROJECT_GOAL_UNSUPPORTED")
+        self.assertEqual(self.transport.writes,[])
+        state=p.load(self.row(),fixtures.KEY);self.assertEqual(state["compound"]["completed"],1)
+        self.assertFalse(self.tick())
+
+    def test_compound_cannot_edit_other_group(self):
+        first,plan,second=self.compound_fixture()
+        self.compound_model(first,plan,EDIT);self.admit()
+        for _ in range(5):self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"PROJECT_PATH_SCOPE")
+        self.assertEqual(self.transport.writes,[])
+
+    def test_compound_base_change_after_first_part_stops_before_model(self):
+        first,plan,second=self.compound_fixture();self.compound_model(first,plan,second);self.admit()
+        for _ in range(4):self.assertTrue(self.tick())
+        self.transport.drift=True
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"PROJECT_BASE_CHANGED")
+        self.assertEqual(len(self.calls),3);self.assertEqual(self.transport.writes,[])
+
+    def test_compound_existing_branch_stops_before_second_part(self):
+        first,plan,second=self.compound_fixture();self.compound_model(first,plan,second);self.admit()
+        for _ in range(4):self.assertTrue(self.tick())
+        self.transport.ref={"object":{"sha":HEAD}}
+        self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"PROJECT_COMPOUND_STATE")
+        self.assertEqual(len(self.calls),3);self.assertEqual(self.transport.writes,[])
+
+    def test_compound_plan_validates_actual_part_size_before_any_edit(self):
+        first,plan,second=self.compound_fixture()
+        for path,value in {"jodata/third.py":SOURCE,"tests/test_third.py":TEST}.items():
+            blob=runner.git_hash("blob",value.encode());self.transport.files[path]=value
+            self.transport.blobs[blob]=value.encode()
+            self.transport.entries.append({"path":path,"mode":"100644","blob":blob})
+            first["paths"].append(path)
+        first["paths"].sort();self.transport.root=runner.source_tree(self.transport.entries)
+        plan["tasks"]=[{"paths":["jodata/count.py","jodata/second.py","tests/test_count.py","tests/test_second.py"],"objective":"Both large source files"},
+                       {"paths":["jodata/third.py","tests/test_third.py"],"objective":"Third source"}]
+        self.compound_model(first,plan,second);self.admit()
+        for _ in range(3):self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"NATIVE_PROJECT_CONTEXT_TOO_LARGE")
+        self.assertEqual(len(self.calls),2);self.assertEqual(self.transport.writes,[])
+
+    def test_compound_final_base_change_during_edit_never_publishes(self):
+        first,plan,second=self.compound_fixture();self.compound_model(first,plan,second)
+        original=self.model
+        def model(binding):
+            answer=original(binding)
+            if len(self.calls)==4:self.transport.drift=True
+            return answer
+        self.model=model;self.admit()
+        for _ in range(5):self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"PROJECT_BASE_CHANGED")
+        self.assertEqual(self.transport.writes,[])
+        state=p.load(self.row(),fixtures.KEY);self.assertEqual(state["compound"]["completed"],1)
+
+    def test_compound_rejects_skipped_added_regression(self):
+        first,plan,second=self.compound_fixture()
+        second["edits"][1]["new"]="        self.assertTrue(True)\n    def test_empty(self):\n        self.skipTest('not implemented')"
+        self.compound_model(first,plan,second);self.admit()
+        for _ in range(5):self.assertTrue(self.tick())
+        self.assertEqual(self.row()["last_outcome"],"PROJECT_REPAIR_TEST_WEAKENED")
+        self.assertEqual(self.transport.writes,[])
+
     def test_base_change_stops_before_candidate_call(self):
         self.admit();self.assertTrue(self.tick());self.transport.drift=True
         self.assertTrue(self.tick());self.assertEqual(self.row()["last_outcome"],"PROJECT_BASE_CHANGED")

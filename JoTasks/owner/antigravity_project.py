@@ -688,6 +688,7 @@ def load(row, key):
              and g.get("routing",{}).get("version") in (3,4) and g["routing"]["reason"]!="manual", "PROJECT_PROVIDER_SWITCH")
     if "native_switch" in state:effective_provider(state)
     checked_context_replan(state)
+    checked_compound(state)
     checked_order(g)
     checked_decomposition(g)
     return state
@@ -874,6 +875,107 @@ def context_replan_paths(state,paths):
     return paths
 
 
+def test_source_path(path):
+    return path.endswith(".py") and (path.startswith("tests/") or "/tests/" in path)
+
+
+def compound_eligible(origin):
+    # First qualification: independent source + test groups. A single file
+    # that cannot fit a request is not silently truncated.
+    paths=origin["paths"]
+    tests=sum(test_source_path(p) for p in paths)
+    code=sum(p.endswith(".py") and not test_source_path(p) for p in paths)
+    return tests>=2 and code>=2 and all(n<100*1024 for n in origin["sizes"])
+
+
+def compound_tasks(value,origin,project):
+    tasks=structured(value,"tasks")
+    need(type(tasks) is list and 2<=len(tasks)<=6,"PROJECT_COMPOUND_PLAN")
+    seen=set();objectives=set()
+    for task in tasks:
+        need(type(task) is dict and set(task)=={"paths","objective"},"PROJECT_COMPOUND_PLAN")
+        paths=task["paths"];objective=task["objective"]
+        need(type(paths) is list and len(paths)>=2
+             and all(type(p) is str and p in origin["paths"] and profile.project_path(project,p) for p in paths)
+             and paths==sorted(set(paths)) and not seen.intersection(paths)
+             and any(test_source_path(p) for p in paths)
+             and any(p.endswith(".py") and not test_source_path(p) for p in paths)
+             and type(objective) is str and 0<len(objective.encode("utf-8"))<=600
+             and objective==objective.strip() and all(ch.isprintable() for ch in objective)
+             and not requested_provider(objective) and not requested_work(objective)
+             and not ORDER_SEPARATOR.search(objective)
+             and all(p==project for p in project_matches(objective)),"PROJECT_COMPOUND_PLAN")
+        canonical=" ".join(objective.casefold().split())
+        need(canonical not in objectives,"PROJECT_COMPOUND_PLAN")
+        objectives.add(canonical);seen.update(paths)
+    need(seen==set(origin["paths"]),"PROJECT_COMPOUND_PLAN")
+    return tasks
+
+
+def checked_compound(state):
+    if "compound" not in state:return None
+    c=state["compound"];g=state["grant"]
+    need(type(c) is dict and set(c)=={"origin","tasks","plan_sha256","completed"}
+         and "context_replan" not in state and "native_switch" not in state
+         and type(c["completed"]) is int and c["completed"]>=0,"PROJECT_COMPOUND_STATE")
+    origin=checked_context_replan(state|{"context_replan":c["origin"]})
+    need(origin is not None and compound_eligible(origin) and state["paths"]==origin["paths"],
+         "PROJECT_COMPOUND_STATE")
+    tasks=c["tasks"];n=c["completed"];files=state.get("compound_files")
+    if tasks is None:
+        need(c["plan_sha256"] is None and n==0 and files=={} and
+             state["phase"] in ("compound_plan_ready","compound_planning","failed"),"PROJECT_COMPOUND_STATE")
+        return c
+    value={"status":"ready","reason":"","tasks":tasks}
+    need(compound_tasks(value,origin,g["project"])==tasks
+         and c["plan_sha256"]==hashlib.sha256(batch.wire(value)).hexdigest()
+         and n<=len(tasks),"PROJECT_COMPOUND_STATE")
+    if files is not None:
+        expected={p for t in tasks[:n] for p in t["paths"]}
+        need(type(files) is dict and set(files)<=expected
+             and all(type(v) is str and bool(v.strip()) and len(v.encode())<=512*1024 for v in files.values())
+             and n<len(tasks) and state["phase"] in ("compound_part_ready","compound_editing","failed"),
+             "PROJECT_COMPOUND_STATE")
+        for task in tasks[:n]:
+            changed=set(task["paths"])&set(files)
+            need(any(test_source_path(p) for p in changed) and
+                 any(p.endswith(".py") and not test_source_path(p) for p in changed),"PROJECT_COMPOUND_STATE")
+    else:
+        need(n==len(tasks) and state["phase"] not in ("compound_plan_ready","compound_planning",
+                                                     "compound_part_ready","compound_editing"),"PROJECT_COMPOUND_STATE")
+    return c
+
+
+def compound_goal(state):
+    g=state["grant"]
+    return g["goal"]+(GENERIC_TEST_CONTRACT if state.get("generic_test_contract")==1 else "")
+
+
+def compound_sources(project,task,original):
+    rules=profile.PROJECTS[project]["rules"]
+    return {p:original[p] for p in ([rules] if rules else [])+task["paths"]}
+
+
+def compound_request(state,sources=None):
+    c=checked_compound(state);g=state["grant"];origin=c["origin"]
+    suffix=":compound-v1:"+origin["context_sha256"]
+    if state["phase"]=="compound_planning":
+        need(c["tasks"] is None and sources is None,"PROJECT_COMPOUND_STATE")
+        index=3;context={"paths":origin["paths"],"sizes":origin["sizes"]}
+        suffix+=":plan"
+    else:
+        need(state["phase"]=="compound_editing" and c["tasks"] is not None
+             and c["completed"]<len(c["tasks"]),"PROJECT_COMPOUND_STATE")
+        n=c["completed"];task=c["tasks"][n];rules=profile.PROJECTS[g["project"]]["rules"]
+        need(type(sources) is dict and set(sources)==set(task["paths"])|({rules} if rules else set()),
+             "PROJECT_COMPOUND_PLAN")
+        index=4;context={"part":n,"total":len(c["tasks"]),"objective":task["objective"],"sources":sources}
+        suffix+=":"+c["plan_sha256"]+":"+str(n)
+    nonce=hashlib.sha256((PREFIX+g["nonce"]+suffix).encode()).hexdigest()[:32]
+    return profile.project_request(g["project"],compound_goal(state),state["base"],index,nonce,context,
+                                   provider=g["provider"])
+
+
 def turn_parameters(state,index):
     g=state["grant"]
     if state["phase"]=="repairing":
@@ -967,6 +1069,10 @@ def turn_parameters(state,index):
 def checked_request(state):
     g=state["grant"]
     request=state["request"]
+    if state["phase"] in ("compound_planning","compound_editing"):
+        sources=request["context"]["sources"] if state["phase"]=="compound_editing" else None
+        need(request==compound_request(state,sources),"PROJECT_REQUEST_CHANGED")
+        return request
     if state["phase"]=="decomposing":
         need(checked_decomposition(g) and request["index"]==2,"PROJECT_PHASE")
         expected=decomposition_request(state,request["context"])
@@ -1627,7 +1733,8 @@ def retry_read_only(row, key, error, at):
     original=load(row,key)
     phase=original["phase"]
     if phase not in ("catalog","decompose_catalog","decompose_ready","edit_ready","repair_ready","work_wait","await_ci","review_catalog","review_ci","review_ready_observe",
-                     "merge_ready","merge_observe","await_main_ci","rollback_ready","order_wait"):
+                      "merge_ready","merge_observe","await_main_ci","rollback_ready","order_wait",
+                     "compound_plan_ready","compound_part_ready"):
         return None
     first=original.get("read_retry_since",at)
     if type(first) not in (int,float) or not 0<=first<=at:
@@ -2268,7 +2375,8 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
                     with db() as c:change(c,row,state,"done" if proof["passed"] else "failed",now(),
                                          "done" if proof["passed"] else "PROJECT_CI_FAILED",key)
             return True
-        need(state["phase"] in ("catalog","edit_ready","repair_ready","work_wait"),"PROJECT_PHASE")
+        need(state["phase"] in ("catalog","edit_ready","repair_ready","work_wait",
+                                "compound_plan_ready","compound_part_ready"),"PROJECT_PHASE")
         if batch.project_resource_gate.reasons():
             with db() as c:change(c,row,state,"queued",now(),"resources_wait",key,due=clock()+60)
             return True
@@ -2276,7 +2384,78 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
         baseline=None; files=None; answer=None
         if g.get("provider")=="work":
             need(work.ready(cfg),"PROJECT_WORK_DISABLED")
-        if state["phase"]=="work_wait":
+        if state["phase"] in ("compound_plan_ready","compound_part_ready"):
+            c=checked_compound(state);origin=c["origin"]
+            need(provider_ready(cfg,g["provider"]),"PROJECT_SELECTED_PROVIDER_UNAVAILABLE")
+            remote.verify(state["base"])
+            tree,entries=remote.tree(state["base"])
+            need(tree==state["tree"],"PROJECT_TREE_CHANGED")
+            original=remote.source(entries,origin["paths"])
+            need(hashlib.sha256(batch.wire(original)).hexdigest()==origin["context_sha256"]
+                 and [len(json.dumps(original[p],ensure_ascii=True).encode("ascii")) for p in origin["paths"]]==origin["sizes"]
+                 and remote.api("git/ref/heads/jotasks/development-"+g["nonce"],absent=True) is None,
+                 "PROJECT_COMPOUND_STATE")
+            planning=state["phase"]=="compound_plan_ready"
+            sources=None if planning else compound_sources(g["project"],c["tasks"][c["completed"]],original)
+            state=state|{"phase":"compound_planning" if planning else "compound_editing"}
+            state["request"]=compound_request(state,sources)
+            state.pop("read_retry_since",None)
+            with db() as conn:row=change(conn,row,state,"running",now(),"project_"+state["phase"],key)
+            request,binding=turn_request(row,state)
+            if call is None:
+                import runner_owner
+                call=runner_owner.call_native
+            answer=response(call(binding),binding,provider=g["provider"])
+            with db() as conn:
+                active=conn.execute("SELECT * FROM jobs WHERE id=?",(row["id"],)).fetchone()
+                need(active is not None and active["status"]=="running" and active["result"]==row["result"],
+                     "PROJECT_STATE_CHANGED")
+                load(active,jocontrol_approval_http.read_key(cfg))
+            state.pop("request",None)
+            if planning:
+                try:tasks=compound_tasks(answer,origin,g["project"])
+                except ValueError as exc:
+                    if type(exc) is not ValueError or str(exc)!="PROJECT_GOAL_UNSUPPORTED":raise
+                    # A clean unsupported partition may still admit a smaller
+                    # complete file selection. Reuse the existing one-time
+                    # replan, never an edit or a failed model transport.
+                    replacement={k:v for k,v in state.items() if k not in ("compound","compound_files","paths")}
+                    replacement.update(phase="catalog",context_replan=origin)
+                    prepare_turn(replacement|{"phase":"planning"},0,planning_catalog(replacement))
+                    with db() as conn:change(conn,row,replacement,"queued",now(),"project_context_replan_ready",key)
+                    return True
+                # Verify every proposed part fits the existing request limit
+                # using actual pinned source bytes before any editing turn.
+                for n,task in enumerate(tasks):
+                    profile.project_request(g["project"],compound_goal(state),state["base"],4,"0"*32,
+                        {"part":n,"total":len(tasks),"objective":task["objective"],
+                         "sources":compound_sources(g["project"],task,original)},provider=g["provider"])
+                state=state|{"phase":"compound_part_ready","compound":c|{"tasks":tasks,
+                    "plan_sha256":hashlib.sha256(batch.wire(answer)).hexdigest()}}
+                with db() as conn:change(conn,row,state,"queued",now(),"project_compound_part_ready",key)
+                return True
+            files=apply_edits(g["project"],answer,sources)
+            need(any(test_source_path(p) for p in files) and
+                 any(p.endswith(".py") and not test_source_path(p) for p in files),"PROJECT_NEW_TEST_REQUIRED")
+            for p in files:
+                if test_source_path(p):
+                    no_skipped_new_tests(files[p],set(test_methods(files[p]))-set(test_methods(sources[p] or "")))
+            need(not set(files)&set(state["compound_files"]),"PROJECT_COMPOUND_PLAN")
+            files=state["compound_files"]|files
+            completed=c["completed"]+1
+            if completed<len(c["tasks"]):
+                state=state|{"phase":"compound_part_ready","compound_files":files,
+                             "compound":c|{"completed":completed}}
+                with db() as conn:change(conn,row,state,"queued",now(),"project_compound_part_ready",key)
+                return True
+            # Re-observe the exact base and branch before any GitHub write.
+            # One assembled candidate uses the existing draft + exact CI path.
+            remote.verify(state["base"])
+            need(remote.api("git/ref/heads/jotasks/development-"+g["nonce"],absent=True) is None,
+                 "PROJECT_COMPOUND_STATE")
+            state.pop("compound_files")
+            state=state|{"phase":"compound_assembled","compound":c|{"completed":completed}}
+        elif state["phase"]=="work_wait":
             need(g.get("provider")=="work","PROJECT_PHASE")
             remote_work=work.Transport() if work_transport is None else work_transport
             meta=state["work_transport"]
@@ -2415,6 +2594,13 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
                     raise
                 old=context_replan_record(state,context)
                 if old is None:raise
+                if compound_eligible(old):
+                    replacement={k:v for k,v in state.items() if k!="read_retry_since"}
+                    replacement.update(phase="compound_plan_ready",compound={"origin":old,"tasks":None,
+                                        "plan_sha256":None,"completed":0},compound_files={})
+                    compound_request(replacement|{"phase":"compound_planning"})
+                    with db() as conn:change(conn,row,replacement,"queued",now(),"project_compound_plan_ready",key)
+                    return True
                 replacement={k:v for k,v in state.items() if k not in ("paths","read_retry_since")}
                 replacement.update(phase="catalog",context_replan=old)
                 # Prove the next read-only request can be constructed before queuing it.
@@ -2591,6 +2777,9 @@ def summary(raw):
                 "paths":[x for x in s.get("changed_paths",[]) if profile.project_path(g["project"],x) or (g["project"]=="jodata" and x==COUNT_DRIVER)]}
         if checked_context_replan(s) is not None:
             result["context_replan"]=True
+        compound=checked_compound(s)
+        if compound is not None:
+            result["compound"]={"completed":compound["completed"],"total":len(compound["tasks"] or [])}
         if "native_switch" in s:
             result["provider"]=effective_provider(s)
             result["native_switch"]={k:s["native_switch"][k] for k in ("from","to","reason")}
