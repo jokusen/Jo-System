@@ -65,3 +65,67 @@ class VenueReportTests(unittest.TestCase):
         self.assertIn("1 geometrische Treffer",report)
         self.assertIn("0 geometrische Treffer",report)
         self.assertNotIn("<script",report)
+        self.assertIn("alle Posen mit Seitenrolle Mitte",report)
+
+    def test_patch_aware_preview_uses_real_sides_and_excludes_nonmoving(self):
+        from JoLight.venue3d_report import snapshots
+        from JoLight.fixtures import FixturePatch
+        room=example_room()
+        mover=room.fixtures.pop("Mover")
+        room.objects.clear()
+        for name,x,kind in (("Left",1,"moving_spot"),("Right",5,"moving_spot"),
+                            ("Disabled",2,"moving_spot"),("Hazer",2.5,"haze"),
+                            ("Effect",3,"effect"),("Orphan",4,"moving_spot")):
+            room.fixtures[name]=replace(mover,name=name,x=x,kind=kind)
+        patches=[FixturePatch("Left","spotone_11",1,side="left"),
+                 FixturePatch("Right","spotone_11",12,side="right"),
+                 FixturePatch("Disabled","spotone_11",23,enabled=False),
+                 FixturePatch("Hazer","hz200_2",34),FixturePatch("Effect","superfly_5",36)]
+        before,after=snapshots(room,"cross",patches=patches)
+        self.assertEqual([x["name"] for x in before],["Left","Right"])
+        self.assertEqual([x["name"] for x in after],["Left","Right"])
+        self.assertGreater(before[0]["target"][0],3)
+        self.assertLess(before[1]["target"][0],3)
+        self.assertGreater(after[0]["target"][0],3)
+        self.assertLess(after[1]["target"][0],3)
+        fan,_=snapshots(room,"fan_out",patches=patches)
+        self.assertLess(fan[0]["target"][0],3)
+        self.assertGreater(fan[1]["target"][0],3)
+
+    def test_combined_setup_cli_and_exclusion_note(self):
+        from dataclasses import asdict
+        from JoLight.venue3d_report import main
+        room=example_room()
+        fixture=room.fixtures["Mover"]
+        raw={"patch":{"fixtures":[{"name":"Mover","profile":"spotone_11","address":1,"side":"left"},
+              {"name":"Inactive","profile":"spotone_11","address":12,"enabled":False},
+              {"name":"Fog","profile":"hz200_2","address":23},
+              {"name":"Effect","profile":"superfly_5","address":25}]},
+             "room":{"room":dict(name=room.name,width=room.width,depth=room.depth,height=room.height),
+              "zones":[asdict(z) for z in room.zones.values()],
+              "fixtures":[asdict(fixture),asdict(replace(fixture,name="Inactive"))],
+              "objects":[asdict(o) for o in room.objects.values()]}}
+        with TemporaryDirectory() as temp:
+            path=Path(temp)/"setup.json"
+            path.write_text(json.dumps(raw))
+            original=path.read_bytes()
+            dest=Path(temp)/"preview.html"
+            self.assertEqual(main(["--setup",str(path),"--pattern","cross","--output",str(dest)]),0)
+            report=dest.read_text()
+            for value in ("1 virtuelle Leuchten","1 deaktiviert","1 manuell","1 ohne Bewegungsachsen"):
+                self.assertIn(value,report)
+            for name in ("Inactive","Fog","Effect"):
+                self.assertNotIn(name,report)
+            self.assertEqual(path.read_bytes(),original)
+
+    def test_patch_aware_preview_rejects_missing_or_mismatched_moving_pose(self):
+        from JoLight.venue3d_report import snapshots
+        from JoLight.fixtures import FixturePatch
+        room=example_room()
+        with self.assertRaises(ValueError):
+            snapshots(room,patches=[FixturePatch("Missing","spotone_11",1)])
+        with self.assertRaises(ValueError):
+            snapshots(room,patches=[FixturePatch("Mover","spotone_11",1,side="lef")])
+        room.fixtures["Mover"]=replace(room.fixtures["Mover"],kind="effect")
+        with self.assertRaises(ValueError):
+            snapshots(room,patches=[FixturePatch("Mover","spotone_11",1)])

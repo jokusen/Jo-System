@@ -5,6 +5,8 @@ import math
 import re
 from pathlib import Path
 from .collision import first_beam_hit
+from .fixtures import PROFILES
+from .setup_model import load_setup_copy, profile_kind, select_virtual_setup
 from .models import ShowIntent
 from .spatial import RoomModel, FixtureRef, target_point
 from .spatial_demo import example_room
@@ -93,14 +95,31 @@ def _svg(room, snaps, title, camera: Camera3D, width=700, height=470):
     return ''.join(parts)
 
 
-def snapshots(room: RoomModel, pattern="dancefloor_center", phase=0.0):
+def snapshots(room: RoomModel, pattern="dancefloor_center", phase=0.0, *, patches=None):
     """Compare desired targets with the inverse of the planned normalized axes."""
     before, after = [], []
     planner = SpatialPlanner(room)
     intent = ShowIntent(position=pattern, movement=.5)
-    for name, pose in room.fixtures.items():
+    if patches is None:
+        # Legacy room-only snapshots have no patch side or enablement metadata.
+        selected = [(FixtureRef(name),pose) for name,pose in room.fixtures.items()]
+    else:
+        selected = []
+        for patch in patches:
+            if not patch.enabled:
+                continue
+            profile = PROFILES[patch.profile]
+            if not {"position.pan", "position.tilt"} <= set(profile.capabilities):
+                continue
+            if patch.side.lower() not in ("left", "center", "right"):
+                raise ValueError("invalid moving fixture side")
+            pose = room.fixtures.get(patch.name)
+            if pose is None or pose.kind != profile_kind(profile):
+                raise ValueError("enabled moving fixture missing compatible room pose")
+            selected.append((patch,pose))
+    for patch, pose in selected:
+        name = patch.name
         origin = (pose.x,pose.y,pose.z)
-        patch = FixtureRef(name)
         result = planner.apply(intent, patch, phase)
         desired = (*result.target_original_xy,0.0) if result.target_original_xy is not None else None
         actual = target_point(room, patch, {"pan":result.target_pan,"tilt":result.target_tilt}) if result.target_pan is not None and result.target_tilt is not None else None
@@ -112,10 +131,12 @@ def snapshots(room: RoomModel, pattern="dancefloor_center", phase=0.0):
     return before, after
 
 
-def render_report(room: RoomModel, pattern="dancefloor_center", phase=0.0):
+def render_report(room: RoomModel, pattern="dancefloor_center", phase=0.0, *, patches=None, scope_note=None):
     if not all(math.isfinite(v) and v>0 for v in (room.width,room.depth,room.height)):
         raise ValueError("Invalid room dimensions")
-    before,after=snapshots(room,pattern,phase)
+    before,after=snapshots(room,pattern,phase,patches=patches)
+    if scope_note is None:
+        scope_note = "Nur Raumgeometrie: ohne Patch werden alle Posen mit Seitenrolle Mitte betrachtet."
     camera=Camera3D((room.width/2,room.depth/2,1.0))
     camera.reset_for_room(room.width,room.depth,room.height)
     cards=[]
@@ -126,7 +147,16 @@ def render_report(room: RoomModel, pattern="dancefloor_center", phase=0.0):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>JoLight – Virtuelle Raumplanung</title>
 <style>body{font-family:system-ui,sans-serif;background:#101014;color:#eee;margin:24px}h1{margin-bottom:4px}.note{color:#bbb;max-width:1000px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(580px,100%),1fr));gap:18px}section{background:#18181e;border:1px solid #34343d;border-radius:12px;padding:14px}svg{width:100%;height:auto;border-radius:8px;background:#0d0d12}</style></head>
-<body><h1>JoLight – Virtuelle Raumplanung</h1><p class="note">Lokale vereinfachte Geometrie, keine reale Lichtmessung oder Gerätefreigabe. Rot markierte Treffer sind Hindernisse; unvollständige Modelle und Kalibration können Fehler enthalten.</p><h2>""" + html.escape(room.name) + "</h2><p>Positionsmuster: " + html.escape(pattern) + "</p><div class=\"grid\">" + "".join(cards) + "</div></body></html>"
+<body><h1>JoLight – Virtuelle Raumplanung</h1><p class="note">Lokale vereinfachte Geometrie, keine reale Lichtmessung oder Gerätefreigabe. Rot markierte Treffer sind Hindernisse; unvollständige Modelle und Kalibration können Fehler enthalten.</p><h2>""" + html.escape(room.name) + "</h2><p>Positionsmuster: " + html.escape(pattern) + "</p><p>" + html.escape(scope_note) + "</p><div class=\"grid\">" + "".join(cards) + "</div></body></html>"
+
+
+def render_setup_report(setup, pattern="dancefloor_center", phase=0.0):
+    lights, room, _, counts = select_virtual_setup(setup)
+    note = (f'Gerätepatch aus lokaler Kopie; nur bewegliche Leuchten modelliert. '
+            f'{counts["disabled"]} deaktiviert, {counts["manual_excluded"]} manuell, '
+            f'{counts["lights"]-counts["moving"]} ohne Bewegungsachsen ausgeschlossen. '
+            'Keine DMX-Ausgabe.')
+    return render_report(room,pattern,phase,patches=lights,scope_note=note)
 
 
 def main(argv=None):
@@ -134,7 +164,9 @@ def main(argv=None):
     import sys
 
     parser=argparse.ArgumentParser(description="Local offline JoLight 3D HTML preview")
-    parser.add_argument("--room", help="Explicit trusted local room JSON; otherwise synthetic example")
+    source=parser.add_mutually_exclusive_group()
+    source.add_argument("--room", help="Explicit trusted local room JSON; otherwise synthetic example")
+    source.add_argument("--setup", help="Explicit detached combined patch and room JSON")
     parser.add_argument("--output", required=True, help="New HTML file (never overwrite)")
     parser.add_argument("--pattern",choices=("static","dancefloor_center","stage","room_wash","fan_out","cross","cross_sweep","orbit_slow","slow_fan"),default="dancefloor_center")
     parser.add_argument("--phase",type=float,default=0.0)
@@ -142,8 +174,11 @@ def main(argv=None):
     try:
         if not math.isfinite(args.phase):
             raise ValueError("Phase must be finite")
-        room=RoomModel.load(args.room) if args.room else example_room()
-        document=render_report(room,args.pattern,args.phase)
+        if args.setup:
+            document=render_setup_report(load_setup_copy(args.setup),args.pattern,args.phase)
+        else:
+            room=RoomModel.load(args.room) if args.room else example_room()
+            document=render_report(room,args.pattern,args.phase)
         with Path(args.output).open("x", encoding="utf-8") as handle:
             handle.write(document)
         print("Created local HTML preview")
