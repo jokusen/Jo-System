@@ -1261,9 +1261,10 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
         html+=panel("Was soll erledigt werden?",body)
         backlog=snapshot.get("development_backlog",[])
         if backlog:
-            body='<ol>'
+            body='<p>JoData und JoControl zuerst, andere Projekte danach, JoLight/JoStage nur bei freier Arbeitsliste. Priorität gilt innerhalb des jeweiligen Bereichs.</p><ol>'
             for entry in backlog:
-                body+='<li>'+text(entry["goal"])+' · '+text(PRIORITIES.get(entry["priority"],"Unbekannt"))
+                lane={0:"Hauptpriorität",1:"Normaler Arbeitsbereich",2:"Leerlauf"}.get(entry.get("lane"),"Normaler Arbeitsbereich")
+                body+='<li>'+text(entry["goal"])+' · '+text(lane)+' · '+text(PRIORITIES.get(entry["priority"],"Unbekannt"))
                 body+=('<form method="post" action="/development/native/backlog">'+hidden("csrf",csrf)+hidden("job_id",entry["id"])+
                        '<button name="operation" value="high">Hoch</button> <button name="operation" value="normal">Normal</button> '
                        '<button name="operation" value="low">Niedrig</button> <button name="operation" value="cancel">Entfernen</button></form></li>')

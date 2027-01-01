@@ -751,6 +751,24 @@ def change_waiting(db,job_id,operation,*,session_check,origin_verified,key,at):
             c.execute("UPDATE jobs SET priority=? WHERE id=?",({"high":70,"normal":50,"low":30}[operation],job_id))
 
 
+def backlog_lane(project,goal):
+    """Fixed scheduling policy, independent of model/provider and grant scope."""
+    if project=="jodata":return 0
+    if project=="jo-system":
+        # Explicit project labels take precedence over mentions in the text.
+        label=re.match(r"^(?:(?:codex|gemini|work)\s*:\s*)?([a-z0-9-]+)\s*:",goal,re.I)
+        name=label[1].casefold() if label else ""
+        if name in ("jocontrol","jotasks"):return 0
+        if name in ("jolight","jostage"):return 2
+        if name in ("","jo-system","josystem") and re.search(r"(?<![A-Za-z0-9_])(?:jolight|jostage)(?![A-Za-z0-9_])",goal,re.I):
+            return 2
+    return 1
+
+
+def backlog_sort_key(project,goal,priority,job_id):
+    return (backlog_lane(project,goal),-priority,job_id)
+
+
 def promote_waiting(db,cfg,at):
     """Promote one already-authorized draft only when the owner is idle.
 
@@ -762,11 +780,20 @@ def promote_waiting(db,cfg,at):
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         if c.execute("SELECT 1 FROM jobs WHERE kind IN (?,?,?) AND status IN ('queued','running')",ACTIVE_KINDS).fetchone():return False
-        row=c.execute("SELECT * FROM jobs WHERE kind=? AND status='paused' AND last_outcome=? ORDER BY priority DESC,id LIMIT 1",(KIND,WAITING_OUTCOME)).fetchone()
-        if row is None:return False
+        rows=c.execute("SELECT * FROM jobs WHERE kind=? AND status='paused' AND last_outcome=?",(KIND,WAITING_OUTCOME))
+        first=next(rows,None)
+        if first is None:return False
         batch.require_runtime()
         key=jocontrol_approval_http.read_key(cfg)
-        state=waiting_state(row,key)
+        # Determine project class only from validated existing grants.
+        # Do not let an unavailable primary job silently dispatch idle work.
+        state=waiting_state(first,key);row=first
+        rank=backlog_sort_key(state["grant"]["project"],state["grant"]["goal"],row["priority"],row["id"])
+        for candidate in rows:
+            other=waiting_state(candidate,key);grant=other["grant"]
+            other_rank=backlog_sort_key(grant["project"],grant["goal"],candidate["priority"],candidate["id"])
+            if other_rank<rank:
+                row,state,rank=candidate,other,other_rank
         if not provider_ready(cfg,state["grant"]["provider"]):return False
         change(c,row,state,"queued",at,"project_backlog_started",key)
         return True

@@ -42,11 +42,35 @@ class DevelopmentBacklogTests(unittest.TestCase):
         self.assertEqual(len(self.fixture.rows()),3)
 
     def test_priority_and_cancel_only_waiting(self):
-        one=self.enqueue();two=self.enqueue(SECOND,'2'*32);three=self.enqueue(THIRD,'3'*32)
+        one=self.enqueue();two=self.enqueue(THIRD,'2'*32);three=self.enqueue("JoData: Prüfe die Offline-Inventur.",'3'*32)
         self.control(two,'high');self.control(three,'cancel');self.assertEqual(self.row(three)['status'],'cancelled')
         self.assertTrue(self.promote());self.assertEqual(self.row(two)['status'],'queued');self.assertEqual(self.row(one)['status'],'paused')
         with self.assertRaises(ValueError):self.control(two,'cancel')
         with self.assertRaises(ValueError):self.control(three,'high')
+
+    def test_jolight_idle_even_if_admitted_first_or_high_priority(self):
+        light=self.enqueue("JoLight: Prüfe Offline-Musikdaten.")
+        normal=self.enqueue(SECOND,"2"*32)
+        data=self.enqueue(FIRST,"3"*32)
+        self.control(light,"high");self.control(data,"low")
+        snap=jocontrol_tasks.tasks_snapshot(jotasks.DB)
+        self.assertEqual([x["id"] for x in snap["development_backlog"]],[data,normal,light])
+        self.assertEqual([x["lane"] for x in snap["development_backlog"]],[0,1,2])
+        with patch.object(p,"provider_ready",return_value=False):
+            self.assertFalse(self.promote())
+        for i in (data,normal,light):
+            self.assertTrue(self.promote());self.assertEqual(self.row(i)["status"],"queued")
+            self.assertFalse(self.promote());self.end(i)
+        self.assertFalse(self.promote())
+
+    def test_idle_class_is_not_new_project_or_merge_authority(self):
+        self.assertEqual(p.backlog_lane("jo-system","Codex: JoStage: Prüfe Offline-Daten."),2)
+        self.assertEqual(p.backlog_lane("jo-system","Jo-System: Prüfe JoLight."),2)
+        self.assertEqual(p.backlog_lane("jo-system","JoHome: Prüfe Kompatibilität mit JoLight."),1)
+        self.assertEqual(p.backlog_lane("jo-system","JoControl: Prüfe Jo-System offline."),0)
+        self.assertEqual(p.backlog_lane("jodata","JoData: Prüfe Offline-Tests."),0)
+        with self.assertRaises(ValueError):self.enqueue("JoControl: Ändere Owner-Berechtigungen.")
+        self.assertEqual(self.fixture.rows(),[])
 
     def test_idempotent_and_duplicate_exact_goal(self):
         one=self.enqueue();self.assertEqual(self.enqueue(),one)
@@ -149,7 +173,8 @@ class DevelopmentBacklogTests(unittest.TestCase):
         self.assertFalse(self.promote())
         self.assertEqual(self.batch(FIRST,SECOND,THIRD),ids)
         self.end(active)
-        for i in ids:
+        # Admission retains list identity; project priorities govern execution.
+        for i in (ids[0],ids[2],ids[1]):
             self.assertEqual(self.state(i)["grant"]["action"],integration.DRAFT)
             self.assertTrue(self.promote())
             self.assertEqual(self.row(i)["status"],"queued")

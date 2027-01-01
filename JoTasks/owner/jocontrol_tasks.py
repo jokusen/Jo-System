@@ -322,7 +322,7 @@ def tasks_snapshot(db_path: Path = DEFAULT_DB, *, job_filter="all", page=1) -> d
                             id DESC LIMIT 1""",
                 ("native_development_plan_v1", "native_development_batch_v1", "native_project_development_v1"),
             ).fetchone()
-            waiting = conn.execute("SELECT id,priority,result FROM jobs WHERE kind='native_project_development_v1' AND status='paused' AND last_outcome='project_backlog_waiting' ORDER BY priority DESC,id LIMIT 30").fetchall()
+            waiting = conn.execute("SELECT id,priority,result FROM jobs WHERE kind='native_project_development_v1' AND status='paused' AND last_outcome='project_backlog_waiting' ORDER BY priority DESC,id").fetchall()
             rows = conn.execute(
                 """SELECT j.id, j.title, j.kind, j.status, j.priority,
                           j.origin, j.created, j.started, j.finished, j.due,
@@ -494,11 +494,15 @@ def tasks_snapshot(db_path: Path = DEFAULT_DB, *, job_filter="all", page=1) -> d
         else:
             current_development["native_batch"]=native_batch_summary(raw)
     backlog=[]
-    from antigravity_project import summary as project_summary
+    from antigravity_project import summary as project_summary, project_for, backlog_lane
     for entry in waiting:
         observed=project_summary(entry["result"])
         if observed is not None:
-            backlog.append({"id":entry["id"],"priority":entry["priority"],"goal":observed["goal"]})
+            goal=observed["goal"]
+            backlog.append({"id":entry["id"],"priority":entry["priority"],"goal":goal,
+                            "lane":backlog_lane(project_for(goal),goal)})
+    backlog.sort(key=lambda x:(x["lane"],-x["priority"],x["id"]))
+    backlog=backlog[:30]
     return {
         "development_backlog": backlog,
         "current_development": current_development,
