@@ -91,6 +91,56 @@ class DevelopmentBacklogTests(unittest.TestCase):
         return p.admit_waiting_batch(jotasks.db,self.fixture.cfg,"Arbeitsliste:\n"+"\n".join(lines),nonce,
             **({"session_check":lambda:True,"origin_verified":True,"key":f.fixtures.KEY,"at":f.fixtures.AT}|extra))
 
+    def test_batch_automatic_scope_reuses_existing_rules_without_upgrading_old_grants(self):
+        guard="JoData: Korrigiere in duplicate_next_page den Grenzwert für limit."
+        test="JoDiag: Ergänze nur Tests für telemetry.layout."
+        broad="JoLight: Prüfe die Offline-Musikanalyse."
+        old=self.enqueue(guard)
+        ids=self.batch(guard,test,broad,automatic=True)
+        self.assertEqual(ids[0],old)
+        self.assertEqual(self.state(old)["grant"]["action"],integration.DRAFT)
+        self.assertEqual(self.state(ids[1])["grant"]["action"],integration.DIAG_ACTION)
+        self.assertTrue(self.state(ids[1])["grant"]["backlog_integration"])
+        self.assertEqual(self.state(ids[2])["grant"]["action"],integration.DRAFT)
+        self.assertEqual(self.batch(guard,test,broad,automatic=False),ids)
+        self.assertEqual(self.state(ids[1])["grant"]["action"],integration.DIAG_ACTION)
+        self.control(old,"cancel")
+        self.assertTrue(self.promote())
+        self.assertEqual(self.row(ids[1])["status"],"queued")
+        self.assertEqual(p.backlog_action(guard,True),integration.DATA_GUARD_ACTION)
+        self.assertEqual(p.backlog_action(guard+" Nur als Entwurf.",True),integration.DRAFT)
+
+    def test_automatic_batch_route_is_explicit_and_progress_uses_signed_proof(self):
+        self.fixture.browser_context();token=self.fixture.browser_login()
+        goal="JoData: Korrigiere in duplicate_next_page den Grenzwert für limit."
+        route="/development/native/backlog"
+        fields={"goal":"Arbeitsliste:\n"+goal+"\n"+SECOND,"request_id":"4"*32,
+                "csrf":jocontrol_forms.csrf_token(token),"automatic":"on"}
+        self.assertEqual(self.fixture.browser_request(route,fields)[0],401)
+        self.assertEqual(self.fixture.browser_request(route,fields,token=token,origin="https://foreign")[0],403)
+        self.assertEqual(self.fixture.browser_request(route,fields|{"automatic":"yes"},token=token)[0],409)
+        self.assertEqual(self.fixture.rows(),[])
+        self.assertEqual(self.fixture.browser_request(route,fields,token=token)[0],303)
+        self.assertEqual(self.state(1)["grant"]["action"],integration.DATA_GUARD_ACTION)
+        self.assertEqual(self.state(2)["grant"]["action"],integration.DRAFT)
+        path=self.fixture.cfg/"project-backlog-snapshot.json"
+        path.write_text(json.dumps({"schema":"jotasks-backlog-snapshot-v1","as_of":"2027-01-01","goal":fields["goal"]}))
+        path.chmod(0o600)
+        snap=p.prepared_backlog(self.fixture.cfg,jotasks.DB)
+        self.assertEqual([x["status"] for x in snap["progress"]],["waiting","waiting"])
+        with jotasks.db() as c:
+            row=c.execute("SELECT * FROM jobs WHERE id=2").fetchone()
+            p.change(c,row,p.load(row,f.fixtures.KEY)|{"phase":"done","proof":{"passed":True},
+                "delivery":{"pr":17}},"done",f.fixtures.AT,"done",f.fixtures.KEY)
+        snap=p.prepared_backlog(self.fixture.cfg,jotasks.DB)
+        self.assertEqual(snap["progress"][1]["status"],"draft_verified")
+        self.assertEqual(snap["progress"][1]["pr"],17)
+        html=jocontrol_view.render(jocontrol_tasks.tasks_snapshot(jotasks.DB),f.pages.PLANNER,f.pages.PROVIDERS,
+                                    csrf="synthetic",prepared_worklist=snap).decode()
+        self.assertIn("To-do-Fortschritt",html)
+        self.assertIn("Entwurf geprüft",html)
+        self.assertNotIn("<b>Hauptversion geprüft</b>",html)
+
     def test_batch_is_atomic_ordered_and_draft_only(self):
         active=p.admit(jotasks.db,self.fixture.cfg,"JoData: Prüfe Inventur.",f.NONCE,session_check=lambda:True,
             origin_verified=True,key=f.fixtures.KEY,at=f.fixtures.AT)

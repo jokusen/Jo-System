@@ -409,6 +409,29 @@ def validate_backlog_goal(goal,nonce):
     return project
 
 
+def backlog_action(goal,automatic):
+    """Reuse only existing narrow protected scopes; no generic merge grant."""
+    need(type(automatic) is bool,"PROJECT_BACKLOG_SCOPE")
+    if not automatic:return integration.DRAFT
+    project=project_for(goal)
+    if project not in ORDER_ACTIONS or requested_work(goal):return integration.DRAFT
+    normalized,opts=simple_admission(goal)
+    if normalized!=goal or ORDER_SEPARATOR.search(goal):return integration.DRAFT
+    if opts["integrate_guards"]:
+        return integration.DATA_GUARD_ACTION if project=="jodata" else integration.GUARD_ACTION
+    if opts["integrate_tests"]:
+        return ORDER_ACTIONS[project]
+    return integration.DRAFT
+
+
+def backlog_grant_valid(g):
+    if "backlog_integration" in g:
+        return (g.get("backlog") is True and g["backlog_integration"] is True
+                and g["action"]!=integration.DRAFT and g["action"]==backlog_action(g["goal"],True)
+                and g.get("provider") in ("gemini","codex") and "order" not in g and "decompose" not in g)
+    return g.get("backlog") is not True or g["action"]==integration.DRAFT
+
+
 def backlog_history(conn,key):
     # All prior statuses matter: failed or cancelled is not permission to replay.
     found={}
@@ -440,13 +463,32 @@ def prepared_backlog(cfg,db_path):
         from jocontrol_tasks import open_read_only
         with closing(open_read_only(db_path)) as c:
             c.execute("PRAGMA query_only=ON")
-            history=backlog_history(c,jocontrol_approval_http.read_key(cfg))
+            key=jocontrol_approval_http.read_key(cfg)
+            history=backlog_history(c,key)
+            progress=[]
+            for line in lines:
+                job_id=history.get(backlog_goal_key(line))
+                if job_id is None:
+                    progress.append({"goal":line,"status":"new","id":None});continue
+                row=c.execute("SELECT * FROM jobs WHERE id=?",(job_id,)).fetchone()
+                state=load(row,key);g=state["grant"];status=row["status"]
+                if status=="done":
+                    status=("integrated" if state.get("main_proof",{}).get("passed") is True
+                            else "draft_verified" if state.get("proof",{}).get("passed") is True
+                            else "done_unverified")
+                elif status=="paused" and row["last_outcome"]==WAITING_OUTCOME:status="waiting"
+                elif row["last_outcome"]=="resources_wait":status="resources_wait"
+                item={"goal":line,"status":status,"id":job_id}
+                pr=(state.get("delivery") or {}).get("pr")
+                if type(pr) is int and 0<pr<=9999999:
+                    item["pr"]=pr;item["repository"]=profile.PROJECTS[g["project"]]["repository"]
+                progress.append(item)
         pending=[line for line in lines if backlog_goal_key(line) not in history]
         # Only the visible pending goals enter the form. Even a subsequently
         # changed history cannot authorize an item hidden in the preview.
         visible=WORKLIST_PREFIX+"\n"+"\n".join(pending or lines)
         return {"mode":"draft_backlog","as_of":data["as_of"],"items":pending or lines,
-                "goal":visible,"admitted":not pending,"known_count":len(lines)-len(pending),
+                "goal":visible,"admitted":not pending,"known_count":len(lines)-len(pending),"progress":progress,
                 "request_id":hashlib.sha256(("jotasks-backlog-snapshot-v1:"+visible).encode()).hexdigest()[:32]}
     except (OSError,ValueError,TypeError,KeyError,AttributeError,sqlite3.Error):return None
 
@@ -648,8 +690,9 @@ def admit_waiting(db,cfg,goal,nonce,*,session_check,origin_verified,key,at):
         return parent
 
 
-def admit_waiting_batch(db,cfg,goal,nonce,*,session_check,origin_verified,key,at):
-    """One authenticated transaction into the existing deferred draft queue."""
+def admit_waiting_batch(db,cfg,goal,nonce,*,session_check,origin_verified,key,at,automatic=False):
+    """One explicit authenticated transaction; old grants never gain rights."""
+    need(type(automatic) is bool,"PROJECT_BACKLOG_SCOPE")
     need(session_check() is True and origin_verified is True,"PROJECT_AUTH")
     batch.require_runtime()
     need(type(nonce) is str and profile.ID.fullmatch(nonce),"PROJECT_BACKLOG_INPUT")
@@ -665,15 +708,19 @@ def admit_waiting_batch(db,cfg,goal,nonce,*,session_check,origin_verified,key,at
             prior=c.execute("SELECT * FROM jobs WHERE source_ref=?",(PREFIX+child,)).fetchone()
             if prior is not None:
                 g=load(prior,key)["grant"]
-                need(g["goal"]==line and g["action"]==integration.DRAFT and g.get("backlog") is True,
+                need(g["goal"]==line and g.get("backlog") is True and backlog_grant_valid(g),
                      "PROJECT_DUPLICATE")
             if identity in history:
                 ids.append(history[identity]);continue
             project=validate_backlog_goal(line,child)
-            provider,routing=choose_provider(cfg,line)
-            parent=insert_project(c,project,line,child,integration.DRAFT,provider,routing,key,at,automatic_fallback=True)
+            action=backlog_action(line,automatic)
+            profile.project_request(project,integration.goal_for({"action":action},line),"0"*40,0,
+                                    child,["README.md"],provider=preference_v1(line)[0])
+            provider,routing=choose_provider(cfg,line,allowed=("gemini","codex") if action!=integration.DRAFT else None)
+            parent=insert_project(c,project,line,child,action,provider,routing,key,at,automatic_fallback=True)
             row=c.execute("SELECT * FROM jobs WHERE id=?",(parent,)).fetchone()
             state=load(row,key);state["grant"]["backlog"]=True
+            if action!=integration.DRAFT:state["grant"]["backlog_integration"]=True
             change(c,row,state,"paused",at,WAITING_OUTCOME,key)
             ids.append(parent);history[identity]=parent
         need(session_check() is True,"PROJECT_AUTH")
@@ -684,7 +731,7 @@ def waiting_state(row,key):
     state=load(row,key);g=state["grant"]
     need(row["status"]=="paused" and row["last_outcome"]==WAITING_OUTCOME
          and row["attempts"]==0 and state["phase"]=="catalog" and g.get("backlog") is True
-         and g["action"]==integration.DRAFT and "order" not in g and "decompose" not in g,
+         and backlog_grant_valid(g) and "order" not in g and "decompose" not in g,
          "PROJECT_BACKLOG_CHANGED")
     return state
 
@@ -780,7 +827,7 @@ def load(row, key):
          and g["project"] in profile.PROJECTS and project_for(g["goal"]) == g["project"]
          and profile.ID.fullmatch(g["nonce"]) and profile.ID.fullmatch(g["approval"])
          and integration.valid_action(g)
-         and valid_provider_grant(g), "PROJECT_GRANT")
+         and valid_provider_grant(g) and backlog_grant_valid(g), "PROJECT_GRANT")
     if "automatic_fallback" in g:
         need(g["automatic_fallback"] is True and g.get("provider") in ("gemini","codex")
              and g.get("routing",{}).get("version") in (3,4) and g["routing"]["reason"]!="manual", "PROJECT_PROVIDER_SWITCH")
