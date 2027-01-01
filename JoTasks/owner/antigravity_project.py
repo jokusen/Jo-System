@@ -380,6 +380,77 @@ def worklist_items(goal):
     return items
 
 
+def backlog_goal_key(goal):
+    return " ".join(goal.casefold().split())
+
+
+def backlog_lines(goal):
+    """Explicit draft-only list; no model may create additional goals."""
+    from urllib.parse import urlencode
+    need(type(goal) is str and goal.startswith(WORKLIST_PREFIX+"\n")
+         and len(goal.encode("utf-8"))<=3000
+         and len(urlencode({"goal":goal,"request_id":"a"*32,"csrf":"a"*64}).encode("ascii"))<=4096,
+         "PROJECT_BACKLOG_INPUT")
+    lines=goal.split("\n")[1:]
+    need(1<=len(lines)<=profile.MAX_BATCH_TASKS
+         and all(x and x.strip()==x and all(ch.isprintable() for ch in x) for x in lines)
+         and len({backlog_goal_key(x) for x in lines})==len(lines),"PROJECT_BACKLOG_INPUT")
+    for line in lines:validate_backlog_goal(line,"0"*32)
+    return lines
+
+
+def validate_backlog_goal(goal,nonce):
+    project=project_for(goal)
+    need(project is not None and type(nonce) is str and profile.ID.fullmatch(nonce)
+         and not ORDER_SEPARATOR.search(goal) and not goal.startswith(WORKLIST_PREFIX)
+         and not integration.REVIEW_REFERENCE.fullmatch(goal) and integration.reviewed_pin(goal) is None,
+         "PROJECT_BACKLOG_SCOPE")
+    profile.project_request(project,goal,"0"*40,0,nonce,["README.md"],provider=preference_v1(goal)[0])
+    return project
+
+
+def backlog_history(conn,key):
+    # All prior statuses matter: failed or cancelled is not permission to replay.
+    found={}
+    for row in conn.execute("SELECT * FROM jobs WHERE kind=? ORDER BY id",(KIND,)):
+        state=load(row,key)
+        g=state["grant"]
+        found[backlog_goal_key(g["goal"])]=row["id"]
+    return found
+
+
+def prepared_backlog(cfg,db_path):
+    """Read-only private snapshot, with no job or permission created on GET."""
+    try:
+        fd=os.open(os.fspath(cfg/"project-backlog-snapshot.json"),os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        with os.fdopen(fd,"rb") as f:
+            info=os.fstat(f.fileno())
+            need(stat.S_ISREG(info.st_mode) and info.st_uid==os.getuid() and info.st_nlink==1
+                 and not (info.st_mode&0o077) and 0<info.st_size<=8192,"PROJECT_WORKLIST_SNAPSHOT")
+            raw=f.read(8193)
+        need(len(raw)<=8192,"PROJECT_WORKLIST_SNAPSHOT")
+        data=json.loads(raw,object_pairs_hook=batch.pilot._unique_pairs)
+        need(type(data) is dict and set(data)=={"schema","as_of","goal"}
+             and data["schema"]=="jotasks-backlog-snapshot-v1"
+             and type(data["as_of"]) is str and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}",data["as_of"]),
+             "PROJECT_WORKLIST_SNAPSHOT")
+        lines=backlog_lines(data["goal"])
+        import jocontrol_approval_http
+        from contextlib import closing
+        from jocontrol_tasks import open_read_only
+        with closing(open_read_only(db_path)) as c:
+            c.execute("PRAGMA query_only=ON")
+            history=backlog_history(c,jocontrol_approval_http.read_key(cfg))
+        pending=[line for line in lines if backlog_goal_key(line) not in history]
+        # Only the visible pending goals enter the form. Even a subsequently
+        # changed history cannot authorize an item hidden in the preview.
+        visible=WORKLIST_PREFIX+"\n"+"\n".join(pending or lines)
+        return {"mode":"draft_backlog","as_of":data["as_of"],"items":pending or lines,
+                "goal":visible,"admitted":not pending,"known_count":len(lines)-len(pending),
+                "request_id":hashlib.sha256(("jotasks-backlog-snapshot-v1:"+visible).encode()).hexdigest()[:32]}
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,sqlite3.Error):return None
+
+
 def prepared_worklist(cfg,db_path):
     """Private, read-only snapshot from the existing priority plan.
 
@@ -557,12 +628,7 @@ def admit_waiting(db,cfg,goal,nonce,*,session_check,origin_verified,key,at):
     """
     need(session_check() is True and origin_verified is True,"PROJECT_AUTH")
     batch.require_runtime()
-    project=project_for(goal)
-    need(project is not None and type(nonce) is str and profile.ID.fullmatch(nonce)
-         and not ORDER_SEPARATOR.search(goal) and not goal.startswith(WORKLIST_PREFIX)
-         and not integration.REVIEW_REFERENCE.fullmatch(goal) and integration.reviewed_pin(goal) is None,
-         "PROJECT_BACKLOG_SCOPE")
-    profile.project_request(project,goal,"0"*40,0,nonce,["README.md"],provider=preference_v1(goal)[0])
+    project=validate_backlog_goal(goal,nonce)
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         need(session_check() is True,"PROJECT_AUTH")
@@ -580,6 +646,38 @@ def admit_waiting(db,cfg,goal,nonce,*,session_check,origin_verified,key,at):
         state=load(row,key);state["grant"]["backlog"]=True
         change(c,row,state,"paused",at,WAITING_OUTCOME,key)
         return parent
+
+
+def admit_waiting_batch(db,cfg,goal,nonce,*,session_check,origin_verified,key,at):
+    """One authenticated transaction into the existing deferred draft queue."""
+    need(session_check() is True and origin_verified is True,"PROJECT_AUTH")
+    batch.require_runtime()
+    need(type(nonce) is str and profile.ID.fullmatch(nonce),"PROJECT_BACKLOG_INPUT")
+    lines=backlog_lines(goal)
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        need(session_check() is True,"PROJECT_AUTH")
+        history=backlog_history(c,key)
+        ids=[]
+        for line in lines:
+            identity=backlog_goal_key(line)
+            child=hashlib.sha256(("jotasks-backlog-batch-v1:"+nonce+":"+identity).encode()).hexdigest()[:32]
+            prior=c.execute("SELECT * FROM jobs WHERE source_ref=?",(PREFIX+child,)).fetchone()
+            if prior is not None:
+                g=load(prior,key)["grant"]
+                need(g["goal"]==line and g["action"]==integration.DRAFT and g.get("backlog") is True,
+                     "PROJECT_DUPLICATE")
+            if identity in history:
+                ids.append(history[identity]);continue
+            project=validate_backlog_goal(line,child)
+            provider,routing=choose_provider(cfg,line)
+            parent=insert_project(c,project,line,child,integration.DRAFT,provider,routing,key,at,automatic_fallback=True)
+            row=c.execute("SELECT * FROM jobs WHERE id=?",(parent,)).fetchone()
+            state=load(row,key);state["grant"]["backlog"]=True
+            change(c,row,state,"paused",at,WAITING_OUTCOME,key)
+            ids.append(parent);history[identity]=parent
+        need(session_check() is True,"PROJECT_AUTH")
+        return ids
 
 
 def waiting_state(row,key):

@@ -1715,7 +1715,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             try:
                 key=jocontrol_approval_http.read_key(CFG)
                 if set(fields)=={"goal","request_id"}:
-                    antigravity_project.admit_waiting(db,CFG,fields["goal"].strip(),fields["request_id"],session_check=self.authorized,origin_verified=True,key=key,at=now())
+                    goal=fields["goal"].replace("\r\n","\n").strip()
+                    admit=(antigravity_project.admit_waiting_batch if goal.startswith(antigravity_project.WORKLIST_PREFIX+"\n")
+                           else antigravity_project.admit_waiting)
+                    admit(db,CFG,goal,fields["request_id"],session_check=self.authorized,origin_verified=True,key=key,at=now())
                 elif set(fields)=={"job_id","operation"} and re.fullmatch(r"[1-9][0-9]{0,17}",fields["job_id"]):
                     antigravity_project.change_waiting(db,int(fields["job_id"]),fields["operation"],session_check=self.authorized,origin_verified=True,key=key,at=now())
                 else:raise ValueError("PROJECT_BACKLOG_SCOPE")
@@ -1994,7 +1997,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                              native_connection=jocontrol_provider_health.read_status(),
                                              native_permission=antigravity_batch.permission_status_readonly(DB),
                                              native_confirmation=native_confirmation,
-                                             prepared_worklist=antigravity_project.prepared_worklist(CFG,DB),
+                                             prepared_worklist=(antigravity_project.prepared_backlog(CFG,DB) or antigravity_project.prepared_worklist(CFG,DB)),
                                              job_filter=job_filter, pending=pending, handoff=handoff,
                                              handoff_id=handoff_id,
                                              approval_ready=approval_ready,
