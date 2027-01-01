@@ -117,23 +117,33 @@ class REWClient:
         if mag is None:
             raise REWError("REW lieferte keinen Frequenzgang")
         try:
-            start = float(data.get("startFreq"))
-            ppo_value = data.get("ppo", data.get("pointsPerOctave"))
-            step = data.get("freqStep")
+            def axis_number(value):
+                if isinstance(value, bool):
+                    raise ValueError("Ungültige Frequenzachsenangabe")
+                number = float(value)
+                if not math.isfinite(number) or number < 0:
+                    raise ValueError("Ungültige Frequenzachsenangabe")
+                return number
+
+            start = axis_number(data.get("startFreq"))
+            # REW specifies either a logarithmic PPO or a linear frequency
+            # step. Zero/absent fields are inactive; a conflicting or invalid
+            # declaration must not silently change the measurement axis.
+            ppo_values = [axis_number(data[key])
+                          for key in ("ppo", "pointsPerOctave")
+                          if data.get(key) is not None]
+            if len(set(ppo_values)) > 1:
+                raise ValueError("Widersprüchliche PPO-Angaben")
+            ppo_value = ppo_values[0] if ppo_values else 0
+            step = axis_number(data["freqStep"]) if data.get("freqStep") is not None else 0
+            if (ppo_value > 0) == (step > 0):
+                raise ValueError("Frequenzachse fehlt oder ist mehrdeutig")
             idx = np.arange(len(mag), dtype=float)
             with np.errstate(over="ignore", invalid="ignore"):
                 if ppo_value:
-                    ppo_value = float(ppo_value)
-                    if not math.isfinite(ppo_value) or ppo_value <= 0:
-                        raise ValueError("Ungültiges PPO")
                     freq = start * np.exp(idx * np.log(2.0) / ppo_value)
-                elif step:
-                    step = float(step)
-                    if not math.isfinite(step) or step <= 0:
-                        raise ValueError("Ungültiger Frequenzschritt")
-                    freq = start + idx * step
                 else:
-                    raise ValueError("Frequenzachse fehlt")
+                    freq = start + idx * step
             decoded = FrequencyResponse(freq, mag, REWClient._decode_float32_be(phase), data.get("smoothing"))
             validate_response(decoded)
             return decoded
