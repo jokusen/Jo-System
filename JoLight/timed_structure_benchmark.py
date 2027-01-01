@@ -76,9 +76,29 @@ def intervals(times,labels):
     return out
 
 
+def _validate_intervals(entries):
+    if not isinstance(entries,(list,tuple)):
+        raise ValueError("invalid interval collection")
+    for entry in entries:
+        if not isinstance(entry,(list,tuple)) or len(entry)!=3:
+            raise ValueError("invalid interval shape")
+        a,b,target=entry
+        if (type(a) not in (int,float) or type(b) not in (int,float)
+                or not 0<=a<b<=1e9):
+            raise ValueError("invalid interval bounds")
+        if type(target) is not str or target not in ("unknown","steady","break","build","drop"):
+            raise ValueError("invalid interval target")
+
+
 def metrics(times,labels,wanted,forbidden):
+    """Score half-open intervals [start, end) with consistent target rules."""
     if (len(times)!=len(labels) or not all(type(t) in (int,float) and 0<=t<=1e9 for t in times)
             or any(a>=b for a,b in zip(times,times[1:]))):raise ValueError("invalid observation sequence")
+    _validate_intervals(wanted)
+    _validate_intervals(forbidden)
+    for a,b,target in wanted:
+        if any(target==label and a<end and start<b for start,end,label in forbidden):
+            raise ValueError("overlapping wanted and forbidden intervals for the same target")
     out=[]
     for a,b,target in wanted:
         mask=[(t,l) for t,l in zip(times,labels) if a<=t<b]
