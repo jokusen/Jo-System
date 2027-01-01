@@ -432,7 +432,9 @@ nicht auf einen älteren scheinbar gültigen Wert zurück. Fehlende heutige
 Dateien dürfen vorhandene ältere, nicht aktuelle Beobachtungen liefern.
 
 Nur rohe, online gemeldete und höchstens 60 Sekunden alte Werte ohne
-Zukunftszeit werden als aktuelle Leistung/Zähler ausgegeben. Für den Hauszähler
+Zukunftszeit werden als aktuelle Leistung ausgegeben. EM-Energiezähler erfordern
+zusätzlich einen gültigen eigenen Erfassungszeitpunkt zwischen Statusabfrage
+und Auswertungszeitpunkt; ohne diesen bleiben die Zählerwerte leer. Für den Hauszähler
 ist die bereits geprüfte, ausdrücklich übergebene Kalibrierungsfunktion
 notwendig; echte Null und fehlender Wert bleiben getrennt. Das Ergebnis enthält
 keine Gerätekennungen, keine Bestätigung der physischen Sensorzeit oder der

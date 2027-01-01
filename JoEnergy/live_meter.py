@@ -10,7 +10,7 @@ from pathlib import Path
 import os
 import stat
 
-from JoPower.telemetry_record import PowerSourceDescriptor,PowerDomain,MAX_LINE,validate_record,_number
+from JoPower.telemetry_record import PowerSourceDescriptor,PowerDomain,MAX_LINE,validate_record,_number,_stamp
 from JoPower.telemetry_summary import _unique_pairs,_invalid_constant
 
 FRESH_SECONDS=60
@@ -22,7 +22,7 @@ ROLES={'house':(PowerDomain.HOUSE_MAIN,'shelly_em','total_active_power_w'),
 def _base(reason):
     return {'available':False,'online':False,'fresh':False,'clock_skew':False,
             'observed_at':None,'age_seconds':None,'power_w':None,'calibration_valid':False,
-            'energy_import_wh':None,'energy_export_wh':None,'voltage_v':None,'temperature_c':None,'phases':{},
+            'energy_import_wh':None,'energy_export_wh':None,'energy_capture_valid':False,'voltage_v':None,'temperature_c':None,'phases':{},
             'record_hash_valid':False,'source_binding_valid':False,'physical_sample_time_verified':False,
             'device_authenticated':False,'reason':reason}
 
@@ -110,9 +110,18 @@ def read_meter_view(paths, *, role,source,now,corrector=None):
         phases[name]={'power_w':_number(p.get('active_power_w'),-1e9,1e9),
                       'voltage_v':_number(p.get('voltage_v'),0,1e9),
                       'current_a':_number(p.get('current_a'),0,1e9)}
+    energy_capture_valid=backend=='shelly_switch'
+    if backend=='shelly_em':
+        try:
+            extra=row.get('extra')
+            energy_stamp=_stamp(extra.get('energy_observed_at_utc') if isinstance(extra,dict) else None)
+            energy_capture_valid=stamp<=energy_stamp<=now
+        except (ValueError,TypeError,OverflowError):
+            energy_capture_valid=False
     out.update(reason='raw_local_observation',fresh=True,calibration_valid=True,power_w=power,phases=phases,
-               energy_import_wh=_number(corrected.get('energy_import_wh'),0,1e15),
-               energy_export_wh=_number(corrected.get('energy_export_wh'),0,1e15),
+               energy_capture_valid=energy_capture_valid,
+               energy_import_wh=_number(corrected.get('energy_import_wh'),0,1e15) if energy_capture_valid else None,
+               energy_export_wh=_number(corrected.get('energy_export_wh'),0,1e15) if energy_capture_valid else None,
                voltage_v=_number(corrected.get('voltage_v'),0,1e9),
                temperature_c=_number(corrected.get('temperature_c'),-273.15,1000))
     return out

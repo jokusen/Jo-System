@@ -8,8 +8,9 @@ from JoEnergy import live_meter as meter
 NOW=datetime(2027,1,1,12,tzinfo=timezone.utc)
 SRC=PowerSourceDescriptor('synthetic',PowerDomain.HOUSE_MAIN,'shelly_em','test-device','em:0',True)
 
-def row(*,age=5,online=True,quality='raw',metrics=None,source=SRC):
- return PowerTelemetryRecord(source,(NOW-timedelta(seconds=age)).isoformat(),100,metrics if metrics is not None else {'total_active_power_w':0,'energy_import_wh':0},online,quality).to_dict()
+def row(*,age=5,online=True,quality='raw',metrics=None,source=SRC,extra=None):
+ if extra is None:extra={'energy_observed_at_utc':(NOW-timedelta(seconds=age)).isoformat()}
+ return PowerTelemetryRecord(source,(NOW-timedelta(seconds=age)).isoformat(),100,metrics if metrics is not None else {'total_active_power_w':0,'energy_import_wh':0},online,quality,extra=extra).to_dict()
 
 def signed(d):
  d=dict(d);d.pop('record_id',None);d['record_id']=_sha256_json(d);return d
@@ -60,3 +61,16 @@ class LiveMeterTests(unittest.TestCase):
   prior=self.path.with_name('2026-12-31.jsonl');prior.write_text(json.dumps(row(age=13*3600))+'\n')
   result=meter.read_meter_view([self.path,prior],role='house',source=SRC,now=NOW,corrector=lambda m,t:m)
   self.assertFalse(result['available']);self.assertIsNone(result['power_w'])
+
+ def test_em_counters_have_independent_capture_gate(self):
+  for timestamp in (None,'not-a-time',(NOW+timedelta(seconds=1)).isoformat(),(NOW-timedelta(seconds=6)).isoformat()):
+   with self.subTest(timestamp=timestamp):
+    self.write(row(extra={} if timestamp is None else {'energy_observed_at_utc':timestamp}))
+    result=self.view();self.assertTrue(result['fresh']);self.assertEqual(result['power_w'],0);self.assertIsNone(result['energy_import_wh']);self.assertIsNone(result['energy_export_wh'])
+  self.write(row(extra={'energy_observed_at_utc':NOW.isoformat()}))
+  self.assertEqual(self.view()['energy_import_wh'],0)
+ def test_switch_counters_share_status_capture(self):
+  source=PowerSourceDescriptor('synthetic',PowerDomain.JOLAB_POWER,'shelly_switch','test-device','switch:0',True)
+  self.write(row(source=source,metrics={'active_power_w':0,'energy_import_wh':0},extra={}))
+  result=meter.read_meter_view([self.path],role='lab',source=source,now=NOW)
+  self.assertTrue(result['fresh']);self.assertEqual(result['energy_import_wh'],0)
