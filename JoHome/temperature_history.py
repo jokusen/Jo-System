@@ -123,19 +123,22 @@ def temperature_history(window, *, db, heating_key, now=None, room_source="cloud
             "lg_time_basis": "passive_register_observation", "series": series}
 
 
-def append_rooms(data, ts, start, end, series, previous):
+def cloud_room_point(data, name, ts):
+    """Existing cloud poll freshness and per-room bounds, not sensor time."""
     state = data.get("state") if data.get("schema") == "joenergy-room-cloud-v1" else None
-    if state == "not_due":
-        return
-    accepted = state in ("cloud_ok_age_unverified", "partial")
-    stamp = cloud_timestamp(data.get("cloud_polled_at")) if accepted else None
-    # The writer starts the Health row before the cloud call, which may finish later.
+    stamp = cloud_timestamp(data.get("cloud_polled_at")) if state in ("cloud_ok_age_unverified", "partial") else None
     stamp = number(stamp, ts - 600, ts + CLOUD_ROW_DELAY)
-    rooms = object_value(data.get("rooms"))
+    reading = object_value(object_value(data.get("rooms")).get(name))
+    value = number(reading.get("temperature_c"), *ROOM_TEMPERATURE_BOUNDS[name]) if reading.get("online") is True else None
+    return stamp,value
+
+
+def append_rooms(data, ts, start, end, series, previous):
+    if data.get("schema") == "joenergy-room-cloud-v1" and data.get("state") == "not_due":
+        return
     for name in ROOMS:
-        reading = object_value(rooms.get(name))
-        value = number(reading.get("temperature_c"), *ROOM_TEMPERATURE_BOUNDS[name]) if reading.get("online") is True else None
-        add_point(series[name], previous, name, stamp, value, ts, start, end)
+        stamp,value=cloud_room_point(data,name,ts)
+        add_point(series[name],previous,name,stamp,value,ts,start,end)
 
 
 def local_room_point(data, name, ts):
