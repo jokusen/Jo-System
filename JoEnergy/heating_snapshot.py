@@ -13,6 +13,8 @@ from pathlib import Path
 import struct
 import sys
 
+from JoHealth.device_freshness import TEMPERATURES, FAST_AGE_SECONDS
+
 BLOCKED_INPUTS = {16, 18, 19, 20, 21, 22, 23, 24}
 FC_NAMES = {1: "Coils", 2: "Statusbits", 3: "Halteregister", 4: "Eingangsregister"}
 COILS = ["Heizen/Kühlen freigegeben", "Warmwasser freigegeben", "Silent-Modus", "Desinfektion auslösen",
@@ -219,8 +221,12 @@ def evaluate(registers, as_of, *, heating_unit, meter_unit):
         label, value, units, source = decode(unit, fc, addr, raw, heating_unit, meter_unit)
         age = (now - at).total_seconds()
         slow = (unit == heating_unit and fc == 4 and (36 <= addr <= 45 or addr >= 9997)) or (unit == meter_unit and addr >= 72)
-        limit = 900 if slow else (120 if unit == heating_unit and fc == 4 and addr == 13 else 35)
+        limit = 900 if slow else (120 if unit == heating_unit and fc == 4 and addr == 13 else FAST_AGE_SECONDS)
         plausible = value is not None
+        spec = TEMPERATURES.get((fc, addr)) if unit == heating_unit else None
+        if spec is not None:
+            _, minimum, maximum = spec
+            plausible = value is not None and minimum <= value <= maximum
         if unit == heating_unit and fc == 4 and addr in (8, 13):
             plausible = 0 <= value <= (100 if addr == 8 else 10)
         fresh = quality == "current" and age <= limit and plausible

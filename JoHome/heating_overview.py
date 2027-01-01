@@ -203,7 +203,6 @@ def heating_panel(data):
           "flow_c":_lg_value(registers,4,3,unit),
           "return_c":_lg_value(registers,4,2,unit),
           "outdoor_c":_lg_value(registers,4,12,unit)}
-    lg["outdoor_c"] = _numeric(lg["outdoor_c"], -50, 80)
     return {
         "mode":"READ_ONLY_SHADOW", "as_of":heating["as_of"],
         "control_enabled":False, "device_identity_verified":False,

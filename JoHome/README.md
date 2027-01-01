@@ -312,7 +312,8 @@ berichtetes Alter müssen zusammenpassen. Lokale Teilausfälle bleiben
 sichtbar. Veraltete, fehlende oder widersprüchliche Werte liefern null.
 Die Temperaturunterschiede sind Anhaltspunkte, kein Beleg synchroner
 Abtastung, Geräteidentität oder Kalibrierung. Die aktuellen LG-Werte
-werden mit der vorhandenen Register-Frischeprüfung ausgegeben.
+werden mit der gemeinsamen Register-Frische- und Plausibilitätsprüfung
+von JoEnergy und JoHealth ausgegeben, wie im Temperaturverlauf.
 
 Keine hinterlegten echten Raumziele, Adressen oder Heizkurven;
 keine Steuerempfehlung oder neue Geräteanfrage. Das Ergebnis enthält
