@@ -91,7 +91,11 @@ variants, rejects missing/small patterns and changed resolutions, and only
 attempts calibration after at least 12 accepted pairs by default. The port
 requires explicit identities, rejects malformed/duplicate frame roles, reused
 decoded image data and unbounded/non-JPEG files, and creates the output only
-if it does not exist. Repeated but differently encoded images and insufficient
+if it does not exist. When supplied, the capture report's SHA-256, width
+and height must match the exact JPEG bytes being decoded; any contradiction
+rejects the pair as `capture_metadata_mismatch`. Legacy reports with
+missing metadata can still be assessed, but missing checksums are not
+evidence of capture integrity. Repeated but differently encoded images and insufficient
 pose diversity can still invalidate a numerical fit: independently verify the
 capture procedure and real geometry. The output is always provisional,
 even if the numerical quality gate passes. No live hardware test was made.
