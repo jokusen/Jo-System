@@ -1714,11 +1714,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return
             try:
                 key=jocontrol_approval_http.read_key(CFG)
-                if set(fields)=={"goal","request_id"}:
+                if set(fields) in ({"goal","request_id"},{"goal","request_id","automatic"}):
                     goal=fields["goal"].replace("\r\n","\n").strip()
-                    admit=(antigravity_project.admit_waiting_batch if goal.startswith(antigravity_project.WORKLIST_PREFIX+"\n")
-                           else antigravity_project.admit_waiting)
-                    admit(db,CFG,goal,fields["request_id"],session_check=self.authorized,origin_verified=True,key=key,at=now())
+                    is_batch=goal.startswith(antigravity_project.WORKLIST_PREFIX+"\n")
+                    if "automatic" in fields and (fields["automatic"]!="on" or not is_batch):
+                        raise ValueError("PROJECT_BACKLOG_SCOPE")
+                    args=dict(session_check=self.authorized,origin_verified=True,key=key,at=now())
+                    if is_batch:
+                        antigravity_project.admit_waiting_batch(db,CFG,goal,fields["request_id"],
+                            automatic=fields.get("automatic")=="on",**args)
+                    else:
+                        antigravity_project.admit_waiting(db,CFG,goal,fields["request_id"],**args)
                 elif set(fields)=={"job_id","operation"} and re.fullmatch(r"[1-9][0-9]{0,17}",fields["job_id"]):
                     antigravity_project.change_waiting(db,int(fields["job_id"]),fields["operation"],session_check=self.authorized,origin_verified=True,key=key,at=now())
                 else:raise ValueError("PROJECT_BACKLOG_SCOPE")

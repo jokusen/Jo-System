@@ -1271,12 +1271,28 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
         else:body='<p>Keine wartenden Entwicklungsaufträge.</p>'
         body+='<p><a href="/development">Status aktualisieren</a></p>'
         html+=panel("Arbeitsliste",body)
+    if csrf and handoff is None and type(prepared_worklist) is dict and prepared_worklist.get("mode")=="draft_backlog" and prepared_worklist.get("progress"):
+        statuses={"new":"Noch nicht aufgenommen","waiting":"Wartet","queued":"Eingeplant","running":"In Arbeit",
+                  "draft_verified":"Entwurf geprüft","integrated":"Hauptversion geprüft","failed":"Fehlgeschlagen",
+                  "cancelled":"Entfernt","paused":"Pausiert","resources_wait":"Wartet auf Ressourcen",
+                  "done_unverified":"Abschluss ohne bestätigte Prüfung"}
+        entries=prepared_worklist["progress"]
+        done=sum(x["status"] in ("draft_verified","integrated") for x in entries)
+        body="<p>"+text(str(done)+" von "+str(len(entries))+" Aufgaben mit bestätigtem Prüfergebnis. Entwurf und Hauptversion werden getrennt angezeigt.")+"</p><ol>"
+        for entry in entries:
+            body+="<li>"+text(entry["goal"])+" · <b>"+text(statuses.get(entry["status"],"Status prüfen"))+"</b>"
+            if entry.get("pr") and entry.get("repository"):
+                body+=" · "+text("PR #"+str(entry["pr"])+" ("+entry["repository"]+")")
+            body+="</li>"
+        body+="</ol><p>Nur gespeicherte JoTasks-Nachweise; externe Übernahmen sind noch nicht automatisch abgeglichen.</p>"
+        html+=panel("To-do-Fortschritt",body)
     if (csrf and handoff is None and type(prepared_worklist) is dict
             and prepared_worklist.get("mode")=="draft_backlog" and not prepared_worklist["admitted"]):
         pending_list=prepared_worklist
         body='<p>Offene Softwareaufgaben aus der priorisierten Abarbeitungsliste, Stand '+text(pending_list["as_of"])+'</p><ol>'+"".join('<li>'+text(g)+'</li>' for g in pending_list["items"])+'</ol>'
-        body+=('<p>Bereits erfasste Ziele werden nicht erneut gestartet. Alle neuen Ziele werden in dieser Reihenfolge als geprüfte Entwürfe bearbeitet; keine automatische Übernahme, Installation oder Datenlöschung.</p>'
+        body+=('<p>Bereits erfasste Ziele werden nicht erneut gestartet. Alle neuen Ziele werden in dieser Reihenfolge bearbeitet. Bei automatischer Übernahme sind nur die bereits unterstützten JoData-/JoDiag-Offline-Tests und eng begrenzten Eingabeprüfungen erlaubt; andere Ziele bleiben Entwürfe. Keine Installation oder Datenlöschung.</p>'
                '<form method="post" action="/development/native/backlog">'+hidden("csrf",csrf)+hidden("request_id",pending_list["request_id"])+hidden("goal",pending_list["goal"])+
+               '<button type="submit" name="automatic" value="on">To-do-Liste abarbeiten und zulässige Änderungen übernehmen</button>'
                '<button type="submit">Offene To-do-Aufgaben zur Arbeitsliste hinzufügen</button></form>')
         html+=panel("Priorisierte To-do-Liste",body)
     elif csrf and handoff is None and not active_focus and type(prepared_worklist) is dict and not prepared_worklist["admitted"]:
