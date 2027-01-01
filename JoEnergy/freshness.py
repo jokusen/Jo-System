@@ -44,11 +44,20 @@ def _state(source_id,previous):
             or (not previous["active"] and previous["recovering_at"] is not None)
             or (previous["recovering_at"] is not None and previous["last_fresh_at"] is None)):
         raise ValueError("inconsistent prior state")
+    pending=previous["pending_at"]
+    recovering=previous["recovering_at"]
+    last_fresh=previous["last_fresh_at"]
+    if pending is not None and (checked-pending>=DEBOUNCE_SECONDS
+            or (last_fresh is not None and last_fresh>pending)):
+        raise ValueError("inconsistent pending timestamps")
+    if recovering is not None and (checked-last_fresh>FAST_AGE_SECONDS
+            or last_fresh-recovering>=DEBOUNCE_SECONDS):
+        raise ValueError("inconsistent recovery timestamps")
     return dict(previous)
 
 
 def _classify(observation,now):
-    if not isinstance(observation,dict):
+    if not isinstance(observation,dict) or "observed_at" not in observation:
         return "unknown",None
     stamp=_stamp(observation.get("observed_at"))
     fresh,reason=observation.get("fresh"),observation.get("reason")
@@ -85,7 +94,7 @@ def transition(source_id,now,observation,*,previous=None):
         if now<checked:
             last_fresh=None
     status,stamp=_classify(observation,now)
-    if status=="fresh" and last_fresh is not None and stamp<last_fresh:
+    if stamp is not None and last_fresh is not None and stamp<last_fresh:
         status,stamp="unknown",None
     new_fresh=status=="fresh" and (last_fresh is None or stamp>last_fresh)
     event=None

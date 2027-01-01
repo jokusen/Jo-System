@@ -274,10 +274,12 @@ class PowerDemandManager:
             raise ValueError("consumer_id is required")
 
         demands = self._demands[channel_id]
-        if consumer in demands:
-            return controller.state
-
-        state = controller.request_on()
+        if demands:
+            state = controller.tick()
+        else:
+            if controller.state is PowerState.COOLDOWN:
+                controller.tick()
+            state = controller.request_on()
         demands.add(consumer)
         return state
 
@@ -289,11 +291,12 @@ class PowerDemandManager:
 
         demands = self._demands[channel_id]
         if consumer not in demands:
-            return controller.state
+            return controller.tick()
 
         if len(demands) > 1:
+            state = controller.tick()
             demands.remove(consumer)
-            return controller.state
+            return state
         state = controller.release()
         demands.remove(consumer)
         return state
