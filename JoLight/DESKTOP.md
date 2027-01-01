@@ -38,7 +38,12 @@ seit dem Öffnen anderswo geändert, wird der ältere Entwurf nicht
 übernommen: exportieren oder das Fenster aus dem aktuellen Stand neu öffnen.
 „Setup-Kopie exportieren“ erzeugt neue JSON-Dateien mit Patch und Raum
 ohne Überschreiben des Originals; diese sind für den nächsten Start über
-`--setup` verwendbar. Der Raumeditor bietet weiterhin den reinen Raumexport.
+`--setup` verwendbar. Explizite Geräte-Instanzkennungen bleiben beim
+Wechsel zwischen Desktop und virtueller Aufbaukopie erhalten; eindeutige
+Kennungen sind für jede Fixture erforderlich (auch für deaktivierte).
+Duplizieren übernimmt keine explizite Kennung der ursprünglichen Fixture.
+Der reine Prüfbericht veröffentlicht keine Instanzkennungen.
+Der Raumeditor bietet weiterhin den reinen Raumexport.
 Im Patch-Fenster lassen sich lokale QXF/GDTF/JSON-Dateien pro Modus als
 ungeprüfte Vorschau prüfen und deaktiviert exportieren. Keine Registrierung
 in der aktiven Bibliothek und keine Gerätefreigabe.

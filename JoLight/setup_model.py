@@ -118,6 +118,7 @@ class SetupDocument:
     def _patches(self, rows):
         patches = []
         names = set()
+        identities = set()
         for item in rows:
             name = _label(item.get('name'))
             if name in names:
@@ -130,6 +131,10 @@ class SetupDocument:
             roles = [roles] if isinstance(roles, str) else roles
             if not isinstance(roles, list) or not roles or len(roles) > 32:
                 raise ValueError("invalid roles")
+            instance = item.get("device_instance_id")
+            if instance is not None and (not isinstance(instance, str) or not instance.strip()
+                                         or len(instance) > 160 or not instance.isprintable()):
+                raise ValueError("invalid device instance")
             p = FixturePatch(
                 name=name, profile=pk, address=_integer(item.get('address'), 1, 512),
                 enabled=_bool(item.get('enabled', True)),
@@ -140,7 +145,13 @@ class SetupDocument:
                 universe=_integer(item.get('universe', 1), 1, 1),
                 home_pan=_number(item.get('home_pan', .5), 0, 1),
                 home_tilt=_number(item.get('home_tilt', .5), 0, 1),
+                device_instance_id=instance,
             )
+            # One detached plan must not bind distinct fixtures to the same
+            # learning/evidence identity, even when one is currently disabled.
+            if p.stable_instance_id in identities:
+                raise ValueError("duplicate fixture instance identity")
+            identities.add(p.stable_instance_id)
             if p.address + self._profiles[pk].channels - 1 > 512:
                 raise ValueError("fixture exceeds channel 512")
             patches.append(p)

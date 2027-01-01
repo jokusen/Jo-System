@@ -54,6 +54,31 @@ class SetupTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             doc([fixture("A")], [pose("A"), pose("A")])
 
+    def test_explicit_device_identity_survives_detached_copy_and_rename(self):
+        d = doc([fixture("A", device_instance_id="synthetic-unit-1")])
+        self.assertEqual(d.validated_patches()[0].stable_instance_id,"synthetic-unit-1")
+        d.upsert_fixture(fixture("Renamed", 6, device_instance_id="synthetic-unit-1"),"A")
+        self.assertEqual(d.validated_patches()[0].stable_instance_id,"synthetic-unit-1")
+        self.assertNotIn("synthetic-unit-1",json.dumps(d.report()))
+
+    def test_duplicate_or_invalid_device_id_cannot_be_committed(self):
+        for bad in (True, 123, "", "   ", "a\nb", "a"*161):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                doc([fixture("A",device_instance_id=bad)])
+        for candidate in ("unit", " unit "):
+            with self.subTest(candidate=candidate), self.assertRaises(ValueError):
+                doc([fixture("A",device_instance_id="unit"),
+                     fixture("B",6,device_instance_id=candidate,enabled=False)])
+        # Explicit IDs must not collide with existing deterministic legacy IDs.
+        legacy = doc().validated_patches()[0].stable_instance_id
+        with self.assertRaises(ValueError):
+            doc([fixture("A"),fixture("B",6,device_instance_id=legacy)])
+        d = doc([fixture("A", device_instance_id="unit"),fixture("B",6)])
+        before = d.validated_patches()
+        with self.assertRaises(ValueError):
+            d.upsert_fixture(fixture("B",6,device_instance_id="unit"),"B")
+        self.assertEqual(d.validated_patches(),before)
+
     def test_preview_preserves_settings_and_flags_unmatched_poses(self):
         d = doc([fixture("A", invert_pan=True, home_pan=.7, zone="front", side="left")],
                 [pose("A"), dict(pose("orphan"), target_zone="missing")])

@@ -64,14 +64,9 @@ def setup_from_document(doc):
     allowed = {f.name for f in fields(FixturePatch)}
     if any(set(row)-allowed for row in doc.fixtures):
         raise ValueError("unknown fixture field")
-    rows = doc.fixtures
-    patches = []
-    for row,p in zip(rows,doc._patches(rows)):
-        instance = row.get("device_instance_id")
-        if instance is not None and (not isinstance(instance,str) or not instance.strip()
-                                          or len(instance)>160 or not instance.isprintable()):
-            raise ValueError("invalid device instance")
-        patches.append(replace(p,device_instance_id=instance))
+    # The detached validator preserves and validates identities for both
+    # desktop and virtual consumers, rather than restoring them here only.
+    patches = list(doc.validated_patches())
     room = dict(doc.room_raw, fixtures=list(doc.poses.values()))
     return patches,parse_room(room)
 
