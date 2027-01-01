@@ -139,6 +139,36 @@ class PortableSecurityTests(unittest.TestCase):
             headers={"Content-Type":"application/json","Origin":origin or base},
             data=json.dumps({"password":password}).encode()))
 
+    def test_authenticated_local_history_uses_existing_archive_without_cloud(self):
+        import sqlite3
+        from datetime import datetime,timezone
+        now=int(time.time())
+        def iso(t): return datetime.fromtimestamp(t,timezone.utc).isoformat()
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/"history.sqlite3"
+            stamp=now-120
+            with sqlite3.connect(path) as db:
+                db.execute("CREATE TABLE samples (ts INTEGER PRIMARY KEY,payload TEXT)")
+                local={"schema":"joenergy-room-local-v1","state":"partial",
+                       "recorded_at":iso(stamp),"local_polled_at":iso(stamp),
+                       "sample_age_confirmed":False,"physical_sensor_at":None,
+                       "rooms":{"wohnzimmer":{"online":True,"quality":"gateway_recent_unverified",
+                                "gateway_received_at":iso(stamp-5),"temperature_c":0,
+                                "physical_sample_at":None,"physical_sample_fresh":False}}}
+                db.execute("INSERT INTO samples VALUES (?,?)",(stamp,json.dumps({"room_climate":local})))
+            before=path.read_bytes()
+            with self.server_instance() as (_,base),patch.object(server,"HISTORY_DB",path),patch.object(server,"HEATING_KEY","7"),patch.object(server,"ROOM_HISTORY_SOURCE","local"),patch.object(server,"joenergy_get",side_effect=AssertionError("no cloud or energy request")):
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(base+"/api/temperature-history?range=6h")
+                self.assertEqual(error.exception.code,401);error.exception.close()
+                with self.login(base) as result: cookie=result.headers["Set-Cookie"].split(";",1)[0]
+                req=urllib.request.Request(base+"/api/temperature-history?range=6h",headers={"Cookie":cookie})
+                with urllib.request.urlopen(req) as result: data=json.load(result)
+                self.assertEqual(data["rooms_time_basis"],"local_gateway_receipt")
+                self.assertEqual(data["series"]["wohnzimmer"],[[stamp-5,0]])
+                self.assertIsNone(data["rooms_physical_sensor_at"])
+            self.assertEqual(path.read_bytes(),before)
+
     def test_bad_freshness_and_calibration(self):
         for reading in ({"online":"false","fresh":"false","available":True,"power_w":100,
                          "calibration_valid":True},

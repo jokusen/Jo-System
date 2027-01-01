@@ -41,6 +41,7 @@ REPORTS_ROOT = None
 RELAY_CONFIG = None
 CLIMATE_SOURCE = ClimateSource()
 HISTORY_DB = None
+ROOM_HISTORY_SOURCE = "cloud"
 HEATING_KEY = None
 HEATING_UNIT = None
 FILES = {
@@ -358,7 +359,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 if HISTORY_DB is None or HEATING_KEY is None:
                     raise RuntimeError("Temperaturarchiv nicht eingerichtet.")
-                result = temperature_history(window, db=HISTORY_DB, heating_key=HEATING_KEY)
+                result = temperature_history(window, db=HISTORY_DB, heating_key=HEATING_KEY, room_source=ROOM_HISTORY_SOURCE)
             except (RuntimeError, ValueError, TypeError, AttributeError, OSError, RecursionError):
                 self.send_json(503, {"error": "Temperaturarchiv derzeit nicht erreichbar"})
                 return
@@ -478,7 +479,7 @@ def lan_tls_context():
 
 
 def main():
-    global CONFIG, JOENERGY_TOKEN, REPORTS_ROOT, RELAY_CONFIG, HISTORY_DB, HEATING_KEY, HEATING_UNIT, TLS_CERT, TLS_KEY
+    global CONFIG, JOENERGY_TOKEN, REPORTS_ROOT, RELAY_CONFIG, HISTORY_DB, HEATING_KEY, ROOM_HISTORY_SOURCE, HEATING_UNIT, TLS_CERT, TLS_KEY
     p = argparse.ArgumentParser(description=__doc__)
     action = p.add_mutually_exclusive_group(required=True)
     action.add_argument("--setup", action="store_true")
@@ -489,6 +490,7 @@ def main():
     p.add_argument("--reports", type=Path)
     p.add_argument("--shelly-relay-config", type=Path)
     p.add_argument("--history-copy", type=Path)
+    p.add_argument("--room-history-source", choices=("cloud","local"), default="cloud")
     p.add_argument("--heating-key")
     p.add_argument("--heating-unit", type=int)
     p.add_argument("--tls-cert", type=Path)
@@ -504,6 +506,7 @@ def main():
     CONFIG, JOENERGY_TOKEN, REPORTS_ROOT = a.config, a.joenergy_token, a.reports
     RELAY_CONFIG = a.shelly_relay_config
     HISTORY_DB, HEATING_KEY = a.history_copy, a.heating_key
+    ROOM_HISTORY_SOURCE = a.room_history_source
     TLS_CERT, TLS_KEY = a.tls_cert, a.tls_key
     if a.setup:
         create_config()
