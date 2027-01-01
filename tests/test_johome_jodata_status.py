@@ -87,3 +87,66 @@ class DataTests(unittest.TestCase):
   old=(self.now-timedelta(hours=1)).isoformat();new=(self.now-timedelta(minutes=1)).isoformat()
   self.write("jodata-planning.local.json",{"schema":"jodata-planning-review-v1","updated":old,"capacity":{"as_of":new,"allocated_bytes":2,"admission_ceiling_bytes":1,"old_export_bytes":0,"old_export_count":0}})
   self.assertIsNone(j.overview(self.p,self.now)["planning"]["capacity"])
+
+ def test_daily_work_from_owner_snapshot_is_visible_not_cumulative(self):
+  day=self.now.date().isoformat()
+  self.queue([{"name":"a","state":"DONE","progress":{"confirmed":9999}}])
+  p=self.p/"dauerbetrieb.json"; data=json.loads(p.read_text())
+  data["daily_work"]={"day":day,"inventoried":11,"confirmed":25,"classified":0,"reclaimed_bytes":2*j.GIB,
+                     "private":"secret-file","other":999999}
+  self.write("dauerbetrieb.json",data)
+  r=j.overview(self.p,self.now)
+  self.assertEqual(r["daily_work"],{"day":day,"inventoried":11,"confirmed":25,"classified":0,"reclaimed_bytes":2*j.GIB})
+  page=j.render_html(r)
+  for value in (day,"11","25","2.00 GiB","Gebuchte Transport-/Exportbereinigung"):
+   self.assertIn(value,page)
+  self.assertNotIn("secret-file",json.dumps(r));self.assertNotIn("999999",page)
+  self.assertNotIn("9999",page)
+
+ def test_daily_work_unknown_and_bad_day_not_fabricated(self):
+  self.queue([])
+  self.assertIsNone(j.overview(self.p,self.now)["daily_work"])
+  p=self.p/"dauerbetrieb.json"; data=json.loads(p.read_text())
+  for day in ("2026-02-30","1900-01-01","2030-01-01",123):
+   with self.subTest(day=day):
+    data["daily_work"]={"day":day,"confirmed":5}
+    self.write("dauerbetrieb.json",data)
+    self.assertIsNone(j.overview(self.p,self.now)["daily_work"])
+  # Owner's day is local; it can differ from the UTC snapshot date.
+  data["daily_work"]={"day":(self.now+timedelta(days=1)).date().isoformat(),
+                     "confirmed":True,"classified":-2,"reclaimed_bytes":2**64}
+  self.write("dauerbetrieb.json",data)
+  r=j.overview(self.p,self.now)["daily_work"]
+  self.assertIsNotNone(r)
+  for key in ("confirmed","classified","inventoried","reclaimed_bytes"):
+   self.assertIsNone(r[key])
+
+ def test_resource_wait_categories_disjoint_and_private(self):
+  cap="20-GiB-Zwischenspeicherbudget erreicht; keine automatische Loeschung"
+  self.queue([{"name":str(i),"state":state,"progress":progress} for i,(state,progress) in enumerate([
+   ("WAIT_RESOURCES",{"reason":cap}),
+   ("WAIT_RESOURCES",{"reason":"IO_PRESSURE"}),
+   ("WAIT_RESOURCES",{"reason":"IO_PRESSURE_UNKNOWN"}),
+   ("WAIT_RESOURCES",{"reason":"private-file"}),
+   ("WAIT_RESOURCES",{"reason":cap,"resource_wait":"private-file"}),
+   ("WAIT_RESOURCES",{}),
+   ("DONE",{"reason":"IO_PRESSURE"})])])
+  r=j.overview(self.p,self.now);counts=r["jobs"]
+  self.assertEqual((counts["cache_budget_waiting"],counts["io_waiting"],counts["io_unknown_waiting"],counts["other_resource_waiting"]),(1,1,1,3))
+  self.assertEqual(sum(counts[k] for k in ("cache_budget_waiting","io_waiting","io_unknown_waiting","other_resource_waiting")),counts["states"]["WAIT_RESOURCES"])
+  page=j.render_html(r)
+  self.assertIn("1 wegen I/O-Druck",page)
+  self.assertIn("1 I/O-Zustand unbekannt",page)
+  self.assertNotIn("private-file",json.dumps(r))
+
+ def test_historical_daily_work_keeps_owner_day_and_report_age(self):
+  stamp=self.now-timedelta(days=2)
+  self.write("dauerbetrieb.json",{"updated":stamp.isoformat(),"jobs":[],
+      "daily_work":{"day":stamp.date().isoformat(),"confirmed":8}})
+  r=j.overview(self.p,self.now)
+  self.assertEqual(r["queue_source"]["state"],"stale")
+  self.assertEqual(r["daily_work"]["day"],stamp.date().isoformat())
+  self.assertEqual(r["daily_work"]["confirmed"],8)
+  page=j.render_html(r)
+  self.assertIn("historische Werte",page)
+  self.assertIn(stamp.date().isoformat(),page)
