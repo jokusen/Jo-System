@@ -86,6 +86,26 @@ class HeatingSnapshotTests(unittest.TestCase):
                 self.assertIsNone(r["cop"]["heat_output_estimate_w"])
                 self.assertIsNone(r["cop"]["cop_estimate"])
 
+    def test_temperature_registers_use_health_display_bounds(self):
+        for fc, address, raw, expected in (
+                (4, 3, 901, False), (4, 2, 65235, False),
+                (3, 2, 901, False), (3, 2, 65535, False),
+                (4, 12, 801, False), (4, 12, 64935, False),
+                (4, 3, 900, True), (4, 2, 65236, True),
+                (3, 2, 0, True), (3, 2, 900, True),
+                (4, 12, 800, True), (4, 12, 64936, True)):
+            with self.subTest(fc=fc, address=address, raw=raw):
+                row = self.result([word(7, fc, address, raw)])["registers"][0]
+                self.assertEqual(row["fresh"], expected)
+                self.assertEqual(row["raw"], raw)
+
+    def test_implausibly_high_flow_temperature_does_not_produce_heating_cop(self):
+        rows = fixture()
+        rows[1]["raw"], rows[2]["raw"] = 950, 900
+        result = self.result(rows)
+        self.assertIsNone(result["cop"]["heat_output_estimate_w"])
+        self.assertIsNone(result["cop"]["cop_estimate"])
+
     def test_cli_preserves_input(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"input.json"

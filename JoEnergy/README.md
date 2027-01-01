@@ -201,7 +201,12 @@ bekannte auszuschließende LG-Eingangsregister werden nicht ausgewertet.
 32-Bit-Werte erfordern dieselbe Antwortkennung **und** denselben
 Beobachtungszeitpunkt. Für die Eastron-Leistung wird der vorhandene
 IEEE754-Decoder verwendet. Nur gemeldete aktuelle Werte innerhalb der
-vorgesehenen Altersgrenzen sind für die Näherung verwendbar.
+vorgesehenen Altersgrenzen sind für die Näherung verwendbar. Für Vorlauf,
+Rücklauf, Heizkreis-Sollwert und Außentemperatur gelten dieselben
+feldspezifischen Plausibilitätsgrenzen wie bei JoHealth und den
+Temperaturverläufen. Unplausible Rohwerte bleiben diagnostisch sichtbar,
+werden aber nicht als frisch oder in der COP-Näherung verwendet.
+Die Grenzen sind Anzeige-Plausibilitätsgrenzen, keine Herstellerfreigabe.
 
 Ein COP wird nur geschätzt, wenn die vorliegenden Register einen
 laufenden Verdichter im Heizbetrieb ohne Abtauung/WW-Bereitung melden,

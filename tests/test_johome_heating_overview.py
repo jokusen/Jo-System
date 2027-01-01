@@ -107,3 +107,14 @@ class HeatingPanelTests(unittest.TestCase):
         collision={"unit":7,"fc":4,"address0":10002,"raw":500,"sample_id":1,"observed_at":NOW,"quality":"current"}
         self.assertIsNone(report(registers=[collision])["lg"]["heating_target_c"])
         self.assertEqual(report(registers=REG+[collision])["lg"]["heating_target_c"],37.0)
+
+    def test_lg_values_share_health_temperature_bounds(self):
+        regs = [dict(REG[0], raw=65000), dict(REG[1], raw=901),
+                dict(REG[0], address0=3, raw=901),
+                dict(REG[0], address0=2, raw=65235)]
+        result = report(registers=regs)
+        self.assertEqual(result["lg"]["outdoor_c"], -53.6)
+        for key in ("heating_target_c", "flow_c", "return_c"):
+            with self.subTest(key=key):
+                self.assertIsNone(result["lg"][key])
+        self.assertFalse(result["control_enabled"])
