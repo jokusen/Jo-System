@@ -988,6 +988,8 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                          "done":"Hauptversion geprüft" if project.get("integration") else "Geprüfter Entwurf liegt vor",
                          "failed":"Bearbeitung beendet"}
             extra += "<p>"+text(phase_label.get(project["phase"],"Status unbekannt"))+"</p>"
+            if project.get("context_replan"):
+                extra += "<p>Zu großer Quellcode-Kontext: einmalige kleinere Dateiauswahl für das unveränderte Gesamtziel.</p>"
             if project.get("test_correction"):
                 extra += "<p>Testschutz hat einen Vorschlag abgelehnt. Einmalige Korrektur im unveränderten Auftragsumfang.</p>"
             if (csrf and project.get("provider")=="work" and type(project.get("work_pr")) is int
@@ -1115,6 +1117,9 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                 "PROJECT_CI_LOG_UNAVAILABLE": "Der genaue Testfehler konnte nicht sicher ermittelt werden.",
                 "PROJECT_REPAIR_EVIDENCE": "Die geprüfte Fehlermeldung oder der Entwurf hat sich geändert. Keine automatische Wiederholung.",
                 "PROJECT_GOAL_UNSUPPORTED": "Das vollständige Ziel kann mit dem derzeit verfügbaren Entwicklungsumfang nicht umgesetzt werden.",
+                "NATIVE_PROJECT_CONTEXT_TOO_LARGE": "Der geprüfte Quellcode-Kontext ist zu groß. Das vollständige Ziel benötigt kleinere Arbeitspakete; kein unvollständiges Ergebnis veröffentlicht.",
+                "PROJECT_CONTEXT_REPLAN": "Ausgangsstand oder bisherige Dateiauswahl nicht mehr eindeutig. Keine automatische Wiederholung.",
+                "PROJECT_CONTEXT_REPLAN_SCOPE": "Die Dateiauswahl wurde nicht verkleinert oder liegt außerhalb des bisherigen Umfangs. Keine Änderung veröffentlicht.",
                 "PROJECT_CI_CHANGED": "Die geprüfte Testpipeline hat sich geändert. Keine automatische Veröffentlichung.",
                 "PROJECT_REPOSITORY_NOT_PUBLIC": "Das Projekt ist nicht mehr als öffentliches, zugelassenes Repository bestätigt.",
                 "PROJECT_NEW_TEST_REQUIRED": "Die Codeänderung enthält keine zusätzlichen, unveränderte Tests ergänzenden Testmethoden.",
