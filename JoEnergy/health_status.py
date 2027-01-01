@@ -12,6 +12,8 @@ import stat
 import time
 from pathlib import Path
 
+from JoHealth.device_freshness import FAST_AGE_SECONDS
+
 MAX_AGE_SECONDS = 180  # 60-second monitoring cadence, with modest jitter
 MAX_BYTES = 65536
 
@@ -21,6 +23,29 @@ def _stamp(value):
         return float(value) if type(value) in (int, float) and math.isfinite(value) else None
     except OverflowError:
         return None
+
+
+def _reported_fresh(item, ts, now):
+    """Check optional writer evidence at the monitor's check, not at read time.
+
+    Older snapshots contain only fresh/alarm_active/phase. Explicit modern
+    fields must not contradict that flag. The integer snapshot clock may
+    truncate a fraction of a second from the actual check time.
+    """
+    if item.get('fresh') is not True:
+        return False
+    if 'reason' in item and item['reason'] != 'current':
+        return False
+    if 'age_seconds' in item:
+        age = _stamp(item['age_seconds'])
+        if age is None or not 0 <= age <= FAST_AGE_SECONDS:
+            return False
+    if 'observed_at' in item:
+        observed = _stamp(item['observed_at'])
+        if (observed is None or observed > now
+                or not -1 < ts - observed <= FAST_AGE_SECONDS):
+            return False
+    return True
 
 
 def _latest(path):
@@ -114,7 +139,7 @@ def health_snapshot(*, latest_path, heating_unit, meter_unit, database_path=None
             if not isinstance(item, dict):
                 continue
             alarm = item.get('alarm_active')
-            fresh = item.get('fresh') is True
+            fresh = _reported_fresh(item, ts, now)
             if type(alarm) is not bool:
                 continue
             row['fresh'] = fresh

@@ -71,6 +71,46 @@ class JoEnergyAlertsTests(unittest.TestCase):
         self.write()
         self.assertEqual(self.read()['devices'][1]['state'], 'unknown')
 
+    def test_writer_metadata_cannot_contradict_healthy_state(self):
+        for changed in (
+            {'age_seconds': 36},
+            {'age_seconds': None},
+            {'age_seconds': True},
+            {'age_seconds': -1},
+            {'reason': 'stale_or_invalid'},
+            {'reason': None},
+            {'observed_at': NOW + 100},
+            {'observed_at': NOW - 100},
+            {'observed_at': None},
+            {'observed_at': True},
+        ):
+            with self.subTest(changed=changed):
+                item = self.report['joenergy']['7']
+                item.update(observed_at=NOW-5, age_seconds=2, reason='current')
+                item.update(changed)
+                self.write()
+                result = self.read()
+                self.assertTrue(result['available'])
+                self.assertFalse(result['devices'][0]['fresh'])
+                self.assertEqual(result['devices'][0]['state'], 'checking')
+                self.assertEqual(result['devices'][1]['state'], 'alarm')
+
+    def test_writer_freshness_is_at_monitor_check_not_dashboard_read(self):
+        self.report['ts'] = NOW - 120
+        self.report['joenergy']['7'].update(observed_at=NOW-155,
+                                          age_seconds=35, reason='current')
+        self.write()
+        self.assertEqual(self.read()['devices'][0]['state'], 'healthy')
+        self.report['joenergy']['7'].update(observed_at=NOW-120,
+                                          age_seconds=0)
+        self.write()
+        self.assertTrue(self.read()['devices'][0]['fresh'])
+        # Writer stores integer seconds in the enclosing snapshot.
+        self.report['joenergy']['7'].update(observed_at=NOW-119.5,
+                                          age_seconds=0)
+        self.write()
+        self.assertTrue(self.read()['devices'][0]['fresh'])
+
     def test_pending_fresh_not_healthy(self):
         self.report['joenergy']['7']['phase'] = 'recovering'
         self.write()
