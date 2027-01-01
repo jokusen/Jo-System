@@ -36,12 +36,15 @@ def _digest(path: Path, before: os.stat_result) -> str:
     return digest.hexdigest()
 
 
-def _manifest(root: Path) -> dict[str, str]:
+def _manifest(root: Path) -> tuple[dict[str, str], dict[Path, tuple[int, ...]]]:
     manifest: dict[str, str] = {}
-    pending = [root]
+    receipts: dict[Path, tuple[int, ...]] = {}
+    pending = [(root, root.lstat())]
     while pending:
-        folder = pending.pop()
+        folder, discovered = pending.pop()
         before = folder.lstat()
+        if _fingerprint(before) != _fingerprint(discovered):
+            raise OSError(f"Ordner vor dem Lesen verändert: {folder}")
         if _is_link(before) or not stat.S_ISDIR(before.st_mode):
             raise OSError(f"Kein regulärer Ordner oder Link: {folder}")
         with os.scandir(folder) as entries:
@@ -51,14 +54,24 @@ def _manifest(root: Path) -> dict[str, str]:
                 if _is_link(info):
                     raise OSError(f"Link oder Verknüpfung wird nicht verfolgt: {path}")
                 if stat.S_ISDIR(info.st_mode):
-                    pending.append(path)
+                    pending.append((path, info))
                 elif stat.S_ISREG(info.st_mode):
                     manifest[path.relative_to(root).as_posix()] = _digest(path, info)
+                    receipts[path] = _fingerprint(info)
                 else:
                     raise OSError(f"Keine reguläre Datei: {path}")
         if _fingerprint(folder.lstat()) != _fingerprint(before):
             raise OSError(f"Ordner beim Lesen verändert: {folder}")
-    return manifest
+        receipts[folder] = _fingerprint(before)
+    return manifest, receipts
+
+
+def _verify_receipts(receipts: dict[Path, tuple[int, ...]]) -> None:
+    # Recheck source AND copy after both walks. A file can change after
+    # its hash was accepted without changing the enclosing directory.
+    for path, before in receipts.items():
+        if _fingerprint(path.lstat()) != before:
+            raise OSError(f"Datei oder Ordner nach dem Lesen verändert: {path}")
 
 
 def main() -> int:
@@ -67,7 +80,11 @@ def main() -> int:
     parser.add_argument("kopie", type=Path)
     args = parser.parse_args()
     try:
-        result = compare(_manifest(args.quelle), _manifest(args.kopie))
+        source, source_receipts = _manifest(args.quelle)
+        copy, copy_receipts = _manifest(args.kopie)
+        result = compare(source, copy)
+        _verify_receipts(source_receipts)
+        _verify_receipts(copy_receipts)
     except OSError as exc:
         print(f"Vergleich abgebrochen: {exc}", file=sys.stderr)
         return 2
