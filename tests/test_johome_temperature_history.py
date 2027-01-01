@@ -112,6 +112,24 @@ class TemperatureHistoryTests(unittest.TestCase):
                 self.assertEqual(series[name],[[self.now-600,low],
                     [self.now-540,None],[self.now-360,high]])
 
+    def test_room_series_respects_existing_writer_indoor_outdoor_bounds(self):
+        from datetime import datetime, timezone
+        from JoHealth.room_history_writer import ROOMS
+        for offset, indoor, outdoor in ((-900,-30,-40),(-600,-31,65),
+                                        (-300,56,66),(-60,55,0)):
+            self.insert(offset, {"room_climate":{
+                "schema":"joenergy-room-cloud-v1","state":"partial",
+                "cloud_polled_at":datetime.fromtimestamp(self.now+offset,timezone.utc).isoformat(),
+                "rooms":{name:{"online":True,"temperature_c":outdoor if name=="draußen" else indoor}
+                         for name in ROOMS}}})
+        series=archive.temperature_history("6h",db=self.db,heating_key="7",now=self.now)["series"]
+        for name in ROOMS:
+            expected=([[self.now-900,-40],[self.now-600,65],[self.now-300,None],[self.now-60,0]]
+                      if name=="draußen" else
+                      [[self.now-900,-30],[self.now-600,None],[self.now-60,55]])
+            with self.subTest(name=name):
+                self.assertEqual(series[name],expected)
+
     def test_window_bounds_and_database_unavailable(self):
         self.insert(-100000, {"joenergy": {"7": {"temperatures": {
             "flow_c": {"value_c": 38, "observed_at": self.now - 100000},

@@ -137,6 +137,20 @@ class ShadowHistoryTests(unittest.TestCase):
         self.assertEqual(r["room_cloud_days"]["wohnzimmer"],4)
         self.assertFalse(r["control_enabled"])
 
+    def test_room_evidence_uses_same_bounds_as_history_writer(self):
+        for day, indoor, outdoor in ((1,-30,-40),(2,-31,65),(3,56,66),(4,55,0)):
+            for offset, verified in ((0,False),(100,True)):
+                ts=self.now-day*86400+60+offset
+                payload=self.payload(ts,confirm=verified,verified_source=verified)
+                for name,reading in payload["room_climate"]["rooms"].items():
+                    reading["temperature_c"]=outdoor if name=="draußen" else indoor
+                self.put(ts,payload)
+        result=history_evidence(db=self.db,heating_key="7",now=self.now)
+        for key in ("room_cloud_days","room_verified_days"):
+            with self.subTest(key=key):
+                self.assertEqual(result[key],{name:3 if name=="draußen" else 2 for name in ROOMS})
+        self.assertFalse(result["control_enabled"])
+
     def test_missing_outdoor_or_mixed_day_triple_not_valid(self):
         day_start = self.now - 86400
         t = day_start + 1

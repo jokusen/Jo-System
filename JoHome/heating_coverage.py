@@ -15,7 +15,7 @@ import time
 
 from .temperature_history import json_object, cloud_timestamp, lg_point
 
-ROOMS = ("wohnzimmer", "kinderzimmer", "badezimmer", "draußen")
+from JoHealth.room_history_writer import ROOMS, ROOM_TEMPERATURE_BOUNDS
 INDOORS = ("wohnzimmer", "kinderzimmer", "badezimmer")
 WINDOW_SECONDS = 14 * 86400
 MAX_ROWS = 40000
@@ -114,7 +114,7 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
                                 reading = readings.get(room)
                                 if not isinstance(reading, dict) or reading.get("online") is not True:
                                     continue
-                                temp = _number(reading.get("temperature_c"), -40, 65)
+                                temp = _number(reading.get("temperature_c"), *ROOM_TEMPERATURE_BOUNDS[room])
                                 if temp is None:
                                     continue
                                 if is_cloud:

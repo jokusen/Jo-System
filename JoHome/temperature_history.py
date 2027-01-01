@@ -9,9 +9,9 @@ import sys
 import time
 
 from JoHealth.device_freshness import TEMPERATURES, FAST_AGE_SECONDS
+from JoHealth.room_history_writer import ROOMS, ROOM_TEMPERATURE_BOUNDS
 
 WINDOWS = {"6h": 21600, "24h": 86400, "7d": 604800}
-ROOMS = ("wohnzimmer", "kinderzimmer", "badezimmer", "draußen")
 LG = ("flow_c", "return_c", "heating_target_c", "outdoor_c")
 LG_BOUNDS = {name: (minimum, maximum) for name, minimum, maximum in TEMPERATURES.values()}
 MAX_ROWS = 12000
@@ -122,7 +122,7 @@ def append_rooms(data, ts, start, end, series, previous):
     rooms = object_value(data.get("rooms"))
     for name in ROOMS:
         reading = object_value(rooms.get(name))
-        value = number(reading.get("temperature_c"), -40, 65) if reading.get("online") is True else None
+        value = number(reading.get("temperature_c"), *ROOM_TEMPERATURE_BOUNDS[name]) if reading.get("online") is True else None
         add_point(series[name], previous, name, stamp, value, ts, start, end)
 
 

@@ -10,6 +10,8 @@ POLL_KEY = "joenergy_room_cloud_poll_v1"
 INTERVAL = 300
 SCHEMA = "joenergy-room-cloud-v1"
 ROOMS = ("wohnzimmer", "kinderzimmer", "badezimmer", "draußen")
+ROOM_TEMPERATURE_BOUNDS = {name: (-40, 65) if name == "draußen" else (-30, 55)
+                           for name in ROOMS}
 
 
 def iso(t):
@@ -64,7 +66,7 @@ def normalize(data, now, last_poll=None):
     for name in ROOMS:
         entry = by_name[name]
         online = entry.get("online") is True
-        limits = (-40,65) if name == "draußen" else (-30,55)
+        limits = ROOM_TEMPERATURE_BOUNDS[name]
         temp = finite(entry.get("temperature_c"), *limits) if online else None
         humidity = finite(entry.get("humidity_percent"),0,100) if online else None
         battery = finite(entry.get("battery_percent"),0,100) if online else None
