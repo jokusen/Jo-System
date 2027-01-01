@@ -237,6 +237,23 @@ Die neue HTML-Datei lokal im Browser öffnen. Das künstliche Beispiel zeigt ein
 python3 -m JoLight.venue3d_report --room neuer-raum.json --output raumvorschau.html
 ```
 
+Alternativ kann die vorhandene kombinierte lokale Patch-/Raum-Kopie aus dem
+Desktop-Editor verwendet werden:
+
+```sh
+python3 -m JoLight.venue3d_report --setup setup-vorschau.json --pattern cross --output kreuz-vorschau.html
+```
+
+Dieser Weg nutzt dieselben validierten Patchdaten wie Music Lab und Virtual
+Venue: Seitenrollen links, Mitte und rechts fließen in Kreuz-/Fächermuster ein.
+Nur aktivierte bewegliche Leuchten werden modelliert. Deaktivierte Geräte,
+manuelle Hazer/Lüfter, Leuchten ohne Pan/Tilt und nicht zugeordnete Raumposen
+erzeugen keine modellierten Strahlen. Der Bericht weist die Ausschlusszahlen
+des Patches aus. Fehlende oder widersprüchliche Bewegungsposen und unbekannte
+Seitenrollen werden abgewiesen. Die Vorschau zeigt normalisierte virtuelle
+Ziele, keine physisch kalibrierten oder invertierten DMX-Werte. Im
+Raum-only-Modus ohne Patch ist die Seitenrolle für alle Posen weiterhin Mitte.
+
 Ohne virtuelle Leuchten wird nur die Geometrie angezeigt. Mit explizit hinterlegten `FixturePose`-Daten können Positionsmuster via `--pattern` und Phase via `--phase` variiert werden. Die Vorschau enthält keine Live-DMX-Frames, kein echtes Lichtmodell, keine Netzwerkverbindung und keine Gerätefreigabe. Vorhandene Dateien werden nicht überschrieben; Raumdaten und daraus erzeugte Berichte können privat sein.
 
 Test: `python3 -m unittest discover -s tests -p test_jolight_venue_report.py -v`.
