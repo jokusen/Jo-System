@@ -118,3 +118,35 @@ class HeatingPanelTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIsNone(result["lg"][key])
         self.assertFalse(result["control_enabled"])
+
+    def test_local_cloud_coverage_counts_valid_rooms_not_gateways(self):
+        rows = ROOMS + [
+            dict(name="No mappings",target_c=20,local_slot=None,cloud_slot=None),
+            dict(name="Local missing",target_c=20,local_slot="Sensor 3",cloud_slot="Sensor 3"),
+            dict(name="Local only",target_c=20,local_slot="Sensor 4",cloud_slot=None),
+        ]
+        local = dict(LOCAL,devices=LOCAL["devices"]+[
+            dict(LOCAL["devices"][0],room="Sensor 4",temperature_c=0)])
+        cloud = dict(CLOUD,readings=[CLOUD["readings"][0],
+            dict(CLOUD["readings"][1],status_recent=False),
+            dict(CLOUD["readings"][1],sensor="Sensor 3")])
+        r = report(rooms=rows,local=local,cloud=cloud)
+        self.assertEqual(r["room_coverage"],dict(total=5,local_mapped=4,
+            cloud_mapped=3,local_recent=3,cloud_recent=2,both_recent=1,
+            local_only=2,cloud_only=1,neither=1))
+        self.assertEqual(r["room_source"]["local"],"partial")
+        self.assertFalse(r["physical_sample_time_verified"])
+
+    def test_empty_and_unmapped_are_not_local_coverage(self):
+        self.assertEqual(report(rooms=[])["room_coverage"],
+            dict(total=0,local_mapped=0,cloud_mapped=0,local_recent=0,
+                 cloud_recent=0,both_recent=0,local_only=0,cloud_only=0,neither=0))
+        r=report(rooms=[dict(name="Unmapped",target_c=21,local_slot=None,cloud_slot=None)])
+        self.assertEqual(r["room_coverage"]["neither"],1)
+        self.assertEqual(r["room_coverage"]["local_recent"],0)
+
+    def test_indoor_bounds_match_local_reader(self):
+        for value, expected in ((55,55.0),(50.1,50.1),(55.1,None),(-30,-30.0),(-30.1,None)):
+            with self.subTest(value=value):
+                local=dict(LOCAL,devices=[dict(LOCAL["devices"][0],temperature_c=value)])
+                self.assertEqual(report(local=local)["rooms"][0]["local"]["temperature_c"],expected)
