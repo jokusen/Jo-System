@@ -34,6 +34,9 @@ def pairs(body):
 
 
 def candidates(body, lookup):
+    # JoData runtime/jodata.py stores ffprobe default=nw=1:nk=1:
+    # no field names, missing values omitted, container-dependent order.
+    # The first two nonblank values are only a search heuristic.
     lines=[norm(x) for x in body.splitlines() if norm(x)]
     return lookup.get((lines[1],lines[0]),set()) if len(lines)>=2 else set()
 
@@ -108,7 +111,7 @@ def reconcile(index, reference, output):
                 WHERE d.status='OK' AND d.method LIKE 'Audio-%' AND f.category='Musik'
                 AND d.size=f.size AND d.mtime_ns=f.mtime_ns AND a.path=d.path"""):
             if type(body) is not str:continue
-            add(path,candidates(body,tags),'metadata_exact',scope)
+            add(path,candidates(body,tags),'first_two_unlabelled_tag_candidate',scope)
             hits=set()
             for pair in pairs(body):hits.update(folded_tags.get(pair,()))
             add(path,hits,'unordered_tag_fold',scope)
@@ -122,7 +125,7 @@ def reconcile(index, reference, output):
         stats['scope_states']=scope_states(index)
         stats['reference_tracks']=reference_count
         stats['scanned']=counts['scanned']
-        stats.update(recording_identity_proven=False,quality_proven=False,deletion_authorized=False)
+        stats.update(metadata_tag_roles_verified=False,recording_identity_proven=False,quality_proven=False,deletion_authorized=False)
     return stats
 
 

@@ -55,7 +55,7 @@ class CatalogTests(unittest.TestCase):
             self.assertFalse(stats['deletion_authorized'])
             with sqlite3.connect(dest) as db:
                 rows=db.execute("select path,uri,method,scope_state from candidates").fetchall()
-                self.assertIn(('/library/unknown.flac','spotify:track:synthetic1','metadata_exact','DONE'),rows)
+                self.assertIn(('/library/unknown.flac','spotify:track:synthetic1','first_two_unlabelled_tag_candidate','DONE'),rows)
                 self.assertIn(('/library/02 Éxample Other.mp3','spotify:track:synthetic3','filename_fold_or_reverse','STALE_OR_UNKNOWN'),rows)
                 self.assertTrue(all(not row[0].endswith(('stale.mp3','.pdf')) for row in rows))
     def test_existing_destination_rejected_unchanged(self):
@@ -95,3 +95,27 @@ class CatalogTests(unittest.TestCase):
             output_before=dest.read_bytes()
             self.assertEqual(subprocess.run(cmd,capture_output=True).returncode,2)
             self.assertEqual(output_before,dest.read_bytes())
+
+    def test_ffprobe_unlabelled_values_never_claim_exact_tag_roles(self):
+        # The real JoData producer uses ffprobe default=nw=1:nk=1.
+        # These lines might be album/comment, rather than title/artist.
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);index,ref=fixtures(root);dest=root/'out.sqlite'
+            with sqlite3.connect(index) as db:
+                db.execute("INSERT INTO files VALUES(?,?,?,?,?,?)",
+                           ('/library/no-title.flac','Musik','/library',2,800,80))
+                db.execute("INSERT INTO dauer_content VALUES(?,?,?,?,?)",
+                           ('/library/no-title.flac','OK','Audio-Metadaten; keine Spracherkennung',800,80))
+                rowid=db.execute("SELECT last_insert_rowid()").fetchone()[0]
+                db.execute("INSERT INTO dauer_fts(rowid,path,body) VALUES(?,?,?)",
+                           (rowid,'/library/no-title.flac','Example Track\nExample Artist\n'))
+            before=(index.read_bytes(),ref.read_bytes())
+            stats=m.reconcile_files(index,ref,dest)
+            self.assertEqual(before,(index.read_bytes(),ref.read_bytes()))
+            self.assertFalse(stats['metadata_tag_roles_verified'])
+            self.assertFalse(stats['recording_identity_proven'])
+            self.assertNotIn('metadata_exact',stats['methods'])
+            with sqlite3.connect(dest) as db:
+                methods={row[0] for row in db.execute(
+                    "SELECT method FROM candidates WHERE path=?",('/library/no-title.flac',))}
+                self.assertEqual(methods,{'first_two_unlabelled_tag_candidate','unordered_tag_fold'})

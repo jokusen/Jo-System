@@ -28,9 +28,16 @@ Die JoData-Kopie enthält die bestehenden Tabellen `files`, `scopes`,
 Spotify-Konto vorausgesetzt und keine Musikdatei geöffnet. Die
 Originalabfragen werden mit lokalem Referenzmaterial benutzt; bei
 Metadatentreffern müssen Dateigröße und Änderungszeit des Index übereinstimmen.
-Kandidaten nach Dateiname, akzentgefaltetem/umgekehrtem Dateinamen, exakten
-Tags und ungeordneten gefalteten Tags bleiben mit Methode und Scope-Zustand
-getrennt. Ältere oder unbekannte Inventargenerationen werden ausdrücklich
+Kandidaten nach Dateiname, akzentgefaltetem/umgekehrtem Dateinamen, den
+ersten zwei nichtleeren unbeschrifteten Tag-Werten und ungeordneten
+gefalteten Tag-Werten bleiben mit Methode und Scope-Zustand getrennt.
+Der vorhandene JoData-Index speichert FFprobe-Ausgaben ohne Feldnamen
+(`default=nw=1:nk=1`); Reihenfolge und Feldrollen sind nicht belegt.
+`first_two_unlabelled_tag_candidate` ersetzt deshalb die irreführende
+Bezeichnung `metadata_exact` bei neu erzeugten Abgleichen. Beide
+Tag-Heuristiken bleiben Kandidaten, nicht ein Nachweis für Titel/Künstler;
+`metadata_tag_roles_verified` ist false. Vorhandene Ergebnisdatenbanken
+werden nicht verändert. Ältere oder unbekannte Inventargenerationen werden ausdrücklich
 angezeigt. Der Konsolenbericht enthält nur Anzahlen; Pfade und Referenz-IDs
 in der lokalen Kandidatendatenbank sind privat.
 
