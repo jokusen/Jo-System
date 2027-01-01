@@ -121,6 +121,40 @@ class JoTuneTests(unittest.TestCase):
             self.assertEqual(list(f),[100,105])
             self.assertAlmostEqual(float(gd[1]),.2)
 
+    def test_rew_frequency_axis_must_be_unambiguous(self):
+        c = REWClient()
+        base = {"startFreq": 100, "magnitude": encoded([1, 2, 3])}
+        for fields in (
+            {"ppo": 96, "freqStep": 5},
+            {"ppo": 96, "pointsPerOctave": 48},
+            {"ppo": True},
+            {"freqStep": True},
+            {"ppo": 96, "freqStep": -1},
+            {"ppo": -1, "freqStep": 5},
+            {"ppo": 96, "freqStep": math.nan},
+            {"startFreq": True, "ppo": 96},
+        ):
+            with self.subTest(fields=fields), patch.object(
+                    c, "_get_json", return_value={**base, **fields}):
+                with self.assertRaises(REWError):
+                    c.frequency_response("example")
+                with self.assertRaises(REWError):
+                    c.group_delay("example")
+
+    def test_rew_valid_axes_and_inactive_zero_fields(self):
+        c = REWClient()
+        base = {"startFreq": 100, "magnitude": encoded([1, 2, 3])}
+        for fields, expected in (
+            ({"ppo": 96, "freqStep": 0}, [100*2**(i/96) for i in range(3)]),
+            ({"ppo": 0, "freqStep": 5}, [100, 105, 110]),
+            ({"pointsPerOctave": 96}, [100*2**(i/96) for i in range(3)]),
+            ({"ppo": 96, "pointsPerOctave": 96}, [100*2**(i/96) for i in range(3)]),
+        ):
+            with self.subTest(fields=fields), patch.object(
+                    c, "_get_json", return_value={**base, **fields}):
+                np.testing.assert_allclose(c.frequency_response("example").frequency_hz, expected)
+                np.testing.assert_allclose(c.group_delay("example")[0], expected)
+
     def test_real_loopback_get_only_and_redirect_refused(self):
         seen=[]
         class Handler(BaseHTTPRequestHandler):
