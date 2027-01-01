@@ -94,15 +94,20 @@ def temperature_history(window, *, db, heating_key, now=None, room_source="cloud
             rows = connection.execute("""
                 SELECT ts,
                   CASE WHEN json_valid(payload) THEN json_extract(payload, '$.room_climate') END,
+                  CASE WHEN json_valid(payload) THEN
+                    CASE WHEN json_type(payload, '$.room_climate_local') IS NULL
+                      THEN json_extract(payload, '$.room_climate')
+                      ELSE json_extract(payload, '$.room_climate_local') END
+                    END,
                   CASE WHEN json_valid(payload) THEN json_extract(payload, ?) END
                 FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts LIMIT ?
             """, (heating_path, start - CLOUD_ROW_DELAY, end, MAX_ROWS + 1))
-            for index, (ts, room_json, lg_json) in enumerate(rows):
+            for index, (ts, room_json, local_json, lg_json) in enumerate(rows):
                 if index == MAX_ROWS:
                     raise RuntimeError("History limit exceeded")
                 room_data = json_object(room_json)
                 if room_source == "local":
-                    append_local_rooms(room_data, ts, start, end, series, previous)
+                    append_local_rooms(json_object(local_json), ts, start, end, series, previous)
                 else:
                     append_rooms(room_data, ts, start, end, series, previous)
                 data = json_object(lg_json)

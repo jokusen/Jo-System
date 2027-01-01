@@ -431,7 +431,8 @@ Ausgabe wird außerdem gegen ein künstliches `ip`-Programm getestet.
 
 Der vorhandene Health-Schreiber kann bereits empfangene, ausdrücklich
 zugeordnete JoHome-Relay-Snapshots mit `source="local"` im normalen
-`room_climate`-Feld speichern (siehe [Health-Writer](../JoHealth/HEALTH_WRITER.md)).
+`room_climate`-Feld oder zur Parallelabnahme zusätzlich im selben JSON-Payload
+als `room_climate_local` (siehe [Health-Writer](../JoHealth/HEALTH_WRITER.md)).
 Der Verlauf liest ausschließlich aus der vorhandenen konsistenten Kopie:
 
 ```sh
@@ -439,6 +440,10 @@ python3 -B -m JoHome.temperature_history eigene-health-kopie.sqlite3 --heating-k
 ```
 
 Dieser Modus verwendet nur `joenergy-room-local-v1`; keine Cloud-Ersatzwerte.
+Wenn das Schattenfeld vorhanden ist, gilt ausschließlich dieses auch bei
+fehlendem/ungültigem Inhalt. Ohne Schattenfeld bleiben bisherige lokale
+Zeilen im `room_climate`-Feld lesbar. Cloud und lokale Historie können dadurch
+auf derselben bestehenden Datenbankkopie getrennt verglichen werden.
 Die Browseransicht kennzeichnet `local_gateway_receipt` als ungefähren
 Gateway-Empfang, nicht als physischen Sensorzeitpunkt. Die 14-Tage-Auswertung
 zählt lokale Empfangstage separat in `room_local_gateway_days`, ohne sie als

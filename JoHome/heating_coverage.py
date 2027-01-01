@@ -88,10 +88,15 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
             cursor = connection.execute("""
                 SELECT ts,
                   CASE WHEN json_valid(payload) THEN json_extract(payload, '$.room_climate') END,
+                  CASE WHEN json_valid(payload) THEN
+                    CASE WHEN json_type(payload, '$.room_climate_local') IS NULL
+                      THEN json_extract(payload, '$.room_climate')
+                      ELSE json_extract(payload, '$.room_climate_local') END
+                    END,
                   CASE WHEN json_valid(payload) THEN json_extract(payload, ?) END
                 FROM samples WHERE ts >= ? AND ts < ? ORDER BY ts LIMIT ?
             """, (heating_path, start - ROW_LOOKBACK, end + ROW_LOOKAHEAD, MAX_ROWS + 1))
-            for ts, room_json, lg_json in cursor:
+            for ts, room_json, local_json, lg_json in cursor:
                 seen += 1
                 if seen > MAX_ROWS:
                     return _empty("Datenmenge überschreitet sichere Auswertungsgrenze.", start=start, end=end)
@@ -135,8 +140,9 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
                                         and 0 <= event_time - physical <= 5400
                                         and start <= physical < end):
                                     verified_days[room].add(int((physical - start) // 86400))
+                local_data=json_object(local_json)
                 for room in ROOMS:
-                    instant,temp=local_room_point(room_data,room,ts)
+                    instant,temp=local_room_point(local_data,room,ts)
                     if instant is not None and temp is not None and start<=instant<end:
                         local_days[room].add(int((instant-start)//86400))
                 lg = json_object(lg_json)

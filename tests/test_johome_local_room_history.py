@@ -111,3 +111,35 @@ class LocalRoomHistoryTests(unittest.TestCase):
             self.assertEqual(report['room_cloud_days']['wohnzimmer'],0)
             self.assertEqual(report['room_verified_days']['wohnzimmer'],0)
             self.assertFalse(report['control_enabled'])
+
+    def test_parallel_shadow_history_keeps_cloud_and_local_distinct(self):
+        """The established Health row can keep both sources during cutover."""
+        from JoHome.heating_coverage import history_evidence
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/'health.sqlite3'
+            with sqlite3.connect(path) as db:
+                db.execute('CREATE TABLE samples (ts INTEGER PRIMARY KEY,payload TEXT)')
+                for t in (NOW-600,NOW-300):
+                    local=writer.normalize_local(sample(t),t)
+                    cloud={'schema':'joenergy-room-cloud-v1','state':'cloud_ok_age_unverified','cloud_polled_at':iso(t),'rooms':{'wohnzimmer':{'online':True,'temperature_c':21}}}
+                    db.execute('INSERT INTO samples VALUES (?,?)',(t,json.dumps({'room_climate':cloud,'room_climate_local':local})))
+            previous=path.read_bytes()
+            cloud=temperature_history('6h',db=path,heating_key='7',now=NOW)
+            local=temperature_history('6h',db=path,heating_key='7',now=NOW,room_source='local')
+            self.assertEqual(cloud['series']['wohnzimmer'],[[NOW-600,21],[NOW-300,21]])
+            self.assertEqual(local['series']['wohnzimmer'],[[NOW-620,0],[NOW-320,0]])
+            coverage=history_evidence(db=path,heating_key='7',now=NOW)
+            self.assertEqual(coverage['room_local_gateway_days']['wohnzimmer'],1)
+            self.assertEqual(coverage['room_cloud_days']['wohnzimmer'],1)
+            self.assertEqual(coverage['room_verified_days']['wohnzimmer'],0)
+            self.assertEqual(path.read_bytes(),previous)
+
+    def test_explicit_invalid_shadow_does_not_fall_back_to_old_local_or_cloud(self):
+        with tempfile.TemporaryDirectory() as root:
+            path=Path(root)/'health.sqlite3'
+            with sqlite3.connect(path) as db:
+                db.execute('CREATE TABLE samples (ts INTEGER PRIMARY KEY,payload TEXT)')
+                local=writer.normalize_local(sample(NOW-300),NOW-300)
+                db.execute('INSERT INTO samples VALUES (?,?)',(NOW-300,json.dumps({'room_climate':local,'room_climate_local':None})))
+            report=temperature_history('6h',db=path,heating_key='7',now=NOW,room_source='local')
+            self.assertEqual(report['series']['wohnzimmer'],[])

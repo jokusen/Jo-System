@@ -105,13 +105,15 @@ dieser Leitfaden: [CC BY-SA 4.0](../LICENSES/CC-BY-SA-4.0.txt).
 
 Der bestehende Health-Writer kann ausdrücklich `source="local"` wählen und
 seinen bereits autorisierten lokalen JoHome-Relay-Reader übergeben. Er
-verwendet dieselbe bestehende Transaktion und dasselbe Stichprobenfeld;
+verwendet dieselbe bestehende Transaktion und die vorhandene Stichprobe;
 Cloud- und lokale Abfrageintervalle sind getrennt. Es wird kein zweiter
 Collector gestartet und keine Cloud-Abfrage ausgelöst:
 
 ```python
 room = room_history_writer.collect(connection, now,
     reader=lambda: existing_local_snapshot, source="local")
+# Während der Parallelabnahme im selben samples-Payload zusätzlich
+# unter "room_climate_local" speichern; "room_climate" bleibt Cloud.
 ```
 
 Das Format `joenergy-room-local-v1` speichert nur vier kanonische Raumslots,
@@ -119,6 +121,10 @@ gültige lokale Gateway-Empfangszeit, Temperatur, Feuchte und Batterie. Der
 Gateway-Empfang ist eine ungefähre lokale Beobachtung, **kein physisch
 verifizierter Sensorzeitpunkt**. Fehlende, alte, widersprüchliche oder
 uneindeutige Daten werden nicht als Werte übernommen. Originale Cloud-Zeilen
-bleiben lesbar; es wird kein Altbestand überschrieben. Konkrete Einbindung
-in den vorhandenen produktiven Health-Writer und 24-Stunden-Abdeckung sind
+bleiben lesbar; es wird kein Altbestand überschrieben. Bis zur Abnahme bleibt die Cloud-Aufnahme im bisherigen Feld `room_climate`.
+Der Leser behandelt ein vorhandenes `room_climate_local` als maßgeblich;
+ein explizit fehlender/ungültiger Schattenbefund fällt nicht auf Cloud oder
+ältere Daten zurück. Nach späterer Freigabe ist die lokale Aufnahme auch
+im bisherigen `room_climate`-Feld lesbar, wenn kein Schattenfeld existiert.
+Konkrete Einbindung in den vorhandenen produktiven Health-Writer und 24-Stunden-Abdeckung sind
 separat lokal abzunehmen.
