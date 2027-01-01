@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import date
+from decimal import Decimal
 import json
 import math
 from pathlib import Path
@@ -38,7 +39,8 @@ def _reference(reference):
             raise ValueError("Ungültiger Eckpunkt")
         points.append((_number(row["outdoor_c"], -100, 100),
                        _number(row["flow_target_c"], 0, 100)))
-    if points[1][0] - points[0][0] < 0.01:
+    # Compare decimal temperatures without binary subtraction rounding at 0.01 °C.
+    if Decimal(str(points[1][0])) - Decimal(str(points[0][0])) < Decimal("0.01"):
         raise ValueError("Eckpunkte müssen aufsteigend und unterscheidbar sein")
     return day, points
 
@@ -54,7 +56,11 @@ def compare(reference, shift_k, outdoor_values):
     for raw in outdoor_values:
         out = _number(raw, -100, 100)
         historical = None
-        if x0 <= out <= x1:
+        if out == x0:
+            historical = y0
+        elif out == x1:
+            historical = y1
+        elif x0 < out < x1:
             # Original JoHome linear interpolation, limited to documented span.
             historical = y0 + (out-x0)*(y1-y0)/(x1-x0)
         points.append(dict(outdoor_c=out, historical_c=historical,
@@ -81,8 +87,9 @@ def plot(report):
         yy = y(val)
         parts.append(f'<line x1="{left}" x2="{right}" y1="{yy:.4f}" y2="{yy:.4f}" stroke="#cbd5e1"/>')
         parts.append(f'<text x="{left-5}" y="{yy+4:.4f}" text-anchor="end">{val:.1f}°</text>')
+    precision = 3 if x1-x0 < 0.02 else 2
     for val in (x0, (x0+x1)/2, x1):
-        parts.append(f'<text x="{x(val):.4f}" y="255" text-anchor="middle">{val:.2f}°</text>')
+        parts.append(f'<text x="{x(val):.4f}" y="255" text-anchor="middle">{val:.{precision}f}°</text>')
     for offset, stroke, dashed in ((0, "#146b55", ""), (shift, "#9a3412", ' stroke-dasharray="7 5"')):
         parts.append(f'<path d="M{x(x0):.4f} {y(y0+offset):.4f} L{x(x1):.4f} {y(y1+offset):.4f}" fill="none" stroke="{stroke}" stroke-width="3"{dashed}/>')
     parts.append('<text x="320" y="280" text-anchor="middle">Außentemperatur (°C)</text></svg>')
