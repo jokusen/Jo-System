@@ -60,7 +60,7 @@ class TimedMusicStructureTracker:
         p=r*r
         if r<=1e-4:
             if self.quiet_since is None:self.quiet_since=t
-            if t-self.quiet_since>=10.:
+            if t-self.quiet_since>=10.-_TIME_EPS:
                 self.reset(now);self.last=t;self.last_now=now;self.quiet_since=t-10.
                 return "unknown",0.
         else:self.quiet_since=None
@@ -70,11 +70,11 @@ class TimedMusicStructureTracker:
         elif 0<dt<=_MAX_GAP+_TIME_EPS:
             self.short+=-expm1(-dt/.25)*(p-self.short)
             self.long+=-expm1(-dt/3.5)*(p-self.long)
-        if t-self.active_since<2.:
+        if t-self.active_since<2.-_TIME_EPS:
             return self._label("unknown",now,0.)
         if self.break_ref is not None:
             ref=self.break_ref
-            if t-self.break_since>=10.:
+            if t-self.break_since>=10.-_TIME_EPS:
                 self.reset(now);self.last=t;self.last_now=now
                 return "unknown",0.
             # A confirmed break was below 10% of its frozen power.
@@ -86,30 +86,38 @@ class TimedMusicStructureTracker:
                 self.return_since=self.high_since=None
             if self.short>=max(1e-8,ref*.45):
                 if self.high_since is None:self.high_since=t
-                if t-self.high_since>=.16:
-                    fast=self.return_since is not None and self.high_since-self.return_since<=.55
+                if t-self.high_since>=.16-_TIME_EPS:
+                    fast=self.return_since is not None and self.high_since-self.return_since<=.55+_TIME_EPS
                     self.break_ref=self.break_since=self.return_since=self.high_since=None
                     self.low_since=self.low_ref=self.build_since=None
+                    # A depressed long envelope would turn the same return
+                    # into a second, spurious build after the drop.
+                    self.long=max(self.long,self.short)
                     self.drop_until=t+1.5 if fast else None
                     return self._label("drop" if fast else "steady",now,.85 if fast else .55)
             else:self.high_since=None
-            if self.return_since is not None and t-self.return_since>1.8:
+            if self.return_since is not None and t-self.return_since>1.8+_TIME_EPS:
                 self.break_ref=self.break_since=self.return_since=self.high_since=None
-                self.low_since=self.low_ref=None
+                self.low_since=self.low_ref=self.build_since=None
+                self.long=max(self.long,self.short)
                 return self._label("steady",now,.5)
             return self._label("break",now,.8)
-        if self.drop_until is not None and t<self.drop_until:
-            return self._label("drop",now,.85)
+        if self.drop_until is not None:
+            if t<self.drop_until-_TIME_EPS:
+                # Follow the sustained return while its short envelope settles.
+                self.long=max(self.long,self.short)
+                return self._label("drop",now,.85)
+            self.drop_until=None
         if self.short<max(1e-8,(self.low_ref if self.low_ref is not None else self.long)*.10):
             if self.low_since is None:
                 self.low_since=t;self.low_ref=self.long
-            if t-self.low_since>=.8:
+            if t-self.low_since>=.8-_TIME_EPS:
                 self.break_since=self.low_since;self.break_ref=max(1e-8,self.low_ref)
                 self.return_since=self.high_since=self.build_since=None
                 return self._label("break",now,.8)
         else:self.low_since=self.low_ref=None
         if self.long>1e-8 and self.short>1.5*self.long:
             if self.build_since is None:self.build_since=t
-            if t-self.build_since>=.7:return self._label("build",now,.7)
+            if t-self.build_since>=.7-_TIME_EPS:return self._label("build",now,.7)
         else:self.build_since=None
         return self._label("steady",now,.55)
