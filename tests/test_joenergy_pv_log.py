@@ -50,6 +50,43 @@ class PVLogTest(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
                 self.assertIn("Zeile 2", result.stderr)
 
+    def test_journal_contradictions_abort_instead_of_inflating_peak(self):
+        def journal(minute, watts):
+            return record(minute,watts) | dict(schema="joenergy.pv-ac/v1",read_only=True,
+                sample_period_seconds=900,online=watts is not None)
+        valid=journal(0,0)
+        base=journal(15,100)
+        bad_rows=[dict(base,online=False),dict(base,ac_power_w=None),dict(base,online="true"),
+                  dict(base,read_only=False),dict(base,sample_period_seconds=60),
+                  dict(base,ac_power_w=1201),dict(base,schema="unknown"),
+                  {k:v for k,v in base.items() if k!="sample_period_seconds"}]
+        for row in bad_rows:
+            with self.subTest(row=row):
+                r=self.run_log(json.dumps(valid)+"\n"+json.dumps(row))
+                self.assertEqual(r.returncode,2)
+                self.assertEqual(r.stdout,"")
+                self.assertIn("Zeile 2",r.stderr)
+
+    def test_modern_exports_keep_single_source_and_true_zero(self):
+        def export(minute,watts,source="fixture"):
+            return record(minute,watts) | dict(schema="joenergy.pv-ac/v1",
+                online=watts is not None,source_id=source,measurement="ac_generation")
+        first=export(0,0);gap=export(15,None)
+        self.assertEqual(json.loads(self.run_log("\n".join(map(json.dumps,[first,gap]))).stdout)["zero_w"],1)
+        for second in (export(15,999,"other"),dict(export(15,999),online=False),
+                       dict(export(15,999),measurement="grid"),dict(export(15,999),sample_period_seconds=True),
+                       record(15,999),dict(export(15,999),ac_power_w=100001)):
+            with self.subTest(second=second):
+                r=self.run_log(json.dumps(first)+"\n"+json.dumps(second))
+                self.assertEqual(r.returncode,2)
+                self.assertEqual(r.stdout,"")
+
+    def test_duplicate_json_keys_not_silently_overwritten(self):
+        row='{"observed_at_utc":"2026-01-01T10:00:00Z","ac_power_w":0,"ac_power_w":999}'
+        result=self.run_log(row)
+        self.assertEqual(result.returncode,2)
+        self.assertEqual(result.stdout,"")
+
 
 if __name__ == "__main__":
     unittest.main()

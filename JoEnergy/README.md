@@ -14,7 +14,13 @@ python3 -B -m JoEnergy.pv_log "/pfad/zum/pv-protokoll.jsonl"
 
 Unter Windows mit installiertem Python-Launcher geht auch `py -3 -B -m JoEnergy.pv_log "D:\Messungen\pv-protokoll.jsonl"`.
 
-Pro Zeile erwartet das Programm ein JSON-Objekt mit `observed_at_utc` (ISO-Zeitstempel mit Zeitzone) und `ac_power_w` (Watt oder `null`). Andere Felder werden ignoriert. Dieses Beispiel ist erfunden:
+Pro Zeile erwartet das Programm ein JSON-Objekt mit `observed_at_utc` (ISO-Zeitstempel mit Zeitzone) und `ac_power_w` (Watt oder `null`). Historische Zweifeld-Exporte bleiben lesbar. Bei neueren PV-Journalen
+mit `read_only` gelten die vorhandenen exakten Journalregeln (900 s,
+maximal 1200 W, Online-Status passend zum Wert); bei anderen deklarierten
+PV-AC-Exporten gelten die bekannten Quell-, Messart- und Abtastregeln.
+Widersprüchliche Online-Werte, doppelte JSON-Schlüssel, unbekannte Schemas
+und gemischte deklarierte Quellen werden abgewiesen. Nicht deklarierte
+Quellen sind kein Identitätsnachweis. Dieses Beispiel ist erfunden:
 
 ```jsonl
 {"observed_at_utc":"2026-01-01T10:00:00Z","ac_power_w":null}
