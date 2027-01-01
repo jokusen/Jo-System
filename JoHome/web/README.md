@@ -49,6 +49,12 @@ Messwerte. Alte Werte werden bei einem fehlgeschlagenen Abruf nicht als
 aktuell angezeigt. Echte Nullmessungen bleiben von fehlenden Werten
 unterscheidbar. Unverifizierte Kalibrierung, falsche Wahrheitswerte und
 veraltete Messwerte werden nicht als gültige Leistung ausgegeben.
+Die Übersicht prüft zusätzlich die Statuszeit der lokalen Quelle, den
+Beobachtungszeitpunkt und das gemeldete Alter gegeneinander. Echtzeitwerte
+sind höchstens 60 Sekunden alt; die separat gekennzeichnete 15-Minuten-PV-
+Stichprobe ist bis höchstens 930 Sekunden zulässig. Explizit fehlerhafte
+Hash- oder Quellbindungsbelege führen zu keiner Leistungsanzeige. Ein
+fehlender oder widersprüchlicher Zeitpunkt wird nicht als aktuell gewertet.
 Der historische lokale Shelly-Raumklimaweg ist optional über den bestehenden
 öffentlichen BLE-Relay-Leser verfügbar. Die installationsspezifischen Rettungs-
 und Heizkurvenadapter bleiben nicht eingebunden; diese Ansichten melden

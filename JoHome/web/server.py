@@ -8,7 +8,7 @@ This program additionally requires a locally created JoHome password.
 """
 from __future__ import annotations
 import argparse
-from datetime import datetime
+from datetime import datetime, timezone
 import getpass
 import hashlib
 import hmac
@@ -26,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qsl
 
+from JoHome.energy_view import overview_snapshot
 from JoHome.jodata_status import overview as jodata_overview
 from JoHome.temperature_history import WINDOWS, temperature_history
 from JoHome.web.climate import ClimateSource
@@ -204,35 +205,7 @@ def snapshot(route: str) -> dict:
         raise RuntimeError("Datenquelle nicht eingerichtet.")
     data = joenergy_get(API_MAP[route])
     if route == "/api/overview":
-        readings = data.get("readings") or {}
-        def meter(key):
-            m = readings.get(key) or {}
-            valid = all(m.get(flag) is True for flag in ("online", "fresh", "available", "calibration_valid"))
-            return {"online": m.get("online") is True, "fresh": m.get("fresh") is True,
-                    "available": m.get("available") is True,
-                    "power_w": safe_num(m.get("power_w")) if valid else None,
-                    "calibration_valid": m.get("calibration_valid") is True}
-        pv = data.get("solar")
-        pv = pv if isinstance(pv, dict) else {}
-        online = pv.get("online") is True
-        fresh = online and pv.get("fresh") is True and pv.get("available") is True and pv.get("clock_skew") is not True
-        periodic = safe_num(pv.get("last_sample_ac_power_w"))
-        age = pv.get("age_seconds")
-        observed = pv.get("observed_at")
-        try:
-            stamp = datetime.fromisoformat(observed)
-            if stamp.tzinfo is None:
-                observed = None
-        except (ValueError, TypeError):
-            observed = None
-        recent = (online and pv.get("available") is True and not fresh and bool(observed) and pv.get("clock_skew") is not True
-                  and type(age) is int and 0 <= age <= 930 and periodic is not None
-                  and 0 <= periodic <= 1200)
-        return {"as_of": data.get("as_of"), "readings": {k: meter(k) for k in ("house", "ev", "lab")},
-                "pv": {"fresh": fresh, "online": online, "available": pv.get("available") is True,
-                       "ac_power_w": safe_num(pv.get("ac_power_w")) if fresh else None,
-                       "last_sample_ac_power_w": periodic if recent else None,
-                       "observed_at": observed if recent else None}}
+        return overview_snapshot(data,now=datetime.now(timezone.utc))
     if route == "/api/solar":
         return {"generation_kwh": safe_num(data.get("generation_kwh")),
                 "coverage_percent": safe_num(data.get("coverage_percent")),

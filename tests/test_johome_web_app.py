@@ -39,6 +39,37 @@ class AppTests(unittest.TestCase):
         self.assertIsNone(result["pv"]["ac_power_w"])
         self.assertIsNone(result["readings"]["lab"]["power_w"])
 
+    def test_overview_rejects_stale_or_contradictory_source_timestamps(self):
+        from datetime import datetime,timezone,timedelta
+        now=datetime.now(timezone.utc)
+        valid={"available":True,"online":True,"fresh":True,"calibration_valid":True,"power_w":0,
+               "observed_at":(now-timedelta(seconds=5)).isoformat(),"age_seconds":5,"clock_skew":False}
+        solar={"available":True,"online":True,"fresh":False,"clock_skew":False,"last_sample_ac_power_w":0,
+               "observed_at":(now-timedelta(seconds=300)).isoformat(),"age_seconds":300}
+        raw={"as_of":now.isoformat(),"readings":{"house":valid},"solar":solar}
+        with patch.object(server,"joenergy_get",return_value=raw):
+            result=server.snapshot("/api/overview")
+        self.assertEqual(result["readings"]["house"]["power_w"],0)
+        self.assertEqual(result["pv"]["last_sample_ac_power_w"],0)
+        self.assertFalse(result["pv"]["fresh"])
+        for bad in (dict(valid,observed_at=(now-timedelta(seconds=90)).isoformat(),age_seconds=90),
+                    dict(valid,observed_at=(now+timedelta(seconds=5)).isoformat(),age_seconds=0),
+                    dict(valid,age_seconds=0),dict(valid,clock_skew="false"),
+                    dict(valid,record_hash_valid=False),dict(valid,source_binding_valid=False)):
+            with self.subTest(bad=bad),patch.object(server,"joenergy_get",return_value=dict(raw,readings={"house":bad})):
+                result=server.snapshot("/api/overview")["readings"]["house"]
+                self.assertIsNone(result["power_w"])
+                self.assertFalse(result["fresh"])
+        for bad in (dict(solar,observed_at=(now-timedelta(seconds=931)).isoformat(),age_seconds=300),
+                    dict(solar,observed_at=(now+timedelta(seconds=1)).isoformat(),age_seconds=0),
+                    dict(solar,fresh="false"),dict(solar,age_seconds=1),dict(solar,clock_skew="false")):
+            with self.subTest(bad=bad),patch.object(server,"joenergy_get",return_value=dict(raw,solar=bad)):
+                self.assertIsNone(server.snapshot("/api/overview")["pv"]["last_sample_ac_power_w"])
+        with patch.object(server,"joenergy_get",return_value=dict(raw,as_of=(now-timedelta(seconds=61)).isoformat())):
+            result=server.snapshot("/api/overview")
+            self.assertIsNone(result["readings"]["house"]["power_w"])
+            self.assertIsNone(result["pv"]["last_sample_ac_power_w"])
+
     def test_solar_missing_does_not_become_zero(self):
         with patch.object(server,"joenergy_get",return_value={"generation_kwh":None,"sample_count":0}):
             result = server.snapshot("/api/solar")
@@ -193,8 +224,9 @@ class PortableSecurityTests(unittest.TestCase):
                 self.assertFalse(all(result[k] for k in ("online","fresh","available","calibration_valid")))
 
     def test_valid_true_zero_is_not_missing(self):
-        reading={"online":True,"fresh":True,"available":True,"power_w":0,"calibration_valid":True}
-        with patch.object(server,"joenergy_get",return_value={"readings":{"house":reading}}):
+        now=server.datetime.now(server.timezone.utc).isoformat()
+        reading={"online":True,"fresh":True,"available":True,"power_w":0,"calibration_valid":True,"observed_at":now,"age_seconds":0}
+        with patch.object(server,"joenergy_get",return_value={"as_of":now,"readings":{"house":reading}}):
             self.assertEqual(server.snapshot("/api/overview")["readings"]["house"]["power_w"],0)
 
     def test_rebinding_loopback(self):
@@ -281,9 +313,10 @@ class PortableSecurityTests(unittest.TestCase):
             calls=[]
             def do_GET(self):
                 self.calls.append((self.path,self.headers.get("Authorization")))
-                body=json.dumps({"readings":{"house":{"available":True,"online":True,
-                    "fresh":True,"calibration_valid":True,"power_w":123}},
-                    "solar":{"online":True,"fresh":True,"available":True,"ac_power_w":0}}).encode()
+                now=server.datetime.now(server.timezone.utc).isoformat()
+                body=json.dumps({"as_of":now,"readings":{"house":{"available":True,"online":True,
+                    "fresh":True,"calibration_valid":True,"power_w":123,"observed_at":now,"age_seconds":0}},
+                    "solar":{"online":True,"fresh":True,"available":True,"ac_power_w":0,"observed_at":now,"age_seconds":0}}).encode()
                 self.send_response(200);self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
             def log_message(self,*args):pass
         httpd=server.ThreadingHTTPServer(("127.0.0.1",0),Source)

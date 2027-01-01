@@ -66,7 +66,7 @@ function setMeter(key,reading) {
   $(key).textContent = watts === null ? "–" : number(watts) + " W";
   $(key+"-info").textContent = !reading?.available ? "Keine Messdaten"
     : !reading.online ? "Messquelle offline"
-    : !reading.fresh ? "Messwert veraltet"
+    : !reading.fresh ? "Messwert nicht aktuell oder nicht bestätigt"
     : !reading.calibration_valid ? "Kalibrierung prüfen"
     : watts === null ? "Kein gültiger Wert" : "Aktueller Messwert";
 }
