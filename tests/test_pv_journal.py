@@ -81,3 +81,32 @@ class Journal(unittest.IsolatedAsyncioTestCase):
         task=asyncio.create_task(self.run_capture(read=read));await asyncio.wait_for(entered.wait(),1);task.cancel()
         with self.assertRaises(asyncio.CancelledError):await task
         self.assertTrue((self.root/'cleanup.pending').is_file());self.assertEqual(list(self.root.glob('*.jsonl')),[])
+
+    async def test_verified_transient_gap_restarts_only_at_next_slot(self):
+        async def lost():
+            self.events.append('read')
+            return self.report(None)|dict(result='PV_TRANSIENT_LINK_LOST',
+                gatt_cleanup='CLIENT_DISCONNECTED',proxy_slots_verified=True,
+                failure_stage='nonce')
+        self.assertIsNone((await self.run_capture(read=lost))['ac_power_w'])
+        self.assertFalse((self.root/'cleanup.pending').exists())
+        with self.assertRaises(SlotDenied):
+            await self.run_capture()
+        self.assertEqual(self.events,['read'])
+        self.seconds+=960
+        self.t+=timedelta(seconds=960)
+        self.assertEqual((await self.run_capture(0))['ac_power_w'],0)
+        self.assertEqual(self.events,['read','read'])
+
+    async def test_unverified_slot_recovery_retains_hold(self):
+        async def lost():
+            return self.report(None)|dict(result='PV_TRANSIENT_LINK_LOST',
+                gatt_cleanup='CLIENT_DISCONNECTED',proxy_slots_verified=False,
+                failure_stage='nonce')
+        with self.assertRaises(CaptureDenied):
+            await self.run_capture(read=lost)
+        self.assertTrue((self.root/'cleanup.pending').is_file())
+        self.seconds+=960
+        with self.assertRaises(pv_journal.JournalDenied):
+            await self.run_capture()
+        self.assertEqual(self.events,[])

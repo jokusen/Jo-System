@@ -81,3 +81,15 @@ class Tick(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(pv_value(gap))
         report=summarize([json.dumps(measured),json.dumps(gap)])
         self.assertEqual((report["valid"],report["zero_w"],report["missing"]),(1,1,1))
+
+    async def test_new_recovery_gap_requires_complete_evidence(self):
+        base=run("PV_TRANSIENT_LINK_LOST",None)|{"gatt_cleanup":"CLIENT_DISCONNECTED","proxy_slots_verified":True,"failure_stage":"nonce","first_read_observation":None}
+        await self.drive(base)
+        self.assertIsNone(self.rows[0]["ac_power_w"])
+        self.assertFalse(self.rows[0]["online"])
+        for bad in ({"proxy_slots_verified":False},{"proxy_slots_verified":1},{"failure_stage":"login"},{"failure_stage":"read"},{"first_read_observation":{"classification":"UNUSABLE_REPLY_STOP"}},{"gatt_cleanup":"not_created"},{"proxy_cleanup":"CLEANUP_UNVERIFIED"}):
+            with self.subTest(bad=bad), self.assertRaises(CaptureDenied):
+                await self.drive(base|bad)
+            self.assertEqual(self.rows,[])
+        await self.drive(base|{"failure_stage":"read","first_read_observation":{"classification":"LINK_DOWN_BEFORE_REQUEST"}})
+        self.assertIsNone(self.rows[0]["ac_power_w"])
