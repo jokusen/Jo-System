@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 """Read-only aggregate JoData overview. No queue, network, grants or device commands."""
 from pathlib import Path
-from datetime import datetime,timezone
+from datetime import date,datetime,timezone
 import argparse,json,os,stat
 from html import escape
 from contextlib import contextmanager
@@ -89,12 +89,43 @@ def planning_review(root,now):
     return out
 
 
+def _daily_work(raw,source):
+    """Use only the owner's booked deltas; the day is its local calendar day."""
+    if not isinstance(raw,dict):return None
+    try:
+        day=raw.get("day")
+        parsed=date.fromisoformat(day)
+        stamp=datetime.fromisoformat(source["as_of"]).astimezone(timezone.utc)
+        if parsed.isoformat()!=day or abs((parsed-stamp.date()).days)>1:return None
+    except (ValueError,TypeError,KeyError,OverflowError):return None
+    return {"day":day,**{k:integer(raw.get(k)) for k in
+            ("inventoried","confirmed","classified","reclaimed_bytes")}}
+
+
+def _resource_wait_counts(jobs):
+    """Recognize exact owner reason codes; never copy private diagnostic text."""
+    mapping={"20-GiB-Zwischenspeicherbudget erreicht; keine automatische Loeschung":"cache_budget_waiting",
+             "IO_PRESSURE":"io_waiting","IO_PRESSURE_UNKNOWN":"io_unknown_waiting"}
+    counts=dict(cache_budget_waiting=0,io_waiting=0,io_unknown_waiting=0,other_resource_waiting=0)
+    for row in jobs:
+        if row["state"]!="WAIT_RESOURCES":continue
+        p=row.get("progress")
+        reasons=[p[k] for k in ("reason","resource_wait") if k in p] if isinstance(p,dict) else []
+        # Some owner paths preserve previous progress. Contradictory or
+        # malformed reason fields do not establish which resource is blocked.
+        key="other_resource_waiting"
+        if reasons and all(isinstance(v,str) and v==reasons[0] for v in reasons):
+            key=mapping.get(reasons[0],key)
+        counts[key]+=1
+    return counts
+
+
 def overview(root,now=None):
     """Aggregate the known private report files from an explicit root only."""
     now=_when(now)
     q,qs=read_report(root,"dauerbetrieb.json",4*1024**2,now,900)
     cat,cs=read_report(root,"zentrale_live.json",512*1024,now,3600)
-    out={"as_of":now.isoformat(),"queue_source":qs,"catalog_source":cs,"storage":None,"jobs":None,"cleanup":None,"photos":None,"audio":None,"backup":None,"catalog":None}
+    out={"as_of":now.isoformat(),"queue_source":qs,"catalog_source":cs,"storage":None,"jobs":None,"cleanup":None,"photos":None,"audio":None,"backup":None,"catalog":None,"daily_work":None}
     out["planning"]=planning_review(root,now)
     if cat is not None:
         inv=cat.get("inventory")
@@ -111,8 +142,8 @@ def overview(root,now=None):
         return row,p if isinstance(p,dict) else {}
     now_s=int(now.timestamp())
     overdue=[r for r in jobs.values() if integer(r.get("due")) is not None and r["due"]<=now_s and r["state"]!="RUNNING"]
-    budget_wait=sum(r["state"]=="WAIT_RESOURCES" and isinstance(r.get("progress"),dict) and r["progress"].get("reason")=="20-GiB-Zwischenspeicherbudget erreicht; keine automatische Loeschung" for r in jobs.values())
-    out["jobs"]={"total":len(jobs),"states":{s:sum(r["state"]==s for r in jobs.values()) for s in STATES},"overdue":len(overdue),"cache_budget_waiting":budget_wait}
+    out["jobs"]={"total":len(jobs),"states":{s:sum(r["state"]==s for r in jobs.values()) for s in STATES},"overdue":len(overdue),**_resource_wait_counts(jobs.values())}
+    out["daily_work"]=_daily_work(q.get("daily_work"),qs)
     reserve,p=progress("nvme-reserve")
     finished=integer(reserve.get("last_finished"))
     age=int(now.timestamp())-finished if finished is not None else None
@@ -178,8 +209,14 @@ def render_html(data):
                   card("Dateikatalog",_n(cat.get("files")),_source(c)+(" · bekannte Bereiche vollständig" if cat.get("complete") is True else " · Vollständigkeit nicht belegt"))])
     planning=[card("Sicherungsspeicher · letzter Prüfbericht",_gib(cap.get("allocated_bytes"))+" / "+_gib(cap.get("admission_ceiling_bytes")),"Historischer Prüfbericht · "+_dated(cap.get("as_of"))+" · "+_n(cap.get("old_export_count"))+" Alt-Exporte · "+_gib(cap.get("old_export_bytes"))+" Kandidaten, keine Freigabe"),
               card("HDD-Wechsel · V7","Vorbereitet" if v7.get("status")=="PREPARED_NOT_AUTHORIZED" else "unbekannt","Dokumentierter Stand · "+_dated(v7.get("as_of"))+" · "+_n(v7.get("software_tests"))+" Softwaretests · "+_n(v7.get("lifecycle_tests"))+" Lebenszyklus-Tests · "+_n(v7.get("rollback_fixtures"))+" Rückbauproben · Keine Aktivierungsfreigabe"+ (" · unabhängiger Restore offen" if v7.get("independent_restore_pending") is True else "")+(" · echter Neustart nicht belegt" if v7.get("actual_boot_test") is not True else " · dokumentierter Neustart"))]
+    daily=_obj(data.get("daily_work"))
+    daily_cards=[card("Inventur · neue Einträge",_n(daily.get("inventoried")),"Vom Owner gebucht"),
+                 card("SHA-256 · bestätigte Dateien",_n(daily.get("confirmed")),"Vom Owner gebucht"),
+                 card("Inhaltsprüfung · klassifiziert",_n(daily.get("classified")),"Vom Owner gebucht"),
+                 card("Gebuchte Transport-/Exportbereinigung",_gib(daily.get("reclaimed_bytes")),"Nicht gesamte Speicherfreigabe")]
+    daily_day=escape(daily.get("day","unbekannt"))
     counts=_obj(jobs.get("states"));listed="".join("<li>"+escape(label)+": "+_n(counts[key])+"</li>" for key,label in _LABELS.items() if integer(counts.get(key)) is not None and counts[key]>0)
-    return '''<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JoHome · JoData</title><style>body{font:16px system-ui,sans-serif;color:#142238;background:#f1f5f9;max-width:1000px;margin:auto;padding:1rem} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem}.card{background:white;border:1px solid #d5deea;border-radius:12px;padding:1rem;overflow-wrap:anywhere}h3{margin:0 0 .65rem}strong{font-size:1.55rem}p{line-height:1.4}.notice{padding:1rem;background:#fff3d4;border-radius:10px}</style></head><body><main><h1>JoData · Systemübersicht</h1><p class="notice">Warteschlange: '''+escape(_source(q))+'''</p><div class="grid">'''+"".join(cards)+'''</div><h2>Speicherplanung</h2><div class="grid">'''+"".join(planning)+'''</div><h2>Auftragsstatus</h2><p>'''+_n(jobs.get("total"))+''' Aufträge · '''+_n(jobs.get("overdue"))+''' fällig · '''+_n(jobs.get("cache_budget_waiting"))+''' warten am Zwischenspeicherlimit</p><ul>'''+listed+'''</ul><p class="notice">Nur lesend · Keine Lösch- oder Freigabefunktion. Teilnachweise sind keine vollständige Datensicherung. Musikähnlichkeit ist kein Qualitätsnachweis.</p></main></body></html>'''
+    return '''<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JoHome · JoData</title><style>body{font:16px system-ui,sans-serif;color:#142238;background:#f1f5f9;max-width:1000px;margin:auto;padding:1rem} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1rem}.card{background:white;border:1px solid #d5deea;border-radius:12px;padding:1rem;overflow-wrap:anywhere}h3{margin:0 0 .65rem}strong{font-size:1.55rem}p{line-height:1.4}.notice{padding:1rem;background:#fff3d4;border-radius:10px}</style></head><body><main><h1>JoData · Systemübersicht</h1><p class="notice">Warteschlange: '''+escape(_source(q))+'''</p><div class="grid">'''+"".join(cards)+'''</div><h2>Gebuchte Tagesarbeit</h2><p>Lokaler Tag des Berichts: ''' + daily_day + ''' · ''' + escape(_source(q)) + '''. Fehlende Zähler sind unbekannt; keine Schätzung aus Auftragsfortschritt.</p><div class="grid">''' + "".join(daily_cards) + '''</div><h2>Speicherplanung</h2><div class="grid">'''+"".join(planning)+'''</div><h2>Auftragsstatus</h2><p>'''+_n(jobs.get("total"))+''' Aufträge · '''+_n(jobs.get("overdue"))+''' fällig · '''+_n(jobs.get("cache_budget_waiting"))+''' warten am Zwischenspeicherlimit · ''' + _n(jobs.get("io_waiting")) + ''' wegen I/O-Druck · ''' + _n(jobs.get("io_unknown_waiting")) + ''' I/O-Zustand unbekannt · ''' + _n(jobs.get("other_resource_waiting")) + ''' sonstiger/ungeklärter Ressourcenbedarf</p><ul>'''+listed+'''</ul><p class="notice">Nur lesend · Keine Lösch- oder Freigabefunktion. Teilnachweise sind keine vollständige Datensicherung. Musikähnlichkeit ist kein Qualitätsnachweis.</p></main></body></html>'''
 
 
 def main(argv=None):

@@ -31,6 +31,20 @@ umleiten. Kein Server, Login, Netzwerk, automatischer Datenabruf, Timer oder
 Installation wird gestartet. Die Software läuft auch mit synthetischen
 Berichtskopien und zeigt bei fehlenden Daten unbekannt statt Null an.
 
+Die gebuchte Tagesarbeit stammt direkt aus `daily_work` des vorhandenen
+JoData-Owner-Berichts: neue Inventur-Einträge (`inventoried`), bestätigte
+SHA-256-Dateien (`confirmed`), klassifizierte Inhalte (`classified`) und
+Transport-/Exportbereinigung (`reclaimed_bytes`). Der letzte Zähler ist kein
+Nachweis der gesamten Speicherfreigabe. Der lokale Kalendertag des Owners
+wird zusammen mit dem Berichtszeitpunkt angezeigt. Unbekannte oder nicht
+gemeldete Zähler bleiben unbekannt; es werden keine kumulierten Auftragswerte
+als Tagesleistung addiert.
+Ressourcenblockaden werden nach bekannten exakten Owner-Codes aufgeteilt:
+Zwischenspeicherlimit, I/O-Druck, unbekannter I/O-Zustand und sonstiger bzw.
+ungeklärter Ressourcenbedarf. Widersprüchliche Gründe werden nicht doppelt
+gezählt; keine privaten Freitextdiagnosen werden übernommen. `DONE` bedeutet
+eine abgeschlossene Etappe, ein wiederkehrender Auftrag kann erneut fällig sein.
+
 Ein veralteter Warteschlangenbericht macht einen darin enthaltenen SSD-Wert
 nicht aktuell. Einzelne datierte Planungsberichte werden ausdrücklich als
 historisch angezeigt; V7-Vorbereitung ist keine Aktivierung. Prüfungen und
