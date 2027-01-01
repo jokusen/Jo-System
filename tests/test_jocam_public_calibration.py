@@ -36,6 +36,39 @@ class CalibrationTests(unittest.TestCase):
         self.assertIsNone(rows[0][3])
         self.assertTrue(c._find_board(rows[0][1])[0])
 
+    def capture_pair(self):
+        import hashlib
+        frames = []
+        for frame in self.pair['frames']:
+            payload = (self.root/frame['file']).read_bytes()
+            frames.append(dict(frame, sha256=hashlib.sha256(payload).hexdigest(),
+                               width=240, height=300))
+        return dict(self.pair, frames=frames)
+
+    def test_supplied_capture_metadata_must_match_jpeg(self):
+        self.assertIsNone(self.pairs(self.capture_pair())[0][3])
+        for role in (0, 1):
+            for field, value in (('sha256','0'*64), ('sha256',None),
+                                 ('width',241), ('height',301), ('width',240.0),
+                                 ('height',True)):
+                with self.subTest(role=role, field=field, value=value):
+                    pair = self.capture_pair()
+                    pair['frames'][role][field] = value
+                    self.assertEqual(self.pairs(pair)[0][3], 'capture_metadata_mismatch')
+
+    def test_valid_but_replaced_jpeg_cannot_count_as_captured_pair(self):
+        pair = self.capture_pair()
+        path = self.root/'left.jpg'
+        image = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
+        self.assertTrue(cv2.imwrite(str(path), np.roll(image, 10, axis=1)))
+        self.assertTrue(c._find_board(cv2.imread(str(path), cv2.IMREAD_GRAYSCALE))[0])
+        self.pairs(pair)
+        result = c.analyze(self.report, left_id='test-left', right_id='test-right',
+                           square_mm=25, min_pairs=12)
+        self.assertEqual(result['accepted_pairs'], 0)
+        self.assertEqual(result['pair_quality'][0]['reason'], 'capture_metadata_mismatch')
+        self.assertFalse(result['runtime_calibration_activated'])
+
     def test_repeated_pair_rejected(self):
         rows = self.pairs(self.pair,self.pair)
         self.assertIsNone(rows[0][3])

@@ -43,7 +43,11 @@ def _inside(base: Path, name: object) -> Path:
     return target
 
 
-def _read_gray(path: Path) -> np.ndarray:
+class CaptureMetadataMismatch(ValueError):
+    """The saved report does not describe the JPEG read for calibration."""
+
+
+def _read_gray(path: Path, frame: dict) -> np.ndarray:
     with path.open('rb') as handle:
         payload = handle.read(MAX_JPEG_BYTES + 1)
     if not 128 <= len(payload) <= MAX_JPEG_BYTES or not (
@@ -54,6 +58,16 @@ def _read_gray(path: Path) -> np.ndarray:
     dimensions = _jpeg_dimensions(payload)
     if dimensions is None or min(dimensions) < 96:
         raise ValueError("JPEG dimensions outside configured limits")
+    # The stock capture writer already supplies these fields. Validate
+    # the exact bytes that will be decoded, not a second file read.
+    # Older reports without the fields remain usable but unverified.
+    if 'sha256' in frame:
+        digest = frame['sha256']
+        if not isinstance(digest, str) or digest.lower() != hashlib.sha256(payload).hexdigest():
+            raise CaptureMetadataMismatch()
+    for field, measured in zip(('width', 'height'), dimensions):
+        if field in frame and (type(frame[field]) is not int or frame[field] != measured):
+            raise CaptureMetadataMismatch()
     try:
         image = cv2.imdecode(np.frombuffer(payload, dtype=np.uint8),
                              cv2.IMREAD_GRAYSCALE | cv2.IMREAD_IGNORE_ORIENTATION)
@@ -140,13 +154,15 @@ def _load_pairs(report_file: Path, left_id: str, right_id: str):
             paths = [_inside(root, item.get('file')) for item in (left, right)]
             if paths[0] == paths[1]:
                 raise ValueError('same_input')
-            images = [_read_gray(path) for path in paths]
+            images = [_read_gray(path, frame) for path, frame in zip(paths, (left, right))]
             # Identical decoded image bytes cannot count as new independent evidence.
             ids = [hashlib.sha256(str(x.shape).encode()+b':' + x.tobytes()).digest() for x in images]
             if ids[0] == ids[1] or any(digest in seen for digest in ids):
                 raise ValueError('reused_image')
             seen.update(ids)
             yield i, images[0], images[1], None
+        except CaptureMetadataMismatch:
+            yield i, None, None, 'capture_metadata_mismatch'
         except (KeyError, OSError, ValueError, UnicodeError) as exc:
             yield i, None, None, type(exc).__name__
 
