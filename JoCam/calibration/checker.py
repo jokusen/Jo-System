@@ -27,6 +27,7 @@ CORNERS = (6, 9)  # (columns, rows) of INNER corners
 MAX_PAIRS = 250
 MAX_JPEG_BYTES = 2_000_000
 MAX_REPORT_BYTES = 2_000_000
+REPEATED_POSE_MAX_PX = 1.0  # conservative near-identical detected geometry
 
 
 def _inside(base: Path, name: object) -> Path:
@@ -167,6 +168,20 @@ def _load_pairs(report_file: Path, left_id: str, right_id: str):
             yield i, None, None, type(exc).__name__
 
 
+def _same_board_pose(points: np.ndarray, previous: np.ndarray) -> bool:
+    """Compare detected geometry, not image brightness or JPEG encoding.
+
+    Corner enumeration may start at the opposite end of the board. Both
+    orders describe the same pose for this rectangular inner-corner grid.
+    Require all corners to agree within one pixel; this is only a duplicate
+    check, not a sufficient test of calibration pose diversity.
+    """
+    xy = points.reshape(-1, 2)
+    old = previous.reshape(-1, 2)
+    return any(np.all(np.sum((xy - order) ** 2, axis=1) <= REPEATED_POSE_MAX_PX ** 2)
+               for order in (old, old[::-1]))
+
+
 def _calibrate(pairs: list[tuple[np.ndarray, np.ndarray]], square_mm: float):
     obj = np.zeros((CORNERS[0] * CORNERS[1], 3), np.float32)
     obj[:, :2] = np.mgrid[0:CORNERS[0], 0:CORNERS[1]].T.reshape(-1, 2)
@@ -207,9 +222,17 @@ def analyze(report: Path, *, left_id: str, right_id: str,
             row['result'] = 'REJECTED'
             row['reason'] = 'resolution_changed_between_pairs'
         else:
-            image_size = sizes[0]
-            valid.append((lp, rp))
-            row['result'] = 'ACCEPTED_FOR_PROVISIONAL_FIT'
+            repeated = [role for index, (role, points) in enumerate(
+                (('kicam_left', lp), ('kicam_right', rp)))
+                if any(_same_board_pose(points, previous[index]) for previous in valid)]
+            if repeated:
+                row['result'] = 'REJECTED'
+                row['reason'] = 'repeated_checkerboard_pose'
+                row['repeated_pose_roles'] = repeated
+            else:
+                image_size = sizes[0]
+                valid.append((lp, rp))
+                row['result'] = 'ACCEPTED_FOR_PROVISIONAL_FIT'
         evidence.append(row)
 
     result = {

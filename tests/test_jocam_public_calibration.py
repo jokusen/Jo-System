@@ -69,6 +69,49 @@ class CalibrationTests(unittest.TestCase):
         self.assertEqual(result['pair_quality'][0]['reason'], 'capture_metadata_mismatch')
         self.assertFalse(result['runtime_calibration_activated'])
 
+    def variant_pair(self, name, shifts, brightness):
+        frames = []
+        for frame, shift in zip(self.pair['frames'], shifts):
+            image = cv2.imread(str(self.root/frame['file']), cv2.IMREAD_GRAYSCALE)
+            image = np.roll(image, shift, axis=1)
+            image = np.round(image.astype(np.float32)*0.8 + brightness).astype(np.uint8)
+            filename = name + '-' + frame['file']
+            self.assertTrue(cv2.imwrite(str(self.root/filename), image))
+            # The geometry is still detectable, and decoded bytes are distinct.
+            decoded = cv2.imread(str(self.root/filename), cv2.IMREAD_GRAYSCALE)
+            self.assertTrue(c._find_board(decoded)[0])
+            self.assertFalse(np.array_equal(decoded, cv2.imread(
+                str(self.root/frame['file']), cv2.IMREAD_GRAYSCALE)))
+            frames.append(dict(frame, file=filename))
+        return dict(self.pair, frames=frames)
+
+    def test_reencoded_pose_is_not_new_calibration_evidence(self):
+        repeat = self.variant_pair('repeat', (0, 0), 20)
+        stale_left = self.variant_pair('stale-left', (0, 8), 30)
+        stale_right = self.variant_pair('stale-right', (8, 0), 40)
+        moved = self.variant_pair('moved', (8, 8), 10)
+        older_pose = self.variant_pair('older', (0, 0), 15)
+        self.pairs(self.pair, repeat, stale_left, stale_right, moved, older_pose)
+        result = c.analyze(self.report, left_id='test-left', right_id='test-right',
+                           square_mm=25, min_pairs=12)
+        self.assertEqual(result['accepted_pairs'], 2)
+        for row, roles in zip(result['pair_quality'][1:4],
+                              [['kicam_left', 'kicam_right'], ['kicam_left'], ['kicam_right']]):
+            self.assertEqual(row['result'], 'REJECTED')
+            self.assertEqual(row['reason'], 'repeated_checkerboard_pose')
+            self.assertEqual(row['repeated_pose_roles'], roles)
+        self.assertEqual(result['pair_quality'][4]['result'], 'ACCEPTED_FOR_PROVISIONAL_FIT')
+        self.assertEqual(result['pair_quality'][5]['reason'], 'repeated_checkerboard_pose')
+        self.assertFalse(result['runtime_calibration_activated'])
+
+    def test_duplicate_geometry_is_independent_of_corner_enumeration(self):
+        image = cv2.imread(str(self.root/'left.jpg'), cv2.IMREAD_GRAYSCALE)
+        ok, corners, _ = c._find_board(image)
+        self.assertTrue(ok)
+        self.assertTrue(c._same_board_pose(corners[::-1], corners))
+        self.assertTrue(c._same_board_pose(corners + np.float32([0.5, 0]), corners))
+        self.assertFalse(c._same_board_pose(corners + np.float32([2, 0]), corners))
+
     def test_repeated_pair_rejected(self):
         rows = self.pairs(self.pair,self.pair)
         self.assertIsNone(rows[0][3])
