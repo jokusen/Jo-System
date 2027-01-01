@@ -76,10 +76,10 @@ vm.runInContext(script,sandbox);
  assert.ok(elements["climate-readings"].children[2].children[1].textContent.includes("nicht dekodierbar"));
  // Service worker must not delete unrelated apps' caches or cache private API data.
  let listeners={},deleted=[];
- const sw={self:{addEventListener:(name,fn)=>listeners[name]=fn,location:{origin:"http://localhost:8780"},clients:{claim(){}}},caches:{keys:async()=>["unrelated-app","johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14"],delete:async key=>deleted.push(key)},URL,Promise};
+ const sw={self:{addEventListener:(name,fn)=>listeners[name]=fn,location:{origin:"http://localhost:8780"},clients:{claim(){}}},caches:{keys:async()=>["unrelated-app","johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14","johome-shell-v15"],delete:async key=>deleted.push(key)},URL,Promise};
  vm.runInNewContext(fs.readFileSync(path.join(root,"sw.js"),"utf8"),sw);
  let work;listeners.activate({waitUntil:p=>work=p});await work;
- assert.deepEqual(deleted,["johome-shell-v10","johome-shell-v12","johome-shell-v13"]);
+ assert.deepEqual(deleted,["johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14"]);
  for(const url of ["http://localhost:8780/api/overview","http://localhost:8780/api/jodata","http://localhost:8780/api/temperature-history?range=24h","http://localhost:8780/api/temperature-history?range=24h&source=local"]){
   listeners.fetch({request:{method:"GET",url},respondWith(){assert.fail("private API must not be cached");}});
  }
