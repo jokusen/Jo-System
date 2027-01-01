@@ -1,9 +1,14 @@
+import contextlib
+import io
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+
+from JoData import folder_compare
 
 
 class FolderCompareTest(unittest.TestCase):
@@ -66,6 +71,39 @@ class FolderCompareTest(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertEqual(result.stdout, "")
             self.assertIn("Link", result.stderr)
+
+    def test_changes_after_source_hash_abort_without_false_matching_report(self):
+        for change in ("content", "new_file", "replaced_directory"):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as root:
+                a,b=(Path(root)/name for name in ("source","copy"))
+                for folder in (a,b):
+                    (folder/"nested").mkdir(parents=True)
+                    (folder/"nested"/"item.txt").write_bytes(b"same")
+                original_digest=folder_compare._digest
+                changed=False
+                def digest(path,before):
+                    nonlocal changed
+                    if path.is_relative_to(b) and not changed:
+                        changed=True
+                        if change=="content":
+                            (a/"nested"/"item.txt").write_bytes(b"diff")
+                        elif change=="new_file":
+                            (a/"nested"/"new.txt").write_bytes(b"new")
+                        else:
+                            (a/"nested").rename(Path(root)/"moved")
+                            (a/"nested").mkdir()
+                            (a/"nested"/"item.txt").write_bytes(b"same")
+                    return original_digest(path,before)
+                stdout,stderr=io.StringIO(),io.StringIO()
+                with patch.object(folder_compare,"_digest",side_effect=digest), \
+                     patch.object(sys,"argv",["folder_compare",str(a),str(b)]), \
+                     contextlib.redirect_stdout(stdout),contextlib.redirect_stderr(stderr):
+                    rc=folder_compare.main()
+                self.assertTrue(changed)
+                self.assertEqual(rc,2)
+                self.assertEqual(stdout.getvalue(),"")
+                self.assertIn("Vergleich abgebrochen",stderr.getvalue())
+                self.assertEqual((b/"nested"/"item.txt").read_bytes(),b"same")
 
 
 if __name__ == "__main__":

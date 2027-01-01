@@ -32,7 +32,14 @@ py -3 -B -m JoData.folder_compare "C:\Daten\Quelle" "D:\Sicherung\Kopie"
 
 Die JSON-Ausgabe enthält die relativen Dateipfade unter `matching`, `mismatched`, `missing` und `extra` (immer aus Sicht der Quelle). Rückgabecode **0**: keine Dateiunterschiede; **1**: Unterschiede; **2**: Vergleich abgebrochen, etwa wegen Lesefehlern oder Links. Der Bericht kann private Dateinamen enthalten; vor dem Teilen bereinigen.
 
-Am besten mit einem kleinen Ordner anfangen und beide Ordner während des Vergleichs unverändert lassen. Große Ordner werden vollständig gelesen. Geprüft werden Dateiinhalte und relative Pfade, nicht etwa Berechtigungen, Zeitstempel, leere Ordner, die Unabhängigkeit des Sicherungsdatenträgers oder ein Wiederherstellungsvorgang.
+Am besten mit einem kleinen Ordner anfangen und beide Ordner während des Vergleichs unverändert lassen. Große Ordner werden vollständig gelesen.
+Nach beiden Prüfsummenläufen werden die beim Lesen erfassten Datei- und
+Ordneridentitäten nochmals geprüft. Erkannte nachträgliche Änderungen
+(auch ein neuer Eintrag in einem bereits gelesenen Unterordner) brechen
+ohne Teilbericht mit Rückgabecode 2 ab. Dafür werden nur Dateimetadaten
+erneut abgefragt, nicht alle Inhalte ein zweites Mal. Dies ist keine
+atomare Dateisystem-Momentaufnahme; während der Prüfung weiter veränderte
+Ordner sind als Sicherungsnachweis ungeeignet. Geprüft werden Dateiinhalte und relative Pfade, nicht etwa Berechtigungen, Zeitstempel, leere Ordner, die Unabhängigkeit des Sicherungsdatenträgers oder ein Wiederherstellungsvorgang.
 
 ## Große Sicherungsmanifeste prüfen (experimentell)
 
