@@ -72,3 +72,60 @@ class RoomComparisonTests(unittest.TestCase):
    self.assertEqual(report['local_attempts'],0);self.assertEqual(report['cloud_attempts'],0)
    self.assertEqual(room['local_distinct_receipts'],1);self.assertEqual(room['cloud_distinct_polls'],1)
    self.assertEqual(room['matched_pairs'],1);self.assertEqual(room['local_max_gap_seconds'],595)
+
+ def test_environment_uses_same_temporal_basis_and_percent_points_in_one_pass(self):
+  t=START+10
+  c,l=cloud(t),local(t)
+  c['rooms']['wohnzimmer'].update(quality='cloud_polled_age_unverified',humidity_percent=40,battery_percent=100)
+  l['rooms']['wohnzimmer'].update(humidity_percent=42,battery_percent=100)
+  rows=[(t,c,l)]
+  report=compare.summarize_environment(iter(rows),start=START,end=START+600)
+  self.assertEqual(report['metrics']['temperature_c'],compare.summarize(rows,start=START,end=START+600))
+  hum=report['metrics']['humidity_percent']['rooms']['wohnzimmer']
+  bat=report['metrics']['battery_percent']['rooms']['wohnzimmer']
+  self.assertEqual(hum['matched_pairs'],1)
+  self.assertEqual(hum['median_abs_difference_percent_points'],2)
+  self.assertEqual(bat['median_abs_difference_percent_points'],0)
+  self.assertFalse(report['physical_sample_time_verified'])
+  self.assertFalse(report['cutover_authorized'])
+  self.assertNotIn('humidity_c', json.dumps(report))
+
+ def test_environment_rejects_bad_percent_and_conflicting_receipts_per_metric(self):
+  t=START+10
+  c,l=cloud(t),local(t)
+  c['rooms']['wohnzimmer'].update(quality='cloud_polled_age_unverified',humidity_percent=0,battery_percent=99)
+  l['rooms']['wohnzimmer'].update(humidity_percent=0,battery_percent=99)
+  c2,l2=cloud(t+100),local(t+100,receipt=t-5)
+  c2['rooms']['wohnzimmer'].update(quality='cloud_polled_age_unverified',humidity_percent=True,battery_percent=101)
+  l2['rooms']['wohnzimmer'].update(humidity_percent=1,battery_percent=99)
+  # A separate malformed cloud observation cannot enter environmental comparisons.
+  c3,l3=cloud(t+200),local(t+200)
+  c3['rooms']['wohnzimmer'].update(quality='missing',humidity_percent=40,battery_percent=80)
+  l3['rooms']['wohnzimmer'].update(humidity_percent=float('nan'),battery_percent=-1)
+  r=compare.summarize_environment([(t,c,l),(t+100,c2,l2),(t+200,c3,l3)],start=START,end=START+600)
+  h=r['metrics']['humidity_percent']['rooms']['wohnzimmer']
+  b=r['metrics']['battery_percent']['rooms']['wohnzimmer']
+  self.assertEqual(h['local_conflicting_receipts'],1)
+  self.assertEqual(h['local_distinct_receipts'],0)
+  self.assertEqual(h['cloud_valid_polls'],1)
+  self.assertEqual(h['matched_pairs'],0)
+  self.assertEqual(b['local_distinct_receipts'],1)
+  self.assertEqual(b['cloud_valid_polls'],1)
+  self.assertEqual(b['median_abs_difference_percent_points'],0)
+
+ def test_environment_archive_has_only_aggregate_results_and_keeps_default(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=Path(d)/'archive.sqlite3';t=START+100
+   c,l=cloud(t),local(t)
+   c['rooms']['wohnzimmer'].update(quality='cloud_polled_age_unverified',humidity_percent=0,battery_percent=100)
+   l['rooms']['wohnzimmer'].update(humidity_percent=0,battery_percent=100)
+   with sqlite3.connect(p) as db:
+    db.execute('CREATE TABLE samples (ts INTEGER PRIMARY KEY,payload TEXT)')
+    db.execute('INSERT INTO samples VALUES(?,?)',(t,json.dumps({'room_climate':c,'room_climate_local':l})))
+   before=p.read_bytes()
+   default=compare.read_copy(p,start=START,end=START+600)
+   new=compare.read_copy(p,start=START,end=START+600,environment=True)
+   self.assertEqual(default,new['metrics']['temperature_c'])
+   self.assertEqual(new['metrics']['humidity_percent']['rooms']['wohnzimmer']['median_abs_difference_percent_points'],0)
+   self.assertEqual(p.read_bytes(),before)
+   self.assertEqual(list(p.parent.iterdir()),[p])
