@@ -119,6 +119,14 @@ def _number(value, low, high):
 def _mapping(value):
     return value if isinstance(value, dict) else {}
 
+def _state(value):
+    return value if isinstance(value, str) and value in STATES else "unknown"
+
+def _seconds(value):
+    # OctoPrint reports whole seconds or null. Bound to interoperable JSON
+    # integers; do not turn invalid/missing estimates into zero.
+    return value if type(value) is int and 0 <= value <= 2**53-1 else None
+
 def verified_origin(endpoint):
     """Require one explicit TLS origin; never follow response-supplied URLs."""
     if (not isinstance(endpoint, str) or not endpoint.startswith("https://")
@@ -215,7 +223,16 @@ class Client:
         connection = self._get("/api/connection")
         printer = self._get("/api/printer")
         job = self._get("/api/job")
-        state = _mapping(connection.get("current")).get("state")
+        state = _state(_mapping(connection.get("current")).get("state"))
+        printer_state = _state(_mapping(_mapping(printer).get("state")).get("text"))
+        job_state = _state(_mapping(job).get("state"))
+        states = (state, printer_state, job_state)
+        known_states = set(states) - {"unknown"}
+        # Separate sequential observations, not an atomic or safety-checked
+        # printer state. Different responses can be a real transition.
+        agreement = ("different" if len(known_states) > 1 else
+                     "incomplete" if "unknown" in states else "matching")
+        progress = _mapping(_mapping(job).get("progress"))
         temperatures = None
         if printer is not None:
             temperatures = {}
@@ -230,9 +247,12 @@ class Client:
         if not isinstance(server,str) or not re.fullmatch(r"[0-9]{1,3}\.[0-9]{1,3}(?:\.[0-9]{1,3})?(?:[-+._a-zA-Z0-9]{0,20})",server):
             server = None
         return {"endpoint":self.endpoint,"mode":"read_only","server_version":server,
-                "connection_state":state if isinstance(state,str) and state in STATES else "unknown",
+                "connection_state":state, "printer_state":printer_state,
+                "job_state":job_state, "state_agreement":agreement,
                 "temperatures":temperatures,
-                "completion_percent":_number(_mapping(_mapping(job).get("progress")).get("completion"),0,100),
+                "completion_percent":_number(progress.get("completion"),0,100),
+                "elapsed_seconds":_seconds(progress.get("printTime")),
+                "estimated_remaining_seconds":_seconds(progress.get("printTimeLeft")),
                 "print_released":False}
 
     def upload(self, *args, **kwargs):

@@ -33,7 +33,16 @@ overwrites an existing key. It performs no requests. Use only a dedicated
 restricted status application key. `--ca-file` accepts a trusted CA file.
 `probe` is an explicit unauthenticated GET; `status` reads only version,
 connection, printer-temperature and job-progress summaries; it sends no
-printer-control commands. Do not copy private keys or real readings to public
+printer-control commands. The state labels from the three separate reads
+are reported independently as `connection_state`, `printer_state`, and
+`job_state`. `state_agreement` is `matching` for three identical known
+labels, `different` for differing known labels (possibly a transition), or
+`incomplete` when a state is unavailable and no disagreement is observed.
+Neither matching states nor progress prove physical readiness. The job
+response also provides elapsed and estimated remaining whole seconds when
+valid; absent/invalid estimates remain null, not zero. These observations
+are not atomic and the estimated remaining time is not a guarantee.
+Do not copy private keys or real readings to public
 issue reports. A chosen endpoint must be trusted by the operator.
 
 ## Upload preparation (no transfer)
