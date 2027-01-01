@@ -9,7 +9,8 @@ import sys
 import time
 
 from JoHealth.device_freshness import TEMPERATURES, FAST_AGE_SECONDS
-from JoHealth.room_history_writer import ROOMS, ROOM_TEMPERATURE_BOUNDS
+from JoHealth.room_history_writer import ROOMS, ROOM_TEMPERATURE_BOUNDS, LOCAL_SCHEMA
+from JoHome.shelly_inventory import MAX_AGE_SECONDS
 
 WINDOWS = {"6h": 21600, "24h": 86400, "7d": 604800}
 LG = ("flow_c", "return_c", "heating_target_c", "outdoor_c")
@@ -63,8 +64,10 @@ def add_point(points, previous, name, stamp, value, row_time, start, end):
         points.append([stamp, value])
 
 
-def temperature_history(window, *, db, heating_key, now=None):
+def temperature_history(window, *, db, heating_key, now=None, room_source="cloud"):
     """Export a bounded window without connecting to any device or changing the copy."""
+    if room_source not in ("cloud","local"):
+        raise ValueError("Explicit room history source required")
     if window not in WINDOWS:
         raise ValueError("Unsupported history window")
     if (not isinstance(heating_key, str) or not 1 <= len(heating_key) <= 10
@@ -97,7 +100,11 @@ def temperature_history(window, *, db, heating_key, now=None):
             for index, (ts, room_json, lg_json) in enumerate(rows):
                 if index == MAX_ROWS:
                     raise RuntimeError("History limit exceeded")
-                append_rooms(json_object(room_json), ts, start, end, series, previous)
+                room_data = json_object(room_json)
+                if room_source == "local":
+                    append_local_rooms(room_data, ts, start, end, series, previous)
+                else:
+                    append_rooms(room_data, ts, start, end, series, previous)
                 data = json_object(lg_json)
                 for name in LG:
                     stamp, value = lg_point(data, name, ts)
@@ -107,7 +114,7 @@ def temperature_history(window, *, db, heating_key, now=None):
     for points in series.values():
         points.sort(key=lambda point: point[0])
     return {"range": window, "start": start, "end": end, "unit": "°C",
-            "rooms_time_basis": "cloud_poll", "rooms_physical_sensor_at": None,
+            "rooms_time_basis": "local_gateway_receipt" if room_source == "local" else "cloud_poll", "rooms_physical_sensor_at": None,
             "lg_time_basis": "passive_register_observation", "series": series}
 
 
@@ -126,16 +133,44 @@ def append_rooms(data, ts, start, end, series, previous):
         add_point(series[name], previous, name, stamp, value, ts, start, end)
 
 
+def local_room_point(data, name, ts):
+    """Revalidate stored approximate gateway receipt and explicit quality."""
+    if data.get("schema") != LOCAL_SCHEMA:
+        return None,None
+    recorded=number(cloud_timestamp(data.get("recorded_at")),ts,ts+CLOUD_ROW_DELAY)
+    poll=number(cloud_timestamp(data.get("local_polled_at")),recorded-30,recorded) if recorded is not None else None
+    accepted=(data.get("state") in ("local_ok_age_unverified","partial") and poll is not None
+              and recorded-poll<30 and data.get("sample_age_confirmed") is False
+              and data.get("physical_sensor_at") is None)
+    reading=object_value(object_value(data.get("rooms")).get(name))
+    valid=(accepted and reading.get("online") is True
+           and reading.get("quality")=="gateway_recent_unverified"
+           and reading.get("physical_sample_at") is None
+           and reading.get("physical_sample_fresh") is False)
+    stamp=number(cloud_timestamp(reading.get("gateway_received_at")),recorded-MAX_AGE_SECONDS,recorded) if valid else None
+    value=number(reading.get("temperature_c"),*ROOM_TEMPERATURE_BOUNDS[name]) if valid else None
+    return stamp,value
+
+
+def append_local_rooms(data, ts, start, end, series, previous):
+    if data.get("schema")==LOCAL_SCHEMA and data.get("state")=="not_due":
+        return
+    for name in ROOMS:
+        stamp,value=local_room_point(data,name,ts)
+        add_point(series[name],previous,name,stamp,value,ts,start,end)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", type=Path, help="Standalone, consistent SQLite backup copy")
     parser.add_argument("--heating-key", required=True, help="Numeric key under joenergy in the schema")
     parser.add_argument("--window", choices=WINDOWS, default="24h")
+    parser.add_argument("--room-source", choices=("cloud","local"), default="cloud")
     parser.add_argument("--at", type=int, help="Optional end of window, Unix timestamp (seconds)")
     args = parser.parse_args(argv)
     try:
         result = temperature_history(args.window, db=args.database,
-                                     heating_key=args.heating_key, now=args.at)
+                                     heating_key=args.heating_key, now=args.at, room_source=args.room_source)
         output = json.dumps(result, ensure_ascii=False, allow_nan=False)
     except (OSError, ValueError, RuntimeError, OverflowError) as exc:
         # Keep filenames, payloads and private values out of the error output.

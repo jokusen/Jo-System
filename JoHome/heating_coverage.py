@@ -13,7 +13,7 @@ from pathlib import Path
 import sqlite3
 import time
 
-from .temperature_history import json_object, cloud_timestamp, lg_point
+from .temperature_history import json_object, cloud_timestamp, lg_point, local_room_point
 
 from JoHealth.room_history_writer import ROOMS, ROOM_TEMPERATURE_BOUNDS
 INDOORS = ("wohnzimmer", "kinderzimmer", "badezimmer")
@@ -43,10 +43,11 @@ def _empty(reason, *, start=None, end=None):
         "window_days": 14,
         "start": start,
         "end": end,
-        "room_basis": "cloud_poll_vs_verified_sample",
+        "room_basis": "cloud_poll_vs_local_gateway_receipt_vs_verified_sample",
         "lg_basis": "passive_modbus_observation",
         "room_cloud_days": {room: 0 for room in ROOMS},
         "room_verified_days": {room: 0 for room in ROOMS},
+        "room_local_gateway_days": {room: 0 for room in ROOMS},
         "lg_valid_days": 0,
         "blocking_reasons": [reason],
     }
@@ -70,6 +71,7 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
     start = end - WINDOW_SECONDS
     cloud_days = {room: set() for room in ROOMS}
     verified_days = {room: set() for room in ROOMS}
+    local_days = {room: set() for room in ROOMS}
     lg_days = set()
     seen = 0
     try:
@@ -133,6 +135,10 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
                                         and 0 <= event_time - physical <= 5400
                                         and start <= physical < end):
                                     verified_days[room].add(int((physical - start) // 86400))
+                for room in ROOMS:
+                    instant,temp=local_room_point(room_data,room,ts)
+                    if instant is not None and temp is not None and start<=instant<end:
+                        local_days[room].add(int((instant-start)//86400))
                 lg = json_object(lg_json)
                 days = []
                 for name in ("flow_c", "return_c", "outdoor_c"):
@@ -148,10 +154,11 @@ def history_evidence(*, db: Path, heating_key: str, now: float | None = None) ->
     result["archive_readable"] = True
     result["room_cloud_days"] = {k: len(v) for k, v in cloud_days.items()}
     result["room_verified_days"] = {k: len(v) for k, v in verified_days.items()}
+    result["room_local_gateway_days"] = {k: len(v) for k, v in local_days.items()}
     result["lg_valid_days"] = len(lg_days)
     reasons = []
-    if any(not cloud_days[k] and not verified_days[k] for k in INDOORS):
-        reasons.append("Mindestens ein Innenraum hat keine Cloud-Historie im Prüfzeitraum.")
+    if any(not cloud_days[k] and not verified_days[k] and not local_days[k] for k in INDOORS):
+        reasons.append("Mindestens ein Innenraum hat keine Cloud- oder lokale Gateway-Historie im Prüfzeitraum.")
     if any(len(verified_days[k]) < 14 for k in ("wohnzimmer", "kinderzimmer")):
         reasons.append("Physisch datierte, qualitätsgesicherte Shelly-Messungen über 14 Tage fehlen.")
     if len(lg_days) < 14:

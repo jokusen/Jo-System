@@ -74,6 +74,10 @@ context.get=async()=>fixture;
   nodes.get("history-lg-earlier").onclick();
   assert.equal(Number(slider.value),start+30.8);
   assert(nodes.get("history-lg-values").children[1].textContent.includes("41.0"));
+  context.get=async()=>({...fixture,rooms_time_basis:"local_gateway_receipt"});
+  await vm.runInContext("refreshTemperatureHistory(true)",context);
+  assert(!("hidden" in plot.attrs));
+  assert(nodes.get("temperature-history-status").textContent.includes("Gateway"));
   // A malformed or mismatched response must clear the chart rather than crash
   // outside the request handler or keep previous values as current.
   for(const response of [{range:"6h"},{...fixture,range:"24h"},
