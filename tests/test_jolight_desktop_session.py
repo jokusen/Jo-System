@@ -231,6 +231,24 @@ class DesktopSessionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_desktop_setup(path)
 
+    def test_desktop_and_virtual_copy_share_device_identity(self):
+        from dataclasses import asdict
+        from JoLight.setup_model import select_virtual_setup
+        from JoLight.patch_editor import EditableSetup
+        from JoLight.desktop_session import setup_from_document
+        rows=[asdict(p)|{"roles":list(p.roles)} for p in self.patches]
+        rows[0]["device_instance_id"]="synthetic-unit-1"
+        room=RoomEditorModel(self.room).snapshot()
+        doc=EditableSetup({"fixtures":rows},room)
+        desktop,_=setup_from_document(doc)
+        virtual,_,_,_=select_virtual_setup({"patch":{"fixtures":rows},"room":room})
+        self.assertEqual(desktop[0].stable_instance_id,virtual[0].stable_instance_id)
+        self.assertEqual(virtual[0].stable_instance_id,"synthetic-unit-1")
+        name=doc.duplicate_fixture(rows[0]["name"])
+        copy=next(p for p in doc.validated_patches() if p.name==name)
+        self.assertIsNone(copy.device_instance_id)
+        self.assertNotEqual(copy.stable_instance_id,desktop[0].stable_instance_id)
+
     def test_engine_stops_stale_live_show_even_without_tk_tick(self):
         from JoLight.engine import LightingEngine
         from JoLight.models import ShowIntent

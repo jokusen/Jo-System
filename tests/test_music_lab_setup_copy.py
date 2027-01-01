@@ -19,7 +19,8 @@ REF = dict(expected_mode="Rock", expected_bpm=None, expected_sections=[], use_fo
 def snapshot():
     return {
         "patch": {"fixtures": [
-            {"name": "Private static", "profile": "superfly_5", "address": 101},
+            {"name": "Private static", "profile": "superfly_5", "address": 101,
+             "device_instance_id": "Private synthetic fixture identity"},
             {"name": "Inactive spot", "profile": "spotone_11", "address": 101, "enabled": False},
             {"name": "Manual fog", "profile": "hz200_2", "address": 201},
         ]},
