@@ -136,7 +136,7 @@ def _sample(index, elapsed, slot, target, *, local, reference_at):
     if age is None or age > (MAX_AGE_SECONDS if local else CLOUD_STATUS_MAX_AGE_SECONDS):
         result["status"] = "stale_or_unknown"
         return result
-    current = _numeric(row.get("temperature_c"), -40 if target is None else -30, 65 if target is None else 50)
+    current = _numeric(row.get("temperature_c"), -40 if target is None else -30, 65 if target is None else 55)
     if current is None:
         result["status"] = "invalid_value"
         return result
@@ -180,6 +180,23 @@ def _rooms(targets, local, cloud, outdoor):
     return result
 
 
+def _room_coverage(rooms):
+    """Point-in-time coverage of explicitly configured room slots, not gateways."""
+    counts = dict(total=len(rooms), local_mapped=0, cloud_mapped=0,
+                  local_recent=0, cloud_recent=0, both_recent=0,
+                  local_only=0, cloud_only=0, neither=0)
+    for row in rooms:
+        local, cloud = row["local"], row["cloud"]
+        counts["local_mapped"] += local["status"] != "not_mapped"
+        counts["cloud_mapped"] += cloud["status"] != "not_mapped"
+        lv, cv = local["temperature_c"] is not None, cloud["temperature_c"] is not None
+        counts["local_recent"] += lv
+        counts["cloud_recent"] += cv
+        counts["both_recent" if lv and cv else "local_only" if lv else
+               "cloud_only" if cv else "neither"] += 1
+    return counts
+
+
 def heating_panel(data):
     """Combine the existing register decoder and explicit supplied reader reports.
 
@@ -203,12 +220,13 @@ def heating_panel(data):
           "flow_c":_lg_value(registers,4,3,unit),
           "return_c":_lg_value(registers,4,2,unit),
           "outdoor_c":_lg_value(registers,4,12,unit)}
+    rooms = _rooms(data["rooms"],local,cloud,lg["outdoor_c"])
     return {
         "mode":"READ_ONLY_SHADOW", "as_of":heating["as_of"],
         "control_enabled":False, "device_identity_verified":False,
         "physical_sample_time_verified":False,
         "room_source":{"local":local[2],"cloud":cloud[2]},
-        "lg":lg, "rooms":_rooms(data["rooms"],local,cloud,lg["outdoor_c"]),
+        "lg":lg, "rooms":rooms, "room_coverage":_room_coverage(rooms),
         "register_count":len(registers), "registers":registers,
         "recommended_curve":{"status":"observe_only","recommended_shift_k":None,
             "reason":"Empfangs- und Anbieterzeiten sind keine Sensor-Abtastzeiten; "

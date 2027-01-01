@@ -310,6 +310,14 @@ ausgegeben. Nur Werte innerhalb des bestehenden 600-Sekunden-Fensters
 und intern plausible Werte werden verglichen. Cloud-Zeitstempel und
 berichtetes Alter müssen zusammenpassen. Lokale Teilausfälle bleiben
 sichtbar. Veraltete, fehlende oder widersprüchliche Werte liefern null.
+Die Temperaturgrenzen entsprechen der lokalen Inventur (innen -30 bis
+55 °C, außen -40 bis 65 °C). `room_coverage` zählt alle konfigurierten
+Raumzuordnungen einschließlich Außensensoren und fehlender Zuordnungen:
+`total`, `local_mapped`, `cloud_mapped`, `local_recent`, `cloud_recent`,
+`both_recent`, `local_only`, `cloud_only`, `neither`. Die letzten vier
+Kategorien sind disjunkt; echte Nullwerte zählen, Gateway-Anzahlen nicht.
+Der HTML-Bericht zeigt diese Momentaufnahme und die Quellenzustände.
+Sie belegt keine dauerhafte Abdeckung oder Freigabe zur Cloud-Abschaltung.
 Die Temperaturunterschiede sind Anhaltspunkte, kein Beleg synchroner
 Abtastung, Geräteidentität oder Kalibrierung. Die aktuellen LG-Werte
 werden mit der gemeinsamen Register-Frische- und Plausibilitätsprüfung

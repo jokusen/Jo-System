@@ -37,6 +37,14 @@ class HeatingReportTests(unittest.TestCase):
         self.assertEqual(page.count('class="observed-off"'),7)
         self.assertNotIn("<script",page)
 
+    def test_coverage_summary_discloses_partial_gateway_state(self):
+        self.snapshot["local"]=dict(LOCAL,devices=[LOCAL["devices"][0]])
+        page=self.render()
+        for value in ("Lokal: 1 / 2","Cloud: 2 / 2",
+                      "Beide: 1","Nur lokal: 0","Nur Cloud: 1",
+                      "Keiner: 0","partial","keine Freigabe"):
+            self.assertIn(value,page)
+
     def test_no_observation_is_unknown(self):
         page = self.render()
         self.assertIn("Keine belegten Zeitintervalle",page)

@@ -78,6 +78,8 @@ def render(snapshot, directory, window="24h"):
     for event in reversed(history["events"][-50:]):
         events.append(f'<li>{_time(event["previous_at"])} → {_time(event["at"])} · '
                       f'{names[event["signal"]]} · {"EIN" if event["edge"]=="start" else "AUS"} beobachtet</li>')
+    coverage=panel["room_coverage"]
+    sources=panel["room_source"]
     lg=panel["lg"]
     lg_names=(("outdoor_c","LG-Außentemperatur"),("heating_target_c","Heizkreis-Sollwert"),
               ("flow_c","Vorlauf"),("return_c","Rücklauf"))
@@ -93,6 +95,11 @@ svg{{width:100%;min-width:640px}}.observed-on{{fill:#146b55}}.observed-off{{fill
 <p>Historische Referenz: {_time(end)}. Privat; keine Live-Abfrage oder Heizungssteuerung.</p>
 <section><h2>Raumtemperaturen – lokal / Cloud</h2>
 <p>Werte mit gemeldetem Empfangsalter, keine bestätigte synchrone Messung. Fehlende Werte bleiben unbekannt.</p>
+<p>Am Referenzzeitpunkt verfügbare, ungeprüfte Temperaturwerte je konfigurierter Raumzuordnung:
+Lokal: {coverage["local_recent"]} / {coverage["total"]} ({coverage["local_mapped"]} zugeordnet; {escape(sources["local"])}),
+Cloud: {coverage["cloud_recent"]} / {coverage["total"]} ({coverage["cloud_mapped"]} zugeordnet; {escape(sources["cloud"])}).</p>
+<p>Beide: {coverage["both_recent"]} · Nur lokal: {coverage["local_only"]} · Nur Cloud: {coverage["cloud_only"]} · Keiner: {coverage["neither"]}.
+Momentaufnahme, keine Freigabe zur Cloud-Abschaltung und kein Nachweis dauerhafter Abdeckung.</p>
 <table><thead><tr><th>Raum</th><th>Lokal</th><th>Cloud</th><th>Lokal minus Cloud</th></tr></thead>
 <tbody>{"".join(rooms)}</tbody></table><h3>LG-Register zum Referenzzeitpunkt</h3><ul>{values}</ul></section>
 <section><h2>Statusverlauf ({window})</h2>
