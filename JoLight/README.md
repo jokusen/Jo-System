@@ -2274,6 +2274,10 @@ dem bereits veröffentlichten Lernplan und der Research-Auswertung:
   Fusion. Kameraabhängige Messwerte bleiben getrennt von semantischen
   Fixture-Aussagen. Mehrfache Rollen, Geräte- oder Beobachtungs-IDs werden
   abgewiesen; unklare Bilder sind nicht automatisch Kamerafehler.
+  Fehlende semantische Aussagen (null) werden weder als Bestätigung noch
+  als Gegenbeleg gezählt. `fixture_response` muss ausdrücklich boolesch
+  sein; gleichartige ungültige Werte begründen keinen gültigen Befund.
+  Die ursprünglichen Beobachtungen bleiben im Audit erhalten.
 - `autonomous_learning.py` enthält den vorhandenen endlichen
   `AutonomousLearningExecutor`: vorbereitete Probe, Referenzzustand,
   injizierte Beobachtung, Fusions- und Research-Ergebnis, Protokollierung,

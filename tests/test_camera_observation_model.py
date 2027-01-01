@@ -178,3 +178,36 @@ class FusionInputRegressionTests(unittest.TestCase):
             self.assertEqual(result.state, ResultState.CONFLICTING)
             self.assertFalse(result.fixture_no_response)
             self.assertEqual(result.camera_errors, ())
+
+    def test_unknown_claims_cannot_produce_valid_evidence(self):
+        for items in (
+                [observation("calcam", "c", {"fixture_response": None})],
+                [observation("calcam", "c", {"color": None}),
+                 observation("kicam_left", "l", {"color": None})]):
+            with self.subTest(items=len(items)):
+                result = fuse_observations(items)
+                self.assertEqual(result.state, ResultState.UNCLEAR)
+                self.assertFalse(result.fixture_no_response)
+                self.assertEqual(set(result.features), {"camera_metrics"})
+
+    def test_unknown_camera_does_not_conflict_or_inflate_confidence(self):
+        for response in (True, False):
+            with self.subTest(response=response):
+                first = observation("calcam", "c", {"fixture_response": response})
+                unknown = observation("kicam_left", "l", {"fixture_response": None})
+                result = fuse_observations([first, unknown])
+                self.assertEqual(result.state, ResultState.VALID)
+                self.assertEqual(result.confidence, fuse_observations([first]).confidence)
+                self.assertIs(result.features["fixture_response"], response)
+                self.assertIs(result.fixture_no_response, not response)
+
+    def test_malformed_fixture_response_never_corroborates(self):
+        for invalid in (0, 1, "false", [], {}):
+            with self.subTest(invalid=invalid):
+                one = observation("calcam", "c", {"fixture_response": invalid})
+                two = observation("kicam_left", "l", {"fixture_response": invalid})
+                false = observation("kicam_right", "r", {"fixture_response": False})
+                for observations in ([one, two], [one, false]):
+                    result = fuse_observations(observations)
+                    self.assertEqual(result.state, ResultState.CONFLICTING)
+                    self.assertFalse(result.fixture_no_response)

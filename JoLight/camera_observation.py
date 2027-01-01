@@ -237,8 +237,9 @@ def fuse_observations(observations: list[CameraObservation]) -> FusedEvidence:
     camera_metrics = frozenset({"brightness", "saturation", "dominant_rgb",
         "bright_fraction", "overexposed_fraction", "centroid_x", "centroid_y",
         "motion", "sharpness", "signal_to_noise", "local_contrast"})
-    keys = sorted({key for item in usable for key in item.features
-                   if key not in camera_metrics})
+    # A null semantic measurement is unspecified, not an assertion.
+    keys = sorted({key for item in usable for key, value in item.features.items()
+                   if key not in camera_metrics and value is not None})
     fused: dict[str, Any] = {"camera_metrics": {
         item.camera_role: {key: value for key, value in item.features.items()
                            if key in camera_metrics}
@@ -246,11 +247,15 @@ def fuse_observations(observations: list[CameraObservation]) -> FusedEvidence:
     conflict = False
     independent_support: list[int] = []
     contributing = [item for item in usable
-                    if any(key in item.features for key in keys)]
+                    if any(item.features.get(key) is not None for key in keys)]
     for key in keys:
-        providers = [item for item in usable if key in item.features]
+        providers = [item for item in usable if item.features.get(key) is not None]
         values = [item.features[key] for item in providers]
-        agrees, combined = _fuse_values(values)
+        if key == "fixture_response" and any(type(value) is not bool for value in values):
+            # Equal malformed responses cannot corroborate a semantic claim.
+            agrees, combined = False, None
+        else:
+            agrees, combined = _fuse_values(values)
         if agrees:
             fused[key] = combined
             independent_support.append(len({item.camera_device_id for item in providers}))
@@ -279,9 +284,7 @@ def fuse_observations(observations: list[CameraObservation]) -> FusedEvidence:
     digest = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(",", ":"),
                                        allow_nan=False).encode()).hexdigest()[:20]
     explicit_no_response = (state is ResultState.VALID and
-        any(item.features.get("fixture_response") is False for item in contributing) and
-        all(item.features.get("fixture_response") is False for item in contributing
-            if "fixture_response" in item.features))
+                            fused.get("fixture_response") is False)
     return FusedEvidence("evidence-" + digest, measurement, state, confidence, fused,
                          tuple(item.observation_id for item in observations),
                          tuple(item.camera_device_id for item in usable), errors, session,
