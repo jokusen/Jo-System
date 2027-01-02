@@ -58,6 +58,13 @@ def register(path,raw,address,label,proof,key,read_current,session_lock,still_au
     row=dict(label=label,address=ip,device_id=info["device_id"],role="unassigned")
     config={"version":1,"devices":[*rows,row]}
     validate_registry(config)
+    replace_registry(path,raw,config,expiry,read_current,session_lock,still_authorized)
+    return dict(state="registered",label=label,role="unassigned",control_enabled=False)
+
+
+def replace_registry(path,raw,config,expiry,read_current,session_lock,still_authorized):
+    """Reuse the owner-only registry commit for narrowly scoped admissions."""
+    validate_registry(config)
     encoded=(json.dumps(config,ensure_ascii=False,indent=2)+"\n").encode()
     if len(encoded)>_MAX:raise ValueError("registry size")
     # The caller serializes all JoHome registry operations. Reject observed
@@ -91,4 +98,3 @@ def register(path,raw,address,label,proof,key,read_current,session_lock,still_au
         try:
             if temp is not None:os.unlink(temp,dir_fd=directory)
         finally:os.close(directory)
-    return dict(state="registered",label=label,role="unassigned",control_enabled=False)
