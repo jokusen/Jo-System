@@ -99,10 +99,12 @@ def boundary(mode,outer):
 @contextmanager
 def transport(*,provider="gemini"):
     need(os.environ.get("HOME")=="/work","PROVIDER_HOME_REQUIRED")
-    need(provider in ("gemini","codex"),"NATIVE_PROJECT_PROVIDER")
-    binary=Path("/payload/codex" if provider=="codex" else "/payload/agy")
-    pin=("09896056e5ecc23fa753f5bc300cdde6bf0226f5d09aa2fe9f3e7271bfc72d5e" if provider=="codex"
-         else "043f28fec0cb2dcf11e48e3789bef1c3588ed820a852bb0f02ddcd666132c9b9")
+    need(provider in ("gemini","codex","copilot","mistral"),"NATIVE_PROJECT_PROVIDER")
+    binaries={"codex":("/payload/codex","09896056e5ecc23fa753f5bc300cdde6bf0226f5d09aa2fe9f3e7271bfc72d5e"),
+              "gemini":("/payload/agy","043f28fec0cb2dcf11e48e3789bef1c3588ed820a852bb0f02ddcd666132c9b9"),
+              "copilot":("/payload/copilot","d1eadd609a339dfd7131a677b375885dee1eeedf27fffe93c06a40d1db0a5bb3"),
+              "mistral":("/usr/bin/python3.14","52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41")}
+    name,pin=binaries[provider];binary=Path(name)
     need(binary.is_file(),"BINARY_MISSING")
     with binary.open("rb") as f:
         need(hashlib.file_digest(f,"sha256").hexdigest()==pin,"BINARY_CHANGED")
@@ -136,6 +138,12 @@ def transport(*,provider="gemini"):
         if provider=="codex":
             need(connect("api.openai.com")==b"HTTP/1.1 403 Forbidden","CODEX_METERED_API_DENIAL")
             need(connect("chatgpt.com")==b"HTTP/1.1 200 Connection Established","CODEX_EGRESS")
+        elif provider=="copilot":
+            need(connect("api.openai.com")==b"HTTP/1.1 403 Forbidden","COPILOT_OTHER_PROVIDER_DENIAL")
+            need(connect("api.github.com")==b"HTTP/1.1 200 Connection Established","COPILOT_EGRESS")
+        elif provider=="mistral":
+            need(connect("api.openai.com")==b"HTTP/1.1 403 Forbidden","MISTRAL_OTHER_PROVIDER_DENIAL")
+            need(connect("auth.mistral.ai")==b"HTTP/1.1 200 Connection Established","MISTRAL_EGRESS")
         else:
             need(connect("oauth2.googleapis.com")==b"HTTP/1.1 200 Connection Established","GOOGLE_EGRESS")
         yield
@@ -210,10 +218,10 @@ def load_operation(profile):
     if request["operation"]=="native-generate":
         provider_request=value["provider_request"]
         check_provider_request(provider_request,value["provider_request_sha256"])
-        if provider_request.get("provider")=="codex":
+        if provider_request.get("provider") in ("codex","copilot","mistral"):
             need(provider_request==profile.project_request(provider_request["project"],
                 provider_request["goal"],provider_request["base"],provider_request["index"],
-                provider_request["request_id"],provider_request["context"],provider="codex"),
+                provider_request["request_id"],provider_request["context"],provider=provider_request["provider"]),
                 "NATIVE_REQUEST_CHANGED")
         else:
             provider_argv(provider_request,value["provider_request_sha256"])
@@ -226,10 +234,10 @@ def load_operation(profile):
     return value
 
 
-def capture_project(proc, *, wall_seconds=600):
+def capture_project(proc, *, wall_seconds=600, stdout_limit=65536):
     """Bound the new project protocol independently of the frozen local-AI
     8 KiB capture contract. Never return partial output as a valid response."""
-    need(0 < wall_seconds <= 600,"NATIVE_PROJECT_CAPTURE_LIMITS")
+    need(0 < wall_seconds <= 600 and stdout_limit in (65536,1024*1024),"NATIVE_PROJECT_CAPTURE_LIMITS")
     deadline=time.monotonic()+wall_seconds
     data={"stdout":bytearray(),"stderr":bytearray()}
     try:
@@ -246,7 +254,7 @@ def capture_project(proc, *, wall_seconds=600):
                     except BlockingIOError:continue
                     if not block:sel.unregister(event.fileobj);continue
                     buffer=data[event.data]
-                    need(len(buffer)+len(block)<=65536,"NATIVE_PROJECT_CAPTURE_OUTPUT_LIMIT")
+                    need(len(buffer)+len(block)<=(stdout_limit if event.data=="stdout" else 65536),"NATIVE_PROJECT_CAPTURE_OUTPUT_LIMIT")
                     buffer.extend(block)
         remaining=deadline-time.monotonic()
         need(remaining>0,"NATIVE_PROJECT_CAPTURE_TIMEOUT")
@@ -320,12 +328,104 @@ def run_codex(value):
         separators=(",",":")),flush=True)
 
 
+def copilot_auth_home(identity):
+    auth=PAYLOAD/"copilot-auth.json"
+    s=auth.lstat()
+    need(stat.S_ISREG(s.st_mode) and s.st_uid==1000 and s.st_nlink==1
+         and stat.S_IMODE(s.st_mode)==0o600 and [s.st_dev,s.st_ino]==identity
+         and os.statvfs(auth).f_flag&os.ST_RDONLY,"NATIVE_COPILOT_UNCONFIRMED")
+    denied(auth)
+    home=Path("/work/copilot-home")
+    home.mkdir(mode=0o700)
+    (home/"config.json").symlink_to(auth)
+    return home
+
+
+def run_copilot(value):
+    import copilot_proposal
+    home=copilot_auth_home(value["provider_state_identity"])
+    env={"PATH":"/usr/bin:/bin","HOME":"/work","COPILOT_HOME":str(home),"USER":"provider","LANG":"C.UTF-8",
+         "HTTPS_PROXY":"http://127.0.0.1:3128","HTTP_PROXY":"http://127.0.0.1:3128",
+         "https_proxy":"http://127.0.0.1:3128","http_proxy":"http://127.0.0.1:3128",
+         "NO_PROXY":"","no_proxy":""}
+    prompt=value["provider_request"]["prompt"]
+    with transport(provider="copilot"):
+        with subprocess.Popen(copilot_proposal.argv(prompt),env=env,cwd="/tmp",
+                              stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                              close_fds=True,start_new_session=True) as proc:
+            result=capture_project(proc,stdout_limit=copilot_proposal.MAX_CAPTURE)
+    need(result["reason"]=="COMPLETED","NATIVE_COPILOT_UNCONFIRMED")
+    proposal=copilot_proposal.parse(result["returncode"],result["stdout"],result["stderr"],prompt)
+    raw=json.dumps(proposal,ensure_ascii=True,separators=(",",":"),allow_nan=False).encode("ascii")
+    need(0<len(raw)<=65536,"NATIVE_COPILOT_UNCONFIRMED")
+    # No provider journal, reasoning or credentials cross the root pipe.
+    print("NATIVE_RESULT "+json.dumps({"request_sha256":value["provider_request_sha256"],
+        "returncode":0,"stdout":base64.b64encode(raw).decode("ascii"),"stderr":""},
+        separators=(",",":")),flush=True)
+
+
+def mistral_state_home(identity):
+    try:
+        from . import native_systemd as profile
+    except ImportError:  # fixed flat staging layout
+        import native_systemd as profile
+    state=Path("/provider-state")
+    need(list(profile.mistral_state_identity(state,owner=1000))==identity,
+         "NATIVE_MISTRAL_UNCONFIRMED")
+    need(Path("/payload/vibe-runtime/bin/python").resolve()==Path("/usr/bin/python3.14"),
+         "NATIVE_MISTRAL_UNCONFIRMED")
+    need(os.statvfs(Path("/payload/vibe-runtime")).f_flag&os.ST_RDONLY,
+         "NATIVE_MISTRAL_UNCONFIRMED")
+    return state
+
+
+def run_mistral(value):
+    import uuid
+    import mistral_proposal
+    state=mistral_state_home(value["provider_state_identity"])
+    env={"PATH":"/usr/bin:/bin","HOME":"/work","VIBE_HOME":str(state),"USER":"provider","LANG":"C.UTF-8",
+         "VIBE_STRICT_CONFIG":"1","TERM":"dumb",
+         "HTTPS_PROXY":"http://127.0.0.1:3128","HTTP_PROXY":"http://127.0.0.1:3128",
+         "https_proxy":"http://127.0.0.1:3128","http_proxy":"http://127.0.0.1:3128",
+         "NO_PROXY":"","no_proxy":""}
+    request=value["provider_request"]
+    session=str(uuid.UUID(hex=request["request_id"]))
+    cli=mistral_proposal.argv(request["prompt"],session)
+    # The qualified venv launcher is read as Python source, not executed via
+    # its original host-path shebang. The exact runtime is root-pinned.
+    argv=("/payload/vibe-runtime/bin/python","-I","-B","/payload/vibe-runtime/bin/vibe")+cli[1:]
+    with transport(provider="mistral"):
+        with subprocess.Popen(argv,env=env,cwd="/tmp",stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE,stderr=subprocess.PIPE,close_fds=True,
+                              start_new_session=True) as proc:
+            result=capture_project(proc,stdout_limit=mistral_proposal.MAX_CAPTURE)
+    need(result["reason"]=="COMPLETED","NATIVE_MISTRAL_UNCONFIRMED")
+    proposal=mistral_proposal.parse(result["returncode"],result["stdout"],result["stderr"],request["prompt"],session)
+    raw=json.dumps(proposal,ensure_ascii=True,separators=(",",":"),allow_nan=False).encode("ascii")
+    need(0<len(raw)<=65536,"NATIVE_MISTRAL_UNCONFIRMED")
+    print("NATIVE_RESULT "+json.dumps({"request_sha256":value["provider_request_sha256"],
+        "returncode":0,"stdout":base64.b64encode(raw).decode("ascii"),"stderr":""},
+        separators=(",",":")),flush=True)
+
+
 def run_native(value):
     op=value["operation"]["operation"]
     if op=="native-probe":
         with transport():
             subprocess.run(["/payload/agy","--version"],check=True,timeout=30)
         print("SYSTEMD_NATIVE_TRANSPORT_PASS_NO_AUTH_NO_MODEL",flush=True)
+        return
+    if value["provider_request"].get("provider")=="mistral":
+        try:run_mistral(value)
+        except (ValueError,RuntimeError,OSError):
+            print("NATIVE_CAPTURE_FAILURE NATIVE_MISTRAL_UNCONFIRMED",flush=True)
+            raise RuntimeError("NATIVE_MISTRAL_UNCONFIRMED") from None
+        return
+    if value["provider_request"].get("provider")=="copilot":
+        try:run_copilot(value)
+        except (ValueError,RuntimeError,OSError):
+            print("NATIVE_CAPTURE_FAILURE NATIVE_COPILOT_UNCONFIRMED",flush=True)
+            raise RuntimeError("NATIVE_COPILOT_UNCONFIRMED") from None
         return
     if value["provider_request"].get("provider")=="codex":
         try:run_codex(value)

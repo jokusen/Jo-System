@@ -9,6 +9,8 @@ import json
 import hashlib
 from pathlib import Path
 import re
+import os
+import stat
 
 SCHEMA = "jotasks-native-systemd-profile-v1"
 ROOT = Path("/run/jotasks-runner")
@@ -20,7 +22,145 @@ CODEX_SHA256 = "09896056e5ecc23fa753f5bc300cdde6bf0226f5d09aa2fe9f3e7271bfc72d5e
 CODEX_AUTH = Path("/home/jo-operator/.codex/auth.json")
 CODEX_VERSION = "0.177.3"
 CODEX_HOSTS = frozenset(("chatgpt.com","auth.openai.com"))
-PROVIDERS = ("gemini","codex")
+# Copilot is admitted only by a new explicit draft grant. No historical
+# routing policy or ordinary provider failover is extended.
+COPILOT = Path("/opt/jotasks-managed/copilot/releases/1.0.129/copilot")
+COPILOT_SHA256 = "d1eadd609a339dfd7131a677b375885dee1eeedf27fffe93c06a40d1db0a5bb3"
+COPILOT_AUTH = Path("/home/jo-operator/.jotasks-providers/copilot/config.json")
+COPILOT_HOSTS = frozenset(("api.github.com","api.individual.githubcopilot.com",
+                           "copilot-proxy.githubusercontent.com"))
+MISTRAL_RUNTIME = Path("/opt/jotasks-managed/mistral/releases/3.2.10/venv")
+MISTRAL_RUNTIME_SHA256 = "3284e85ad4206b7b70aef7ed315721a380611c08de7582318643094e1624b5bd"
+MISTRAL_PYTHON = Path("/usr/bin/python3.14")
+MISTRAL_PYTHON_SHA256 = "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41"
+MISTRAL_STATE = Path("/home/jo-operator/.jotasks-providers/mistral")
+MISTRAL_HOSTS = frozenset(("api.mistral.ai","auth.mistral.ai","chat.mistral.ai"))
+# Read-only Vibe runtime/state validation shared by installed root, staged
+# worker and owner. No dynamic imports from writable or owner-only paths.
+MISTRAL_SYMLINKS = {
+    "bin/python": "python3",
+    "bin/python3": "/usr/bin/python3",
+    "bin/python3.14": "python3",
+    "bin/𝜋thon": "python3",
+    "lib64": "lib",
+}
+MISTRAL_MAX_FILES = 24000
+MISTRAL_MAX_BYTES = 1024*1024*1024
+
+
+def _mistral_need(ok):
+    if not ok:
+        raise ValueError("MISTRAL_RUNTIME_CUSTODY")
+
+
+def _mistral_identity(s):
+    return s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_size,s.st_mtime_ns,s.st_ctime_ns
+
+
+def mistral_tree_digest(root, *, owner):
+    root=Path(root)
+    _mistral_need(root.is_absolute() and root.resolve()==root)
+    base=root.lstat()
+    _mistral_need(stat.S_ISDIR(base.st_mode) and base.st_uid==owner and not base.st_mode&0o022)
+    paths=[]
+    for parent,dirs,files in os.walk(root,followlinks=False):
+        paths.extend(Path(parent)/name for name in dirs+files)
+        _mistral_need(len(paths)<=MISTRAL_MAX_FILES)
+    digest=hashlib.sha256()
+    total=0
+    before=[]
+    for path in sorted(paths,key=lambda p:p.relative_to(root).as_posix()):
+        relative=path.relative_to(root).as_posix()
+        _mistral_need(relative and "\n" not in relative and "\r" not in relative and "\0" not in relative)
+        s=path.lstat()
+        _mistral_need(s.st_uid==owner)
+        before.append((path,_mistral_identity(s)))
+        if stat.S_ISLNK(s.st_mode):
+            target=os.readlink(path)
+            _mistral_need(MISTRAL_SYMLINKS.get(relative)==target)
+            data=("link\0"+target).encode("utf-8")
+        elif stat.S_ISDIR(s.st_mode):
+            _mistral_need(not s.st_mode&0o022)
+            data=b"directory"
+        else:
+            _mistral_need(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and not s.st_mode&0o022)
+            total+=s.st_size
+            _mistral_need(total<=MISTRAL_MAX_BYTES)
+            fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+            with os.fdopen(fd,"rb") as stream:
+                _mistral_need(_mistral_identity(os.fstat(stream.fileno()))==_mistral_identity(s))
+                file_hash=hashlib.file_digest(stream,"sha256").hexdigest()
+                _mistral_need(_mistral_identity(os.fstat(stream.fileno()))==_mistral_identity(s))
+            data=("file\0"+str(s.st_mode&0o111)+"\0"+file_hash).encode("ascii")
+        digest.update(relative.encode("utf-8")+b"\0"+data+b"\n")
+    _mistral_need(_mistral_identity(root.lstat())==_mistral_identity(base))
+    _mistral_need(all(_mistral_identity(path.lstat())==item for path,item in before))
+    return digest.hexdigest()
+
+
+# Only official observed native state names, not an ordinary account HOME.
+MISTRAL_STATE_DIRS=frozenset(("locks","logs","plugin-data","skills-registry-cache"))
+MISTRAL_STATE_FILES=frozenset(("auth_mechanism.json","cache.toml",".cache.toml.lock","config.toml",
+    "connector_bootstrap_cache.json",".connector_bootstrap_cache.json.freshness",
+    ".connector_bootstrap_cache.json.lock","experiment_eval_cache.json",
+    "experiment_held_eval_cache.json","local_projects.toml",".local_projects.toml.lock",
+    "managed_config_cache.json","model_catalog_cache.json","oidc_tokens.json",
+    ".oidc_tokens.json.lock","trusted_folders.toml",".trusted_folders.toml.lock",
+    "ui_startup_config.json","vibehistory","whoami_cache.json"))
+
+
+def mistral_state_identity(root, *, owner):
+    import json
+    import tomllib
+    root=Path(root)
+    _mistral_need(root.is_absolute() and root.resolve()==root)
+    base=root.lstat()
+    _mistral_need(stat.S_ISDIR(base.st_mode) and base.st_uid==owner and stat.S_IMODE(base.st_mode)==0o700)
+    for path in root.iterdir():
+        s=path.lstat()
+        _mistral_need(s.st_uid==owner)
+        if path.name in MISTRAL_STATE_DIRS:
+            _mistral_need(stat.S_ISDIR(s.st_mode) and stat.S_IMODE(s.st_mode)==0o700)
+        else:
+            _mistral_need(path.name in MISTRAL_STATE_FILES and stat.S_ISREG(s.st_mode)
+                 and s.st_nlink==1 and stat.S_IMODE(s.st_mode)==0o600)
+    # Verify only metadata for the secret. Never open or return credential bytes.
+    token=(root/"oidc_tokens.json").lstat()
+    _mistral_need(stat.S_ISREG(token.st_mode) and token.st_uid==owner and token.st_nlink==1
+         and stat.S_IMODE(token.st_mode)==0o600 and 0<token.st_size<=1024*1024)
+    mechanism=root/"auth_mechanism.json"
+    def bounded(path):
+        before=path.lstat()
+        _mistral_need(stat.S_ISREG(before.st_mode) and before.st_uid==owner
+             and before.st_nlink==1 and stat.S_IMODE(before.st_mode)==0o600 and 0<before.st_size<=4096)
+        with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),"rb") as stream:
+            _mistral_need(_mistral_identity(os.fstat(stream.fileno()))==_mistral_identity(before))
+            value=stream.read(4097)
+            _mistral_need(len(value)<=4096 and _mistral_identity(os.fstat(stream.fileno()))==_mistral_identity(before))
+        return value
+    def pairs(items):
+        result={}
+        for k,v in items:
+            _mistral_need(k not in result)
+            result[k]=v
+        return result
+    try:
+        mode=json.loads(bounded(mechanism),object_pairs_hook=pairs)
+        _mistral_need(type(mode) is dict and set(mode)=={"version","ignore_shell_api_key","mechanism","source"}
+             and type(mode["version"]) is int and mode["version"]==1
+             and mode["ignore_shell_api_key"] is True and mode["mechanism"]=="oidc"
+             and type(mode["source"]) is str and 0<len(mode["source"])<=128)
+        config=root/"config.toml"
+        if config.exists():
+            settings=tomllib.loads(bounded(config).decode("utf-8"))
+            _mistral_need(set(settings)<={"theme"} and
+                 all(type(v) is str and 0<len(v)<=128 for v in settings.values()))
+    except (ValueError,TypeError,UnicodeError):
+        raise ValueError("MISTRAL_RUNTIME_CUSTODY") from None
+    return base.st_dev,base.st_ino
+
+
+PROVIDERS = ("gemini","codex","copilot","mistral")
 # Existing structured issue intake bound, not a provider quota.
 MAX_BATCH_TASKS = 30
 OPERATIONS = ("native-probe", "native-generate", "baseline", "candidate", "regression")
@@ -204,7 +344,7 @@ def compound_edit_context(project,context):
 
 
 def project_request(project, goal, base, index, request_id, context, *, provider="gemini"):
-    need(provider in PROVIDERS,"NATIVE_PROJECT_PROVIDER")
+    need(provider in PROVIDERS and (provider not in ("copilot","mistral") or index in (0,1)),"NATIVE_PROJECT_PROVIDER")
     need(type(project) is str and project in PROJECTS
          and type(base) is str and PROJECT_SHA.fullmatch(base)
          and type(index) is int and index in (0, 1, 2, 3, 4)
@@ -290,7 +430,7 @@ def project_request(project, goal, base, index, request_id, context, *, provider
              "index":index,"request_id":request_id,"context":context,"prompt":prompt,
              "input_sha256":hashlib.sha256(prompt.encode()).hexdigest(),
              "execution_authorized":False,"provider_dispatch":"NONE"}
-    if provider=="codex":request["provider"]="codex"
+    if provider!="gemini":request["provider"]=provider
     raw=json.dumps(request,ensure_ascii=True,sort_keys=True,separators=(",",":"),allow_nan=False).encode("ascii")
     return request|{"request_sha256":hashlib.sha256(raw).hexdigest()}
 
@@ -319,6 +459,7 @@ DECOMPOSITION_EXIT_ERRORS = frozenset((
 
 TURN_ERRORS = CANDIDATE_ERRORS | DECOMPOSITION_EXIT_ERRORS | frozenset((
     "NATIVE_MODEL_UNCONFIRMED", "NATIVE_MODEL_BINDING",
+    "NATIVE_COPILOT_UNCONFIRMED", "NATIVE_MISTRAL_UNCONFIRMED",
     "NATIVE_CODEX_PREFLIGHT", "NATIVE_CODEX_PROTOCOL_FAILED", "NATIVE_CODEX_AUTH_REQUIRED",
     "NATIVE_CODEX_TURN_FAILED", "NATIVE_CODEX_TIMEOUT",
     "NATIVE_PROJECT_CAPTURE_TIMEOUT", "NATIVE_PROJECT_CAPTURE_OUTPUT_LIMIT",
@@ -417,7 +558,7 @@ def descriptor(value, common, *, provider="gemini"):
     """
     validate(value)
     op=value["operation"]
-    need(provider=="gemini" or provider=="codex" and op=="native-generate","NATIVE_PROJECT_PROVIDER")
+    need(provider=="gemini" or provider in ("codex","copilot","mistral") and op=="native-generate","NATIVE_PROJECT_PROVIDER")
     stage=ROOT/("native-"+value["run_id"])
     root=stage/"root"
     unit="jotasks-native-"+value["run_id"]+".service"
@@ -454,6 +595,17 @@ def descriptor(value, common, *, provider="gemini"):
             # Same already qualified outer systemd sandbox. No regular HOME,
             # no GitHub credentials, no direct network and no writable host mount.
             mounts += [str(CODEX)+":/payload/codex",str(CODEX_AUTH)+":/payload/codex-auth.json"]
+            props["MemoryMax"]="2G"
+        elif provider=="copilot":
+            # Only dedicated native authorization, never ordinary GitHub HOME.
+            mounts += [str(COPILOT)+":/payload/copilot",str(COPILOT_AUTH)+":/payload/copilot-auth.json"]
+            props["MemoryMax"]="2G"
+        elif provider=="mistral":
+            # Official headless OIDC storage is writable only in this dedicated
+            # private provider directory, to allow native token refresh.
+            dirs+=("provider-state",)
+            mounts += [str(MISTRAL_RUNTIME)+":/payload/vibe-runtime"]
+            props["BindPaths"]=str(MISTRAL_STATE)+":/provider-state"
             props["MemoryMax"]="2G"
         else:
             mounts.insert(0,str(BINARY)+":/payload/agy")

@@ -104,11 +104,53 @@ def owner_codex_ready():
     # No auth content read and no credential or root permission changes.
 
 
+def requested_copilot(goal):
+    return re.match(r"^copilot\s*:",goal,re.I) is not None
+
+
+def requested_mistral(goal):
+    return re.match(r"^mistral\s*:",goal,re.I) is not None
+
+
+def owner_mistral_ready():
+    import mistral_runtime
+    runtime=profile.MISTRAL_RUNTIME
+    info=runtime.lstat()
+    need(runtime.resolve()==runtime and stat.S_ISDIR(info.st_mode)
+         and not info.st_mode&0o022 and os.access(runtime/"bin/vibe",os.R_OK|os.X_OK),
+         "PROJECT_MISTRAL_LOCAL_BINARY")
+    # Advisory only; root independently verifies the full qualified runtime.
+    mistral_runtime.state_identity(profile.MISTRAL_STATE,owner=os.getuid())
+
+
+def owner_copilot_ready():
+    binary=profile.COPILOT
+    info=binary.lstat()
+    need(binary.resolve()==binary and stat.S_ISREG(info.st_mode)
+         and info.st_nlink==1 and not info.st_mode&0o022
+         and info.st_size==258296096 and os.access(binary,os.R_OK|os.X_OK),
+         "PROJECT_COPILOT_LOCAL_BINARY")
+    # Advisory only; root verifies the exact immutable binary digest per turn.
+    auth=profile.COPILOT_AUTH
+    info=auth.lstat()
+    need(auth.resolve()==auth and stat.S_ISREG(info.st_mode)
+         and info.st_uid==os.getuid() and info.st_nlink==1
+         and stat.S_IMODE(info.st_mode)==0o600 and 0<info.st_size<=1024*1024,
+         "PROJECT_COPILOT_LOCAL_AUTH")
+    parent=auth.parent.lstat()
+    need(stat.S_ISDIR(parent.st_mode) and parent.st_uid==os.getuid()
+         and not parent.st_mode&0o077,"PROJECT_COPILOT_LOCAL_AUTH")
+
+
 def provider_ready(cfg, provider):
     """Local advisory readiness only. No model, quota or API probe."""
     try:
         if provider=="codex":
             owner_codex_ready()
+        elif provider=="copilot":
+            owner_copilot_ready()
+        elif provider=="mistral":
+            owner_mistral_ready()
         elif provider=="gemini":
             # Existing owner-side config validator verifies the executable
             # pin and private user-owned state directory. Ancestor ownership
@@ -172,6 +214,14 @@ def routing_candidates_v4(preferred,reason):
 
 
 def choose_provider(cfg,goal,*,allowed=None):
+    if requested_mistral(goal):
+        need((allowed is None or "mistral" in allowed) and provider_ready(cfg,"mistral"),
+             "PROJECT_SELECTED_PROVIDER_UNAVAILABLE")
+        return "mistral",{"version":6,"preferred":"mistral","reason":"manual"}
+    if requested_copilot(goal):
+        need((allowed is None or "copilot" in allowed) and provider_ready(cfg,"copilot"),
+             "PROJECT_SELECTED_PROVIDER_UNAVAILABLE")
+        return "copilot",{"version":5,"preferred":"copilot","reason":"manual"}
     preferred,reason=preference_v4(goal)
     for provider in routing_candidates_v4(preferred,reason):
         if (allowed is None or provider in allowed) and provider_ready(cfg,provider):
@@ -190,6 +240,18 @@ def valid_provider_grant(grant):
     if "routing" not in grant:
         return ("provider" not in grant or grant["provider"]==provider_for(grant["goal"]))
     route=grant["routing"];provider=grant.get("provider")
+    if type(route) is dict and route.get("version")==6:
+        return (type(route["version"]) is int and
+                route=={"version":6,"preferred":"mistral","reason":"manual"}
+                and provider=="mistral" and requested_mistral(grant["goal"])
+                and grant.get("action")==integration.DRAFT
+                and not any(k in grant for k in ("automatic_fallback","order","decompose")))
+    if type(route) is dict and route.get("version")==5:
+        return (type(route["version"]) is int and
+                route=={"version":5,"preferred":"copilot","reason":"manual"}
+                and provider=="copilot" and requested_copilot(grant["goal"])
+                and grant.get("action")==integration.DRAFT
+                and not any(k in grant for k in ("automatic_fallback","order","decompose")))
     if type(route) is dict and route.get("version")==2:
         return (type(route["version"]) is int and
                 route=={"version":2,"preferred":"work","reason":"manual"}
@@ -207,7 +269,7 @@ def valid_provider_grant(grant):
         return reason!="manual" and route["reason"]=="local-unavailable"
     if (type(route) is not dict or set(route)!={"version","preferred","reason"}
             or type(route["version"]) is not int or route["version"]!=1
-            or provider not in profile.PROVIDERS):
+            or provider not in ("gemini","codex")):
         return False
     preferred,reason=preference_v1(grant["goal"])
     if route["preferred"]!=preferred:return False
@@ -252,7 +314,7 @@ def simple_admission(goal):
     project=project_for(goal)
     opts={"integrate_tests":False,"decompose":False,"integrate_code":False,
           "integrate_guards":False,"automatic_fallback":True}
-    if project is None or requested_work(goal) or SIMPLE_NO_MERGE.search(goal):return goal,opts
+    if project is None or requested_work(goal) or requested_copilot(goal) or requested_mistral(goal) or SIMPLE_NO_MERGE.search(goal):return goal,opts
     parts=ORDER_SEPARATOR.split(goal)
     if project=="jodiag" and all(SIMPLE_NUMERIC_TARGET.search(x) and SIMPLE_NUMERIC_INTENT.search(x)
                                    and SIMPLE_CHANGE_INTENT.search(x) for x in parts) and not SIMPLE_TEST_ONLY.search(goal):
@@ -321,7 +383,7 @@ def decomposition_goals(goal,project,tasks):
              and 0<len(objective.encode("utf-8"))<=600 and objective==objective.strip()
              and all(ch.isprintable() for ch in objective)
              and not ORDER_SEPARATOR.search(objective)
-             and not requested_provider(objective) and not requested_work(objective)
+             and not requested_provider(objective) and not requested_work(objective) and not requested_copilot(objective) and not requested_mistral(objective)
              and all(p==project for p in project_matches(objective)),
              "PROJECT_DECOMPOSITION_PLAN")
         canonical=" ".join(objective.casefold().split())
@@ -368,7 +430,7 @@ def worklist_items(goal):
         need(not integration.REVIEW_REFERENCE.fullmatch(line),"PROJECT_REVIEW_PIN_REQUIRED")
         project=project_for(line)
         need(project in ORDER_ACTIONS and re.match(r"^(JoData|JoDiag)\s*:",line,re.I)
-             and requested_provider(line) is None and not requested_work(line),"PROJECT_WORKLIST_SCOPE")
+             and requested_provider(line) is None and not requested_work(line) and not requested_copilot(line) and not requested_mistral(line),"PROJECT_WORKLIST_SCOPE")
         normalized,opts=simple_admission(line)
         need(normalized==line and not ORDER_SEPARATOR.search(line),"PROJECT_WORKLIST_INPUT")
         if opts["integrate_guards"]:
@@ -414,7 +476,7 @@ def backlog_action(goal,automatic):
     need(type(automatic) is bool,"PROJECT_BACKLOG_SCOPE")
     if not automatic:return integration.DRAFT
     project=project_for(goal)
-    if project not in ORDER_ACTIONS or requested_work(goal):return integration.DRAFT
+    if project not in ORDER_ACTIONS or requested_work(goal) or requested_copilot(goal) or requested_mistral(goal):return integration.DRAFT
     normalized,opts=simple_admission(goal)
     if normalized!=goal or ORDER_SEPARATOR.search(goal):return integration.DRAFT
     if opts["integrate_guards"]:
@@ -889,6 +951,8 @@ def admit(db, cfg, goal, nonce, *, session_check, origin_verified, key, at, inte
          "PROJECT_INTEGRATION_SCOPE")
     need(type(integrate_code) is bool and type(integrate_guards) is bool
          and not (integrate_code and integrate_guards),"PROJECT_CODE_SCOPE")
+    need(not (requested_copilot(goal) or requested_mistral(goal)) or not (integrate_tests or integrate_code or integrate_guards or decompose or ORDER_SEPARATOR.search(goal)),
+         "PROJECT_EXTRA_PROVIDER_DRAFT_ONLY")
     source_merge=integrate_code or integrate_guards
     need(not source_merge or ((project=="jodiag" or (project=="jodata" and integrate_guards))
          and not integrate_tests and not decompose and not requested_work(goal)),"PROJECT_CODE_SCOPE")
@@ -1095,7 +1159,7 @@ def compound_tasks(value,origin,project):
              and any(p.endswith(".py") and not test_source_path(p) for p in paths)
              and type(objective) is str and 0<len(objective.encode("utf-8"))<=600
              and objective==objective.strip() and all(ch.isprintable() for ch in objective)
-             and not requested_provider(objective) and not requested_work(objective)
+             and not requested_provider(objective) and not requested_work(objective) and not requested_copilot(objective) and not requested_mistral(objective)
              and not ORDER_SEPARATOR.search(objective)
              and all(p==project for p in project_matches(objective)),"PROJECT_COMPOUND_PLAN")
         canonical=" ".join(objective.casefold().split())
@@ -1316,14 +1380,14 @@ def prepare_turn(state, index, context):
 
 def response(result, binding, *, provider="gemini"):
     fields={"binding","stdout","returncode","output_sha256"}
-    if provider=="codex":fields.add("provider")
+    if provider in ("codex","copilot","mistral"):fields.add("provider")
     need(provider in profile.PROVIDERS and type(result) is dict and set(result)==fields
          and result.get("provider","gemini")==provider
          and result["binding"]==binding and type(result["returncode"]) is int and result["returncode"]==0, "PROJECT_MODEL_RESULT")
     raw=base64.b64decode(result["stdout"],validate=True)
     need(0<len(raw)<=65536 and hashlib.sha256(raw).hexdigest()==result["output_sha256"],"PROJECT_MODEL_RESULT")
     value=json.loads(raw,object_pairs_hook=batch.pilot._unique_pairs)
-    if provider=="codex":return value
+    if provider in ("codex","copilot","mistral"):return value
     need(type(value) is dict and value.get("status")=="SUCCESS" and not value.get("error")
          and "structured_output" not in value and isinstance(value.get("conversation_id"),str)
          and re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}",value["conversation_id"])

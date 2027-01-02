@@ -1786,6 +1786,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     raise ValueError("PROJECT_ORDER_SCOPE")
                 if antigravity_project.requested_provider(goal)=="codex" and not matches:
                     raise ValueError("PROJECT_CODEX_SCOPE")
+                if (antigravity_project.requested_copilot(goal) or antigravity_project.requested_mistral(goal)) and not matches:
+                    raise ValueError("PROJECT_EXTRA_PROVIDER_DRAFT_ONLY")
                 if antigravity_project.requested_work(goal) and not matches:
                     raise ValueError("PROJECT_WORK_SCOPE")
                 if integrate and (len(matches)!=1 or matches[0] not in antigravity_project.integration.NEW_ACTIONS):

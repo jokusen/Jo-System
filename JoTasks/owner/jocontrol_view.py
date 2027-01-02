@@ -942,7 +942,7 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
             if project.get("reviewed_pr_integration"):
                 extra += "<p>Vorhandener geprüfter PR – kein KI-Aufruf.</p>"
             else:
-                extra += "<p>KI: "+text({"gemini":"Gemini","codex":"Codex","work":"ChatGPT Work"}.get(project.get("provider","gemini"),"Nicht bestätigt"))+"</p>"
+                extra += "<p>KI: "+text({"gemini":"Gemini","codex":"Codex","work":"ChatGPT Work","copilot":"GitHub Copilot","mistral":"Mistral Vibe"}.get(project.get("provider","gemini"),"Nicht bestätigt"))+"</p>"
             native_switch=project.get("native_switch")
             if type(native_switch) is dict:
                 names={"gemini":"Gemini","codex":"Codex"}

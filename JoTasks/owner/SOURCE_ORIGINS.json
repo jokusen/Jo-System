@@ -76,7 +76,7 @@
     {
       "path": "antigravity_project.py",
       "original_sha256": "aca47aad7fcc7ade89d693c3f5f8695053623fdb6135c61c3f0c7c676e63740c",
-      "sha256": "ba9d418e3a06d294c93aeab647a7158b5ceb7cf120ed322c2f9133aa8a0e9b33",
+      "sha256": "c7f1b3995ac61e9d607c76a103556ddc28148326e1e4adbcba47825a6dc4edd4",
       "adapted": true,
       "license": "EUPL-1.2",
       "source_revision": "c88732fe10394a3ab86f63445230bec1c1db1250",
@@ -456,7 +456,7 @@
     {
       "path": "jocontrol_view.py",
       "original_sha256": "9bfe122c30fd865a79f44ca1178c562719138e181dfaec8a19ea50aa6124f31e",
-      "sha256": "1e2b1ab477878be8c0b701bd049fb9d81e4f368b179eb36d3f747772158257a1",
+      "sha256": "dc0cdefa770f6aadfa39446b5e8fcc4fc344ec55689c989738bff2e96c41e085",
       "adapted": true,
       "license": "EUPL-1.2",
       "source_revision": "c88732fe10394a3ab86f63445230bec1c1db1250",
@@ -479,7 +479,7 @@
     {
       "path": "jotasks.py",
       "original_sha256": "003ef4925c7b76cfda46538a783986bb30f582a8f18b828c3cc3928e0a79e515",
-      "sha256": "c1358845a6781b47b5487001603eaca0c6be7f04dcf83085c0c315a3baac17a4",
+      "sha256": "14e097cd21be4193ff610436aa2f179d5440d1d1a2c8cb0be22c99c4140fec88",
       "adapted": true,
       "license": "EUPL-1.2",
       "source_revision": "668cb92bd717d28c9a642be93471a9f523689efc"
@@ -517,6 +517,14 @@
       "original_sha256": null,
       "sha256": "89f2da5c29aca73c9934f42389e1e885c019b1d2c5ba3460d96a9bf05e0da918",
       "origin": "public native Mistral Vibe CLI proposal qualification; new original source and synthetic regressions",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "mistral_runtime.py",
+      "original_sha256": null,
+      "sha256": "9fbfee349bb933c43d1f69ca219df4fcd651828144d7e46f41c23360c4e03cec",
+      "origin": "operator-authorized native Copilot and Mistral proposal owner integration; sanitized reference and synthetic regressions",
       "adapted": false,
       "license": "EUPL-1.2"
     },
@@ -775,28 +783,28 @@
     {
       "path": "ops/runner/native_owner_helper.py",
       "original_sha256": "5b7503c5865a88f4fb8f5e8852138b6f6d47d3f5faebc74f5d81c4d39b059ef7",
-      "sha256": "72c4077c10f5e002bca4da0852da29ccc8087a06cd5eaa9cc3a9e3384beae633",
+      "sha256": "33c6b2631606d70ddae25fcebbb8e36ef0cdc8de90ca26f15482ec86676f4671",
       "adapted": true,
       "license": "EUPL-1.2"
     },
     {
       "path": "ops/runner/native_runner.py",
       "original_sha256": "9b5580ec318032321987cba567a10a0fe3371b084c4a9890fec821d858d132ac",
-      "sha256": "e9e9418709d8b0cdb43073863e822de15fd37d9942767619737174eb55f0189b",
+      "sha256": "d5b990b56d340023b199ae111a751571a8b60926593911f58c67c87afd8a67ad",
       "adapted": true,
       "license": "EUPL-1.2"
     },
     {
       "path": "ops/runner/native_systemd.py",
       "original_sha256": "fd5babd11aa5f93a03ffde030d658c429bf898959beb37d39f71ef0c732c2ea5",
-      "sha256": "ced4366ec4baa87c93e2a4818c08e0d9af2674ca7b03dcf10fa838630d796a30",
+      "sha256": "22a36e1c63970989a59c53b9964547150ecd0a95079bfd3d6df1710498735a2a",
       "adapted": true,
       "license": "EUPL-1.2"
     },
     {
       "path": "ops/runner/native_systemd_worker.py",
       "original_sha256": "5b1d07787896f696a8d397720aba2df9d15fdcf220a617be10c5ea8358f788be",
-      "sha256": "7f077fab9b835c5436d521f075eabb21bb30e8c9b13ab2f40dc6b0e9eb635e02",
+      "sha256": "805b64e44b1a9b4e44ab6561ad667aa6140afe10d734282c63a89d7a4bf6500d",
       "adapted": true,
       "license": "EUPL-1.2"
     },
@@ -1432,10 +1440,26 @@
       "license": "EUPL-1.2"
     },
     {
+      "path": "tests/test_copilot_native_integration.py",
+      "original_sha256": null,
+      "sha256": "57d1ed248b17d85d0fad6dfa3d9d9a627c8de7320381e3b821477e619c02765a",
+      "origin": "operator-authorized native Copilot and Mistral proposal owner integration; sanitized reference and synthetic regressions",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
       "path": "tests/test_copilot_proposal.py",
       "original_sha256": null,
       "sha256": "1b2c652943b4f857c5a359fb2c732ae5abba7cbed3c2bf759e901baa1992ed63",
       "origin": "public native Copilot CLI proposal qualification; new original source and synthetic regressions",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_copilot_worker_binding.py",
+      "original_sha256": null,
+      "sha256": "65d8edaccefd495fc835e4f3ea928afd102032155a52a24052d02775dc18c9ee",
+      "origin": "operator-authorized native Copilot and Mistral proposal owner integration; sanitized reference and synthetic regressions",
       "adapted": false,
       "license": "EUPL-1.2"
     },
@@ -1858,10 +1882,34 @@
       "license": "EUPL-1.2"
     },
     {
+      "path": "tests/test_mistral_native_integration.py",
+      "original_sha256": null,
+      "sha256": "c7d3cbf46282a2f9c9c4c1f32bd7ed7ac2e96f63c665f34041014a4ef43004be",
+      "origin": "operator-authorized native Copilot and Mistral proposal owner integration; sanitized reference and synthetic regressions",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
       "path": "tests/test_mistral_proposal.py",
       "original_sha256": null,
       "sha256": "746d6615b8eddce43d97d0ee803916cc75bc059b3b0a389293f9527bdad9f466",
       "origin": "public native Mistral Vibe CLI proposal qualification; new original source and synthetic regressions",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_mistral_runtime.py",
+      "original_sha256": null,
+      "sha256": "ce47f510985d481181e6f9e77ab15431726c7ddc0205e154d27939ade12929b9",
+      "origin": "operator-authorized native Copilot and Mistral proposal owner integration; sanitized reference and synthetic regressions",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_mistral_worker_binding.py",
+      "original_sha256": null,
+      "sha256": "4a9c25751e030bbaa25decb03f31e59272ecd053000e692676892a800405a38e",
+      "origin": "operator-authorized native Copilot and Mistral proposal owner integration; sanitized reference and synthetic regressions",
       "adapted": false,
       "license": "EUPL-1.2"
     },
