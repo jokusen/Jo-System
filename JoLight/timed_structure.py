@@ -103,7 +103,7 @@ class TimedMusicStructureTracker:
         if self.short<max(1e-8,(self.low_ref if self.low_ref is not None else self.long)*.10):
             if self.low_since is None:
                 self.low_since=t;self.low_ref=self.long
-            if t-self.low_since>=.8:
+            if t-self.low_since>=.8-_TIME_EPS:
                 self.break_since=self.low_since;self.break_ref=max(1e-8,self.low_ref)
                 self.return_since=self.high_since=self.build_since=None
                 return self._label("break",now,.8)

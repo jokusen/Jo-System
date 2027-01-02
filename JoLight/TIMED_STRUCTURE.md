@@ -29,6 +29,32 @@ sind standardmäßig deaktiviert und nur mit `allow_explicit=True`
 für ausdrücklich übergebene bekannte Labels möglich. Sie sind keine
 Modellerkennung.
 
+Die Bestätigung eines Breaks erfolgt ab 0,8 s durchgehend niedriger
+Hüllkurve. Auch hier gilt die numerische Zeitstempeltoleranz von 1 µs.
+Die Leistungsschwellen und die Rückkehrhysterese bleiben unverändert.
+
+## Erweiterter synthetischer Vergleich
+
+```sh
+python3 -B -m JoLight.timed_structure_benchmark --extended
+python3 -B -m JoLight.timed_structure_benchmark --extended --case quick_return
+```
+
+Der erweiterte Lauf kombiniert die 24 ursprünglichen Varianten mit den
+Zeitbasen 0 und 1 800 000 000 s sowie regelmäßigen und unregelmäßigen
+Beobachtungsabständen (96 Kombinationen). Die unregelmäßige Variante
+verwendet wiederholt die Schrittweiten 1, 2, 1, 3, 2 in Blockeinheiten.
+Sie überspringt dabei synthetische Blöcke auf der ursprünglichen
+Abtastzeitachse. Der größte Abstand beträgt 128 ms bei 2048 Samples.
+
+Alle drei Heuristiken erhalten dieselben Beobachtungen. Die Auswertung
+verwendet relative Samplezeiten für Zielabdeckung, erste Verzögerung,
+unerwünschte Zustandsframes und Zustandsintervalle. `time_base`, `cadence`,
+`hop_blocks` und `observations` kennzeichnen jede Variante. Abdeckung und
+Fehlerzahlen beziehen sich auf beobachtete Frames. Bei unterschiedlichen
+Blockabständen entsprechen sie keinen Zeitanteilen. Der Lauf ohne
+`--extended` behält die ursprünglichen 24 Kombinationen bei.
+
 ## Originalvergleich wiederholen
 
 ```sh
