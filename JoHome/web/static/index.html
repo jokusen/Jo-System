@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/app.css?v=6">
   <title>JoHome · Zuhause im Blick</title>
   <script src="/temperature-charts.js?v=5" defer></script>
-  <script src="/app.js?v=18" defer></script>
+  <script src="/app.js?v=19" defer></script>
 </head>
 <body>
   <header class="top">
@@ -214,7 +214,16 @@
           <input id="shelly-probe-address" type="text" inputmode="decimal" maxlength="15" placeholder="z. B. 192.168.10.20" autocomplete="off">
           <button type="button" id="shelly-probe-button">Adresse prüfen</button>
           <p id="shelly-probe-result" class="sub" role="status"></p>
-          <p class="sub">Nur Identifikation im bereits konfigurierten lokalen Netz. Kein automatisches Hinzufügen, kein Reset und kein Schalten.</p>
+          <div id="shelly-probe-actions"></div>
+          <div id="shelly-enrollment-panel" hidden>
+            <p id="shelly-enrollment-info" class="sub"></p>
+            <label for="shelly-enrollment-label">Name in JoHome</label>
+            <input id="shelly-enrollment-label" type="text" maxlength="80" autocomplete="off">
+            <button type="button" id="shelly-enrollment-submit">Geschützt in JoHome aufnehmen</button>
+            <button type="button" id="shelly-enrollment-cancel">Abbrechen</button>
+          </div>
+          <p id="shelly-enrollment-status" class="sub" role="status"></p>
+          <p class="sub">Nur im bereits konfigurierten lokalen Netz. Aufnahme ändert ausschließlich die lokale JoHome-Liste, keine Geräteeinstellungen und kein Schalten.</p>
         </section>
         <section id="shelly-settings-panel" class="card" hidden aria-labelledby="shelly-settings-title">
           <h2 id="shelly-settings-title">Geräte-Einstellungen</h2>

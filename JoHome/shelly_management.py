@@ -2,8 +2,8 @@
 """Read-only first stage of a local Shelly device manager.
 
 The explicitly selected, operator-owned registry binds local IPv4 endpoints
-and expected reported device IDs. Nothing is discovered, configured, switched,
-updated, or sent to a cloud. Method support is a capability, never permission.
+and expected reported device IDs. The inventory itself does not discover, register, configure, switch,
+update, or contact a cloud. Method support is a capability, never permission.
 Plain local HTTP identity matching is not cryptographic device authentication.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ from math import isfinite
 from JoPower.shelly_local import _address, _ReadOnlyTransport
 
 MAX_DEVICES=16
-_ROLES={"house_main","ev_charging","jolab_power","ble_gateway","general"}
+_ROLES={"house_main","ev_charging","jolab_power","ble_gateway","general","unassigned"}
 _COMPONENT=re.compile(r"([a-z][a-z0-9_]{0,30})(?::(0|[1-9][0-9]{0,2}))?\Z")
 _KNOWN={"ble","bthome","bthomedevice","bthomesensor","cloud","em","emdata","eth","input","light","rgb","rgbw","cover","switch","sys","temperature","wifi","mqtt","ws","matter","modbus","knx","plugs_ui","humidity","devicepower"}
 _TOKEN=re.compile(r"[A-Za-z0-9][A-Za-z0-9_.+:-]{0,95}\Z")

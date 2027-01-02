@@ -9,6 +9,12 @@ const root=process.env.JOHOME_WEB_TEST_ROOT || path.join(__dirname,"../JoHome/we
 const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length);
+// The enrollment JS is a changed asset: the HTML and pre-cache list must
+// address a new URL, not reuse HTTP-cached v18 from the prior release.
+const appAsset=html.match(/<script src="(\/app\.js\?v=\d+)"/)?.[1];
+assert.ok(appAsset && Number(appAsset.split("=")[1])>=19,"enrollment script must have a fresh asset URL");
+assert.ok(fs.readFileSync(path.join(root,"sw.js"),"utf8").includes('"'+appAsset+'"'),"worker and HTML must pre-cache the same app URL");
+
 class Element {
   constructor() {this.textContent="";this.hidden=false;this.children=[];this.style={};this.attributes={};this.parentElement={setAttribute(){},removeAttribute(){}};this.classList={add(){}};this.value="";this.disabled=false;}
   addEventListener(name,fn){this[name]=fn;}
@@ -78,10 +84,13 @@ vm.runInContext(script,sandbox);
  assert.equal(elements["climate-readings"].children[0].children[1].textContent,"21,0 °C · 42 % rF · Batterie 90 %");
  assert.ok(elements["climate-readings"].children[2].children[1].textContent.includes("nicht dekodierbar"));
  // Read-only management renders only normalized inventory, and clears on logout.
- sandbox.fetch=async endpoint=>{
+ const enrollmentPosts=[];
+ sandbox.fetch=async (endpoint,options)=>{
+  if(endpoint==="/api/shelly-enrollment-preview"){enrollmentPosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"candidate",address:"192.168.10.23",model:"EXAMPLE",generation:3,firmware:"1.0",proof:"123.proof",role:"unassigned",control_enabled:false})};}
+  if(endpoint==="/api/shelly-enroll"){enrollmentPosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"registered",label:"New plug",role:"unassigned",control_enabled:false})};}
   if(endpoint==="/api/shelly-sensors") return {status:200,ok:true,json:async()=>({source:"shelly_local_ble_relay",state:"partial",readings:[{label:"Example BLU",online:true,status_recent:true,temperature_c:0,humidity_percent:50,battery_percent:90},{label:"Missing BLU",online:false,status_recent:false,temperature_c:88}]})};
   if(endpoint==="/api/shelly-device-settings?slot=1&label=Example%20device") return {status:200,ok:true,json:async()=>({registry_slot:1,label:"Example device",state:"ok",reported_identity_match:true,control_enabled:false,cloud:{state:"ok",enabled:true,connected:true},network:{wifi_status:"got ip",wifi_rssi_dbm:-71,ethernet_address_present:false},switches:{state:"ok",channels:[{id:0,initial_state:"on",auto_on:false,auto_off:false}]},schedules:{state:"ok",jobs:[{id:1,enabled:true,timespec:"0 0 0 * * SUN,MON,TUE,WED,THU,FRI,SAT",actions:["firmware_stable"],call_count:1}]}})};
-  if(endpoint==="/api/shelly-discovery") return {status:200,ok:true,json:async()=>({state:"ok",known:[{label:"Example device",advertised:true},{label:"Other device",advertised:false}],candidates:[{address:"192.168.10.23",state:"candidate",model:"EXAMPLE",generation:3,firmware:"1.0"}],candidate_count:1,control_enabled:false})};
+  if(endpoint==="/api/shelly-discovery") return {status:200,ok:true,json:async()=>({state:"ok",known:[{label:"Example device",advertised:true},{label:"Other device",advertised:false}],candidates:[{address:"192.168.10.23",state:"candidate",model:"EXAMPLE",generation:3,firmware:"1.0",control_enabled:false}],candidate_count:1,control_enabled:false})};
   if(endpoint==="/api/shelly-device-probe?address=192.168.10.24") return {status:200,ok:true,json:async()=>({state:"known_address_changed",address:"192.168.10.24",label:"Example device",model:"EXAMPLE",generation:3,control_enabled:false})};
   assert.equal(endpoint,"/api/shelly-devices");
   return {status:200,ok:true,json:async()=>({state:"partial",device_count:2,devices_valid:1,devices:[
@@ -103,6 +112,17 @@ vm.runInContext(script,sandbox);
  await vm.runInContext('runShellyDiscovery()',sandbox);
  assert.ok(elements["shelly-discovery-list"].children.some(c=>c.children[1]?.textContent.includes("Nicht angekündigt")));
  assert.ok(elements["shelly-discovery-list"].children.some(c=>c.children[1]?.textContent.includes("192.168.10.23")));
+ const candidate=elements["shelly-discovery-list"].children.find(c=>c.children[1]?.textContent.includes("192.168.10.23"));
+ const admission=candidate.children.find(c=>c.textContent==="Aufnahme vorbereiten");
+ assert.ok(admission&&admission.click,"new candidate has explicit enrollment action");
+ assert.equal(enrollmentPosts.length,0);
+ await admission.click();
+ assert.deepEqual(enrollmentPosts,[["/api/shelly-enrollment-preview",{address:"192.168.10.23"}]]);
+ assert.equal(elements["shelly-enrollment-panel"].hidden,false);
+ elements["shelly-enrollment-label"].value="New plug";
+ await vm.runInContext("submitShellyEnrollment()",sandbox);
+ assert.deepEqual(enrollmentPosts[1],["/api/shelly-enroll",{address:"192.168.10.23",label:"New plug",proof:"123.proof"}]);
+ assert.equal(elements["shelly-enrollment-panel"].hidden,true);
  elements["shelly-probe-address"].value="192.168.10.24";await vm.runInContext('runShellyProbe()',sandbox);
  assert.ok(elements["shelly-probe-result"].textContent.includes("Andere Adresse"));
  assert.equal(elements["shelly-sensor-list"].children.length,3);
