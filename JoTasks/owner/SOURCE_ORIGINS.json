@@ -76,7 +76,7 @@
     {
       "path": "antigravity_project.py",
       "original_sha256": "aca47aad7fcc7ade89d693c3f5f8695053623fdb6135c61c3f0c7c676e63740c",
-      "sha256": "ce26b1a4142ddd50f7f8d21e1ec17ca853e027481d95eacc7fa786740644b3d4",
+      "sha256": "ba9d418e3a06d294c93aeab647a7158b5ceb7cf120ed322c2f9133aa8a0e9b33",
       "adapted": true,
       "license": "EUPL-1.2",
       "source_revision": "c88732fe10394a3ab86f63445230bec1c1db1250",
@@ -1750,7 +1750,7 @@
     {
       "path": "tests/test_large_project_planning_scope.py",
       "original_sha256": null,
-      "sha256": "5f2692b0f1884f09adcf5ebba35f7a4fe30565694cdfb269bab91f16619d1e99",
+      "sha256": "0cb07113f3ba2e51f17ffa4d6e4c63abfe200baf468e3bc57c5c369cd7467a68",
       "origin": "public regression for named oversized Jo-System draft planning",
       "adapted": false,
       "license": "EUPL-1.2"

@@ -2674,7 +2674,9 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
             need(tree==state["tree"],"PROJECT_TREE_CHANGED")
             repairing=restored["phase"]=="repairing"
             if restored["phase"]=="planning":
-                context=sorted(x["path"] for x in entries if profile.project_path(g["project"],x["path"]))
+                catalog=sorted(x["path"] for x in entries if profile.project_path(g["project"],x["path"]))
+                need(catalog==state["catalog"],"PROJECT_TREE_CHANGED")
+                context=planning_catalog(restored|{"catalog":catalog})
             elif repairing:
                 need(remote.ci(state)==state["proof"],"PROJECT_REPAIR_EVIDENCE")
                 old=state["delivery"]
