@@ -24,6 +24,7 @@ from .telemetry_summary import (_read_telemetry_file, _summarize_rows,
                                _unique_pairs, _invalid_constant, _capture_power_number)
 from .thermondo_local import validate_source
 from JoEnergy.pv_journal import _stamp as _pv_stamp, JournalDenied
+from JoEnergy.pv_tick import PERIOD_SECONDS
 
 _SHA=re.compile(r"sha256:[0-9a-f]{64}\Z")
 _SOFTWARE=re.compile(r"(?:sha256:[0-9a-f]{64}|git:(?:[0-9a-f]{40}|[0-9a-f]{64}))\Z")
@@ -100,7 +101,11 @@ def _pv_journal_entry(path, day, folder):
     before=path.lstat()
     if not stat.S_ISREG(before.st_mode):
         raise ValueError("regular PV input required")
-    first=previous=None
+    first=previous=previous_power=None
+    max_record_gap=max_power_gap=None
+    hour_records=[0]*24
+    hour_power=[0]*24
+    zero_samples=0
     count=0
     values=[]
     total=0
@@ -121,10 +126,20 @@ def _pv_journal_entry(path, day, folder):
             if stamp.date()!=day or (previous is not None and stamp<=previous):
                 raise ValueError("PV date or ordering mismatch")
             first=first or stamp
+            if previous is not None:
+                gap=(stamp-previous).total_seconds()
+                max_record_gap=gap if max_record_gap is None else max(max_record_gap,gap)
             previous=stamp
             count+=1
+            hour_records[stamp.hour]+=1
             if row["online"] is True:
                 values.append(row["ac_power_w"])
+                hour_power[stamp.hour]+=1
+                zero_samples+=row["ac_power_w"]==0
+                if previous_power is not None:
+                    gap=(stamp-previous_power).total_seconds()
+                    max_power_gap=gap if max_power_gap is None else max(max_power_gap,gap)
+                previous_power=stamp
         else:
             if stream.read(1):
                 raise ValueError("PV row limit exceeded")
@@ -133,6 +148,15 @@ def _pv_journal_entry(path, day, folder):
             raise ValueError("PV input changed during read")
     if not count:
         raise ValueError("PV file contains no samples")
+    day_start=datetime.combine(day,datetime.min.time(),tzinfo=timezone.utc)
+    continuity=dict(sample_period_seconds=PERIOD_SECONDS,
+                    max_record_gap_seconds=max_record_gap,
+                    max_power_sample_gap_seconds=max_power_gap,
+                    utc_hour_record_counts=hour_records,
+                    utc_hour_power_counts=hour_power,
+                    zero_power_samples=zero_samples,
+                    before_first_record_seconds=(first-day_start).total_seconds(),
+                    after_last_record_seconds=(day_start+timedelta(days=1)-previous).total_seconds())
     return dict(domain="PV_GENERATION",source_id=folder,status="pv_sampled",
                 file_samples=count,source_identity_verified=False,
                 summary=dict(schema="joenergy.pv-sampled-summary/v1",
@@ -140,6 +164,7 @@ def _pv_journal_entry(path, day, folder):
                     first_observed_at_utc=first.isoformat(),last_observed_at_utc=previous.isoformat(),
                     ac_power_w=dict(min=min(values),mean=math.fsum(values)/len(values),
                                     max=max(values)) if values else None,
+                    observed_continuity=continuity,
                     provenance_verified=False,daily_coverage_verified=False,control_enabled=False))
 
 

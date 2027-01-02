@@ -194,6 +194,36 @@ class DailySummaryTests(unittest.TestCase):
             "--root",str(self.root),"--date",DATE],capture_output=True,text=True)
         self.assertEqual(proc.returncode,0,proc.stderr)
 
+    def test_pv_observation_continuity_distinguishes_unavailable_and_absent(self):
+        path=self.write_pv([self.pv(DATE+"T08:00:00+01:00",0),
+                            self.pv(DATE+"T07:15:00Z",None),
+                            self.pv(DATE+"T08:00:00Z",80),
+                            self.pv(DATE+"T08:15:00Z",None)])
+        before=path.read_bytes()
+        report=self.legacy()
+        summary=report["sources"][0]["summary"]
+        continuity=summary["observed_continuity"]
+        self.assertEqual(continuity["sample_period_seconds"],900)
+        self.assertEqual(continuity["max_record_gap_seconds"],2700)
+        self.assertEqual(continuity["max_power_sample_gap_seconds"],3600)
+        self.assertEqual(continuity["utc_hour_record_counts"],[0]*7+[2,2]+[0]*15)
+        self.assertEqual(continuity["utc_hour_power_counts"],[0]*7+[1,1]+[0]*15)
+        self.assertEqual(continuity["zero_power_samples"],1)
+        self.assertEqual(continuity["before_first_record_seconds"],25200)
+        self.assertEqual(continuity["after_last_record_seconds"],56700)
+        self.assertFalse(summary["daily_coverage_verified"])
+        self.assertFalse(report["daily_coverage_verified"])
+        self.assertEqual(path.read_bytes(),before)
+
+    def test_pv_single_unavailable_record_has_no_measured_gap(self):
+        self.write_pv([self.pv(DATE+"T12:00:00Z",None)])
+        continuity=self.legacy()["sources"][0]["summary"]["observed_continuity"]
+        self.assertIsNone(continuity["max_record_gap_seconds"])
+        self.assertIsNone(continuity["max_power_sample_gap_seconds"])
+        self.assertEqual(sum(continuity["utc_hour_record_counts"]),1)
+        self.assertEqual(sum(continuity["utc_hour_power_counts"]),0)
+        self.assertEqual(continuity["zero_power_samples"],0)
+
     def test_pv_invalid_rows_are_not_silently_discarded(self):
         self.write([self.record(DATE+"T12:00:00Z",25)])
         first=self.pv(DATE+"T12:00:00Z",0)
