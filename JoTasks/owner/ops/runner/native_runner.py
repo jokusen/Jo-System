@@ -226,7 +226,7 @@ def installed_helper():
 
 
 def helper_process(op,*,stdout=subprocess.PIPE):
-    need(op in ("prepare","check","binary","candidate","relay","relay-codex"),"NATIVE_HELPER_OP")
+    need(op in ("prepare","check","binary","candidate","relay","relay-codex","relay-copilot","relay-mistral"),"NATIVE_HELPER_OP")
     return subprocess.Popen(["/usr/bin/python3","-ISB",installed_helper(),op],
         user=1000,group=1000,extra_groups=[],env=ENV,stdin=subprocess.PIPE,
         stdout=stdout,stderr=subprocess.PIPE)

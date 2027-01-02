@@ -133,7 +133,7 @@ def mistral_state_identity(root, *, owner):
         before=path.lstat()
         _mistral_need(stat.S_ISREG(before.st_mode) and before.st_uid==owner
              and before.st_nlink==1 and stat.S_IMODE(before.st_mode)==0o600 and 0<before.st_size<=4096)
-        with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),"rb") as stream:
+        with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK),"rb") as stream:
             _mistral_need(_mistral_identity(os.fstat(stream.fileno()))==_mistral_identity(before))
             value=stream.read(4097)
             _mistral_need(len(value)<=4096 and _mistral_identity(os.fstat(stream.fileno()))==_mistral_identity(before))

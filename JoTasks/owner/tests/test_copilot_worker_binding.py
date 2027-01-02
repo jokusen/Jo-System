@@ -83,3 +83,18 @@ class CopilotWorkerTests(unittest.TestCase):
                               stdout=subprocess.PIPE,stderr=subprocess.PIPE) as proc:
             with self.assertRaisesRegex(RuntimeError,"NATIVE_PROJECT_CAPTURE_OUTPUT_LIMIT"):
                 worker.capture_project(proc,stdout_limit=1024*1024)
+
+    def test_new_provider_relays_use_real_root_helper_allowlist(self):
+        original=subprocess.Popen
+        for provider,op in (("copilot","relay-copilot"),("mistral","relay-mistral")):
+            calls=[]
+            def real_child(args,**kwargs):
+                self.assertEqual(args,["/usr/bin/python3","-ISB","/synthetic/helper.py",op])
+                self.assertEqual((kwargs["user"],kwargs["group"],kwargs["extra_groups"]),(1000,1000,[]))
+                calls.append(op)
+                return original([sys.executable,"-I","-c","import sys; assert sys.stdin.buffer.readline()==b'/synthetic/stage/egress\\n'; sys.stdout.buffer.write(b'RELAY_READY\\n');sys.stdout.buffer.flush();sys.stdin.read()"],
+                                stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+            with self.subTest(provider=provider),patch.object(runner,"installed_helper",return_value="/synthetic/helper.py"),patch.object(runner.subprocess,"Popen",side_effect=real_child):
+                with runner.relay(Path("/synthetic/stage"),provider=provider):pass
+                self.assertEqual(calls,[op])
+            with self.assertRaises(ValueError):runner.helper_process("relay-other")

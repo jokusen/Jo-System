@@ -86,3 +86,26 @@ else:
             config.unlink()
             mechanism.write_text(json.dumps({"version":1,"ignore_shell_api_key":True,"mechanism":"api_key","source":"synthetic"}))
             with self.assertRaises(ValueError):r.state_identity(root,owner=os.getuid())
+
+    def test_mutable_metadata_fifo_race_is_nonblocking_and_rejected(self):
+        import json
+        from unittest.mock import patch
+        from ops.runner import native_systemd as profile
+        original=os.open
+        for name in ("auth_mechanism.json","config.toml"):
+            with self.subTest(name=name),tempfile.TemporaryDirectory() as d:
+                root=Path(d)
+                token=root/"oidc_tokens.json";token.write_bytes(b"synthetic-token");token.chmod(0o600)
+                mechanism=root/"auth_mechanism.json"
+                mechanism.write_text(json.dumps({"version":1,"ignore_shell_api_key":True,"mechanism":"oidc","source":"synthetic"}))
+                mechanism.chmod(0o600)
+                config=root/"config.toml";config.write_text('theme = "auto"\n');config.chmod(0o600)
+                target=root/name;opened=[]
+                def race(path,flags,*args,**kwargs):
+                    if Path(path)==target and not opened:
+                        self.assertTrue(flags&os.O_NONBLOCK,"mutable metadata must open nonblocking")
+                        opened.append(path);target.unlink();os.mkfifo(target,0o600)
+                    return original(path,flags,*args,**kwargs)
+                with patch.object(profile.os,"open",side_effect=race):
+                    with self.assertRaises(ValueError):profile.mistral_state_identity(root,owner=os.getuid())
+                self.assertEqual(opened,[target])

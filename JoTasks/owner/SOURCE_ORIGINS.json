@@ -790,14 +790,14 @@
     {
       "path": "ops/runner/native_runner.py",
       "original_sha256": "9b5580ec318032321987cba567a10a0fe3371b084c4a9890fec821d858d132ac",
-      "sha256": "f22cf4c03a8194d27903ead9533141982caec1a1883d3d2bdd6a3ae06d6f18ba",
+      "sha256": "d5b990b56d340023b199ae111a751571a8b60926593911f58c67c87afd8a67ad",
       "adapted": true,
       "license": "EUPL-1.2"
     },
     {
       "path": "ops/runner/native_systemd.py",
       "original_sha256": "fd5babd11aa5f93a03ffde030d658c429bf898959beb37d39f71ef0c732c2ea5",
-      "sha256": "02b1d1cd55a8a2d2c5526ecf172e8a284fa51d5a105614d1eccfb5c368321797",
+      "sha256": "22a36e1c63970989a59c53b9964547150ecd0a95079bfd3d6df1710498735a2a",
       "adapted": true,
       "license": "EUPL-1.2"
     },
@@ -1458,7 +1458,7 @@
     {
       "path": "tests/test_copilot_worker_binding.py",
       "original_sha256": null,
-      "sha256": "8e6304050895aead18488fbdf9dc64258e6dd6b468b91381ccbe6f5f6e99e57e",
+      "sha256": "65d8edaccefd495fc835e4f3ea928afd102032155a52a24052d02775dc18c9ee",
       "origin": "operator-authorized native Copilot and Mistral proposal owner integration; sanitized reference and synthetic regressions",
       "adapted": false,
       "license": "EUPL-1.2"
@@ -1900,7 +1900,7 @@
     {
       "path": "tests/test_mistral_runtime.py",
       "original_sha256": null,
-      "sha256": "2dd4458c55cc95afb6d28facf824a6ae37c4c33dc064c89ac2f37e7d7a6b2a93",
+      "sha256": "ce47f510985d481181e6f9e77ab15431726c7ddc0205e154d27939ade12929b9",
       "origin": "operator-authorized native Copilot and Mistral proposal owner integration; sanitized reference and synthetic regressions",
       "adapted": false,
       "license": "EUPL-1.2"
