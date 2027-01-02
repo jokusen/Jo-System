@@ -513,6 +513,14 @@
       "license": "EUPL-1.2"
     },
     {
+      "path": "mistral_proposal.py",
+      "original_sha256": null,
+      "sha256": "89f2da5c29aca73c9934f42389e1e885c019b1d2c5ba3460d96a9bf05e0da918",
+      "origin": "public native Mistral Vibe CLI proposal qualification; new original source and synthetic regressions",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
       "path": "ops/chatgpt_plan_signin.py",
       "original_sha256": "ac9a69c536094f5aefd20c4a527ce982cea8e2a14078ff04df5ea842401844a4",
       "sha256": "23462e1aaf0d1d248c08974412a84df7b5033ba3f0d74fdaff09017c9b51d72c",
@@ -1847,6 +1855,14 @@
       "original_sha256": "bf9e70ef4c64e6a56123ca212e499fa42d94358006d238689e81a5a586cb236e",
       "sha256": "9b386d21256d5ba99e8a6adb64109f097b0f0c8ab3fdad10406fdd109db33a11",
       "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_mistral_proposal.py",
+      "original_sha256": null,
+      "sha256": "746d6615b8eddce43d97d0ee803916cc75bc059b3b0a389293f9527bdad9f466",
+      "origin": "public native Mistral Vibe CLI proposal qualification; new original source and synthetic regressions",
+      "adapted": false,
       "license": "EUPL-1.2"
     },
     {
