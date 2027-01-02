@@ -330,3 +330,18 @@ und ältere Geräte brauchen gesonderte modellabhängige Adapter.
 Offizielle Schnittstellen: [Shelly Gen2+ Management](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Shelly/),
 [Gen1 HTTP API](https://shelly-api-docs.shelly.cloud/gen1/),
 [BLE-Komponente](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/BLE/).
+
+
+### Normale Steckdose lokal schalten
+
+Für bereits ausdrücklich in der privaten Registry als `general` eingestufte
+Shelly Plug M Gen3 (S3PL-30110EU) öffnet „Steckdose bedienen“ eine frische
+lokale Prüfung. Nur ein Ausgang 0, bekannte Gerätekennung, keine aktiven
+Zeitpläne, fremden Ausgänge, Skripte, Fehler, Auto-Timer oder Neustartbedarf.
+Die ausdrückliche Bestätigung gilt einmalig und nur zwei Minuten für die
+Auswahl und den beobachteten Zustand, die Gerätekonfiguration und Sitzung.
+Nur `Switch.Set` mit gewünschtem booleschen Zustand; kein Toggle, keine
+Timer-Parameter. Der Ausgang wird zurückgelesen. Ein unbekanntes Ergebnis
+wird nie wiederholt, und die physische Last oder ein Fremdeingriff kann
+nicht aus der LAN-Antwort ausgeschlossen werden. Keine automatische
+Rollenänderung; geschützte oder unzugeordnete Geräte bleiben unangetastet.
