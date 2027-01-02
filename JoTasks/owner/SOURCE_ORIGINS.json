@@ -182,6 +182,14 @@
       "public_review_fix": "JR-037"
     },
     {
+      "path": "copilot_proposal.py",
+      "original_sha256": null,
+      "sha256": "32f537ab52593059c626d8362b7e2e1c2d3fd9063d07f9b1f730e7330fc2c392",
+      "origin": "public native Copilot CLI proposal qualification; new original source and synthetic regressions",
+      "adapted": false,
+      "license": "EUPL-1.2"
+    },
+    {
       "path": "diagnostics/offline_http_metadata/response_metadata.py",
       "original_sha256": "d92f7d16d42385b2478a71f5cf3f186416422ebfb94e41d02b8231dea0d7622d",
       "sha256": "d92f7d16d42385b2478a71f5cf3f186416422ebfb94e41d02b8231dea0d7622d",
@@ -1413,6 +1421,14 @@
       "original_sha256": "f1810ab903749d1cd5c714848a096ad5e6e5d59e2f4d0f23300ec1a9c3587703",
       "sha256": "49547a9d7df80e311decf25339ddc9b1513af06eb86623de4718c483641ff6fd",
       "adapted": true,
+      "license": "EUPL-1.2"
+    },
+    {
+      "path": "tests/test_copilot_proposal.py",
+      "original_sha256": null,
+      "sha256": "1b2c652943b4f857c5a359fb2c732ae5abba7cbed3c2bf759e901baa1992ed63",
+      "origin": "public native Copilot CLI proposal qualification; new original source and synthetic regressions",
+      "adapted": false,
       "license": "EUPL-1.2"
     },
     {

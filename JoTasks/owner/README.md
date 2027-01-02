@@ -59,6 +59,8 @@ Die nächste ursprüngliche Version `c88732f` korrigiert die Anbieterauswahl fü
 
 Bei einem großen Jo-System-Katalog verwendet die Entwurfsplanung die im Auftrag ausdrücklich benannten Teilmodule sowie die gemeinsamen Testpfade. Der vollständige Quellbaum und alle bestehenden Berechtigungsprüfungen bleiben gebunden. Ein weiterhin zu großer oder unklarer Bereich wird abgelehnt, nicht abgeschnitten. Das gilt auch für Work; ein erneuter realer Anbieterlauf und eine produktive Installation sind gesondert nachzuweisen.
 
+Der Copilot-Vorschlagsparser prüft die begrenzte JSONL-Ausgabe der qualifizierten CLI 1.0.129 auf genau einen gebundenen, erfolgreichen Modellaufruf ohne Werkzeuge, Dateiänderungen oder BYOK. Erst die bestehende Owner- und Runner-Bindung kann eine Ausführung autorisieren; diese Quellergänzung aktiviert keinen Anbieter, keine Anmeldung und keine Netzfreigabe.
+
 Historische private Betriebsakten, Rohprotokolle, Konfigurationen,
 Schlüssel, Datenbanken, private Repository-Historie und Modelle fehlen
 bewusst. Die bisherigen öffentlich nutzbaren read-only Adapter im
