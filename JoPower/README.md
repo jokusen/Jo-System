@@ -718,3 +718,9 @@ is not authenticated source identity, and no missing fingerprint is invented.
 A malformed/mixed/out-of-order PV journal is still an invalid input. A complete
 structurally valid read can succeed without claiming that the PV journal has
 meter fingerprints; conventional meter fingerprint requirements are unchanged.
+The PV summary's `observed_continuity` separates recorded attempts and valid
+power samples in 24 UTC-hour bins, includes observed zero-power counts,
+maximum adjacent record and valid-power gaps (null without two samples), and
+elapsed seconds before/after the recorded day boundaries. These are observed
+journal diagnostics, not expected slot counts, daylight classification, or
+proof of continuous physical measurements; missing readings remain unknown.
