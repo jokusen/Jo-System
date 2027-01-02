@@ -60,13 +60,18 @@ def _meter_conflict(raw,row):
     return False
 
 
+def dependency_conflict(row,relay_raw,meter_raw):
+    """Known current BLE or JoPower dependency, irrespective of registry role."""
+    if relay_raw is not None:
+        gateways=_validate_config(json.loads(relay_raw,object_pairs_hook=_unique_pairs,parse_constant=_invalid_constant))
+        if _address(row["address"])[0] in {host for host,_ in gateways}:return True
+    return _meter_conflict(meter_raw,row)
+
+
 def _inspect(raw,relay_raw,meter_raw,slot,label):
     row=_selected(raw,slot,label)
     if row["role"]!="unassigned":raise ValueError("only unassigned devices")
-    if relay_raw is not None:
-        gateways=_validate_config(json.loads(relay_raw,object_pairs_hook=_unique_pairs,parse_constant=_invalid_constant))
-        if _address(row["address"])[0] in {host for host,_ in gateways}:raise ValueError("configured gateway")
-    if _meter_conflict(meter_raw,row):raise ValueError("configured meter")
+    if dependency_conflict(row,relay_raw,meter_raw):raise ValueError("configured dependency")
     t=_ReadOnlyTransport(row["address"],2.)
     info=t.call("Shelly.GetDeviceInfo");first=_identity(info,row["device_id"])
     if first is None or first[:2]!=(3,"S3PL-30110EU") or info.get("auth_en") is not False:raise ValueError("unsupported plug")

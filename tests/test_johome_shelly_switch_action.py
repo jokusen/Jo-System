@@ -74,3 +74,20 @@ class SwitchTests(unittest.TestCase):
  def test_unknown_or_mismatch_not_success(self):
   p=self.read();self.write_status=503;self.assertEqual(self.apply(p)[1]["state"],"outcome_unknown");self.assertNotEqual(self.apply(p)[0],200)
   p=self.read();self.write_status=200;self.no_readback=True;self.assertEqual(self.apply(p)[1]["state"],"verification_mismatch");self.assertEqual(len(self.writes()),2)
+
+ def test_new_dependency_after_preview_blocks_dispatch(self):
+  relay=self.path.with_name("relay.json");relay.write_text(json.dumps({"version":1,"gateways":["192.168.10.23"],"sensors":[]}));relay.chmod(0o600)
+  with patch.object(server,"RELAY_CONFIG",relay):
+   p=self.read()
+   relay.write_text(json.dumps({"version":1,"gateways":["127.0.0.1"],"sensors":[]}))
+   self.assertNotEqual(self.apply(p)[0],200)
+   self.assertNotEqual(self.post("/api/shelly-switch-read",{"slot":1,"label":"Plug"})[0],200)
+  self.assertEqual(self.writes(),[])
+
+ def test_disabled_meter_mapping_and_invalid_config_block_read(self):
+  meters=self.path.with_name("meters.json");meters.write_text(json.dumps({"format_version":1,"sources":[{"backend":"shelly_switch","base_url":"http://plug-example.fritz.box","device_id":"plug-example","enabled":False}]}));meters.chmod(0o600)
+  with patch.object(server,"SHELLY_POWER_SOURCES_CONFIG",meters):
+   self.assertNotEqual(self.post("/api/shelly-switch-read",{"slot":1,"label":"Plug"})[0],200)
+   meters.write_text("{}")
+   self.assertNotEqual(self.post("/api/shelly-switch-read",{"slot":1,"label":"Plug"})[0],200)
+  self.assertEqual(self.calls,[])

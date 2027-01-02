@@ -387,7 +387,7 @@ function scheduleTime(spec){
   if(match&&Number(match[1])<60&&Number(match[2])<24)return `Täglich ${match[2].padStart(2,"0")}:${match[1].padStart(2,"0")} Uhr (Gerätezeit)`;
   return spec;
 }
-const firmwareBlockerLabels={protected_role:"Geschützte Zuordnung",update_unsupported:"Update-Methode nicht bestätigt",stable_update_unknown:"Update-Status unbekannt",no_new_stable_version_reported:"Keine neue stabile Version gemeldet",multi_step_update:"Mehrstufiges Update gemeldet",restart_state_unknown:"Neustartstatus unbekannt",restart_required:"Neustart bereits erforderlich",schedule_unknown:"Zeitpläne nicht vollständig beurteilbar",firmware_schedule_active:"Firmware-Zeitplan bereits aktiv"};
+const firmwareBlockerLabels={protected_role:"Geschützte Zuordnung",configured_dependency:"Aktuell als Messgerät oder BLE-Gateway zugeordnet",update_unsupported:"Update-Methode nicht bestätigt",stable_update_unknown:"Update-Status unbekannt",no_new_stable_version_reported:"Keine neue stabile Version gemeldet",multi_step_update:"Mehrstufiges Update gemeldet",restart_state_unknown:"Neustartstatus unbekannt",restart_required:"Neustart bereits erforderlich",schedule_unknown:"Zeitpläne nicht vollständig beurteilbar",firmware_schedule_active:"Firmware-Zeitplan bereits aktiv"};
 function paintFirmwareMaintenance(box,d) {
   const f=d.firmware_maintenance;
   if(!f||f.update_enabled!==false||typeof f.current_version!=="string"||!/^([0-9a-f]{64})$/.test(f.binding||""))return;

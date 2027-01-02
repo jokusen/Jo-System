@@ -155,9 +155,10 @@ class FirmwareActions:
     def __init__(self):
         self.pending=None
 
-    def check(self,raw,slot,label,session,ledger):
+    def check(self,raw,slot,label,session,ledger,dependency_check):
         row=_selected(raw,slot,label)
         identity,version,reasons=_inspect(row)
+        if row["role"]=="general" and dependency_check(row):reasons.append("configured_dependency")
         ident=row["device_id"].casefold()
         attempts=ledger.load()
         if ident in attempts and identity[2]!=attempts[ident]:reasons.append("previous_outcome_unverified")
@@ -173,7 +174,7 @@ class FirmwareActions:
                     observed_at=datetime.now(timezone.utc).isoformat(),manufacturer_check=True,
                     control_enabled=False,device_authenticated=False)
 
-    def update(self,raw,slot,label,proof,load_disconnected,session,read_current,session_lock,still_authorized,ledger):
+    def update(self,raw,slot,label,proof,load_disconnected,session,read_current,session_lock,still_authorized,ledger,dependency_check):
         if type(proof) is not str or len(proof)>64 or load_disconnected is not True:raise ValueError("explicit confirmation required")
         p=self.pending
         if p is None or p[0]!=proof or p[1]!=session:raise ValueError("unknown or foreign confirmation")
@@ -181,15 +182,16 @@ class FirmwareActions:
         if time.monotonic()>=p[2] or hashlib.sha256(raw).digest()!=p[3] or (slot,label)!=p[4:6]:
             raise ValueError("stale confirmation")
         row=_selected(raw,slot,label)
+        if row["role"]!="general" or dependency_check(row):raise ValueError("protected or dependent device")
         identity,version,reasons=_inspect(row)
         if reasons or identity!=p[6] or version!=p[7]:
             raise ValueError("device or maintenance conditions changed")
         # A logout and command dispatch have a defined ordering. Hold no
         # session lock during preflight I/O; no retry on ambiguous delivery.
         with session_lock:
-            if not still_authorized() or time.monotonic()>=p[2] or read_current()!=raw:raise ValueError("selection or session changed")
+            if not still_authorized() or time.monotonic()>=p[2] or read_current()!=raw or dependency_check(row):raise ValueError("selection, session or dependency changed")
             ledger.reserve(row["device_id"].casefold(),identity[2],version)
-            if not still_authorized() or time.monotonic()>=p[2] or read_current()!=raw:raise ValueError("selection or session changed after reservation")
+            if not still_authorized() or time.monotonic()>=p[2] or read_current()!=raw or dependency_check(row):raise ValueError("selection, session or dependency changed after reservation")
             try:
                 reply=_exchange(row["address"],update=True)
                 accepted=(type(reply) is dict and type(reply.get("id")) is int and reply["id"]==1
