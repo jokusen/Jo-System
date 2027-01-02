@@ -61,6 +61,8 @@ Bei einem großen Jo-System-Katalog verwendet die Entwurfsplanung die im Auftrag
 
 Der Copilot-Vorschlagsparser prüft die begrenzte JSONL-Ausgabe der qualifizierten CLI 1.0.129 auf genau einen gebundenen, erfolgreichen Modellaufruf ohne Werkzeuge, Dateiänderungen oder BYOK. Erst die bestehende Owner- und Runner-Bindung kann eine Ausführung autorisieren; diese Quellergänzung aktiviert keinen Anbieter, keine Anmeldung und keine Netzfreigabe.
 
+Der Mistral-Vibe-Vorschlagsparser prüft die begrenzte JSON-Ausgabe der qualifizierten CLI 3.2.10 auf einen vollständig gebundenen, werkzeuglosen Antwortzug. Die äußere Owner-/Runner-Isolation, genaue Anmeldeberechtigung und der tatsächliche Free-Tarif mit deaktiviertem Mehrverbrauch müssen getrennt nachgewiesen sein. Der Parser gibt nur das untrusted JSON-Ergebnis zurück; Gesprächs- und Reasoning-Daten bleiben privat. Er klassifiziert keine Kontingenterschöpfung und aktiviert keinen Anbieter.
+
 Historische private Betriebsakten, Rohprotokolle, Konfigurationen,
 Schlüssel, Datenbanken, private Repository-Historie und Modelle fehlen
 bewusst. Die bisherigen öffentlich nutzbaren read-only Adapter im
