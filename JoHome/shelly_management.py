@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import re
+from ipaddress import IPv4Address
+from math import isfinite
 from JoPower.shelly_local import _address, _ReadOnlyTransport
 
 MAX_DEVICES=16
@@ -80,17 +82,22 @@ def _capabilities(methods,components,switches):
                 bthome_enrollment="bthome" in components and supports("BTHome.AddDevice"))
 
 
+def _methods(transport):
+    methods=transport.call("Shelly.ListMethods").get("methods")
+    if (type(methods) is not list or not 1<=len(methods)<=2048
+            or any(type(m) is not str or not _METHOD.fullmatch(m) for m in methods)
+            or len(set(methods))!=len(methods)):
+        raise ValueError("method list")
+    return set(methods)
+
+
 def _capture_one(row):
     result=_base(row)
     transport=_ReadOnlyTransport(row["address"],2.0)
     try:
         first=_identity(transport.call("Shelly.GetDeviceInfo"),row["device_id"])
         if first is None: return dict(result,state="identity_mismatch")
-        methods=transport.call("Shelly.ListMethods").get("methods")
-        if (type(methods) is not list or not 1<=len(methods)<=2048
-                or any(type(m) is not str or not _METHOD.fullmatch(m) for m in methods)
-                or len(set(methods))!=len(methods)):
-            raise ValueError("method list")
+        methods=_methods(transport)
         status=transport.call("Shelly.GetStatus")
         second=_identity(transport.call("Shelly.GetDeviceInfo"),row["device_id"])
         if first!=second: return dict(result,state="identity_mismatch")
@@ -123,8 +130,144 @@ def _capture_one(row):
 def capture(config):
     """One manual, bounded-size read of each configured endpoint; no retries."""
     rows=validate_registry(config)
-    results=[_capture_one(row) for row in rows]
+    results=[dict(_capture_one(row),registry_slot=index) for index,row in enumerate(rows,1)]
     valid=sum(r["state"]=="ok" for r in results)
     return dict(schema="johome.shelly-device-inventory/v1",observed_at=datetime.now(timezone.utc).isoformat(),
                 state="ok" if valid==len(rows) else "partial" if valid else "unavailable",
                 device_count=len(rows),devices_valid=valid,devices=results,control_enabled=False)
+
+
+# Explicit, non-transferrable read-only selection. Settings are never RPC
+# arguments supplied by the browser. Snapshot data has no write authority.
+_WIFI_STATES={"disconnected","connecting","connected","got ip"}
+_INITIAL_STATES={"off","on","restore_last","match_input"}
+_INPUT_MODES={"momentary","follow","flip","detached","activate"}
+_TIMESPEC=re.compile(r"[0-9A-Za-z*?,/#@:+\- ]{1,100}\Z")
+
+
+def _enum(value,choices):
+    return value if type(value) is str and value in choices else None
+
+
+def _boolean(value):return value if type(value) is bool else None
+
+
+def _delay(value):
+    return value if type(value) in (int,float) and 0<=value<=31_536_000 and isfinite(value) else None
+
+
+def _network(status):
+    wifi=status.get("wifi");eth=status.get("eth")
+    wifi=wifi if type(wifi) is dict else {}
+    rssi=wifi.get("rssi")
+    ip=eth.get("ip") if type(eth) is dict else None
+    present=None
+    if type(eth) is dict:
+        if ip is None:present=False
+        elif type(ip) is str:
+            try:present=not IPv4Address(ip).is_unspecified
+            except ValueError:pass
+    return dict(wifi_status=_enum(wifi.get("status"),_WIFI_STATES),
+                wifi_rssi_dbm=rssi if type(rssi) is int and -120<=rssi<=0 else None,
+                ethernet_address_present=present)
+
+
+def _optional(supported,fetch,normalize,failed):
+    if not supported:return dict(failed,state="unsupported")
+    try:return dict(normalize(fetch()),state="ok")
+    except OSError:return dict(failed,state="unavailable")
+    except (ValueError,TypeError,OverflowError,RecursionError):return dict(failed,state="invalid_response")
+
+
+def _cloud_config(raw,connected):
+    if type(raw.get("enable")) is not bool:raise ValueError("cloud config")
+    return dict(enabled=raw["enable"],connected=connected)
+
+
+def _switch_settings(transport,channels):
+    if len(channels)>8:raise ValueError("too many switch channels")
+    result=[]
+    for channel in channels:
+        raw=transport.call("Switch.GetConfig",channel)
+        if type(raw.get("id")) is not int or raw["id"]!=channel:raise ValueError("switch identity mismatch")
+        result.append(dict(id=channel,initial_state=_enum(raw.get("initial_state"),_INITIAL_STATES),
+                           auto_on=_boolean(raw.get("auto_on")),auto_off=_boolean(raw.get("auto_off")),
+                           auto_on_delay_s=_delay(raw.get("auto_on_delay")),auto_off_delay_s=_delay(raw.get("auto_off_delay")),
+                           input_mode=_enum(raw.get("in_mode"),_INPUT_MODES)))
+    return dict(channels=result)
+
+
+_CRON_WORDS={"JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC","SUN","MON","TUE","WED","THU","FRI","SAT","L","W"}
+
+
+def _schedule_expression(spec):
+    if len(spec.split())==6 and all(word.upper() in _CRON_WORDS for word in re.findall(r"[A-Za-z]+",spec)):
+        return spec
+    if re.fullmatch(r"@sun(?:rise|set)(?:[+-][0-9]{1,5}[hms]?)?",spec):return spec
+    return None
+
+
+def _schedule_action(call):
+    method=call.get("method")
+    if method=="Shelly.Update":
+        params=call.get("params")
+        stage=params.get("stage") if type(params) is dict and "url" not in params else None
+        return "firmware_stable" if stage=="stable" else "firmware_beta" if stage=="beta" else "firmware_other"
+    if method in ("Switch.Set","Switch.Toggle"):return "switch"
+    if method in ("Shelly.CheckForUpdate","Sys.CheckForUpdate"):return "firmware_check"
+    if method in ("Script.Start","Script.Stop"):return "script"
+    return "other"
+
+
+def _schedule_settings(raw):
+    jobs=raw.get("jobs")
+    if type(jobs) is not list or len(jobs)>64:raise ValueError("schedule list")
+    seen=set();rows=[]
+    for job in jobs:
+        if type(job) is not dict:raise ValueError("schedule row")
+        ident=job.get("id");enabled=job.get("enable");spec=job.get("timespec");calls=job.get("calls")
+        if (type(ident) is not int or not 0<=ident<=65535 or ident in seen or type(enabled) is not bool
+                or type(spec) is not str or not _TIMESPEC.fullmatch(spec) or type(calls) is not list or len(calls)>64
+                or any(type(call) is not dict for call in calls)):
+            raise ValueError("schedule fields")
+        seen.add(ident);rows.append(dict(id=ident,enabled=enabled,timespec=_schedule_expression(spec),call_count=len(calls),actions=[_schedule_action(call) for call in calls]))
+    return dict(jobs=sorted(rows,key=lambda x:x["id"]))
+
+
+def capture_settings(config,slot,label):
+    """One specifically selected registry member's sanitized settings; no writes.
+
+    Slot plus unchanged unique label prevent an accidental read of a reordered
+    device. Registry is trusted local operator config, but the reported device
+    identity is rechecked. Schedule calls are classified into fixed labels; raw methods/parameters are never exported.
+    """
+    rows=validate_registry(config)
+    if type(slot) is not int or not 1<=slot<=len(rows) or type(label) is not str or rows[slot-1]["label"]!=label:
+        raise ValueError("stale device selection")
+    row=rows[slot-1];transport=_ReadOnlyTransport(row["address"],2.0)
+    base=dict(schema="johome.shelly-device-settings/v1",registry_slot=slot,label=label,role=row["role"],
+              state="unavailable",reported_identity_match=False,device_authenticated=False,control_enabled=False,
+              cloud=None,network=None,switches=None,schedules=None)
+    try:
+        first=_identity(transport.call("Shelly.GetDeviceInfo"),row["device_id"])
+        if first is None:return dict(base,state="identity_mismatch")
+        methods=_methods(transport);status=transport.call("Shelly.GetStatus")
+        cloud_state=status.get("cloud");connected=_boolean(cloud_state.get("connected")) if type(cloud_state) is dict else None
+        cloud=_optional("Cloud.GetConfig" in methods and type(cloud_state) is dict,
+                       lambda:transport.call("Cloud.GetConfig"),lambda raw:_cloud_config(raw,connected),
+                       dict(enabled=None,connected=connected))
+        channels=[]
+        for k,v in status.items():
+            match=_COMPONENT.fullmatch(k)
+            if match and match[1]=="switch" and match[2] is not None and type(v) is dict:
+                channel=int(match[2])
+                if channel<=255 and type(v.get("id")) is int and v["id"]==channel:channels.append(channel)
+        switch=_optional("Switch.GetConfig" in methods and bool(channels),lambda:_switch_settings(transport,sorted(channels)),lambda raw:raw,dict(channels=None))
+        schedule=_optional("Schedule.List" in methods,lambda:transport.call("Schedule.List"),_schedule_settings,dict(jobs=None))
+        second=_identity(transport.call("Shelly.GetDeviceInfo"),row["device_id"])
+        if first!=second:return dict(base,state="identity_mismatch")
+        good=not any(section["state"] in ("invalid_response","unavailable") for section in (cloud,switch,schedule))
+        return dict(base,state="ok" if good else "partial",reported_identity_match=True,network=_network(status),
+                    cloud=cloud,switches=switch,schedules=schedule,observed_at=datetime.now(timezone.utc).isoformat())
+    except OSError:return base
+    except (ValueError,TypeError,OverflowError,RecursionError):return dict(base,state="invalid_response")

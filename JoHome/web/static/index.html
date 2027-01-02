@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/app.css?v=6">
   <title>JoHome · Zuhause im Blick</title>
   <script src="/temperature-charts.js?v=5" defer></script>
-  <script src="/app.js?v=16" defer></script>
+  <script src="/app.js?v=17" defer></script>
 </head>
 <body>
   <header class="top">
@@ -205,6 +205,12 @@
         <div class="data-heading"><div><div class="eyebrow">Lokale Geräteverwaltung</div><h2>Shelly-Geräte</h2></div><button type="button" id="shelly-device-refresh">Geräte aktualisieren</button></div>
         <p id="shelly-device-status" role="status" class="sub">Geräte noch nicht abgefragt.</p>
         <div id="shelly-device-list" class="grid"></div>
+        <section id="shelly-settings-panel" class="card" hidden aria-labelledby="shelly-settings-title">
+          <h2 id="shelly-settings-title">Geräte-Einstellungen</h2>
+          <p id="shelly-settings-status" class="sub" role="status">Einstellungen noch nicht abgefragt.</p>
+          <div id="shelly-settings-list" class="details-grid"></div>
+          <p class="sub">Nur lesende Momentaufnahme, keine Änderungen. Zeitpläne verwenden die Uhrzeit des Geräts; Aufrufe werden nur nach Art zusammengefasst.</p>
+        </section>
         <h2>BLU-Sensoren · lokal empfangen</h2>
         <p id="shelly-sensor-status" class="sub" role="status">Sensoren noch nicht abgefragt.</p>
         <div id="shelly-sensor-list" class="details-grid"></div>

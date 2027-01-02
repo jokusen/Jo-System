@@ -20,8 +20,8 @@ from .telemetry_summary import _unique_pairs, _invalid_constant
 _LOCAL = tuple(IPv4Network(net) for net in
                ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8"))
 _MAX_RESPONSE = 65536
-_DEVICE_READS = {"Shelly.GetDeviceInfo", "Shelly.ListMethods", "Shelly.GetStatus"}
-_METHODS = _DEVICE_READS | {"Switch.GetStatus", "EM.GetStatus", "EMData.GetStatus"}
+_DEVICE_READS = {"Shelly.GetDeviceInfo", "Shelly.ListMethods", "Shelly.GetStatus", "Cloud.GetConfig", "Schedule.List"}
+_METHODS = _DEVICE_READS | {"Switch.GetStatus", "Switch.GetConfig", "EM.GetStatus", "EMData.GetStatus"}
 
 
 def _address(address):

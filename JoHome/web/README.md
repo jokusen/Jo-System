@@ -134,7 +134,7 @@ nutzt keine Ersatzquelle; ein nicht passender Antwortdatensatz leert die
 Ansicht. Zeitbasis und Messlücken sind beschriftet. Der Umschalter steuert
 weder die Datenerfassung noch die Geräte oder Cloud-Verbindung.
 
-## Shelly-Geräteverwaltung (erste lesende Ausbaustufe)
+## Shelly-Geräteverwaltung (lesende Ausbaustufe)
 
 Die optionale private Datei wird wie andere JoHome-Konfigurationen nur mit
 Eigentümerzugriff (0600) akzeptiert. `device_id`, IP und Beschriftungen sind
@@ -149,8 +149,8 @@ Beispielschema (alle Gerätewerte sind fiktiv):
 Rollen: `general`, `house_main`, `ev_charging`, `jolab_power`, `ble_gateway`.
 Nur `general` kann künftig als normaler Schaltkandidat dienen; keine Rolle
 ist eine Schaltfreigabe. Bis zu 16 explizite, deduplizierte lokale IPv4-Ziele.
-Kein URL-/RPC-Proxy, DNS oder Weiterleitungen. Fest begrenzte GET-Methoden
-`Shelly.GetDeviceInfo`, `Shelly.ListMethods` und `Shelly.GetStatus`; die
+Kein URL-/RPC-Proxy, DNS oder Weiterleitungen. Geräteinventar verwendet
+fest begrenzte GET-Methoden `Shelly.GetDeviceInfo`, `Shelly.ListMethods` und `Shelly.GetStatus`; die
 Geräte-ID wird vor/nach der Beobachtung verglichen. Der Socket-Timeout gilt
 je blockierender Operation; eine gleichzeitig laufende Inventur wird nicht
 wiederholt. Kein regelmäßiger Geräteverwaltungs-Poll. Gen2+ ist der erste
@@ -160,6 +160,24 @@ Fähigkeiten, Komponenten, Schaltzustände, Firmware und vorhandene stabile
 Update-Meldung (kein Update-Check auf dem Gerät), aber keine Geräte-/IP-ID,
 Rohkonfiguration, WLAN-Daten, Update-URL oder Zugangsdaten. Die Zuordnung
 über lokales HTTP ist keine kryptografische Authentifizierung.
+
+**Einstellungen anzeigen** fragt nur das ausgewählte Gerät ab. Der geschützte
+Endpunkt `/api/shelly-device-settings` nimmt ausschließlich den aktuellen
+Registry-Slot und das dazugehörige unveränderte Label an, keine Adresse oder
+RPC-Methode. Geräte-ID und Firmware werden vor/nach der Abfrage verglichen.
+Zusätzlich zu `Shelly.GetStatus` werden nur die gemeldeten, fest erlaubten
+`Cloud.GetConfig`, `Switch.GetConfig` (beobachtete Komponenten, maximal acht)
+und `Schedule.List` genutzt. Angezeigt werden Cloud aktiviert versus verbunden,
+WLAN-Zustand/Signal und Ethernet-Adressvorhandensein (keine IP/SSID),
+Wiederanlauf- und Automatik-Zustände der Schalter sowie gemeldete Zeitpläne.
+Zeitpläne enthalten ID, Aktivierung, darstellbaren Zeit-Ausdruck, Anzahl und
+feste Kategorien der Aufrufe (z. B. stabiles Firmware-Update); keine freien
+Methodennamen, Parameter, eigenen Firmware-URLs, Passwörter oder rohen
+Konfigurationsdaten. Unbekannte Ausdrucksformen bleiben unbekannt. Die Zeit
+ist Gerätezeit; aus der Anzeige folgt weder ein ausgeführtes Update noch eine
+Freigabe. Teilweise nicht lesbare Einstellungen werden separat markiert,
+fehlende Werte nicht als aus/leer umgedeutet. Kein Hintergrundabruf oder
+automatisches Schreiben.
 
 Die Maske ist weiterhin ausschließlich lesend. Die bereits bestehenden
 Meter- und BLU-Beobachtungswege laufen getrennt unverändert; die Maske
