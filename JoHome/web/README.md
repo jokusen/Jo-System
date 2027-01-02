@@ -248,6 +248,33 @@ und die physische Abtrennungserklärung an. Nicht unterstützte Modelle
 und geschützte Energie-/BLE-Rollen behalten den lesenden Weg.
 Hersteller: [CheckForUpdate und Update](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Shelly/#shellycheckforupdate).
 
+**LED-Anzeige einrichten** ist die erste konkrete lokale Konfigurationsaktion
+für Plug M Gen3 (S3PL-30110EU). Ausdrücklich auswählbar sind Kontrollleuchten-
+Modus (Leistung, Schaltzustand, aus) und Nachtmodus mit Aktivierung,
+Helligkeit 0–100 % und eindeutigem Zeitfenster in Gerätezeit (bei deaktiviertem Nachtmodus auch kein Zeitfenster). Die ältere tatsächlich beobachtete Gen3-Firmware meldet die beiden Methoden kleingeschrieben als `plugs_ui.GetConfig/SetConfig`, ganzzahlige Helligkeit als Float und bei deaktiviertem Nachtmodus ein leeres Fenster; beide dokumentierten/erprobten Schreibweisen werden strikt ausgewählt. Sie wirkt
+ausschließlich auf `PLUGS_UI.leds`, nicht auf den Relaisausgang, dessen
+Tasterkonfiguration, Leistungsmessung, BLE, Netzwerk, Cloud oder Zeitpläne.
+Auch bei einem geschützten Plug ist nur diese abgegrenzte optische
+Einstellung verfügbar. Keine automatisch ausgelöste Änderung.
+
+Eine authentifizierte konkrete Leseauswahl bindet Slot, Label, Gerätekennung,
+Firmware, gesamte gelesene PLUGS_UI-Konfiguration und Registry an die
+aktuelle Anmeldung (einmalig, zwei Minuten). Übernommen wird erst nach
+expliziter Auswahl der LED-Werte und erneut bestätigter Identität und
+Konfiguration. Der feste `PLUGS_UI.SetConfig`-Aufruf enthält ausschließlich
+`config.leds.mode` und `config.leds.night_mode`; kein freier RPC oder
+allgemeines Konfigurationsobjekt. Der vorhandene Herstellervertrag ändert
+nur die übergebenen Felder. Nach einer bestätigten Antwort werden die
+gesamte PLUGS_UI-Konfiguration und Identität erneut verglichen (einschließlich
+unveränderter Taster-/Farbparameter, die nicht an den Browser ausgegeben
+werden). Abweichung oder Transportfehler sind nicht bestätigt; bei
+gemeldetem Neustartbedarf erfolgt kein Neustart. Keine Wiederholung,
+kein automatischer Rollback. Die zwei Same-Origin-JSON-POST-Routen
+`/api/shelly-led-read` und `/api/shelly-led-set` haben feste Felder.
+Andere Modelle oder nicht bestätigte Zugriffsmöglichkeiten bleiben
+unverändert. Siehe [Plug M Gen3](https://shelly-api-docs.shelly.cloud/gen2/Devices/Gen3/ShellyPlugMG3/#plugs_ui)
+und [Komponentenkonfiguration](https://shelly-api-docs.shelly.cloud/gen2/General/ComponentConcept/#configuration).
+
 **Geräte finden** nutzt auf Wunsch eine begrenzte lokale DNS-SD/mDNS-Suche
 mit vorhandenem `/usr/bin/avahi-browse` (`_shelly._tcp` und Shelly-spezifische
 `_http._tcp`, zwei begrenzte Abrufe ohne Shell). Gibt es das Werkzeug oder
@@ -289,7 +316,7 @@ Kein Ändern der Gerätekonfiguration oder der Mess-/BLE-Zuordnung, kein
 Automatismus für Cloud, Firmware oder Schaltlasten. Nicht erreichbare und
 authentifizierungspflichtige Geräte müssen gesondert behandelt werden.
 
-Abseits der ausdrücklich beschriebenen, eng begrenzten Firmware-Einzelaktion bleiben **Gerätezugriffe** lesend. Die bereits bestehenden
+Abseits der ausdrücklich beschriebenen, eng begrenzten Firmware- und LED-Einzelaktionen bleiben **Gerätezugriffe** lesend. Die bereits bestehenden
 Meter- und BLU-Beobachtungswege laufen getrennt unverändert; die Maske
 verwendet für BLU den expliziten geschützten Endpunkt `/api/shelly-sensors`
 mit derselben lokalen Klimaquelle ohne Cloud-Fallback. Spätere
