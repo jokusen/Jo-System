@@ -16,8 +16,8 @@ class ManagementTests(unittest.TestCase):
     def setUp(self):
         self.paths=[]
         self.info={"id":"fictional-device", "gen":3,"model":"EXAMPLE","ver":"1.0.0","auth_en":False,"mac":"PRIVATE-MAC"}
-        self.methods={"methods":["Shelly.GetStatus","Shelly.GetConfig","Shelly.Update","Shelly.CheckForUpdate","Cloud.SetConfig","Switch.Set","Switch.SetConfig","Sys.CreateBackup","Schedule.List","BTHome.AddDevice","HTTP.POST"]}
-        self.status={"cloud":{"connected":True},"sys":{"available_updates":{"stable":{"version":"1.1.0","url":"PRIVATE-URL"},"beta":{"version":"2.0.0"}}},"switch:0":{"id":0,"output":False},"em:0":{"id":0},"wifi":{"ssid":"PRIVATE-WIFI"},"bthome":{},"unknown:0":{"secret":"PRIVATE-RAW"}}
+        self.methods={"methods":["Shelly.GetStatus","Shelly.GetConfig","Shelly.Update","Shelly.CheckForUpdate","Cloud.SetConfig","Wifi.SetConfig","Eth.SetConfig","Sys.SetConfig","Switch.Set","Switch.SetConfig","Sys.CreateBackup","Schedule.List","BTHome.AddDevice","HTTP.POST"]}
+        self.status={"cloud":{"connected":True},"sys":{"available_updates":{"stable":{"version":"1.1.0","url":"PRIVATE-URL"},"beta":{"version":"2.0.0"}}},"switch:0":{"id":0,"output":False},"em:0":{"id":0},"wifi":{"ssid":"PRIVATE-WIFI"},"eth":{},"bthome":{},"unknown:0":{"secret":"PRIVATE-RAW"}}
         owner=self
         class Handler(BaseHTTPRequestHandler):
             def log_message(self,*args): pass
@@ -48,6 +48,7 @@ class ManagementTests(unittest.TestCase):
         self.assertIs(row["cloud_connected"],True);self.assertEqual(row["switch_channels"],[{"id":0,"output":False}])
         self.assertTrue(row["capabilities"]["firmware_update"]);self.assertTrue(row["capabilities"]["switch"])
         self.assertTrue(row["capabilities"]["cloud_config"]);self.assertTrue(row["capabilities"]["backup"])
+        self.assertTrue(row["capabilities"]["wifi_config"]);self.assertTrue(row["capabilities"]["ethernet_config"]);self.assertTrue(row["capabilities"]["system_config"])
         self.assertTrue(row["capabilities"]["bthome_enrollment"]);self.assertFalse(row["capabilities"]["restore"])
         self.assertFalse(row["control_enabled"]);self.assertFalse(row["device_authenticated"])
         for secret in (self.address,"fictional-device","PRIVATE-MAC","PRIVATE-URL","PRIVATE-WIFI","PRIVATE-RAW","HTTP.POST","2.0.0"):

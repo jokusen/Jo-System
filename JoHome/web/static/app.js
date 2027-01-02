@@ -332,7 +332,7 @@ function paintData(d) {
   if(d.jobs) for(const [s,n] of Object.entries(d.jobs.states||{})) if(n>0&&dataStates[s]) $("data-jobs").append(detail(dataStates[s],number(n)));
 }
 const shellyDeviceStates={ok:"Lokal erreichbar",unavailable:"Nicht erreichbar",identity_mismatch:"Gerätezuordnung stimmt nicht",invalid_response:"Ungültige oder nicht unterstützte Antwort"};
-const shellyFeatures={configuration:"Konfiguration lesen",firmware_update:"Firmware-Update",cloud_config:"Cloud-Einstellung",switch:"Schalten",switch_config:"Schaltkonfiguration",wifi_config:"WLAN-Einrichtung",backup:"Sichern",restore:"Wiederherstellen",schedule_read:"Zeitpläne lesen",schedule_create:"Zeitpläne anlegen",bthome_enrollment:"BTHome koppeln"};
+const shellyFeatures={configuration:"Konfiguration lesen",firmware_update:"Firmware-Update",cloud_config:"Cloud-Einstellung",switch:"Schalten",switch_config:"Schaltkonfiguration",wifi_config:"WLAN-Einrichtung",ethernet_config:"Ethernet-Einstellung",system_config:"Systemeinstellungen",backup:"Sichern",restore:"Wiederherstellen",schedule_read:"Zeitpläne lesen",schedule_create:"Zeitpläne anlegen",bthome_enrollment:"BTHome koppeln"};
 function paintShellyDevices(d) {
   const box=$("shelly-device-list");box.replaceChildren();
   if(!Array.isArray(d?.devices)) {$("shelly-device-status").textContent="Geräte nicht eingerichtet oder aktuell nicht erreichbar.";return;}

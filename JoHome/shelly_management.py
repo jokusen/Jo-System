@@ -72,7 +72,9 @@ def _capabilities(methods,components,switches):
                 cloud_config="cloud" in components and supports("Cloud.SetConfig"),
                 switch=bool(switches) and supports("Switch.Set"),
                 switch_config="switch" in components and supports("Switch.SetConfig"),
-                wifi_config="wifi" in components and supports("WiFi.SetConfig"),
+                wifi_config="wifi" in components and supports("Wifi.SetConfig"),
+                ethernet_config="eth" in components and supports("Eth.SetConfig"),
+                system_config="sys" in components and supports("Sys.SetConfig"),
                 backup=supports("Sys.CreateBackup"),restore=supports("Sys.RestoreBackup"),
                 schedule_read=supports("Schedule.List"),schedule_create=supports("Schedule.Create"),
                 bthome_enrollment="bthome" in components and supports("BTHome.AddDevice"))
