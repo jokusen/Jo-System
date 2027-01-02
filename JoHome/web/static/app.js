@@ -18,6 +18,7 @@ let shellyFirmwareBaseline = null;
 let shellyFirmwareView = 0;
 let shellyLedView = 0;
 let shellySwitchView = 0;
+let shellyRoleView = 0;
 
 function selectWorkspace(view) {
   const options = ["house","heating","data","shelly"];
@@ -555,6 +556,41 @@ function paintShellySwitch(box,d){
     finally{busy=false;if(show())read.disabled=false;}
   });
 }
+function paintShellyRole(box,d){
+  if(d.role!=="unassigned"||d.role_assignment_candidate!==true)return;
+  const epoch=sessionEpoch,gen=shellySettingsGeneration,view=++shellyRoleView;
+  const current=()=>epoch===sessionEpoch&&gen===shellySettingsGeneration&&view===shellyRoleView&&!$("dashboard").hidden&&!$("workspace-shelly").hidden;
+  const title=document.createElement("h3");title.textContent="Gerätezuordnung";
+  const read=document.createElement("button");read.type="button";read.textContent="Als normale Steckdose einrichten";
+  const panel=document.createElement("div");box.append(title,read,panel);
+  let busy=false,request=0;
+  read.addEventListener("click",async()=>{
+    if(!current()||busy)return;
+    const run=++request,show=()=>current()&&request===run;
+    busy=true;read.disabled=true;panel.replaceChildren(detail("Gerätezuordnung","Prüfe Eignung …"));
+    try{
+      const data=await enrollmentPost("/api/shelly-role-preview",{slot:d.registry_slot,label:d.label},epoch);
+      if(!show())return;
+      if(data?.state!=="candidate"||data.registry_slot!==d.registry_slot||data.label!==d.label||data.role!=="unassigned"||data.control_enabled!==false||typeof data.proof!=="string")throw Error("Ungültige Zuordnung");
+      const button=document.createElement("button");button.type="button";button.textContent="Nur gewöhnliche Last – Rolle speichern";
+      const msg=document.createElement("p");msg.textContent="Bestätige nur eine gewöhnliche, unkritische Verbrauchersteckdose, die nicht als BLE-Gateway, Zähler, Wallbox-, Heizungs-, PC- oder sonstige abhängige Versorgung dient. Externe Verwendungen musst du selbst ausschließen. Ändert nur die Zuordnung in JoHome, keine Geräteeinstellung.";
+      panel.replaceChildren(msg,button);
+      let used=false;
+      button.addEventListener("click",async()=>{
+        if(!show()||busy||used)return;
+        used=true;busy=true;button.disabled=true;read.disabled=true;
+        try{
+          const r=await enrollmentPost("/api/shelly-role-general",{slot:d.registry_slot,label:d.label,proof:data.proof,ordinary_load_only:true},epoch);
+          if(!show())return;
+          if(r?.state!=="classified"||r.registry_slot!==d.registry_slot||r.label!==d.label||r.role!=="general"||r.control_enabled!==false)throw Error("Ungültige Antwort");
+          await openShellySettings(d.registry_slot,d.label);
+        }catch(_){if(show())panel.replaceChildren(detail("Gerätezuordnung","Nicht bestätigt. Bitte erneut lesen; kein automatischer Wiederholungsversuch."));}
+        finally{busy=false;if(show())read.disabled=false;}
+      });
+    }catch(_){if(show())panel.replaceChildren(detail("Gerätezuordnung","Gerät nicht für diese Rolle qualifiziert."));}
+    finally{busy=false;if(show())read.disabled=false;}
+  });
+}
 function paintShellySettings(d) {
   const box=$("shelly-settings-list");box.replaceChildren();
   if(!["ok","partial"].includes(d?.state)||d.reported_identity_match!==true||d.control_enabled!==false){$("shelly-settings-status").textContent="Einstellungen nicht verfügbar oder Gerätezuordnung nicht bestätigt.";return;}
@@ -572,6 +608,7 @@ function paintShellySettings(d) {
   paintFirmwareMaintenance(box,d);
   paintShellyLed(box,d);
   paintShellySwitch(box,d);
+  paintShellyRole(box,d);
 }
 function openShellySettings(slot,label) {
   if($("dashboard").hidden||$("workspace-shelly").hidden||!Number.isInteger(slot)||slot<1||slot>16||typeof label!=="string")return Promise.resolve();

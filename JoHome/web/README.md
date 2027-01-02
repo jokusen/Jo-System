@@ -147,7 +147,7 @@ Beispielschema (alle Gerätewerte sind fiktiv):
 ```
 
 Rollen: `general`, `house_main`, `ev_charging`, `jolab_power`, `ble_gateway`, `unassigned`.
-Nur `general` kann künftig als normaler Schaltkandidat dienen; keine Rolle
+Nur `general` kann als normaler Schaltkandidat dienen; keine Rolle
 ist eine Schaltfreigabe. Bis zu 16 explizite, deduplizierte lokale IPv4-Ziele.
 Kein URL-/RPC-Proxy, DNS oder Weiterleitungen. Geräteinventar verwendet
 fest begrenzte GET-Methoden `Shelly.GetDeviceInfo`, `Shelly.ListMethods` und `Shelly.GetStatus`; die
@@ -316,7 +316,7 @@ Kein Ändern der Gerätekonfiguration oder der Mess-/BLE-Zuordnung, kein
 Automatismus für Cloud, Firmware oder Schaltlasten. Nicht erreichbare und
 authentifizierungspflichtige Geräte müssen gesondert behandelt werden.
 
-Abseits der ausdrücklich beschriebenen, eng begrenzten Firmware- und LED-Einzelaktionen bleiben **Gerätezugriffe** lesend. Die bereits bestehenden
+Abseits der ausdrücklich beschriebenen, eng begrenzten Firmware-, LED- und Schalt-Einzelaktionen bleiben **Gerätezugriffe** lesend. Die bereits bestehenden
 Meter- und BLU-Beobachtungswege laufen getrennt unverändert; die Maske
 verwendet für BLU den expliziten geschützten Endpunkt `/api/shelly-sensors`
 mit derselben lokalen Klimaquelle ohne Cloud-Fallback. Spätere
@@ -345,3 +345,18 @@ Timer-Parameter. Der Ausgang wird zurückgelesen. Ein unbekanntes Ergebnis
 wird nie wiederholt, und die physische Last oder ein Fremdeingriff kann
 nicht aus der LAN-Antwort ausgeschlossen werden. Keine automatische
 Rollenänderung; geschützte oder unzugeordnete Geräte bleiben unangetastet.
+
+
+### Neue normale Steckdose klassifizieren
+
+Nach geschützter Aufnahme als `unassigned` kann ein unterstützter Plug M Gen3
+ausdrücklich als gewöhnlicher Verbraucher eingestuft werden. Nur diese eine
+Rollenänderung zu `general` ist zulässig; alle anderen bestehenden Rollen
+bleiben unveränderbar. Identität, Komponenten, Methoden, private Registry und
+konfigurierte BLE-Gateway-Zuordnung sowie die vorhandene mit
+`--shelly-power-sources-config` eingebundene JoPower-Quellkonfiguration
+werden vor der atomaren Änderung erneut
+geprüft. Der Betreiber bestätigt, dass das Gerät keinem kritischen, Mess-,
+Gateway- oder extern abhängigen Zweck dient; JoHome kann externe Nutzungen
+nicht vollständig erkennen. Die Rollenänderung führt keinen Gerätebefehl
+aus. Schaltung oder Firmware-Aktion bleibt eine eigene, frische Prüfung.

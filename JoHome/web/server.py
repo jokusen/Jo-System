@@ -36,6 +36,7 @@ from JoHome.shelly_enrollment import preview as preview_shelly_enrollment, regis
 from JoHome.shelly_firmware_action import FirmwareActions,AttemptLedger
 from JoHome.shelly_led_settings import LedActions
 from JoHome.shelly_switch_action import SwitchActions
+from JoHome.shelly_role import RoleActions, read_meter_config
 from JoHome.shelly_inventory import _unique_pairs
 from JoHome.shelly_relay import _invalid_constant
 
@@ -49,6 +50,7 @@ TLS_KEY = None
 REPORTS_ROOT = None
 RELAY_CONFIG = None
 SHELLY_DEVICE_CONFIG = None
+SHELLY_POWER_SOURCES_CONFIG = None
 SHELLY_DEVICE_LOCK = threading.Lock()
 CLIMATE_SOURCE = ClimateSource()
 HISTORY_DB = None
@@ -294,6 +296,7 @@ class AppServer(ThreadingHTTPServer):
         self.firmware_actions = FirmwareActions()
         self.led_actions = LedActions()
         self.switch_actions = SwitchActions()
+        self.role_actions = RoleActions()
         self.lock = threading.Lock()
         self.login_failures = []
         super().__init__(address, handler)
@@ -575,6 +578,41 @@ class Handler(BaseHTTPRequestHandler):
         finally:SHELLY_DEVICE_LOCK.release()
         self.send_json(200,result)
 
+    def shelly_role_action(self,path):
+        if not self.authorized():
+            self.send_json(401,{"error":"Anmeldung erforderlich"});return
+        if self.headers.get("Content-Type","").split(";",1)[0].strip().lower()!="application/json":
+            self.send_json(415,{"error":"JSON erforderlich"});return
+        try:
+            lengths=self.headers.get_all("Content-Length") or []
+            if len(lengths)!=1 or self.headers.get("Transfer-Encoding"):raise ValueError("length")
+            size=int(lengths[0])
+            if not 1<=size<=1024:raise ValueError("size")
+            data=json.loads(self.rfile.read(size),object_pairs_hook=_unique_pairs,parse_constant=_invalid_constant)
+            read_only=path=="/api/shelly-role-preview"
+            if type(data) is not dict or set(data)!=({"slot","label"} if read_only else {"slot","label","proof","ordinary_load_only"}):
+                raise ValueError("fields")
+        except (ValueError,TypeError,OSError,RecursionError):
+            self.send_json(400,{"error":"Ungültige Rollenauswahl"});return
+        if SHELLY_DEVICE_CONFIG is None or not SHELLY_DEVICE_LOCK.acquire(blocking=False):
+            self.send_json(503,{"error":"Geräteverwaltung nicht verfügbar oder beschäftigt"});return
+        try:
+            read=lambda:_read_private(SHELLY_DEVICE_CONFIG,16*1024)
+            raw=read()
+            cookie=SimpleCookie();cookie.load(self.headers.get("Cookie",""))
+            session=cookie["johome_session"].value
+            read_relay=lambda:_read_private(RELAY_CONFIG,16*1024) if RELAY_CONFIG is not None else None
+            read_meters=lambda:read_meter_config(SHELLY_POWER_SOURCES_CONFIG)
+            relay=read_relay();meters=read_meters()
+            actions=self.server.role_actions
+            if read_only:result=actions.preview(raw,relay,meters,data["slot"],data["label"],session)
+            else:result=actions.promote(SHELLY_DEVICE_CONFIG,raw,relay,meters,data["slot"],data["label"],data["proof"],data["ordinary_load_only"],session,read,read_relay,read_meters,self.server.lock,
+                                    lambda:self.server.sessions.get(session,0)>time.monotonic())
+        except (RuntimeError,ValueError,TypeError,KeyError,AttributeError,OSError,RecursionError):
+            self.send_json(409,{"error":"Rollenauswahl nicht bestätigt. Kein automatischer Wiederholungsversuch."});return
+        finally:SHELLY_DEVICE_LOCK.release()
+        self.send_json(200,result)
+
     def do_POST(self):
         if not self.lan_request_allowed():
             self.send_json(403, {"error": "Heimnetz-Zugriff nicht erlaubt"})
@@ -588,7 +626,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(400, {"error": "Ungültiger Pfad"})
             return
         path = url.path
-        if path not in ("/api/login", "/api/logout", "/api/shelly-enrollment-preview", "/api/shelly-enroll", "/api/shelly-firmware-check", "/api/shelly-firmware-update", "/api/shelly-led-read", "/api/shelly-led-set", "/api/shelly-switch-read", "/api/shelly-switch-set"):
+        if path not in ("/api/login", "/api/logout", "/api/shelly-enrollment-preview", "/api/shelly-enroll", "/api/shelly-firmware-check", "/api/shelly-firmware-update", "/api/shelly-led-read", "/api/shelly-led-set", "/api/shelly-switch-read", "/api/shelly-switch-set", "/api/shelly-role-preview", "/api/shelly-role-general"):
             self.send_json(405, {"error": "Keine Schreibfunktionen freigegeben"})
             return
         host = self.headers.get("Host", "")
@@ -598,6 +636,8 @@ class Handler(BaseHTTPRequestHandler):
         if not host or origin != expected_origin:
             self.send_json(403, {"error": "Ungültige Herkunft"})
             return
+        if path in ("/api/shelly-role-preview","/api/shelly-role-general"):
+            self.shelly_role_action(path);return
         if path in ("/api/shelly-switch-read","/api/shelly-switch-set"):
             self.shelly_switch_action(path);return
         if path in ("/api/shelly-led-read","/api/shelly-led-set"):
@@ -673,7 +713,7 @@ def lan_tls_context():
 
 
 def main():
-    global CONFIG, JOENERGY_TOKEN, REPORTS_ROOT, RELAY_CONFIG, SHELLY_DEVICE_CONFIG, HISTORY_DB, HEATING_KEY, ROOM_HISTORY_SOURCE, HEATING_UNIT, TLS_CERT, TLS_KEY
+    global CONFIG, JOENERGY_TOKEN, REPORTS_ROOT, RELAY_CONFIG, SHELLY_DEVICE_CONFIG, SHELLY_POWER_SOURCES_CONFIG, HISTORY_DB, HEATING_KEY, ROOM_HISTORY_SOURCE, HEATING_UNIT, TLS_CERT, TLS_KEY
     p = argparse.ArgumentParser(description=__doc__)
     action = p.add_mutually_exclusive_group(required=True)
     action.add_argument("--setup", action="store_true")
@@ -684,6 +724,7 @@ def main():
     p.add_argument("--reports", type=Path)
     p.add_argument("--shelly-relay-config", type=Path)
     p.add_argument("--shelly-device-config", type=Path)
+    p.add_argument("--shelly-power-sources-config", type=Path, help="Existing JoPower recorder source mapping, used only to exclude dependent devices from role admission")
     p.add_argument("--history-copy", type=Path)
     p.add_argument("--room-history-source", choices=("cloud","local"), default="cloud")
     p.add_argument("--heating-key")
@@ -701,6 +742,7 @@ def main():
     CONFIG, JOENERGY_TOKEN, REPORTS_ROOT = a.config, a.joenergy_token, a.reports
     RELAY_CONFIG = a.shelly_relay_config
     SHELLY_DEVICE_CONFIG = a.shelly_device_config
+    SHELLY_POWER_SOURCES_CONFIG = a.shelly_power_sources_config
     HISTORY_DB, HEATING_KEY = a.history_copy, a.heating_key
     ROOM_HISTORY_SOURCE = a.room_history_source
     TLS_CERT, TLS_KEY = a.tls_cert, a.tls_key
