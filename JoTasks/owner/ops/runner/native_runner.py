@@ -522,6 +522,47 @@ def codex_identity():
     return s.st_dev,s.st_ino
 
 
+def copilot_identity():
+    # A dedicated credential file is bound read-only. Only root-owned,
+    # exact pinned provider executable files are accepted.
+    for p in (profile.COPILOT,*profile.COPILOT.parents):
+        s=p.lstat()
+        need(s.st_uid==0 and not s.st_mode&0o022 and
+             (stat.S_ISREG(s.st_mode) and s.st_nlink==1 if p==profile.COPILOT
+              else stat.S_ISDIR(s.st_mode)),"NATIVE_COPILOT_UNCONFIRMED")
+    with profile.COPILOT.open("rb") as f:
+        need(hashlib.file_digest(f,"sha256").hexdigest()==profile.COPILOT_SHA256,"NATIVE_COPILOT_UNCONFIRMED")
+    for p in profile.COPILOT_AUTH.parents:
+        s=p.lstat()
+        need(stat.S_ISDIR(s.st_mode) and s.st_uid in (0,1000) and not s.st_mode&0o022,
+             "NATIVE_COPILOT_UNCONFIRMED")
+    s=profile.COPILOT_AUTH.lstat()
+    need(stat.S_ISREG(s.st_mode) and s.st_uid==1000 and s.st_nlink==1
+         and stat.S_IMODE(s.st_mode)==0o600 and 0<s.st_size<=1024*1024,
+         "NATIVE_COPILOT_UNCONFIRMED")
+    parent=profile.COPILOT_AUTH.parent.lstat()
+    need(parent.st_uid==1000 and stat.S_IMODE(parent.st_mode)==0o700,"NATIVE_COPILOT_UNCONFIRMED")
+    return s.st_dev,s.st_ino
+
+
+def mistral_identity():
+    for p in (profile.MISTRAL_RUNTIME,*profile.MISTRAL_RUNTIME.parents):
+        s=p.lstat()
+        need(stat.S_ISDIR(s.st_mode) and s.st_uid==0 and not s.st_mode&0o022,
+             "NATIVE_MISTRAL_UNCONFIRMED")
+    need(profile.mistral_tree_digest(profile.MISTRAL_RUNTIME,owner=0)==profile.MISTRAL_RUNTIME_SHA256,
+         "NATIVE_MISTRAL_UNCONFIRMED")
+    need(Path("/usr/bin/python3").resolve()==profile.MISTRAL_PYTHON,"NATIVE_MISTRAL_UNCONFIRMED")
+    with profile.MISTRAL_PYTHON.open("rb") as f:
+        need(hashlib.file_digest(f,"sha256").hexdigest()==profile.MISTRAL_PYTHON_SHA256,
+             "NATIVE_MISTRAL_UNCONFIRMED")
+    for p in profile.MISTRAL_STATE.parents:
+        s=p.lstat()
+        need(stat.S_ISDIR(s.st_mode) and s.st_uid in (0,1000) and not s.st_mode&0o022,
+             "NATIVE_MISTRAL_UNCONFIRMED")
+    return profile.mistral_state_identity(profile.MISTRAL_STATE,owner=1000)
+
+
 def stage_payload(plan,request,archive,*,candidate=None,mutation=None,provider_identity=None):
     stage=Path(plan["stage"]);root=Path(plan["root"])
     protected(ROOT);stage.mkdir(mode=0o755);stage.chmod(0o755)
@@ -549,6 +590,14 @@ def stage_payload(plan,request,archive,*,candidate=None,mutation=None,provider_i
                 root_file(payload/name,trusted_source(OWNER/name))
             root_file(payload/"codex",b"")
             root_file(payload/"codex-auth.json",b"")
+        elif op=="native-generate" and request.get("provider")=="copilot":
+            root_file(payload/"copilot_proposal.py",trusted_source(OWNER/"copilot_proposal.py"))
+            root_file(payload/"copilot",b"")
+            root_file(payload/"copilot-auth.json",b"")
+        elif op=="native-generate" and request.get("provider")=="mistral":
+            root_file(payload/"mistral_proposal.py",trusted_source(OWNER/"mistral_proposal.py"))
+            (payload/"vibe-runtime").mkdir(mode=0o755)
+            (payload/"vibe-runtime").chmod(0o755)
         else:
             root_file(payload/"bounded_capture.py",trusted_source(OWNER/"ops/local_ai/bounded_capture.py"))
         directory=stage/"egress";directory.mkdir(mode=0o700);os.chown(directory,1000,1000)
@@ -571,7 +620,7 @@ def stage_payload(plan,request,archive,*,candidate=None,mutation=None,provider_i
 
 @contextmanager
 def relay(stage, *, provider="gemini"):
-    with helper_process("relay-codex" if provider=="codex" else "relay") as proc:
+    with helper_process({"codex":"relay-codex","copilot":"relay-copilot","mistral":"relay-mistral","gemini":"relay"}[provider]) as proc:
         try:
             proc.stdin.write((str(stage/"egress")+"\n").encode());proc.stdin.flush()
             with selectors.DefaultSelector() as sel:
@@ -642,7 +691,7 @@ def one(b,phase,op,request,archive,*,candidate=None,methods=(),mutation_name="",
     provider=request.get("provider","gemini") if op=="native-generate" else "gemini"
     plan=profile.descriptor(v,isolation.common,provider=provider);stage=Path(plan["stage"])
     try:
-        identity_fn=codex_identity if provider=="codex" else state_identity
+        identity_fn={"codex":codex_identity,"copilot":copilot_identity,"mistral":mistral_identity,"gemini":state_identity}[provider]
         identity=identity_fn() if op=="native-generate" else None
         stage_payload(plan,request,archive,candidate=candidate,mutation=mutation,
                       provider_identity=identity)
@@ -692,7 +741,7 @@ def model_answer(b,rc,out,err,*,decomposition=False,provider="gemini"):
                 raise ValueError("NATIVE_DECOMPOSITION_EXIT_AUTH")
             if reason=="NATIVE_CODEX_TURN_FAILED":
                 raise ValueError("NATIVE_DECOMPOSITION_EXIT_OTHER")
-        if reason in ("NATIVE_PROJECT_CAPTURE_TIMEOUT","NATIVE_PROJECT_CAPTURE_OUTPUT_LIMIT",
+        if reason in ("NATIVE_COPILOT_UNCONFIRMED","NATIVE_MISTRAL_UNCONFIRMED","NATIVE_PROJECT_CAPTURE_TIMEOUT","NATIVE_PROJECT_CAPTURE_OUTPUT_LIMIT",
                       "NATIVE_CODEX_PREFLIGHT","NATIVE_CODEX_PROTOCOL_FAILED","NATIVE_CODEX_AUTH_REQUIRED",
                       "NATIVE_CODEX_TURN_FAILED","NATIVE_CODEX_TIMEOUT"):
             raise ValueError(reason)
@@ -737,7 +786,7 @@ def run_plan(b):
                                 decomposition=decomposition,provider=request.get("provider","gemini"))
         check_active(b)
         result={"binding":b,"stdout":answer["stdout"],"returncode":0,"output_sha256":sha(raw)}
-        if request.get("provider")=="codex":result["provider"]="codex"
+        if request.get("provider") in ("codex","copilot","mistral"):result["provider"]=request["provider"]
         write_claim(path,state|{"phase":"COMPLETE_CLEANED"})
         return result
     except BaseException as exc:

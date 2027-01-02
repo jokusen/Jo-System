@@ -59,7 +59,7 @@ def planning_journal(binding):
             need(binding==planning.runner.plan_binding(row["id"],grant["approval_id"],
                  request["request_id"],request["request_sha256"]),"NATIVE_PLAN_REQUEST")
             generic=False
-    if generic and request.get("provider")=="codex":
+    if generic and request.get("provider") in ("codex","copilot","mistral"):
         return None,request
     config=batch.read_provider_config(CFG,project=True) if generic else batch.read_config(CFG)
     need(config["binary_sha256"]==PIN and Path(config["state"])==STATE,"NATIVE_CONFIG_PIN")
@@ -144,10 +144,10 @@ def review_candidate(request,raw,reply):
 
 
 def main():
-    need(len(sys.argv)==2 and sys.argv[1] in ("prepare","check","binary","candidate","relay","relay-codex"),
+    need(len(sys.argv)==2 and sys.argv[1] in ("prepare","check","binary","candidate","relay","relay-codex","relay-copilot","relay-mistral"),
          "HELPER_OPERATION")
     op=sys.argv[1]
-    if op in ("relay","relay-codex"):
+    if op in ("relay","relay-codex","relay-copilot","relay-mistral"):
         # Root provides a fixed, already staged short socket directory.
         # This process is trusted transport only and has no model code.
         need(os.getuid()==os.geteuid()==1000,"HELPER_UID")
@@ -156,7 +156,7 @@ def main():
              directory.name=="egress" and directory.parent.name.startswith("native-")
              and len(directory.parent.name)==39,"RELAY_STAGE")
         from ops.runner import native_systemd as profile
-        hosts=profile.CODEX_HOSTS if op=="relay-codex" else native.HOSTS
+        hosts={"relay-codex":profile.CODEX_HOSTS,"relay-copilot":profile.COPILOT_HOSTS,"relay-mistral":profile.MISTRAL_HOSTS,"relay":native.HOSTS}[op]
         with native.relay(native.private_directory(directory),hosts=hosts):
             print("RELAY_READY",flush=True)
             while sys.stdin.read(1):pass

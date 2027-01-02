@@ -63,6 +63,8 @@ Der Copilot-Vorschlagsparser prüft die begrenzte JSONL-Ausgabe der qualifiziert
 
 Der Mistral-Vibe-Vorschlagsparser prüft die begrenzte JSON-Ausgabe der qualifizierten CLI 3.2.10 auf einen vollständig gebundenen, werkzeuglosen Antwortzug. Die äußere Owner-/Runner-Isolation, genaue Anmeldeberechtigung und der tatsächliche Free-Tarif mit deaktiviertem Mehrverbrauch müssen getrennt nachgewiesen sein. Der Parser gibt nur das untrusted JSON-Ergebnis zurück; Gesprächs- und Reasoning-Daten bleiben privat. Er klassifiziert keine Kontingenterschöpfung und aktiviert keinen Anbieter.
 
+Die vorhandene signierte Entwurfs-Warteschlange unterstützt im Quellcode jetzt ausdrücklich gewählte Copilot- (Routing v5) und Mistral-Vibe-Aufträge (Routing v6). Historische Routing-Versionen, gewöhnliche Standardauswahl und geschützte Übernahmen bleiben unverändert. Der vorhandene native Runner verwendet feste geprüfte Binär-/Runtime-Referenzen, getrennte private Anbieterzustände und begrenzte Antworten; Modellwerkzeuge bleiben deaktiviert. Mistrals Runtime-/OIDC-Prüfung ist auch in der flachen installierten Runner-Layoutreferenz verfügbar. Die Pfade und Pins dieser öffentlichen Referenz sind keine reale Installations- oder Anmeldekonfiguration. Produktive Anbieterinstallation und echte Ende-zu-Ende-Abnahme sowie Kontingenterschöpfung und automatischer Anbieterwechsel müssen getrennt nachgewiesen werden.
+
 Historische private Betriebsakten, Rohprotokolle, Konfigurationen,
 Schlüssel, Datenbanken, private Repository-Historie und Modelle fehlen
 bewusst. Die bisherigen öffentlich nutzbaren read-only Adapter im
