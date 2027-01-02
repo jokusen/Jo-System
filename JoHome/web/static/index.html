@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/app.css?v=6">
   <title>JoHome · Zuhause im Blick</title>
   <script src="/temperature-charts.js?v=5" defer></script>
-  <script src="/app.js?v=15" defer></script>
+  <script src="/app.js?v=16" defer></script>
 </head>
 <body>
   <header class="top">
@@ -56,6 +56,7 @@
         <button type="button" id="tab-house" role="tab" aria-controls="workspace-house" aria-selected="true">Haus &amp; Energie</button>
         <button type="button" id="tab-heating" role="tab" aria-controls="workspace-heating" aria-selected="false">Heizungssteuerung</button>
         <button type="button" id="tab-data" role="tab" aria-controls="workspace-data" aria-selected="false">JoData</button>
+        <button type="button" id="tab-shelly" role="tab" aria-controls="workspace-shelly" aria-selected="false">Shelly-Geräte</button>
       </nav>
       <section id="workspace-house" role="tabpanel" aria-labelledby="tab-house">
       <h2>Energie</h2>
@@ -199,6 +200,15 @@
           <div id="heat-registers" class="heating-registers"></div>
           <p class="sub">Es werden alle in der passiven Aufzeichnung erkannten Register gezeigt, einschließlich alter oder unbestätigter Werte, deutlich gekennzeichnet. Nicht sämtliche im LG-Handbuch möglichen Register.</p>
         </section>
+      </section>
+      <section id="workspace-shelly" role="tabpanel" aria-labelledby="tab-shelly" hidden>
+        <div class="data-heading"><div><div class="eyebrow">Lokale Geräteverwaltung</div><h2>Shelly-Geräte</h2></div><button type="button" id="shelly-device-refresh">Geräte aktualisieren</button></div>
+        <p id="shelly-device-status" role="status" class="sub">Geräte noch nicht abgefragt.</p>
+        <div id="shelly-device-list" class="grid"></div>
+        <h2>BLU-Sensoren · lokal empfangen</h2>
+        <p id="shelly-sensor-status" class="sub" role="status">Sensoren noch nicht abgefragt.</p>
+        <div id="shelly-sensor-list" class="details-grid"></div>
+        <p class="notice">Erste Ausbaustufe: Geräte, Komponenten und verfügbare Firmware werden direkt lokal angezeigt. Erkannte Funktionen sind keine Schalt-, Update- oder Konfigurationsfreigabe. BLU-Raumsensoren verwenden denselben lokalen Gateway-Empfang wie das Raumklima; keine unabhängige physische Abtastzeit.</p>
       </section>
       <section id="workspace-data" role="tabpanel" aria-labelledby="tab-data" hidden>
         <div class="data-heading"><div><div class="eyebrow">Datensicherung &amp; Ordnung</div><h2>JoData · Systemübersicht</h2></div><span class="pill" id="data-fresh">Warte auf Daten</span></div>

@@ -20,6 +20,8 @@ class Element {
 const elements=Object.fromEntries(ids.map(id=>[id,new Element()]));
 elements["workspace-data"].hidden=true;
 elements["workspace-heating"].hidden=true;
+assert.ok(elements["workspace-shelly"],"Shelly management has a dedicated workspace");
+elements["workspace-shelly"].hidden=true;
 let failing=false;
 const data={
  "/api/overview":{readings:{house:{online:true,fresh:true,available:true,calibration_valid:true,power_w:123}},pv:{online:true,fresh:true,available:true,ac_power_w:0}},
@@ -74,13 +76,40 @@ vm.runInContext(script,sandbox);
  assert.ok(elements["climate-status"].textContent.includes("Teilabdeckung"));
  assert.equal(elements["climate-readings"].children[0].children[1].textContent,"21,0 °C · 42 % rF · Batterie 90 %");
  assert.ok(elements["climate-readings"].children[2].children[1].textContent.includes("nicht dekodierbar"));
+ // Read-only management renders only normalized inventory, and clears on logout.
+ sandbox.fetch=async endpoint=>{
+  if(endpoint==="/api/shelly-sensors") return {status:200,ok:true,json:async()=>({source:"shelly_local_ble_relay",state:"partial",readings:[{label:"Example BLU",online:true,status_recent:true,temperature_c:0,humidity_percent:50,battery_percent:90},{label:"Missing BLU",online:false,status_recent:false,temperature_c:88}]})};
+  assert.equal(endpoint,"/api/shelly-devices");
+  return {status:200,ok:true,json:async()=>({state:"partial",device_count:2,devices_valid:1,devices:[
+   {label:"Example device",state:"ok",model:"EXAMPLE",generation:3,firmware:"1.0.0",stable_update_version:"1.1.0",cloud_connected:true,critical_role:false,components:["switch"],switch_channels:[{id:0,output:false}],capabilities:{firmware_update:true,switch:true},control_enabled:false},
+   {label:"Other device",state:"unavailable",capabilities:{},control_enabled:false}
+  ]})};
+ };
+ vm.runInContext('selectWorkspace("shelly")',sandbox);
+ await vm.runInContext('refreshShellyDevices()',sandbox);
+ assert.equal(elements["workspace-shelly"].hidden,false);
+ assert.equal(elements["shelly-device-list"].children.length,2);
+ assert.ok(elements["shelly-device-status"].textContent.includes("1 von 2"));
+ assert.ok(elements["shelly-device-list"].children[0].children.some(c=>c.textContent.includes("1.1.0")));
+ assert.equal(elements["shelly-sensor-list"].children.length,3);
+ assert.ok(elements["shelly-sensor-list"].children[0].children[1].textContent.includes("0,0 °C"));
+ assert.ok(!elements["shelly-sensor-list"].children[1].children[1].textContent.includes("88"));
+ vm.runInContext('paintShellySensors({source:"shelly_cloud",state:"ok",readings:[{label:"Cloud-only",online:true,status_recent:true,temperature_c:20}]})',sandbox);
+ assert.equal(elements["shelly-sensor-list"].children.length,0,"Cloud must not substitute for local sensor inventory");
+ vm.runInContext("showLogin()",sandbox);
+ assert.equal(elements["shelly-device-list"].children.length,0);
+ assert.equal(elements["shelly-sensor-list"].children.length,0);
+ vm.runInContext("showDashboard()",sandbox);
+ await vm.runInContext("shellyRequest || Promise.resolve()",sandbox);
+ assert.equal(elements["shelly-device-list"].children.length,2,"reauthentication must reload the selected Shelly workspace without manual action");
+ assert.equal(elements["shelly-sensor-list"].children.length,3);
  // Service worker must not delete unrelated apps' caches or cache private API data.
  let listeners={},deleted=[];
  const sw={self:{addEventListener:(name,fn)=>listeners[name]=fn,location:{origin:"http://localhost:8780"},clients:{claim(){}}},caches:{keys:async()=>["unrelated-app","johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14","johome-shell-v15"],delete:async key=>deleted.push(key)},URL,Promise};
  vm.runInNewContext(fs.readFileSync(path.join(root,"sw.js"),"utf8"),sw);
  let work;listeners.activate({waitUntil:p=>work=p});await work;
- assert.deepEqual(deleted,["johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14"]);
- for(const url of ["http://localhost:8780/api/overview","http://localhost:8780/api/jodata","http://localhost:8780/api/temperature-history?range=24h","http://localhost:8780/api/temperature-history?range=24h&source=local"]){
+ assert.deepEqual(deleted,["johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14","johome-shell-v15"]);
+ for(const url of ["http://localhost:8780/api/overview","http://localhost:8780/api/shelly-devices","http://localhost:8780/api/shelly-sensors","http://localhost:8780/api/jodata","http://localhost:8780/api/temperature-history?range=24h","http://localhost:8780/api/temperature-history?range=24h&source=local"]){
   listeners.fetch({request:{method:"GET",url},respondWith(){assert.fail("private API must not be cached");}});
  }
  console.log("JoHome dashboard refresh, missing data, logout and static-only cache tests passed");

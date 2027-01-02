@@ -8,9 +8,10 @@ let updating = false;
 let refreshPending = false;
 let sessionEpoch = 0;
 let heatingRegisters = [];
+let shellyRequest = null;
 
 function selectWorkspace(view) {
-  const options = ["house","heating","data"];
+  const options = ["house","heating","data","shelly"];
   if(!options.includes(view)) return;
   $("workspace-house").hidden = view !== "house";
   $("workspace-heating").hidden = view !== "heating";
@@ -18,6 +19,9 @@ function selectWorkspace(view) {
   $("tab-heating").setAttribute("aria-selected",String(view === "heating"));
   $("workspace-data").hidden = view !== "data";
   $("tab-data").setAttribute("aria-selected",String(view === "data"));
+  $("workspace-shelly").hidden = view !== "shelly";
+  $("tab-shelly").setAttribute("aria-selected",String(view === "shelly"));
+  if(view === "shelly") refreshShellyDevices();
   if(view === "data" || view === "house") refresh();
   if(view === "heating") {
     window.temperatureHistory?.refresh();
@@ -48,6 +52,8 @@ async function get(path) {
 function showLogin() {
   sessionEpoch++;
   refreshPending = false;
+  shellyRequest = null;
+  $("shelly-device-refresh").disabled = false;
   window.temperatureHistory?.clear();
   for(const path of VIEW_ROUTES) clearFeed(path);
   $("dashboard").hidden = true;
@@ -59,6 +65,7 @@ function showDashboard() {
   $("dashboard").hidden = false;
   statusLabel("Verbunden", true);
   if(location.hash==="#jodata") selectWorkspace("data");
+  else if(!$("workspace-shelly").hidden) refreshShellyDevices();
 }
 function setMeter(key,reading) {
   const fresh = reading?.available && reading?.online && reading?.fresh && reading?.calibration_valid;
@@ -130,7 +137,10 @@ function paintClimate(d) {
       (d.state==="partial" ? " · Teilabdeckung: "+number(d.gateways_valid)+" / "+number(d.gateway_count)+" Gateways.":
        d.state==="gateways_unavailable" ? " · Kein Gateway verfügbar.":"") :
     " · Online-Status laut Shelly Cloud; Sensor-Messzeitpunkt nicht bestätigt.");
-  for(const sensor of d.readings || []) {
+  paintClimateReadings(box,d.readings,local);
+}
+function paintClimateReadings(box,readings,local) {
+  for(const sensor of Array.isArray(readings)?readings:[]) {
     const label = sensor.label || "Sensor";
     const present = sensor.online === true && sensor.status_recent === true;
     const t = present && typeof sensor.temperature_c === "number" ?
@@ -322,7 +332,53 @@ function paintData(d) {
   if(d.jobs) $("data-job-note").textContent=number(d.jobs.total)+" Aufträge · "+number(d.jobs.overdue)+" fällig · "+number(d.jobs.cache_budget_waiting)+" warten am Zwischenspeicherlimit";
   if(d.jobs) for(const [s,n] of Object.entries(d.jobs.states||{})) if(n>0&&dataStates[s]) $("data-jobs").append(detail(dataStates[s],number(n)));
 }
-const VIEW_ROUTES=["/api/overview","/api/solar","/api/heating","/api/climate","/api/system","/api/recovery","/api/pc-power","/api/heating-control","/api/jodata"];
+const shellyDeviceStates={ok:"Lokal erreichbar",unavailable:"Nicht erreichbar",identity_mismatch:"Gerätezuordnung stimmt nicht",invalid_response:"Ungültige oder nicht unterstützte Antwort"};
+const shellyFeatures={configuration:"Konfiguration lesen",firmware_update:"Firmware-Update",cloud_config:"Cloud-Einstellung",switch:"Schalten",switch_config:"Schaltkonfiguration",wifi_config:"WLAN-Einrichtung",ethernet_config:"Ethernet-Einstellung",system_config:"Systemeinstellungen",backup:"Sichern",restore:"Wiederherstellen",schedule_read:"Zeitpläne lesen",schedule_create:"Zeitpläne anlegen",bthome_enrollment:"BTHome koppeln"};
+function paintShellyDevices(d) {
+  const box=$("shelly-device-list");box.replaceChildren();
+  if(!Array.isArray(d?.devices)) {$("shelly-device-status").textContent="Geräte nicht eingerichtet oder aktuell nicht erreichbar.";return;}
+  $("shelly-device-status").textContent=`${number(d.devices_valid)} von ${number(d.device_count)} Geräten lokal erreichbar · nur Anzeige`;
+  for(const row of d.devices) {
+    const card=document.createElement("article");card.className="card";
+    const title=document.createElement("h3");title.textContent=String(row.label||"Gerät");
+    const state=document.createElement("p");state.className="sub";state.textContent=shellyDeviceStates[row.state]||"Status unbekannt";
+    card.append(title,state);
+    if(row.state==="ok") {
+      const model=document.createElement("p");model.textContent=`${row.model||"Unbekannt"} · Generation ${number(row.generation)}`;
+      const firmware=document.createElement("p");firmware.textContent=`Firmware: ${row.firmware||"Unbekannt"}${row.stable_update_version?" · Gemeldetes stabiles Update: "+row.stable_update_version:" · Kein stabiles Update gemeldet"}`;
+      card.append(model,firmware,detail("Shelly Cloud",row.cloud_connected===true?"Verbunden":row.cloud_connected===false?"Nicht verbunden":"Unbekannt"));
+      if(Array.isArray(row.switch_channels)) for(const ch of row.switch_channels) card.append(detail(`Schalter ${number(ch.id)}`,ch.output===true?"Ein":ch.output===false?"Aus":"Unbekannt"));
+      const capabilities=Object.entries(shellyFeatures).filter(([k])=>row.capabilities?.[k]===true).map(([,label])=>label);
+      if(capabilities.length) card.append(detail("Unterstützte Funktionen (noch nicht freigegeben)",capabilities.join(" · ")));
+      if(Array.isArray(row.components)&&row.components.length) card.append(detail("Komponenten",row.components.join(", ")));
+      if(row.critical_role===true) card.append(detail("Geschützte Zuordnung","Steuerung nicht aktiviert"));
+    }
+    box.append(card);
+  }
+}
+function paintShellySensors(d) {
+  const box=$("shelly-sensor-list");box.replaceChildren();
+  if(d?.source!=="shelly_local_ble_relay" || !["ok","partial","gateways_unavailable"].includes(d.state) || !Array.isArray(d.readings)) {
+    $("shelly-sensor-status").textContent="Lokale BLU-Sensoren nicht verfügbar. Kein Cloud-Ersatz.";return;
+  }
+  $("shelly-sensor-status").textContent=`${number(d.readings.filter(s=>s.online===true&&s.status_recent===true).length)} von ${number(d.readings.length)} Sensoren mit aktuellem Gateway-Empfang · physische Messzeit unbekannt`;
+  paintClimateReadings(box,d.readings,true);
+}
+function refreshShellyDevices() {
+  if($("dashboard").hidden||$("workspace-shelly").hidden) return Promise.resolve();
+  if(shellyRequest) return shellyRequest;
+  const epoch=sessionEpoch;
+  $("shelly-device-refresh").disabled=true;
+  $("shelly-device-list").replaceChildren();$("shelly-device-status").textContent="Lokale Geräte werden abgefragt …";
+  $("shelly-sensor-list").replaceChildren();$("shelly-sensor-status").textContent="Lokale BLU-Sensoren werden geladen …";
+  const visible=()=>epoch===sessionEpoch&&!$("workspace-shelly").hidden&&!$("dashboard").hidden;
+  const task=Promise.all([["/api/shelly-devices",paintShellyDevices],["/api/shelly-sensors",paintShellySensors]].map(async([path,paint])=>{
+    try {const d=await get(path);if(visible())paint(d);}
+    catch(_) {if(visible())paint({});}
+  })).finally(()=>{if(shellyRequest===task){shellyRequest=null;$("shelly-device-refresh").disabled=false;}});
+  shellyRequest=task;return task;
+}
+const VIEW_ROUTES=["/api/overview","/api/solar","/api/heating","/api/climate","/api/system","/api/recovery","/api/pc-power","/api/heating-control","/api/jodata","/api/shelly-devices"];
 function clearFeed(path) {
   switch(path) {
     case "/api/overview": paintOverview({}); $("updated").textContent="Energiedaten nicht verfügbar"; break;
@@ -341,10 +397,11 @@ function clearFeed(path) {
       $("heat-source").textContent="Datenquelle nicht verfügbar"; $("heat-room-note").textContent="";
       break;
     case "/api/jodata": clearData(); break;
+    case "/api/shelly-devices": paintShellyDevices({}); paintShellySensors({}); break;
   }
 }
 async function refresh() {
-  if($("dashboard").hidden || document.hidden) return;
+  if($("dashboard").hidden || document.hidden || !$("workspace-shelly").hidden) return;
   if(updating) { refreshPending = true; return; }
   refreshPending = false;
   updating = true; $("refresh").disabled = true;
@@ -377,9 +434,12 @@ async function main() {
   $("tab-house").addEventListener("click",()=>selectWorkspace("house"));
   $("tab-heating").addEventListener("click",()=>selectWorkspace("heating"));
   $("tab-data").addEventListener("click",()=>selectWorkspace("data"));
+  $("tab-shelly").addEventListener("click",()=>selectWorkspace("shelly"));
+  $("shelly-device-refresh").addEventListener("click",refreshShellyDevices);
   $("heat-search").addEventListener("input",paintHeatingRegisters);
   $("heat-device").addEventListener("change",paintHeatingRegisters);
   $("refresh").addEventListener("click",() => {
+    if(!$("workspace-shelly").hidden){refreshShellyDevices();return;}
     window.temperatureHistory?.refresh(true);
     refresh();
   });
