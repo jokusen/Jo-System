@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/app.css?v=6">
   <title>JoHome · Zuhause im Blick</title>
   <script src="/temperature-charts.js?v=5" defer></script>
-  <script src="/app.js?v=17" defer></script>
+  <script src="/app.js?v=18" defer></script>
 </head>
 <body>
   <header class="top">
@@ -205,6 +205,17 @@
         <div class="data-heading"><div><div class="eyebrow">Lokale Geräteverwaltung</div><h2>Shelly-Geräte</h2></div><button type="button" id="shelly-device-refresh">Geräte aktualisieren</button></div>
         <p id="shelly-device-status" role="status" class="sub">Geräte noch nicht abgefragt.</p>
         <div id="shelly-device-list" class="grid"></div>
+        <section class="card" aria-labelledby="shelly-discovery-heading">
+          <h2 id="shelly-discovery-heading">Geräte finden</h2>
+          <button type="button" id="shelly-discovery-button">Shellys im Heimnetz suchen</button>
+          <p id="shelly-discovery-status" class="sub" role="status">Noch nicht gesucht. Eine fehlende mDNS-Ankündigung bedeutet nicht offline.</p>
+          <div id="shelly-discovery-list" class="details-grid"></div>
+          <label for="shelly-probe-address">Bekannte lokale IPv4 direkt prüfen</label>
+          <input id="shelly-probe-address" type="text" inputmode="decimal" maxlength="15" placeholder="z. B. 192.168.10.20" autocomplete="off">
+          <button type="button" id="shelly-probe-button">Adresse prüfen</button>
+          <p id="shelly-probe-result" class="sub" role="status"></p>
+          <p class="sub">Nur Identifikation im bereits konfigurierten lokalen Netz. Kein automatisches Hinzufügen, kein Reset und kein Schalten.</p>
+        </section>
         <section id="shelly-settings-panel" class="card" hidden aria-labelledby="shelly-settings-title">
           <h2 id="shelly-settings-title">Geräte-Einstellungen</h2>
           <p id="shelly-settings-status" class="sub" role="status">Einstellungen noch nicht abgefragt.</p>

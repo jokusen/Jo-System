@@ -31,6 +31,7 @@ from JoHome.jodata_status import overview as jodata_overview
 from JoHome.temperature_history import WINDOWS, temperature_history
 from JoHome.web.climate import ClimateSource
 from JoHome.shelly_management import capture as capture_shelly_devices, capture_settings as capture_shelly_settings
+from JoHome.shelly_discovery import discover as discover_shelly_devices, manual_probe as probe_shelly_device
 from JoHome.shelly_inventory import _unique_pairs
 from JoHome.shelly_relay import _invalid_constant
 
@@ -202,12 +203,21 @@ def parse_shelly_selection(query):
     return int(slot),label
 
 
+def parse_shelly_probe(query):
+    if len(query)>80:raise ValueError("Shelly probe size")
+    pairs=parse_qsl(query,keep_blank_values=True,strict_parsing=True,max_num_fields=1,errors="strict")
+    if len(pairs)!=1 or pairs[0][0]!="address":raise ValueError("Shelly probe fields")
+    addr=pairs[0][1]
+    if not 7<=len(addr)<=15 or any(c not in "0123456789." for c in addr):raise ValueError("literal IPv4 required")
+    return addr
+
+
 def snapshot(route: str, selection=None) -> dict:
     if route == "/api/jodata":
         if REPORTS_ROOT is None:
             raise RuntimeError("JoData-Berichte nicht eingerichtet.")
         return jodata_overview(REPORTS_ROOT)
-    if route in ("/api/shelly-devices", "/api/shelly-device-settings"):
+    if route in ("/api/shelly-devices", "/api/shelly-device-settings", "/api/shelly-discovery", "/api/shelly-device-probe"):
         if SHELLY_DEVICE_CONFIG is None or not SHELLY_DEVICE_LOCK.acquire(blocking=False):
             raise RuntimeError("Shelly-Geräte nicht eingerichtet oder Abfrage läuft.")
         try:
@@ -216,6 +226,10 @@ def snapshot(route: str, selection=None) -> dict:
             if route=="/api/shelly-device-settings":
                 if selection is None:raise ValueError("Shelly selection required")
                 return capture_shelly_settings(cfg,*selection)
+            if route=="/api/shelly-discovery":return discover_shelly_devices(cfg)
+            if route=="/api/shelly-device-probe":
+                if selection is None:raise ValueError("Shelly address required")
+                return probe_shelly_device(cfg,selection)
             return capture_shelly_devices(cfg)
         finally:
             SHELLY_DEVICE_LOCK.release()
@@ -382,7 +396,7 @@ class Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError, RecursionError):
                 self.send_json(503, {"error": "Datenformat ungültig"})
             return
-        if path in ("/api/shelly-devices", "/api/shelly-sensors", "/api/shelly-device-settings"):
+        if path in ("/api/shelly-devices", "/api/shelly-sensors", "/api/shelly-device-settings", "/api/shelly-discovery", "/api/shelly-device-probe"):
             if not self.authorized():
                 self.send_json(401,{"error":"Anmeldung erforderlich"});return
             if self.command != "GET":
@@ -390,11 +404,12 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 if url.fragment:raise ValueError("Fragment")
                 if path=="/api/shelly-device-settings":selection=parse_shelly_selection(url.query)
+                elif path=="/api/shelly-device-probe":selection=parse_shelly_probe(url.query)
                 else:
                     if url.query:raise ValueError("Unexpected query")
                     selection=None
             except (ValueError,UnicodeError):
-                self.send_json(400,{"error":"Ungültige Geräteauswahl; keine Adresse oder RPC-Methode erlaubt"});return
+                self.send_json(400,{"error":"Ungültige Geräteauswahl; nur beim direkten Test eine lokale IPv4, keine RPC-Methode erlaubt"});return
             try:
                 self.send_json(200,snapshot(path,selection) if selection is not None else snapshot(path))
             except (RuntimeError, ValueError, TypeError, AttributeError, OSError, RecursionError):

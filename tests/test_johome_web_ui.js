@@ -81,6 +81,8 @@ vm.runInContext(script,sandbox);
  sandbox.fetch=async endpoint=>{
   if(endpoint==="/api/shelly-sensors") return {status:200,ok:true,json:async()=>({source:"shelly_local_ble_relay",state:"partial",readings:[{label:"Example BLU",online:true,status_recent:true,temperature_c:0,humidity_percent:50,battery_percent:90},{label:"Missing BLU",online:false,status_recent:false,temperature_c:88}]})};
   if(endpoint==="/api/shelly-device-settings?slot=1&label=Example%20device") return {status:200,ok:true,json:async()=>({registry_slot:1,label:"Example device",state:"ok",reported_identity_match:true,control_enabled:false,cloud:{state:"ok",enabled:true,connected:true},network:{wifi_status:"got ip",wifi_rssi_dbm:-71,ethernet_address_present:false},switches:{state:"ok",channels:[{id:0,initial_state:"on",auto_on:false,auto_off:false}]},schedules:{state:"ok",jobs:[{id:1,enabled:true,timespec:"0 0 0 * * SUN,MON,TUE,WED,THU,FRI,SAT",actions:["firmware_stable"],call_count:1}]}})};
+  if(endpoint==="/api/shelly-discovery") return {status:200,ok:true,json:async()=>({state:"ok",known:[{label:"Example device",advertised:true},{label:"Other device",advertised:false}],candidates:[{address:"192.168.10.23",state:"candidate",model:"EXAMPLE",generation:3,firmware:"1.0"}],candidate_count:1,control_enabled:false})};
+  if(endpoint==="/api/shelly-device-probe?address=192.168.10.24") return {status:200,ok:true,json:async()=>({state:"known_address_changed",address:"192.168.10.24",label:"Example device",model:"EXAMPLE",generation:3,control_enabled:false})};
   assert.equal(endpoint,"/api/shelly-devices");
   return {status:200,ok:true,json:async()=>({state:"partial",device_count:2,devices_valid:1,devices:[
    {registry_slot:1,label:"Example device",state:"ok",model:"EXAMPLE",generation:3,firmware:"1.0.0",stable_update_version:"1.1.0",cloud_connected:true,critical_role:false,components:["switch"],switch_channels:[{id:0,output:false}],capabilities:{firmware_update:true,switch:true},control_enabled:false},
@@ -98,6 +100,11 @@ vm.runInContext(script,sandbox);
  await detailsButton.click();
  assert.equal(elements["shelly-settings-panel"].hidden,false);
  assert.ok(elements["shelly-settings-list"].children.some(c=>c.children[1]?.textContent.includes("Stabiles Firmware-Update")));
+ await vm.runInContext('runShellyDiscovery()',sandbox);
+ assert.ok(elements["shelly-discovery-list"].children.some(c=>c.children[1]?.textContent.includes("Nicht angekündigt")));
+ assert.ok(elements["shelly-discovery-list"].children.some(c=>c.children[1]?.textContent.includes("192.168.10.23")));
+ elements["shelly-probe-address"].value="192.168.10.24";await vm.runInContext('runShellyProbe()',sandbox);
+ assert.ok(elements["shelly-probe-result"].textContent.includes("Andere Adresse"));
  assert.equal(elements["shelly-sensor-list"].children.length,3);
  assert.ok(elements["shelly-sensor-list"].children[0].children[1].textContent.includes("0,0 °C"));
  assert.ok(!elements["shelly-sensor-list"].children[1].children[1].textContent.includes("88"));
@@ -107,6 +114,8 @@ vm.runInContext(script,sandbox);
  assert.equal(elements["shelly-device-list"].children.length,0);
  assert.equal(elements["shelly-settings-list"].children.length,0);
  assert.equal(elements["shelly-settings-panel"].hidden,true);
+ assert.equal(elements["shelly-discovery-list"].children.length,0);
+ assert.equal(elements["shelly-probe-address"].value,"");
  assert.equal(elements["shelly-sensor-list"].children.length,0);
  vm.runInContext("showDashboard()",sandbox);
  await vm.runInContext("shellyRequest || Promise.resolve()",sandbox);
@@ -114,11 +123,11 @@ vm.runInContext(script,sandbox);
  assert.equal(elements["shelly-sensor-list"].children.length,3);
  // Service worker must not delete unrelated apps' caches or cache private API data.
  let listeners={},deleted=[];
- const sw={self:{addEventListener:(name,fn)=>listeners[name]=fn,location:{origin:"http://localhost:8780"},clients:{claim(){}}},caches:{keys:async()=>["unrelated-app","johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14","johome-shell-v15","johome-shell-v16"],delete:async key=>deleted.push(key)},URL,Promise};
+ const sw={self:{addEventListener:(name,fn)=>listeners[name]=fn,location:{origin:"http://localhost:8780"},clients:{claim(){}}},caches:{keys:async()=>["unrelated-app","johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14","johome-shell-v15","johome-shell-v16","johome-shell-v17"],delete:async key=>deleted.push(key)},URL,Promise};
  vm.runInNewContext(fs.readFileSync(path.join(root,"sw.js"),"utf8"),sw);
  let work;listeners.activate({waitUntil:p=>work=p});await work;
- assert.deepEqual(deleted,["johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14","johome-shell-v15","johome-shell-v16"]);
- for(const url of ["http://localhost:8780/api/overview","http://localhost:8780/api/shelly-devices","http://localhost:8780/api/shelly-sensors","http://localhost:8780/api/shelly-device-settings?slot=1&label=Example%20device","http://localhost:8780/api/jodata","http://localhost:8780/api/temperature-history?range=24h","http://localhost:8780/api/temperature-history?range=24h&source=local"]){
+ assert.deepEqual(deleted,["johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14","johome-shell-v15","johome-shell-v16","johome-shell-v17"]);
+ for(const url of ["http://localhost:8780/api/overview","http://localhost:8780/api/shelly-devices","http://localhost:8780/api/shelly-sensors","http://localhost:8780/api/shelly-device-settings?slot=1&label=Example%20device","http://localhost:8780/api/shelly-discovery","http://localhost:8780/api/shelly-device-probe?address=192.168.10.24","http://localhost:8780/api/jodata","http://localhost:8780/api/temperature-history?range=24h","http://localhost:8780/api/temperature-history?range=24h&source=local"]){
   listeners.fetch({request:{method:"GET",url},respondWith(){assert.fail("private API must not be cached");}});
  }
  console.log("JoHome dashboard refresh, missing data, logout and static-only cache tests passed");

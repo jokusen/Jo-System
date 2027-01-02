@@ -179,6 +179,27 @@ Freigabe. Teilweise nicht lesbare Einstellungen werden separat markiert,
 fehlende Werte nicht als aus/leer umgedeutet. Kein Hintergrundabruf oder
 automatisches Schreiben.
 
+**Geräte finden** nutzt auf Wunsch eine begrenzte lokale DNS-SD/mDNS-Suche
+mit vorhandenem `/usr/bin/avahi-browse` (`_shelly._tcp` und Shelly-spezifische
+`_http._tcp`, zwei begrenzte Abrufe ohne Shell). Gibt es das Werkzeug oder
+mDNS nicht, wird das ausdrücklich angezeigt. Anzeigen „angekündigt“ und
+„nicht angekündigt“ sind keine Aussage zur Erreichbarkeit; ein bereits
+gebundenes Gerät wird nicht wegen fehlender Ankündigung entfernt. Nur
+neue Ankündigungen mit Port 80 und IPv4 im bereits konfigurierten privaten
+/24 werden als Kandidaten lesend geprüft (maximal zwölf); kein Subnetzscan,
+kein Probe-Aufruf an andere Hosts. Die direkte Prüfung eines bekannten
+IPv4-Wertes im selben konfigurierten privaten /24 ist ebenfalls möglich,
+auch wenn das Gerät kein mDNS aussendet. Endpunkte `/api/shelly-discovery`
+(ohne Query) und `/api/shelly-device-probe?address=...` sind authentifiziert,
+GET-only und akzeptieren keine URL, keinen Port, keine RPC-Methode oder
+fremdes Subnetz. Die Prüfung verwendet nur `/shelly` und, bei Gen2+,
+`Shelly.GetDeviceInfo`; widersprüchliche Identität und geänderte Adresse
+eines bekannten Geräts werden getrennt angezeigt. Gen1 wird als Kandidat
+gekennzeichnet, aber nicht als vollständig unterstützt. Keine automatische
+Registrierung, keine Änderung der Registry, keine Cloud-/Netz-/Geräteaktion.
+IP-Adresse ist nur in der geschützten lokalen Ansicht sichtbar; keine rohe
+mDNS-Identität, Gerätekennung oder fremden Dienstnamen im Ergebnis.
+
 Die Maske ist weiterhin ausschließlich lesend. Die bereits bestehenden
 Meter- und BLU-Beobachtungswege laufen getrennt unverändert; die Maske
 verwendet für BLU den expliziten geschützten Endpunkt `/api/shelly-sensors`
