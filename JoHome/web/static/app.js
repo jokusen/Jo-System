@@ -13,6 +13,7 @@ let shellySettingsRequest = null;
 let shellySettingsGeneration = 0;
 let shellyDiscoveryRequest = null;
 let shellyDiscoveryGeneration = 0;
+let shellyEnrollment = null;
 
 function selectWorkspace(view) {
   const options = ["house","heating","data","shelly"];
@@ -412,6 +413,7 @@ function openShellySettings(slot,label) {
 const shellyDiscoveryStates={known:"Bereits zugeordnet",known_address_changed:"Andere Adresse für ein bekanntes Gerät",identity_conflict:"Identität stimmt nicht mit Zuordnung überein",candidate:"Neuer Gen2+-Kandidat",legacy_candidate:"Gen1-Kandidat (Adapter noch nicht vorhanden)",unavailable:"Nicht erreichbar",invalid_response:"Unbestätigte Geräteidentität"};
 function clearShellyDiscovery(){
   shellyDiscoveryGeneration++;
+  clearShellyEnrollment();$("shelly-enrollment-status").textContent="";$("shelly-probe-actions").replaceChildren();
   $("shelly-discovery-status").textContent="Noch nicht gesucht. Fehlende Ankündigung bedeutet nicht offline.";
   $("shelly-discovery-list").replaceChildren();$("shelly-probe-address").value="";$("shelly-probe-result").textContent="";
   $("shelly-discovery-button").disabled=false;$("shelly-probe-button").disabled=false;
@@ -420,15 +422,74 @@ function candidateText(row){
   const state=shellyDiscoveryStates[row.state]||"Unbekannt";
   return [state,row.address,row.model,row.firmware?`Firmware ${row.firmware}`:null,row.label].filter(x=>typeof x==="string"&&x).join(" · ");
 }
+function clearShellyEnrollment(){
+  shellyEnrollment=null;$("shelly-enrollment-panel").hidden=true;
+  $("shelly-enrollment-label").value="";$("shelly-enrollment-info").textContent="";
+  $("shelly-enrollment-submit").disabled=false;
+}
+function candidateAction(row,container){
+  if(row?.state!=="candidate"||row.control_enabled!==false||typeof row.address!=="string")return;
+  const button=document.createElement("button");button.type="button";button.textContent="Aufnahme vorbereiten";
+  button.addEventListener("click",()=>prepareShellyEnrollment(row.address));container.append(button);
+}
+async function enrollmentPost(path,body,epoch){
+  const res=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(body)});
+  if(res.status===401){if(epoch===sessionEpoch)showLogin();throw Error("Anmeldung erforderlich");}
+  if(!res.ok)throw Error("Aufnahme nicht bestätigt");
+  return await res.json();
+}
+function prepareShellyEnrollment(address){
+  if($("dashboard").hidden||$("workspace-shelly").hidden||shellyDiscoveryRequest)return Promise.resolve();
+  clearShellyEnrollment();
+  const gen=++shellyDiscoveryGeneration,epoch=sessionEpoch;
+  const visible=()=>gen===shellyDiscoveryGeneration&&epoch===sessionEpoch&&!$("workspace-shelly").hidden&&!$("dashboard").hidden;
+  const prior=[shellySettingsRequest,shellyRequest].filter(Boolean);
+  $("shelly-enrollment-status").textContent="Identität wird erneut geprüft …";
+  const task=(async()=>{
+    await Promise.all(prior.map(p=>p.catch(()=>{})));if(!visible())return;
+    try{
+      const data=await enrollmentPost("/api/shelly-enrollment-preview",{address},epoch);
+      if(!visible())return;
+      if(data?.state!=="candidate"||data.address!==address||data.role!=="unassigned"||data.control_enabled!==false||typeof data.proof!=="string")throw Error("Ungültige Auswahl");
+      shellyEnrollment={address,proof:data.proof};
+      $("shelly-enrollment-info").textContent=candidateText(data)+" · unbekannte Last, geschützt, keine Schaltfreigabe. Auswahl zwei Minuten gültig.";
+      $("shelly-enrollment-status").textContent="Namen eingeben und Aufnahme bestätigen.";
+      $("shelly-enrollment-panel").hidden=false;
+    }catch(_){if(visible())$("shelly-enrollment-status").textContent="Nur ein neues, bestätigtes lokales Gerät kann aufgenommen werden.";}
+  })();
+  shellyDiscoveryRequest=task;return task.finally(()=>{if(shellyDiscoveryRequest===task)shellyDiscoveryRequest=null;});
+}
+function submitShellyEnrollment(){
+  if(!shellyEnrollment||shellyDiscoveryRequest||$("dashboard").hidden||$("workspace-shelly").hidden)return Promise.resolve();
+  const label=$("shelly-enrollment-label").value.trim();
+  if(!label||label.length>80){$("shelly-enrollment-status").textContent="Bitte gültigen Namen eingeben.";return Promise.resolve();}
+  const selection=shellyEnrollment,epoch=sessionEpoch,gen=++shellyDiscoveryGeneration;
+  const visible=()=>gen===shellyDiscoveryGeneration&&epoch===sessionEpoch&&!$("workspace-shelly").hidden&&!$("dashboard").hidden;
+  const prior=[shellySettingsRequest,shellyRequest].filter(Boolean);
+  $("shelly-enrollment-submit").disabled=true;$("shelly-enrollment-cancel").disabled=true;
+  const task=(async()=>{
+    await Promise.all(prior.map(p=>p.catch(()=>{})));if(!visible())return false;
+    try {
+      const d=await enrollmentPost("/api/shelly-enroll",{...selection,label},epoch);
+      if(!visible())return false;
+      if(d?.state!=="registered"||d.label!==label||d.role!=="unassigned"||d.control_enabled!==false)throw Error("Aufnahme nicht bestätigt");
+      clearShellyEnrollment();$("shelly-probe-actions").replaceChildren();$("shelly-discovery-list").replaceChildren();
+      $("shelly-enrollment-status").textContent="Geschützt in JoHome aufgenommen. Gerät selbst unverändert.";return true;
+    }catch(_){if(visible()){clearShellyEnrollment();$("shelly-enrollment-status").textContent="Aufnahme nicht bestätigt. Bitte erneut prüfen.";}return false;}
+  })();
+  shellyDiscoveryRequest=task;
+  return task.finally(()=>{if(shellyDiscoveryRequest===task)shellyDiscoveryRequest=null;$("shelly-enrollment-cancel").disabled=false;}).then(ok=>{if(ok&&visible())return refreshShellyDevices();});
+}
 function paintShellyDiscovery(d){
   const box=$("shelly-discovery-list");box.replaceChildren();
   if(!Array.isArray(d?.known)||!Array.isArray(d?.candidates)||d.control_enabled!==false){$("shelly-discovery-status").textContent="Gerätesuche nicht verfügbar.";return;}
   $("shelly-discovery-status").textContent=(d.state==="ok"?"Suche beendet":d.state==="partial"?"Suche nur teilweise möglich":"mDNS derzeit nicht verfügbar")+` · ${number(d.candidate_count)} weitere Adressen${d.candidate_limit_reached?" (begrenzte Anzeige)":""}. Keine Zuordnung geändert.`;
   for(const row of d.known)box.append(detail(row.label,row.advertised===true?"Angekündigt":row.advertised===false?"Nicht angekündigt (nicht gleich offline)":"Ankündigung unbekannt"));
-  for(const row of d.candidates)box.append(detail("Gerätekandidat",candidateText(row)));
+  for(const row of d.candidates){const item=detail("Gerätekandidat",candidateText(row));candidateAction(row,item);box.append(item);}
 }
 function shellyDiscoveryAction(path,probe){
   if($("dashboard").hidden||$("workspace-shelly").hidden||shellyDiscoveryRequest)return Promise.resolve();
+  clearShellyEnrollment();$("shelly-enrollment-status").textContent="";$("shelly-probe-actions").replaceChildren();
   const gen=++shellyDiscoveryGeneration,epoch=sessionEpoch,priorSettings=shellySettingsRequest,inventory=shellyRequest;
   const target=$(probe?"shelly-probe-result":"shelly-discovery-status");target.textContent=probe?"Lokale Identität wird geprüft …":"Lokale Shelly-Ankündigungen werden gesucht …";
   if(!probe)$("shelly-discovery-list").replaceChildren();
@@ -437,7 +498,7 @@ function shellyDiscoveryAction(path,probe){
   const task=(async()=>{
     await Promise.all([priorSettings,inventory].filter(Boolean).map(p=>p.catch(()=>{})));
     if(!visible())return;
-    try{const d=await get(path);if(visible()){if(probe)target.textContent=d?.control_enabled===false?candidateText(d):"Identität nicht bestätigt.";else paintShellyDiscovery(d);}}
+    try{const d=await get(path);if(visible()){if(probe){target.textContent=d?.control_enabled===false?candidateText(d):"Identität nicht bestätigt.";if(d?.control_enabled===false)candidateAction(d,$("shelly-probe-actions"));}else paintShellyDiscovery(d);}}
     catch(_){if(visible())target.textContent=probe?"Adresse nicht bestätigt (nur konfiguriertes lokales Netz).":"Gerätesuche derzeit nicht verfügbar.";}
   })();
   shellyDiscoveryRequest=task;return task.finally(()=>{if(shellyDiscoveryRequest===task){shellyDiscoveryRequest=null;$("shelly-discovery-button").disabled=false;$("shelly-probe-button").disabled=false;}});
@@ -532,6 +593,8 @@ async function main() {
   $("shelly-device-refresh").addEventListener("click",refreshShellyDevices);
   $("shelly-discovery-button").addEventListener("click",runShellyDiscovery);
   $("shelly-probe-button").addEventListener("click",runShellyProbe);
+  $("shelly-enrollment-submit").addEventListener("click",submitShellyEnrollment);
+  $("shelly-enrollment-cancel").addEventListener("click",()=>{shellyDiscoveryGeneration++;clearShellyEnrollment();$("shelly-enrollment-status").textContent="Aufnahme abgebrochen.";});
   $("heat-search").addEventListener("input",paintHeatingRegisters);
   $("heat-device").addEventListener("change",paintHeatingRegisters);
   $("refresh").addEventListener("click",() => {

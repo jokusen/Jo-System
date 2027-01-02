@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: EUPL-1.2
 #!/usr/bin/env python3
-"""JoHome: separate, read-only, installable phone dashboard.
+"""JoHome: local phone dashboard, with explicit protected Shelly registry admission.
 
 Loopback-only HTTP/optional HTTPS service. No LAN or remote deployment.
 Private operational adapters are not included in this portable source.
@@ -32,6 +32,7 @@ from JoHome.temperature_history import WINDOWS, temperature_history
 from JoHome.web.climate import ClimateSource
 from JoHome.shelly_management import capture as capture_shelly_devices, capture_settings as capture_shelly_settings
 from JoHome.shelly_discovery import discover as discover_shelly_devices, manual_probe as probe_shelly_device
+from JoHome.shelly_enrollment import preview as preview_shelly_enrollment, register as register_shelly_device
 from JoHome.shelly_inventory import _unique_pairs
 from JoHome.shelly_relay import _invalid_constant
 
@@ -286,6 +287,7 @@ class AppServer(ThreadingHTTPServer):
         self.tls = tls_context is not None
         self.tls_context = tls_context
         self.sessions = {}
+        self.enrollment_secret = secrets.token_bytes(32)
         self.lock = threading.Lock()
         self.login_failures = []
         super().__init__(address, handler)
@@ -437,6 +439,35 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.send_json(404, {"error": "Nicht gefunden"})
 
+    def shelly_enrollment(self,path):
+        if not self.authorized():
+            self.send_json(401,{"error":"Anmeldung erforderlich"});return
+        if self.headers.get("Content-Type","").split(";",1)[0].strip().lower()!="application/json":
+            self.send_json(415,{"error":"JSON erforderlich"});return
+        try:
+            lengths=self.headers.get_all("Content-Length") or []
+            if len(lengths)!=1 or self.headers.get("Transfer-Encoding"):raise ValueError("length")
+            size=int(lengths[0])
+            if not 1<=size<=1024:raise ValueError("size")
+            data=json.loads(self.rfile.read(size),object_pairs_hook=_unique_pairs,parse_constant=_invalid_constant)
+            preview=path=="/api/shelly-enrollment-preview"
+            if type(data) is not dict or set(data)!=({"address"} if preview else {"address","label","proof"}):raise ValueError("fields")
+        except (ValueError,TypeError,OSError,RecursionError):
+            self.send_json(400,{"error":"Ungültige Geräteauswahl"});return
+        if SHELLY_DEVICE_CONFIG is None or not SHELLY_DEVICE_LOCK.acquire(blocking=False):
+            self.send_json(503,{"error":"Geräteverwaltung nicht verfügbar oder beschäftigt"});return
+        try:
+            read=lambda:_read_private(SHELLY_DEVICE_CONFIG,16*1024)
+            raw=read()
+            cookie=SimpleCookie();cookie.load(self.headers.get("Cookie",""))
+            key=hmac.digest(self.server.enrollment_secret,cookie["johome_session"].value.encode(),"sha256")
+            if preview:result=preview_shelly_enrollment(raw,data["address"],key)
+            else:result=register_shelly_device(SHELLY_DEVICE_CONFIG,raw,data["address"],data["label"],data["proof"],key,read,self.authorized)
+        except (RuntimeError,ValueError,TypeError,KeyError,AttributeError,OSError,RecursionError):
+            self.send_json(409,{"error":"Gerät nicht neu, Auswahl geändert oder Zuordnung nicht verfügbar. Erneut prüfen."});return
+        finally:SHELLY_DEVICE_LOCK.release()
+        self.send_json(200,result)
+
     def do_POST(self):
         if not self.lan_request_allowed():
             self.send_json(403, {"error": "Heimnetz-Zugriff nicht erlaubt"})
@@ -446,11 +477,11 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             self.send_json(400, {"error": "Ungültiger Pfad"})
             return
-        if url.scheme or url.netloc or url.query or not self.path.startswith("/") or self.path.startswith("//"):
+        if url.scheme or url.netloc or url.query or url.fragment or not self.path.startswith("/") or self.path.startswith("//"):
             self.send_json(400, {"error": "Ungültiger Pfad"})
             return
         path = url.path
-        if path not in ("/api/login", "/api/logout"):
+        if path not in ("/api/login", "/api/logout", "/api/shelly-enrollment-preview", "/api/shelly-enroll"):
             self.send_json(405, {"error": "Keine Schreibfunktionen freigegeben"})
             return
         host = self.headers.get("Host", "")
@@ -459,6 +490,9 @@ class Handler(BaseHTTPRequestHandler):
         expected_origin = ("https://" if self.server.tls else "http://") + host
         if not host or origin != expected_origin:
             self.send_json(403, {"error": "Ungültige Herkunft"})
+            return
+        if path in ("/api/shelly-enrollment-preview","/api/shelly-enroll"):
+            self.shelly_enrollment(path)
             return
         if path == "/api/logout":
             raw = self.headers.get("Cookie", "")

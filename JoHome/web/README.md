@@ -42,7 +42,7 @@ Kein automatisches Erstellen, Importieren oder Vertrauen von Zertifikaten.
 - `--shelly-device-config /privater/pfad/shelly-devices.json`: optionaler
   lokaler Gerätebestand (Schema unten). Der neue Arbeitsbereich ruft nur auf
   Auswahl/Aktualisieren die ausdrücklich gebundenen Geräte ab; kein Scan,
-  kein Schreibzugriff und keine Cloud-Abfrage.
+  keine Geräteschreibzugriffe und keine Cloud-Abfrage.
 - `--history-copy /privater/pfad/health-kopie.sqlite3 --heating-key NUMMER`:
   vorhandene konsistente eigenständige Health-SQLite-Sicherung, ausschließlich
   lesend; keine aktive Datenbank und keine Journal-Dateien. Der Schlüssel muss
@@ -134,7 +134,7 @@ nutzt keine Ersatzquelle; ein nicht passender Antwortdatensatz leert die
 Ansicht. Zeitbasis und Messlücken sind beschriftet. Der Umschalter steuert
 weder die Datenerfassung noch die Geräte oder Cloud-Verbindung.
 
-## Shelly-Geräteverwaltung (lesende Ausbaustufe)
+## Shelly-Geräteverwaltung (lokale Aufnahme, lesende Geräteabfragen)
 
 Die optionale private Datei wird wie andere JoHome-Konfigurationen nur mit
 Eigentümerzugriff (0600) akzeptiert. `device_id`, IP und Beschriftungen sind
@@ -146,7 +146,7 @@ Beispielschema (alle Gerätewerte sind fiktiv):
 {"version":1,"devices":[{"label":"Beispielgerät","address":"192.168.10.20","device_id":"example-device","role":"general"}]}
 ```
 
-Rollen: `general`, `house_main`, `ev_charging`, `jolab_power`, `ble_gateway`.
+Rollen: `general`, `house_main`, `ev_charging`, `jolab_power`, `ble_gateway`, `unassigned`.
 Nur `general` kann künftig als normaler Schaltkandidat dienen; keine Rolle
 ist eine Schaltfreigabe. Bis zu 16 explizite, deduplizierte lokale IPv4-Ziele.
 Kein URL-/RPC-Proxy, DNS oder Weiterleitungen. Geräteinventar verwendet
@@ -196,15 +196,35 @@ fremdes Subnetz. Die Prüfung verwendet nur `/shelly` und, bei Gen2+,
 `Shelly.GetDeviceInfo`; widersprüchliche Identität und geänderte Adresse
 eines bekannten Geräts werden getrennt angezeigt. Gen1 wird als Kandidat
 gekennzeichnet, aber nicht als vollständig unterstützt. Keine automatische
-Registrierung, keine Änderung der Registry, keine Cloud-/Netz-/Geräteaktion.
+Registrierung oder Änderung der Registry während der Suche, keine Cloud-/Netz-/Geräteaktion.
 IP-Adresse ist nur in der geschützten lokalen Ansicht sichtbar; keine rohe
 mDNS-Identität, Gerätekennung oder fremden Dienstnamen im Ergebnis.
 
-Die Maske ist weiterhin ausschließlich lesend. Die bereits bestehenden
+**Aufnahme vorbereiten** steht nur für einen neuen Gen2+-Kandidaten zur
+Verfügung, auch nach direkter Adressprüfung. Ein erneuter Identitätsabruf
+liefert eine an die aktuelle Anmeldung, Adresse, berichtete Identität und
+exakten Registry-Inhalt gebundene Auswahl (zwei Minuten gültig). Erst
+„Geschützt in JoHome aufnehmen“ mit einem eindeutigen Namen bestätigt die
+Aufnahme. Die beiden authentifizierten Same-Origin-JSON-POST-Routen
+`/api/shelly-enrollment-preview` und `/api/shelly-enroll` akzeptieren keine
+freien Methoden, Rollen oder Gerätekennungen. Vor dem Speichern wird
+die Identität erneut an den gleichen festen Lese-Endpunkten geprüft;
+bestehende oder geänderte Identitäten, widersprüchliche Adressen, veraltete
+Auswahl und geänderte Registry werden abgelehnt. Neue Einträge werden
+ausschließlich als geschützte Rolle `unassigned` angelegt, ohne
+Schaltfreigabe. Die private Datei wird im vorhandenen eigentümerkontrollierten
+Verzeichnis mit Modus 0600 per atomarem Austausch aktualisiert. Gleichzeitige
+JoHome-Zugriffe werden serialisiert; beobachtete externe Änderungen werden
+abgelehnt, aber externe Editoren müssen während der Aufnahme pausieren.
+Kein Ändern der Gerätekonfiguration oder der Mess-/BLE-Zuordnung, kein
+Automatismus für Cloud, Firmware oder Schaltlasten. Nicht erreichbare und
+authentifizierungspflichtige Geräte müssen gesondert behandelt werden.
+
+Alle **Gerätezugriffe** bleiben lesend. Die bereits bestehenden
 Meter- und BLU-Beobachtungswege laufen getrennt unverändert; die Maske
 verwendet für BLU den expliziten geschützten Endpunkt `/api/shelly-sensors`
 mit derselben lokalen Klimaquelle ohne Cloud-Fallback. Spätere
-Ausbaustufen: Geräteerkennung/Einrichtung und lokale Zugangsdaten,
+Ausbaustufen: Geräte-Einrichtung und lokale Zugangsdaten,
 modellabhängige explizite Konfiguration und Schaltung, Zeitpläne,
 Hersteller-Firmwarepflege mit Einzelschritt- und Rückkehrprüfung,
 Cloud-Ablösung erst nach qualifiziertem lokalem Nachweis. Die vorhandene
