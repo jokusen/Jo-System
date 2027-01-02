@@ -84,12 +84,14 @@ vm.runInContext(script,sandbox);
  assert.equal(elements["climate-readings"].children[0].children[1].textContent,"21,0 °C · 42 % rF · Batterie 90 %");
  assert.ok(elements["climate-readings"].children[2].children[1].textContent.includes("nicht dekodierbar"));
  // Read-only management renders only normalized inventory, and clears on logout.
- const enrollmentPosts=[]; const firmwarePosts=[]; const ledPosts=[]; let manualCandidate=false;
+ const enrollmentPosts=[]; const firmwarePosts=[]; const ledPosts=[]; const switchPosts=[]; let switchCandidate=false; let manualCandidate=false;
  let fw={binding:"a".repeat(64),current_version:"1.0",reported_stable_version:"1.1",update_state:"reported",update_enabled:false,check_method_supported:true,
           active_firmware_schedule_ids:[1],manual_update_blockers:["protected_role","firmware_schedule_active"],
           backup_verified:false,backup_reported_created:1758267551,config_revision:0,schedule_revision:2,uptime_seconds:500,restart_required:false};
  let observed="2027-01-02T10:00:00Z";
  sandbox.fetch=async (endpoint,options)=>{
+  if(endpoint==="/api/shelly-switch-read"){switchPosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"read",registry_slot:1,label:"Example device",output:false,proof:"switch-proof"})};}
+  if(endpoint==="/api/shelly-switch-set"){switchPosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"verified",registry_slot:1,label:"Example device",requested_output:true,output:true,retry_automatic:false})};}
   if(endpoint==="/api/shelly-led-read"){ledPosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"read",registry_slot:1,label:"Example device",mode:"power",night_mode:{enable:false,brightness:10,active_between:["22:00","06:00"]},proof:"led-proof",control_enabled:false})};}
   if(endpoint==="/api/shelly-led-set"){ledPosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"verified",registry_slot:1,label:"Example device",mode:"switch",night_mode:{enable:true,brightness:20,active_between:["21:00","07:00"]},control_enabled:false,reboot_requested:false})};}
   if(endpoint==="/api/shelly-firmware-check"){firmwarePosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"checked",registry_slot:1,label:"Example device",current_version:"1.0",reported_stable_version:"1.1",manual_update_candidate:manualCandidate,proof:manualCandidate?"oneuse":null,blockers:manualCandidate?[]:["protected_role"],manufacturer_check:true})};}
@@ -97,7 +99,7 @@ vm.runInContext(script,sandbox);
   if(endpoint==="/api/shelly-enrollment-preview"){enrollmentPosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"candidate",address:"192.168.10.23",model:"EXAMPLE",generation:3,firmware:"1.0",proof:"123.proof",role:"unassigned",control_enabled:false})};}
   if(endpoint==="/api/shelly-enroll"){enrollmentPosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"registered",label:"New plug",role:"unassigned",control_enabled:false})};}
   if(endpoint==="/api/shelly-sensors") return {status:200,ok:true,json:async()=>({source:"shelly_local_ble_relay",state:"partial",readings:[{label:"Example BLU",online:true,status_recent:true,temperature_c:0,humidity_percent:50,battery_percent:90},{label:"Missing BLU",online:false,status_recent:false,temperature_c:88}]})};
-  if(endpoint==="/api/shelly-device-settings?slot=1&label=Example%20device") return {status:200,ok:true,json:async()=>({registry_slot:1,label:"Example device",state:"ok",reported_identity_match:true,control_enabled:false,indicator_config_supported:true,observed_at:observed,firmware_maintenance:fw,cloud:{state:"ok",enabled:true,connected:true},network:{wifi_status:"got ip",wifi_rssi_dbm:-71,ethernet_address_present:false},switches:{state:"ok",channels:[{id:0,initial_state:"on",auto_on:false,auto_off:false}]},schedules:{state:"ok",jobs:[{id:1,enabled:true,timespec:"0 0 0 * * SUN,MON,TUE,WED,THU,FRI,SAT",actions:["firmware_stable"],call_count:1}]}})};
+  if(endpoint==="/api/shelly-device-settings?slot=1&label=Example%20device") return {status:200,ok:true,json:async()=>({registry_slot:1,label:"Example device",state:"ok",reported_identity_match:true,control_enabled:false,indicator_config_supported:true,normal_switch_candidate:switchCandidate,role:switchCandidate?"general":"ble_gateway",observed_at:observed,firmware_maintenance:fw,cloud:{state:"ok",enabled:true,connected:true},network:{wifi_status:"got ip",wifi_rssi_dbm:-71,ethernet_address_present:false},switches:{state:"ok",channels:[{id:0,initial_state:"on",auto_on:false,auto_off:false}]},schedules:{state:"ok",jobs:[{id:1,enabled:true,timespec:"0 0 0 * * SUN,MON,TUE,WED,THU,FRI,SAT",actions:["firmware_stable"],call_count:1}]}})};
   if(endpoint==="/api/shelly-discovery") return {status:200,ok:true,json:async()=>({state:"ok",known:[{label:"Example device",advertised:true},{label:"Other device",advertised:false}],candidates:[{address:"192.168.10.23",state:"candidate",model:"EXAMPLE",generation:3,firmware:"1.0",control_enabled:false}],candidate_count:1,control_enabled:false})};
   if(endpoint==="/api/shelly-device-probe?address=192.168.10.24") return {status:200,ok:true,json:async()=>({state:"known_address_changed",address:"192.168.10.24",label:"Example device",model:"EXAMPLE",generation:3,control_enabled:false})};
   assert.equal(endpoint,"/api/shelly-devices");
@@ -162,6 +164,16 @@ vm.runInContext(script,sandbox);
  const applyLED=findDeep(settingsRoot,"Nur LED-Einstellungen übernehmen");assert.ok(applyLED&&applyLED.click);await applyLED.click();
  assert.deepEqual(ledPosts[1],["/api/shelly-led-set",{slot:1,label:"Example device",proof:"led-proof",mode:"switch",night_mode:{enable:true,brightness:20,active_between:["21:00","07:00"]}}]);
  await applyLED.click();assert.equal(ledPosts.length,2);
+ // No switch on a protected device. General device: explicit read and set only.
+ assert.equal(findDeep(settingsRoot,"Steckdose bedienen"),undefined);
+ assert.equal(switchPosts.length,0);
+ switchCandidate=true;await vm.runInContext('openShellySettings(1,"Example device")',sandbox);
+ const readSwitch=findDeep(settingsRoot,"Steckdose bedienen");assert.ok(readSwitch&&readSwitch.click);await readSwitch.click();
+ assert.deepEqual(switchPosts,[["/api/shelly-switch-read",{slot:1,label:"Example device"}]]);
+ const setSwitch=findDeep(settingsRoot,"Last geeignet – einschalten");assert.ok(setSwitch&&setSwitch.click);await setSwitch.click();
+ assert.deepEqual(switchPosts[1],["/api/shelly-switch-set",{slot:1,label:"Example device",proof:"switch-proof",on:true,load_safe:true}]);
+ await setSwitch.click();assert.equal(switchPosts.length,2);
+
  await vm.runInContext('runShellyDiscovery()',sandbox);
  assert.ok(elements["shelly-discovery-list"].children.some(c=>c.children[1]?.textContent.includes("Nicht angekündigt")));
  assert.ok(elements["shelly-discovery-list"].children.some(c=>c.children[1]?.textContent.includes("192.168.10.23")));

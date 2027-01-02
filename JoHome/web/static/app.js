@@ -17,6 +17,7 @@ let shellyEnrollment = null;
 let shellyFirmwareBaseline = null;
 let shellyFirmwareView = 0;
 let shellyLedView = 0;
+let shellySwitchView = 0;
 
 function selectWorkspace(view) {
   const options = ["house","heating","data","shelly"];
@@ -517,6 +518,43 @@ function paintShellyLed(box,d){
     finally{busy=false;if(show())read.disabled=false;}
   });
 }
+function paintShellySwitch(box,d){
+  if(d.role!=="general"||d.normal_switch_candidate!==true)return;
+  const epoch=sessionEpoch,gen=shellySettingsGeneration,view=++shellySwitchView;
+  const current=()=>epoch===sessionEpoch&&gen===shellySettingsGeneration&&view===shellySwitchView&&!$("dashboard").hidden&&!$("workspace-shelly").hidden;
+  const title=document.createElement("h3");title.textContent="Normale Steckdose";
+  const read=document.createElement("button");read.type="button";read.textContent="Steckdose bedienen";
+  const panel=document.createElement("div");box.append(title,read,panel);
+  let busy=false,request=0;
+  read.addEventListener("click",async()=>{
+    if(!current()||busy)return;
+    const run=++request,show=()=>current()&&request===run;
+    busy=true;read.disabled=true;panel.replaceChildren(detail("Schaltzustand","Lokal prüfen …"));
+    try{
+      const data=await enrollmentPost("/api/shelly-switch-read",{slot:d.registry_slot,label:d.label},epoch);
+      if(!show())return;
+      if(data?.state!=="read"||data.registry_slot!==d.registry_slot||data.label!==d.label||typeof data.proof!=="string"||typeof data.output!=="boolean")throw Error("Ungültiger Schaltzustand");
+      const on=!data.output;
+      const button=document.createElement("button");button.type="button";button.textContent=on?"Last geeignet – einschalten":"Last geeignet – ausschalten";
+      const msg=document.createElement("p");msg.textContent="Nur für gewöhnliche, unkritische Verbraucher. Prüfe, dass die Last jetzt gefahrlos geschaltet werden darf. Auswahl zwei Minuten gültig.";
+      panel.replaceChildren(detail("Aktueller Ausgang",data.output?"Ein":"Aus"),msg,button);
+      let used=false;
+      button.addEventListener("click",async()=>{
+        if(!show()||busy||used)return;
+        used=true;busy=true;button.disabled=true;read.disabled=true;
+        try{
+          const r=await enrollmentPost("/api/shelly-switch-set",{slot:d.registry_slot,label:d.label,proof:data.proof,on,load_safe:true},epoch);
+          if(!show())return;
+          if(r?.registry_slot!==d.registry_slot||r.label!==d.label||r.requested_output!==on||r.retry_automatic!==false)throw Error("Ungültige Antwort");
+          const verified=r.state==="verified"&&r.output===on;
+          panel.replaceChildren(detail("Schaltzustand",verified?(on?"Ein – zurückgelesen und bestätigt":"Aus – zurückgelesen und bestätigt"):"Ausgang nicht bestätigt. Bitte erneut lesen; kein automatischer Wiederholungsversuch."));
+        }catch(_){if(show())panel.replaceChildren(detail("Schaltzustand","Ausgang nicht bestätigt. Bitte erneut lesen; kein automatischer Wiederholungsversuch."));}
+        finally{busy=false;if(show())read.disabled=false;}
+      });
+    }catch(_){if(show())panel.replaceChildren(detail("Schaltzustand","Gerät aktuell nicht für Schaltbefehle qualifiziert."));}
+    finally{busy=false;if(show())read.disabled=false;}
+  });
+}
 function paintShellySettings(d) {
   const box=$("shelly-settings-list");box.replaceChildren();
   if(!["ok","partial"].includes(d?.state)||d.reported_identity_match!==true||d.control_enabled!==false){$("shelly-settings-status").textContent="Einstellungen nicht verfügbar oder Gerätezuordnung nicht bestätigt.";return;}
@@ -533,6 +571,7 @@ function paintShellySettings(d) {
   }else if(d.schedules)box.append(detail("Zeitpläne",shellySettingStates[d.schedules.state]||"Unbekannt"));
   paintFirmwareMaintenance(box,d);
   paintShellyLed(box,d);
+  paintShellySwitch(box,d);
 }
 function openShellySettings(slot,label) {
   if($("dashboard").hidden||$("workspace-shelly").hidden||!Number.isInteger(slot)||slot<1||slot>16||typeof label!=="string")return Promise.resolve();
