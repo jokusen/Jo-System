@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: EUPL-1.2
-"""Reproduce the original six abstract envelope scenarios with test tones only.
+"""Compare six synthetic envelopes with regular or irregular observation times.
 
 No input audio files, capture, network, DMX, fixture rendering or music output.
 Historical intermediate candidate is kept only for this comparison.
@@ -13,6 +13,8 @@ from .structure import MusicStructureTracker
 from .timed_structure import TimedMusicStructureTracker
 
 SR=48000
+TIME_BASES=(0.,1_800_000_000.)
+HOPS={"regular":(1,),"irregular":(1,2,1,3,2)}
 CASES={
  "quick_return":([(0,.10),(8,.10),(8.02,.002),(12,.002),(12.02,.13),(18,.13)],[(8,12,"break"),(12,14,"drop")],[(14,18,"build")]),
  "slow_return":([(0,.10),(8,.10),(8.02,.002),(12,.002),(16,.10),(20,.10)],[(8,12,"break")],[(12,20,"drop")]),
@@ -110,9 +112,13 @@ def metrics(times,labels,wanted,forbidden):
     return dict(targets=out,forbidden=errors,intervals=intervals(times,labels))
 
 
-def compare_case(name,gain,block):
+def compare_case(name,gain,block,*,time_base=0.,cadence="regular"):
     if name not in CASES or type(gain) not in (int,float) or gain not in (.4,1.) or type(block) is not int or block not in (512,2048):
         raise ValueError("choose a defined diagnostic scenario")
+    if (type(time_base) not in (int,float) or time_base not in TIME_BASES
+            or type(cadence) is not str or cadence not in HOPS):
+        raise ValueError("choose a defined diagnostic time base and cadence")
+    hops=HOPS[cadence]
     knots,wanted,forbidden=CASES[name]
     t=np.arange(round(knots[-1][0]*SR))/SR
     amp=np.interp(t,[v[0] for v in knots],[v[1] for v in knots])
@@ -121,13 +127,19 @@ def compare_case(name,gain,block):
     analyzer=AudioAnalyzer(samplerate=SR,blocksize=block)
     old=MusicStructureTracker();mid=_PreviousTimedCandidate();new=TimedMusicStructureTracker()
     times=[];labels={k:[] for k in ("legacy","previous","candidate")}
-    for i in range(0,len(x)-block+1,block):
-        now=(i+block)/SR;f=analyzer.process_block(x[i:i+block],timestamp=now)
-        times.append(now)
+    i=0
+    while i+block<=len(x):
+        # Score on the original sample timeline, independent of clock offset.
+        elapsed=(i+block)/SR
+        now=time_base+elapsed
+        f=analyzer.process_block(x[i:i+block],timestamp=now)
+        i+=block*hops[len(times)%len(hops)]
+        times.append(elapsed)
         labels["legacy"].append(old.update(f,now)[0])
         labels["previous"].append(mid.update(f))
         labels["candidate"].append(new.update(f,now)[0])
-    return dict(case=name,gain=gain,block=block,
+    return dict(case=name,gain=gain,block=block,time_base=time_base,cadence=cadence,
+                hop_blocks=list(hops),observations=len(times),
                 methods={k:metrics(times,v,wanted,forbidden) for k,v in labels.items()},
                 live_music_verified=False,controls_affected=False)
 
@@ -135,10 +147,16 @@ def compare_case(name,gain,block):
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case",choices=tuple(CASES),help="Only one scenario; default all six")
+    parser.add_argument("--extended",action="store_true",
+                        help="Compare both time bases and both observation cadences")
     args=parser.parse_args(argv)
     names=[args.case] if args.case else CASES
-    print(json.dumps([compare_case(name,g,b) for name in names for g in (.4,1.) for b in (512,2048)],
-                     allow_nan=False,indent=2))
+    bases=TIME_BASES if args.extended else (0.,)
+    cadences=HOPS if args.extended else ("regular",)
+    rows=[compare_case(name,g,b,time_base=base,cadence=cadence)
+          for name in names for g in (.4,1.) for b in (512,2048)
+          for base in bases for cadence in cadences]
+    print(json.dumps(rows,allow_nan=False,indent=2))
     return 0
 
 
