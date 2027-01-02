@@ -65,6 +65,7 @@ function showDashboard() {
   $("dashboard").hidden = false;
   statusLabel("Verbunden", true);
   if(location.hash==="#jodata") selectWorkspace("data");
+  else if(!$("workspace-shelly").hidden) refreshShellyDevices();
 }
 function setMeter(key,reading) {
   const fresh = reading?.available && reading?.online && reading?.fresh && reading?.calibration_valid;

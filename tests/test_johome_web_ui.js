@@ -99,6 +99,10 @@ vm.runInContext(script,sandbox);
  vm.runInContext("showLogin()",sandbox);
  assert.equal(elements["shelly-device-list"].children.length,0);
  assert.equal(elements["shelly-sensor-list"].children.length,0);
+ vm.runInContext("showDashboard()",sandbox);
+ await vm.runInContext("shellyRequest || Promise.resolve()",sandbox);
+ assert.equal(elements["shelly-device-list"].children.length,2,"reauthentication must reload the selected Shelly workspace without manual action");
+ assert.equal(elements["shelly-sensor-list"].children.length,3);
  // Service worker must not delete unrelated apps' caches or cache private API data.
  let listeners={},deleted=[];
  const sw={self:{addEventListener:(name,fn)=>listeners[name]=fn,location:{origin:"http://localhost:8780"},clients:{claim(){}}},caches:{keys:async()=>["unrelated-app","johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14","johome-shell-v15"],delete:async key=>deleted.push(key)},URL,Promise};
