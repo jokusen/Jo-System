@@ -15,6 +15,7 @@ let shellyDiscoveryRequest = null;
 let shellyDiscoveryGeneration = 0;
 let shellyEnrollment = null;
 let shellyFirmwareBaseline = null;
+let shellyFirmwareView = 0;
 
 function selectWorkspace(view) {
   const options = ["house","heating","data","shelly"];
@@ -387,7 +388,7 @@ const firmwareBlockerLabels={protected_role:"Geschützte Zuordnung",update_unsup
 function paintFirmwareMaintenance(box,d) {
   const f=d.firmware_maintenance;
   if(!f||f.update_enabled!==false||typeof f.current_version!=="string"||!/^([0-9a-f]{64})$/.test(f.binding||""))return;
-  const title=document.createElement("h3");title.textContent="Firmware-Wartung · nur lesend";box.append(title);
+  const title=document.createElement("h3");title.textContent="Firmware-Wartung";box.append(title);
   box.append(detail("Installierte Version",f.current_version),
              detail("Gemeldete stabile Version (Geräte-Cache)",f.update_state==="reported"?f.reported_stable_version||"Unbekannt":f.update_state==="none_reported"?"Keine gemeldet":"Unbekannt"),
              detail("Neustart erforderlich",f.restart_required===true?"Ja":f.restart_required===false?"Nein":"Unbekannt"),
@@ -398,7 +399,7 @@ function paintFirmwareMaintenance(box,d) {
   if(f.multi_step_reported===true)box.append(detail("Update in mehreren Schritten","Endzustand noch nicht ableitbar"));
   const backupCreated=Number.isSafeInteger(f.backup_reported_created)&&f.backup_reported_created>0&&f.backup_reported_created<=8640000000000;
   box.append(detail("Gerätesicherung",f.backup_reported_failed===true?"Letzter Sicherungsversuch fehlgeschlagen":backupCreated?new Date(f.backup_reported_created*1000).toISOString()+" · nicht wiederherstellungsgeprüft":f.backup_create_supported===true?"Methode vorhanden · Sicherung nicht nachgewiesen":"Keine Sicherung nachgewiesen"));
-  box.append(detail("Manuelles Update","Nicht aktiviert. Keine geprüfte Wiederherstellung oder Freigabe für eine Unterbrechung."));
+  box.append(detail("Manuelles Update","Nur nach neuer Herstellerprüfung, für qualifizierte Geräte und ausdrücklich getrennte Last. Keine geprüfte Firmware-Rückkehr."));
   for(const reason of Array.isArray(f.manual_update_blockers)?f.manual_update_blockers:[])if(firmwareBlockerLabels[reason])box.append(detail("Wartungshinweis",firmwareBlockerLabels[reason]));
   const before=shellyFirmwareBaseline;
   if(before){
@@ -419,13 +420,50 @@ function paintFirmwareMaintenance(box,d) {
     }
   }
   if(!Number.isFinite(Date.parse(d.observed_at)))return;
-  const epoch=sessionEpoch,gen=shellySettingsGeneration;
-  const current=()=>epoch===sessionEpoch&&gen===shellySettingsGeneration&&!$("dashboard").hidden&&!$("workspace-shelly").hidden;
+  const epoch=sessionEpoch,gen=shellySettingsGeneration,view=++shellyFirmwareView;
+  const current=()=>epoch===sessionEpoch&&gen===shellySettingsGeneration&&view===shellyFirmwareView&&!$("dashboard").hidden&&!$("workspace-shelly").hidden;
   const save=document.createElement("button");save.type="button";save.textContent="Vorher-Stand merken";
   save.addEventListener("click",()=>{if(current()){shellyFirmwareBaseline={...f,observed_at:d.observed_at};paintShellySettings(d);}});
   const refresh=document.createElement("button");refresh.type="button";refresh.textContent="Erneut prüfen";
   refresh.addEventListener("click",()=>{if(current())return openShellySettings(d.registry_slot,d.label);});
   box.append(save,refresh);
+  if(f.check_method_supported!==true)return;
+  const check=document.createElement("button");check.type="button";check.textContent="Jetzt Hersteller-Version prüfen";
+  const result=document.createElement("div");
+  box.append(check,detail("Herstellerprüfung","Nur auf Wunsch: Das Gerät fragt seinen Update-Dienst ab. Kein automatischer Firmware-Start."),result);
+  let busy=false,requestGeneration=0;
+  check.addEventListener("click",async()=>{
+    if(!current()||busy)return;
+    const run=++requestGeneration;
+    const show=()=>current()&&run===requestGeneration;
+    busy=true;check.disabled=true;result.replaceChildren(detail("Herstellerprüfung","Läuft …"));
+    try{
+      const data=await enrollmentPost("/api/shelly-firmware-check",{slot:d.registry_slot,label:d.label},epoch);
+      if(!show())return;
+      if(data?.state!=="checked"||data.registry_slot!==d.registry_slot||data.label!==d.label||data.manufacturer_check!==true)throw Error("Ungültige Prüfung");
+      result.replaceChildren(detail("Aktuell gemeldete Version",data.reported_stable_version||"Keine stabile Version gemeldet"),detail("Installiert",data.current_version||"Unbekannt"));
+      const reasons={...firmwareBlockerLabels,unsupported_update_adapter:"Modell, Anschluss oder Authentifizierung noch nicht qualifiziert",no_new_stable_version:"Keine neue stabile Version gemeldet",multi_step:"Mehrstufiges Update",restart_unknown_or_required:"Neustartstatus unbekannt oder erforderlich",load_or_component_unsafe:"Schaltausgang oder Komponenten nicht qualifiziert",switch_config_unknown:"Schaltkonfiguration unbekannt",switch_config_unknown_or_unsafe:"Wiederanlauf oder Automatik nicht sicher",schedules_unknown:"Zeitpläne unbekannt",schedule_active:"Aktiver Zeitplan",previous_outcome_unverified:"Vorheriger Versuch nicht verifiziert",attempt_limit:"Weitere Wartung erst nach Prüfung"};
+      for(const reason of Array.isArray(data.blockers)?data.blockers:[])if(reasons[reason])result.append(detail("Manuelles Update gesperrt",reasons[reason]));
+      if(data.manual_update_candidate===true&&typeof data.proof==="string"&&typeof data.reported_stable_version==="string"){
+        const message=document.createElement("p");message.textContent="Das Gerät kann sofort oder mehrfach neu starten. Last physisch abtrennen. Nur die dann angebotene stabile Hersteller-Version wird angefordert, nicht eine fest gepinnte Version. Keine geprüfte Wiederherstellung. Auswahl zwei Minuten gültig.";
+        const update=document.createElement("button");update.type="button";update.textContent="Last abgetrennt – stabiles Update starten";
+        let used=false;
+        update.addEventListener("click",async()=>{
+          if(!show()||busy||used)return;
+          used=true;busy=true;update.disabled=true;check.disabled=true;
+          try{
+            const r=await enrollmentPost("/api/shelly-firmware-update",{slot:d.registry_slot,label:d.label,proof:data.proof,load_disconnected:true},epoch);
+            if(!show())return;
+            if(r?.registry_slot!==d.registry_slot||r.label!==d.label||r.update_completion_verified!==false)throw Error("Ungültige Antwort");
+            result.replaceChildren(detail("Update-Anforderung",r.state==="request_acknowledged"?"Anforderung bestätigt; Abschluss nicht nachgewiesen.":"Ausgang unklar; nicht erneut auslösen."),detail("Nächster Schritt","Gerät zurückkehren lassen und erneut lokal prüfen. Kein automatischer Wiederholungsversuch."));
+          }catch(_){if(show())result.replaceChildren(detail("Update-Anforderung","Kein sicherer Nachweis. Nicht erneut auslösen; lokal erneut prüfen."));}
+          finally{busy=false;if(show())check.disabled=false;}
+        });
+        result.append(message,update);
+      }
+    }catch(_){if(show())result.replaceChildren(detail("Herstellerprüfung","Prüfung nicht bestätigt. Kein Update gestartet."));}
+    finally{busy=false;if(show())check.disabled=false;}
+  });
 }
 function paintShellySettings(d) {
   const box=$("shelly-settings-list");box.replaceChildren();
