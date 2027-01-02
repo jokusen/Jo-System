@@ -279,7 +279,7 @@ def _firmware_maintenance(row,identity,methods,status,schedule):
     # downgrade. Keep the operator's physical readiness separate from readings.
     binding=hmac.digest(_FIRMWARE_OBSERVATION_KEY,json.dumps([row,identity[:2]],sort_keys=True,separators=(",",":")).encode(),"sha256").hex()
     return dict(binding=binding,current_version=identity[2],reported_stable_version=version,
-                update_state=update_state,update_method_supported=supports,
+                update_state=update_state,update_method_supported=supports,check_method_supported="Shelly.CheckForUpdate" in methods,
                 multi_step_reported=multi_step,remaining_update_steps=steps if type(steps) is int and steps in (0,1) else None,
                 restart_required=restart,uptime_seconds=_nonnegative_int(system.get("uptime")),
                 config_revision=_nonnegative_int(system.get("cfg_rev")),schedule_revision=_nonnegative_int(system.get("schedule_rev")),

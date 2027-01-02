@@ -190,7 +190,7 @@ bleiben unbekannt. Die native Sicherungsinformation ist lediglich der
 gemeldete Metadatenstand; kein Archiv wird gelesen oder erzeugt, keine
 Wiederherstellung oder Firmware-Rückkehr wird behauptet. Geschützte Rollen,
 unbekannte Zeitpläne und aktive Firmware-Zeitpläne werden als Hinderungsgründe
-angezeigt. Auch ohne einen solchen Hinweis ist kein manuelles Update freigegeben.
+angezeigt. Aus der passiven Anzeige allein folgt keine Freigabe für ein manuelles Update.
 
 Mit **Vorher-Stand merken** und **Erneut prüfen** kann der Bediener eine
 vorhandene, anderweitig ausgelöste Wartung vor und nach der Rückkehr des Geräts
@@ -204,6 +204,49 @@ unveränderter Konfiguration, von Messwertkontinuität oder Firmware-Rollback.
 Keine automatisch ausgelöste Abfrage, kein Update/Backup/Neustart/Schalten.
 Die Grenzen gelten auch für bereits auf dem Gerät aktive Update-Zeitpläne.
 Siehe [Shelly-Systemstatus](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Sys/#status).
+
+**Jetzt Hersteller-Version prüfen** ist eine ausdrückliche Einzelaktion im
+ausgewählten Geräteblatt. Sie fragt `Shelly.CheckForUpdate` einmal über die
+gebundene lokale Adresse ab; das Gerät kann dazu seinen Herstellerdienst
+kontaktieren. Es wird nichts installiert. Die Antwort enthält nur die
+aktuelle und stabile gemeldete Version, keine URL, Build-ID, Alternativ-
+oder Beta-Version. Geschützte Rollen dürfen prüfen, aber nicht aktualisieren.
+
+Der erste aktive OTA-Adapter ist absichtlich eng: ausschließlich Gen3
+Plug M (S3PL-30110EU), Rolle `general`, unauthentifizierter lokaler HTTP-
+Modus, bestätigte ausgeschaltete einzelne Schaltkomponente, Wiederanlauf
+aus, keine Auto-Timer, keine aktiven Zeitpläne, kein erforderlicher
+Neustart, keine gemeldete mehrstufige Aktualisierung. Ohne diese
+Voraussetzungen gibt es keinen Bestätigungstoken. Keine automatische
+Rollenzuordnung. Auch diese technische Vorprüfung ersetzt nicht das
+physische Abtrennen der Last durch den Bediener.
+
+Erst die explizite Bestätigung nach frischer Herstellerprüfung (Token
+gültig für zwei Minuten, einmalig und an Anmeldung, unveränderte
+Registry, Gerätekennung und vorher gemeldete Version gebunden) löst
+nach erneuter Prüfung genau einen festen POST `Shelly.Update` mit
+`stage: stable` aus. Kein freier URL-/RPC-Proxy, kein Beta, keine
+automatische Wiederholung, keine anderen Gerätebefehle. Die angebotene
+Version kann sich trotz frischer Prüfung auf Herstellerseite ändern;
+die Methode pinnt keine Version. HTTP-Identitätsprüfung ist nicht
+kryptografische Authentifizierung. Bedienvoraussetzung: Last physisch
+getrennt, mögliche Unterbrechung und fehlende nachgewiesene
+Wiederherstellung akzeptiert. Die Geräteantwort bestätigt höchstens
+die Anforderung, nie den OTA-Abschluss. Bei Timeout oder ungültiger
+Antwort ist der Ausgang unklar. Vor dem Senden wird ein privater, eigentümerkontrollierter
+Versuchsbeleg (0600, atomarer Austausch) neben der Registry gespeichert.
+Auch nach App-Neustart blockiert ein nicht belegter Zielversionsstand
+einen weiteren Versuch. Bei einer tatsächlich beobachteten Zielversion
+kann eine neue, unterschiedliche stabile Version wieder geplant werden.
+Beschädigte oder unklare Belege werden nicht umgangen; sie enthalten
+keine Zugangsdaten, aber private Gerätekennungen und gehören nicht in GitHub.
+Externe Editoren müssen während der Aktion pausieren. Die bestehende lesende Vorher-/Nachher-Prüfung dient zur
+Rückkehrbeobachtung. Kein Einschalten, kein erzwungener Neustart.
+Die beiden authentifizierten Same-Origin-JSON-POST-Routen nehmen
+ausschließlich Slot/Label sowie bei der Bestätigung den einmaligen Token
+und die physische Abtrennungserklärung an. Nicht unterstützte Modelle
+und geschützte Energie-/BLE-Rollen behalten den lesenden Weg.
+Hersteller: [CheckForUpdate und Update](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Shelly/#shellycheckforupdate).
 
 **Geräte finden** nutzt auf Wunsch eine begrenzte lokale DNS-SD/mDNS-Suche
 mit vorhandenem `/usr/bin/avahi-browse` (`_shelly._tcp` und Shelly-spezifische
@@ -246,13 +289,13 @@ Kein Ändern der Gerätekonfiguration oder der Mess-/BLE-Zuordnung, kein
 Automatismus für Cloud, Firmware oder Schaltlasten. Nicht erreichbare und
 authentifizierungspflichtige Geräte müssen gesondert behandelt werden.
 
-Alle **Gerätezugriffe** bleiben lesend. Die bereits bestehenden
+Abseits der ausdrücklich beschriebenen, eng begrenzten Firmware-Einzelaktion bleiben **Gerätezugriffe** lesend. Die bereits bestehenden
 Meter- und BLU-Beobachtungswege laufen getrennt unverändert; die Maske
 verwendet für BLU den expliziten geschützten Endpunkt `/api/shelly-sensors`
 mit derselben lokalen Klimaquelle ohne Cloud-Fallback. Spätere
 Ausbaustufen: Geräte-Einrichtung und lokale Zugangsdaten,
 modellabhängige explizite Konfiguration und Schaltung, Zeitpläne,
-Hersteller-Firmwarepflege mit Einzelschritt- und Rückkehrprüfung,
+weitere modellabhängige Hersteller-Firmwarepflege mit Rückkehrprüfung,
 Cloud-Ablösung erst nach qualifiziertem lokalem Nachweis. Die vorhandene
 Heizungs- und Modbus-Steuerungsgrenze bleibt unverändert. BLU-Funktionen
 und ältere Geräte brauchen gesonderte modellabhängige Adapter.

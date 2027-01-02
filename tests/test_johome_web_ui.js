@@ -12,7 +12,7 @@ assert.equal(new Set(ids).size,ids.length);
 // The enrollment JS is a changed asset: the HTML and pre-cache list must
 // address a new URL, not reuse HTTP-cached v18 from the prior release.
 const appAsset=html.match(/<script src="(\/app\.js\?v=\d+)"/)?.[1];
-assert.ok(appAsset && Number(appAsset.split("=")[1])>=20,"firmware maintenance script must have a fresh asset URL");
+assert.ok(appAsset && Number(appAsset.split("=")[1])>=21,"firmware action script must have a fresh asset URL");
 assert.ok(fs.readFileSync(path.join(root,"sw.js"),"utf8").includes('"'+appAsset+'"'),"worker and HTML must pre-cache the same app URL");
 
 class Element {
@@ -84,12 +84,14 @@ vm.runInContext(script,sandbox);
  assert.equal(elements["climate-readings"].children[0].children[1].textContent,"21,0 °C · 42 % rF · Batterie 90 %");
  assert.ok(elements["climate-readings"].children[2].children[1].textContent.includes("nicht dekodierbar"));
  // Read-only management renders only normalized inventory, and clears on logout.
- const enrollmentPosts=[];
- let fw={binding:"a".repeat(64),current_version:"1.0",reported_stable_version:"1.1",update_state:"reported",update_enabled:false,
+ const enrollmentPosts=[]; const firmwarePosts=[]; let manualCandidate=false;
+ let fw={binding:"a".repeat(64),current_version:"1.0",reported_stable_version:"1.1",update_state:"reported",update_enabled:false,check_method_supported:true,
           active_firmware_schedule_ids:[1],manual_update_blockers:["protected_role","firmware_schedule_active"],
           backup_verified:false,backup_reported_created:1758267551,config_revision:0,schedule_revision:2,uptime_seconds:500,restart_required:false};
  let observed="2027-01-02T10:00:00Z";
  sandbox.fetch=async (endpoint,options)=>{
+  if(endpoint==="/api/shelly-firmware-check"){firmwarePosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"checked",registry_slot:1,label:"Example device",current_version:"1.0",reported_stable_version:"1.1",manual_update_candidate:manualCandidate,proof:manualCandidate?"oneuse":null,blockers:manualCandidate?[]:["protected_role"],manufacturer_check:true})};}
+  if(endpoint==="/api/shelly-firmware-update"){firmwarePosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"outcome_unknown",registry_slot:1,label:"Example device",update_completion_verified:false})};}
   if(endpoint==="/api/shelly-enrollment-preview"){enrollmentPosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"candidate",address:"192.168.10.23",model:"EXAMPLE",generation:3,firmware:"1.0",proof:"123.proof",role:"unassigned",control_enabled:false})};}
   if(endpoint==="/api/shelly-enroll"){enrollmentPosts.push([endpoint,JSON.parse(options.body)]);return {status:200,ok:true,json:async()=>({state:"registered",label:"New plug",role:"unassigned",control_enabled:false})};}
   if(endpoint==="/api/shelly-sensors") return {status:200,ok:true,json:async()=>({source:"shelly_local_ble_relay",state:"partial",readings:[{label:"Example BLU",online:true,status_recent:true,temperature_c:0,humidity_percent:50,battery_percent:90},{label:"Missing BLU",online:false,status_recent:false,temperature_c:88}]})};
@@ -130,6 +132,23 @@ vm.runInContext(script,sandbox);
  await elements["shelly-settings-list"].children.find(c=>c.textContent==="Erneut prüfen").click();
  assert.ok(firmwareText().includes("Zuordnung nicht mehr vergleichbar"));
  assert.ok(!firmwareText().includes("Zielversion beobachtet"));
+ // The fresh manufacturer check is explicit, never automatically invoked.
+ const getFresh=()=>elements["shelly-settings-list"].children.find(c=>c.textContent==="Jetzt Hersteller-Version prüfen");
+ assert.equal(firmwarePosts.length,0);
+ assert.ok(getFresh()&&getFresh().click);
+ await getFresh().click();
+ assert.deepEqual(firmwarePosts,[["/api/shelly-firmware-check",{slot:1,label:"Example device"}]]);
+ const findDeep=(root,label)=>root.children.flatMap(c=>[c,...c.children]).find(c=>c.textContent===label);
+ assert.equal(findDeep(elements["shelly-settings-list"],"Last abgetrennt – stabiles Update starten"),undefined);
+ manualCandidate=true;
+ await getFresh().click();
+ const updateButton=findDeep(elements["shelly-settings-list"],"Last abgetrennt – stabiles Update starten");
+ assert.ok(updateButton&&updateButton.click);
+ await updateButton.click();
+ assert.deepEqual(firmwarePosts[1],["/api/shelly-firmware-check",{slot:1,label:"Example device"}]);
+ assert.deepEqual(firmwarePosts[2],["/api/shelly-firmware-update",{slot:1,label:"Example device",proof:"oneuse",load_disconnected:true}]);
+ await updateButton.click();
+ assert.equal(firmwarePosts.length,3,"a consumed button must never issue an automatic or duplicate request");
  await vm.runInContext('runShellyDiscovery()',sandbox);
  assert.ok(elements["shelly-discovery-list"].children.some(c=>c.children[1]?.textContent.includes("Nicht angekündigt")));
  assert.ok(elements["shelly-discovery-list"].children.some(c=>c.children[1]?.textContent.includes("192.168.10.23")));
