@@ -17,6 +17,7 @@ let shellyEnrollment = null;
 let shellyFirmwareBaseline = null;
 let shellyFirmwareView = 0;
 let shellyLedView = 0;
+let shellyNameView = 0;
 let shellySwitchView = 0;
 let shellyRoleView = 0;
 
@@ -591,6 +592,45 @@ function paintShellyRole(box,d){
     finally{busy=false;if(show())read.disabled=false;}
   });
 }
+function paintShellyName(box,d){
+  if(d.name_config_supported!==true)return;
+  const epoch=sessionEpoch,gen=shellySettingsGeneration,view=++shellyNameView;
+  const current=()=>epoch===sessionEpoch&&gen===shellySettingsGeneration&&view===shellyNameView&&!$("dashboard").hidden&&!$("workspace-shelly").hidden;
+  const title=document.createElement("h3");title.textContent="Gerätename";
+  const read=document.createElement("button");read.type="button";read.textContent="Gerätenamen bearbeiten";
+  const panel=document.createElement("div");box.append(title,read,panel);
+  let busy=false,request=0;
+  read.addEventListener("click",async()=>{
+    if(!current()||busy)return;
+    const run=++request,show=()=>current()&&request===run;
+    busy=true;read.disabled=true;panel.replaceChildren(detail("Gerätename","Lokal lesen …"));
+    try{
+      const data=await enrollmentPost("/api/shelly-name-read",{slot:d.registry_slot,label:d.label},epoch);
+      if(!show())return;
+      if(data?.state!=="read"||data.registry_slot!==d.registry_slot||data.label!==d.label||typeof data.proof!=="string"||(data.name!==null&&typeof data.name!=="string"))throw Error("Ungültiger Name");
+      const name=document.createElement("input");name.type="text";name.setAttribute("aria-label","Shelly-Gerätename");name.maxLength=64;name.value=data.name||"";
+      const save=document.createElement("button");save.type="button";save.textContent="Nur Gerätenamen speichern";
+      const msg=document.createElement("p");msg.textContent="Ändert nur den freundlichen Gerätenamen in Shelly (auch die Anzeige bei Geräteerkennung), nicht JoHomes Zuordnung, Hostname, Schaltzustand oder Netzwerkeinstellungen. Kein erzwungener Neustart.";
+      panel.replaceChildren(detail("Bisher",data.name||"Nicht gesetzt"),name,msg,save);
+      let used=false;
+      save.addEventListener("click",async()=>{
+        if(!show()||busy||used)return;
+        if(!name.value||name.value!==name.value.trim()||name.value.length>64){msg.textContent="Bitte einen gültigen Namen eingeben.";return;}
+        used=true;busy=true;save.disabled=true;read.disabled=true;
+        try{
+          const r=await enrollmentPost("/api/shelly-name-set",{slot:d.registry_slot,label:d.label,proof:data.proof,name:name.value},epoch);
+          if(!show())return;
+          if(r?.registry_slot!==d.registry_slot||r.label!==d.label||r.reboot_requested!==false||r.retry_automatic!==false)throw Error("Ungültige Antwort");
+          const confirmed=["verified","unchanged","restart_required"].includes(r.state)&&typeof r.name==="string"&&r.name===name.value;
+          const outcome=confirmed?r.name+(r.state==="restart_required"?" – gespeichert, Neustartbedarf gemeldet; kein Neustart ausgelöst.":" – bestätigt."):"Name nicht vollständig bestätigt. Erneut lesen; nicht automatisch wiederholen.";
+          panel.replaceChildren(detail("Gerätename",outcome));
+        }catch(_){if(show())panel.replaceChildren(detail("Gerätename","Ergebnis nicht bestätigt. Bitte erneut lesen; kein automatischer Wiederholungsversuch."));}
+        finally{busy=false;if(show())read.disabled=false;}
+      });
+    }catch(_){if(show())panel.replaceChildren(detail("Gerätename","Name nicht lesbar oder unterstützte Konfiguration nicht bestätigt."));}
+    finally{busy=false;if(show())read.disabled=false;}
+  });
+}
 function paintShellySettings(d) {
   const box=$("shelly-settings-list");box.replaceChildren();
   if(!["ok","partial"].includes(d?.state)||d.reported_identity_match!==true||d.control_enabled!==false){$("shelly-settings-status").textContent="Einstellungen nicht verfügbar oder Gerätezuordnung nicht bestätigt.";return;}
@@ -607,6 +647,7 @@ function paintShellySettings(d) {
   }else if(d.schedules)box.append(detail("Zeitpläne",shellySettingStates[d.schedules.state]||"Unbekannt"));
   paintFirmwareMaintenance(box,d);
   paintShellyLed(box,d);
+  paintShellyName(box,d);
   paintShellySwitch(box,d);
   paintShellyRole(box,d);
 }

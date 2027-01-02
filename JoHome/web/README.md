@@ -370,3 +370,18 @@ erneut geprüft, auch wenn die Rolle zuvor erfolgreich eingestuft wurde.
 Neu zugeordnete oder nicht beurteilbare Abhängigkeiten blockieren den
 Geräteschreibzugriff; bei bekannter Abhängigkeit bleibt die explizite
 lesende Herstellerprüfung möglich. Keine automatische Rollenänderung.
+
+
+### Lokaler freundlicher Shelly-Gerätename
+
+Für die tatsächlich beobachteten Modelle SPEM-003CEBEU/63 (Gen2)
+und S3PL-30110EU (Gen3) liest JoHome nur den Namen aus Sys.GetConfig.
+Eine explizite einmalige Auswahl schreibt ausschließlich
+`Sys.SetConfig` mit `config.device.name` (freundlicher Gerätename,
+maximal 64 UTF-8-Bytes). Hostname, Registry-Label, BLE-/Zählerzuordnung,
+Netzwerk, Schaltzustand und Zeitpläne bleiben unberührt. Die mDNS-Anzeige
+kann sich ändern. Die vollständige Systemkonfiguration wird lokal
+verglichen, nur der Name ausgegeben; eine geänderte Konfiguration,
+Identität oder Neustartbedarf blockiert die Vorprüfung. Ein gemeldeter
+Neustartbedarf nach der Namensänderung wird angezeigt; kein Neustart
+oder Wiederholungsversuch. Keine automatische Geräteänderung.
