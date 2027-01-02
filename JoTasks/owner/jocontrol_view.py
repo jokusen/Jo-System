@@ -1125,6 +1125,7 @@ def render(snapshot, planner, providers, *, job_filter="all", pending=(), csrf="
                 "PROJECT_CI_LOG_UNAVAILABLE": "Der genaue Testfehler konnte nicht sicher ermittelt werden.",
                 "PROJECT_REPAIR_EVIDENCE": "Die geprüfte Fehlermeldung oder der Entwurf hat sich geändert. Keine automatische Wiederholung.",
                 "PROJECT_GOAL_UNSUPPORTED": "Das vollständige Ziel kann mit dem derzeit verfügbaren Entwicklungsumfang nicht umgesetzt werden.",
+                "PROJECT_CATALOG_SCOPE_REQUIRED": "Das große Projekt benötigt einen eindeutig benannten Teilbereich (zum Beispiel JoHome). Kein unvollständiges Ergebnis veröffentlicht.",
                 "NATIVE_PROJECT_CONTEXT_TOO_LARGE": "Der geprüfte Quellcode-Kontext ist zu groß. Das vollständige Ziel benötigt kleinere Arbeitspakete; kein unvollständiges Ergebnis veröffentlicht.",
                 "PROJECT_CONTEXT_REPLAN": "Ausgangsstand oder bisherige Dateiauswahl nicht mehr eindeutig. Keine automatische Wiederholung.",
                 "PROJECT_CONTEXT_REPLAN_SCOPE": "Die Dateiauswahl wurde nicht verkleinert oder liegt außerhalb des bisherigen Umfangs. Keine Änderung veröffentlicht.",
