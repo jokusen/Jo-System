@@ -155,3 +155,13 @@ class FirmwareActionTests(unittest.TestCase):
     def test_explicit_check_does_not_expose_raw_or_treat_malformed_as_current(self):
         self.update_info={"stable":{"version":"invalid / url"}}
         code,r=self.check();self.assertNotEqual(code,200);self.assertEqual(self.writes(),[])
+
+    def test_new_meter_dependency_after_preview_never_reserves_or_updates(self):
+        meters=self.path.with_name("meters.json");meters.write_text(json.dumps({"format_version":1,"sources":[]}));meters.chmod(0o600)
+        with patch.object(server,"SHELLY_POWER_SOURCES_CONFIG",meters):
+            p=self.preview()
+            meters.write_text(json.dumps({"format_version":1,"sources":[{"backend":"shelly_switch","base_url":"http://example-plug.fritz.box","device_id":"example-plug","enabled":False}]}))
+            self.assertNotEqual(self.apply(p)[0],200)
+            self.assertFalse(self.path.with_name("shelly-firmware-attempts.json").exists())
+            code,r=self.check();self.assertEqual(code,200);self.assertFalse(r["manual_update_candidate"]);self.assertIn("configured_dependency",r["blockers"]);self.assertIsNone(r["proof"])
+        self.assertEqual(self.writes(),[])

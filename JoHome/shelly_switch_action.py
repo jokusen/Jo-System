@@ -69,23 +69,28 @@ class SwitchActions:
     """Serialized by the existing JoHome device-registry lock."""
     def __init__(self):self.pending=None
 
-    def read(self,raw,slot,label,session):
-        row=_selected(raw,slot,label);identity,output,settings=_inspect(row)
+    def read(self,raw,slot,label,session,dependency_check):
+        row=_selected(raw,slot,label)
+        if row["role"]!="general" or dependency_check(row):raise ValueError("protected or dependent device")
+        identity,output,settings=_inspect(row)
+        if dependency_check(row):raise ValueError("device now dependent")
         proof=secrets.token_urlsafe(32)
         self.pending=(proof,session,time.monotonic()+_TTL,hashlib.sha256(raw).digest(),slot,label,identity,output,settings)
         return dict(state="read",registry_slot=slot,label=label,output=output,proof=proof,expires_in_seconds=_TTL,device_authenticated=False)
 
-    def set(self,raw,slot,label,proof,on,load_safe,session,read_current,session_lock,still_authorized):
+    def set(self,raw,slot,label,proof,on,load_safe,session,read_current,session_lock,still_authorized,dependency_check):
         if type(on) is not bool or load_safe is not True or type(proof) is not str or len(proof)>64:raise ValueError("explicit safe load and state required")
         p=self.pending
         if p is None or p[0]!=proof or p[1]!=session:raise ValueError("foreign or unknown confirmation")
         self.pending=None
         if time.monotonic()>=p[2] or hashlib.sha256(raw).digest()!=p[3] or (slot,label)!=p[4:6] or on is p[7]:raise ValueError("stale or unchanged request")
-        row=_selected(raw,slot,label);identity,before,settings=_inspect(row)
+        row=_selected(raw,slot,label)
+        if row["role"]!="general" or dependency_check(row):raise ValueError("protected or dependent device")
+        identity,before,settings=_inspect(row)
         if (identity,before,settings)!=p[6:]:raise ValueError("device, output or configuration changed")
         base=dict(registry_slot=slot,label=label,requested_output=on,output=None,retry_automatic=False,device_authenticated=False)
         with session_lock:
-            if not still_authorized() or time.monotonic()>=p[2] or read_current()!=raw:raise ValueError("session or registry changed")
+            if not still_authorized() or time.monotonic()>=p[2] or read_current()!=raw or dependency_check(row):raise ValueError("session, registry or dependency changed")
             try:_set(row,on,before)
             except (OSError,ValueError,TypeError,OverflowError,RecursionError):return dict(base,state="outcome_unknown")
         try:

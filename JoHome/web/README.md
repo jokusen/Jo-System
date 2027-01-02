@@ -362,3 +362,11 @@ gebunden, nicht durch DNS-Auflösung; andere Namen sperren die Zuordnung. Der Be
 Gateway- oder extern abhängigen Zweck dient; JoHome kann externe Nutzungen
 nicht vollständig erkennen. Die Rollenänderung führt keinen Gerätebefehl
 aus. Schaltung oder Firmware-Aktion bleibt eine eigene, frische Prüfung.
+
+
+Vor jeder normalen Schaltfreigabe und jedem Firmware-Auftrag für eine
+`general`-Steckdose wird die aktuelle konfigurierte BLE-/JoPower-Zuordnung
+erneut geprüft, auch wenn die Rolle zuvor erfolgreich eingestuft wurde.
+Neu zugeordnete oder nicht beurteilbare Abhängigkeiten blockieren den
+Geräteschreibzugriff; bei bekannter Abhängigkeit bleibt die explizite
+lesende Herstellerprüfung möglich. Keine automatische Rollenänderung.

@@ -36,7 +36,7 @@ from JoHome.shelly_enrollment import preview as preview_shelly_enrollment, regis
 from JoHome.shelly_firmware_action import FirmwareActions,AttemptLedger
 from JoHome.shelly_led_settings import LedActions
 from JoHome.shelly_switch_action import SwitchActions
-from JoHome.shelly_role import RoleActions, read_meter_config
+from JoHome.shelly_role import RoleActions, read_meter_config, dependency_conflict
 from JoHome.shelly_inventory import _unique_pairs
 from JoHome.shelly_relay import _invalid_constant
 
@@ -283,6 +283,12 @@ def snapshot(route: str, selection=None) -> dict:
     raise RuntimeError("Unbekannte Route.")
 
 
+def current_shelly_dependency(row):
+    relay=_read_private(RELAY_CONFIG,16*1024) if RELAY_CONFIG is not None else None
+    meters=read_meter_config(SHELLY_POWER_SOURCES_CONFIG)
+    return dependency_conflict(row,relay,meters)
+
+
 class AppServer(ThreadingHTTPServer):
     daemon_threads = True
     def __init__(self, address, handler, cfg, *, tls_context=None):
@@ -506,9 +512,9 @@ class Handler(BaseHTTPRequestHandler):
             cookie=SimpleCookie();cookie.load(self.headers.get("Cookie",""))
             session=cookie["johome_session"].value
             actions=self.server.firmware_actions;ledger=AttemptLedger(SHELLY_DEVICE_CONFIG)
-            if check:result=actions.check(raw,data["slot"],data["label"],session,ledger)
+            if check:result=actions.check(raw,data["slot"],data["label"],session,ledger,current_shelly_dependency)
             else:result=actions.update(raw,data["slot"],data["label"],data["proof"],data["load_disconnected"],session,read,self.server.lock,
-                                       lambda:self.server.sessions.get(session,0)>time.monotonic(),ledger)
+                                       lambda:self.server.sessions.get(session,0)>time.monotonic(),ledger,current_shelly_dependency)
         except (RuntimeError,ValueError,TypeError,KeyError,AttributeError,OSError,RecursionError):
             self.send_json(409,{"error":"Firmware-Abfrage oder Freigabe nicht bestätigt. Kein automatischer Wiederholungsversuch."});return
         finally:SHELLY_DEVICE_LOCK.release()
@@ -570,9 +576,9 @@ class Handler(BaseHTTPRequestHandler):
             cookie=SimpleCookie();cookie.load(self.headers.get("Cookie",""))
             session=cookie["johome_session"].value
             actions=self.server.switch_actions
-            if read_only:result=actions.read(raw,data["slot"],data["label"],session)
+            if read_only:result=actions.read(raw,data["slot"],data["label"],session,current_shelly_dependency)
             else:result=actions.set(raw,data["slot"],data["label"],data["proof"],data["on"],data["load_safe"],session,read,self.server.lock,
-                                    lambda:self.server.sessions.get(session,0)>time.monotonic())
+                                    lambda:self.server.sessions.get(session,0)>time.monotonic(),current_shelly_dependency)
         except (RuntimeError,ValueError,TypeError,KeyError,AttributeError,OSError,RecursionError):
             self.send_json(409,{"error":"Schaltauswahl nicht bestätigt. Kein automatischer Wiederholungsversuch."});return
         finally:SHELLY_DEVICE_LOCK.release()
