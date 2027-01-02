@@ -67,3 +67,13 @@ class RoleTests(unittest.TestCase):
    p=self.prepare();before=self.path.read_bytes()
    self.meters.write_text(json.dumps({"format_version":1,"sources":[{"backend":"shelly_em","base_url":"http://192.168.10.25","device_id":"other","enabled":True}]}))
    self.assertNotEqual(self.apply(p)[0],200);self.assertEqual(self.path.read_bytes(),before)
+
+ def test_identity_bound_local_meter_names_do_not_block_other_plug(self):
+  with patch.object(server,"SHELLY_POWER_SOURCES_CONFIG",self.meters):
+   for hostname in ("meter-other.fritz.box","meter-other.local"):
+    self.meters.write_text(json.dumps({"format_version":1,"sources":[{"backend":"shelly_em","base_url":"http://"+hostname,"device_id":"meter-other","enabled":True}]}))
+    self.prepare()
+   self.meters.write_text(json.dumps({"format_version":1,"sources":[{"backend":"shelly_switch","base_url":"http://plug.fritz.box","device_id":"plug","enabled":True}]}))
+   self.assertNotEqual(self.post("/api/shelly-role-preview",{"slot":2,"label":"New plug"})[0],200)
+   self.meters.write_text(json.dumps({"format_version":1,"sources":[{"backend":"shelly_switch","base_url":"http://unbound.fritz.box","device_id":"meter-other","enabled":True}]}))
+   self.assertNotEqual(self.post("/api/shelly-role-preview",{"slot":2,"label":"New plug"})[0],200)

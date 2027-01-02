@@ -356,7 +356,9 @@ bleiben unveränderbar. Identität, Komponenten, Methoden, private Registry und
 konfigurierte BLE-Gateway-Zuordnung sowie die vorhandene mit
 `--shelly-power-sources-config` eingebundene JoPower-Quellkonfiguration
 werden vor der atomaren Änderung erneut
-geprüft. Der Betreiber bestätigt, dass das Gerät keinem kritischen, Mess-,
+geprüft. Lokale Meter-Hostnamen entsprechend der exakten Geräte-ID
+(`.local`/`.fritz.box`) werden anhand der konfigurierten Identität
+gebunden, nicht durch DNS-Auflösung; andere Namen sperren die Zuordnung. Der Betreiber bestätigt, dass das Gerät keinem kritischen, Mess-,
 Gateway- oder extern abhängigen Zweck dient; JoHome kann externe Nutzungen
 nicht vollständig erkennen. Die Rollenänderung führt keinen Gerätebefehl
 aus. Schaltung oder Firmware-Aktion bleibt eine eigene, frische Prüfung.

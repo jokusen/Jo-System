@@ -6,7 +6,7 @@ identity/current component checks and known BLE mapping are additional gates.
 The sole effect is a private registry role field. No device write, no actual
 switch or firmware permission, and not a discovery of every external use.
 """
-import hashlib,json,os,secrets,stat,time
+import hashlib,json,os,re,secrets,stat,time
 from urllib.parse import urlsplit
 from JoHome.shelly_firmware_action import _selected
 from JoHome.shelly_management import validate_registry,_identity,_methods
@@ -44,8 +44,19 @@ def _meter_conflict(raw,row):
         url=urlsplit(item["base_url"])
         if url.scheme not in ("http","https") or url.username is not None or url.password is not None or url.query or url.fragment or url.path not in ("","/") or url.hostname is None:
             raise ValueError("invalid local meter address")
-        host,_=_address(url.hostname+(":"+str(url.port) if url.port is not None else ""))
-        if host==_address(row["address"])[0] or item["device_id"].casefold()==row["device_id"].casefold():return True
+        ident=item["device_id"].casefold()
+        if ident==row["device_id"].casefold():return True
+        try:
+            host,_=_address(url.hostname+(":"+str(url.port) if url.port is not None else ""))
+        except ValueError:
+            # Existing local meter mappings may use the exact device-ID as
+            # their mDNS/FritzBox hostname. Bind by configured identity, not
+            # by a DNS lookup (which would not prove the device identity).
+            # Other hostnames remain unresolved and fail closed.
+            if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?",ident) or url.hostname not in (ident+".local",ident+".fritz.box"):
+                raise
+            continue
+        if host==_address(row["address"])[0]:return True
     return False
 
 
