@@ -1034,9 +1034,30 @@ def checked_context_replan(state):
     return old
 
 
+def scoped_project_catalog(state):
+    """Keep the complete signed tree; bound only the proposal for named modules.
+
+    Never increase the native request limit or silently truncate an arbitrary
+    catalog. An oversized cross-project goal must have a usable named scope.
+    Small catalogs and existing protected integration contracts are unchanged.
+    """
+    catalog=state["catalog"]
+    g=state["grant"]
+    if len(catalog)<=1000 or g["project"]!="jo-system" or g["action"]!=integration.DRAFT:
+        return catalog
+    roots=profile.PROJECTS["jo-system"]["roots"]
+    selected={root for root in roots if root!="tests" and re.search(
+        r"(?<![A-Za-z0-9_-])"+re.escape(root)+r"(?![A-Za-z0-9_-])",g["goal"],re.I)}
+    need(bool(selected) and all(any(p.startswith(root+"/") for p in catalog) for root in selected),
+         "PROJECT_CATALOG_SCOPE_REQUIRED")
+    bounded=[path for path in catalog if path=="README.md" or path.partition("/")[0] in selected|{"tests"}]
+    need(0<len(bounded)<=1000,"PROJECT_CATALOG_SCOPE_REQUIRED")
+    return bounded
+
+
 def planning_catalog(state):
     old=checked_context_replan(state)
-    return old["paths"] if old is not None else state["catalog"]
+    return old["paths"] if old is not None else scoped_project_catalog(state)
 
 
 def context_replan_paths(state,paths):
@@ -1254,6 +1275,14 @@ def checked_request(state):
     need(state["phase"] in ("planning","editing","repairing")
          and request["index"]==index, "PROJECT_PHASE")
     goal,base,nonce=turn_parameters(state,index)
+    if len(state.get("catalog",[]))>1000 and g["project"]=="jo-system" and g["action"]==integration.DRAFT:
+        scoped=scoped_project_catalog(state)
+        if index==0:
+            need(request["context"]==planning_catalog(state),"PROJECT_CATALOG_SCOPE")
+        else:
+            select_paths({"status":"ready","paths":state["paths"],"reason":""},scoped,g["project"])
+            rules=profile.PROJECTS[g["project"]]["rules"]
+            need(set(request["context"])==set(state["paths"])|({rules} if rules else set()),"PROJECT_CATALOG_SCOPE")
     if checked_context_replan(state) is not None:
         if index==0:
             need(request["context"]==planning_catalog(state),"PROJECT_CONTEXT_REPLAN_SCOPE")
@@ -2645,7 +2674,9 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
             need(tree==state["tree"],"PROJECT_TREE_CHANGED")
             repairing=restored["phase"]=="repairing"
             if restored["phase"]=="planning":
-                context=sorted(x["path"] for x in entries if profile.project_path(g["project"],x["path"]))
+                catalog=sorted(x["path"] for x in entries if profile.project_path(g["project"],x["path"]))
+                need(catalog==state["catalog"],"PROJECT_TREE_CHANGED")
+                context=planning_catalog(restored|{"catalog":catalog})
             elif repairing:
                 need(remote.ci(state)==state["proof"],"PROJECT_REPAIR_EVIDENCE")
                 old=state["delivery"]
@@ -2838,7 +2869,7 @@ def tick(db,cfg,now,*,clock=time.time,call=None,github=None,work_transport=None)
                 answer=response(result,binding,provider=provider)
             current()
             if state["phase"]=="planning":
-                paths=select_paths(answer,state["catalog"],g["project"])
+                paths=select_paths(answer,scoped_project_catalog(state),g["project"])
                 context_replan_paths(state,paths)
                 if integration.enabled(g):paths=integration.complete_paths(paths,state["catalog"],g["action"])
                 state=state|{"paths":paths,"phase":"edit_ready"}

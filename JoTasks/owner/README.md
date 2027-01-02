@@ -57,6 +57,8 @@ Die Entwicklungswarteliste aus dem nachfolgenden ursprünglichen Quellstand `668
 
 Die nächste ursprüngliche Version `c88732f` korrigiert die Anbieterauswahl für neue Aufträge: Codeänderungen bevorzugen Codex, Analyse und Dokumentation Gemini; Work ist nur ausdrücklich auswählbar. Signierte historische Routing-Versionen behalten ihre bisherige Bedeutung, unbestätigte Work-Ergebnisse werden nicht automatisch wiederholt. Die mobile Entwicklungsansicht hat einen Auftragseingang, getrennte Entwurfs- und Direktstartaktionen, eine priorisierte Warteliste sowie klare Status- und Historienanzeigen. Bestehende Schutzregeln und explizite Berechtigungen bleiben unverändert.
 
+Bei einem großen Jo-System-Katalog verwendet die Entwurfsplanung die im Auftrag ausdrücklich benannten Teilmodule sowie die gemeinsamen Testpfade. Der vollständige Quellbaum und alle bestehenden Berechtigungsprüfungen bleiben gebunden. Ein weiterhin zu großer oder unklarer Bereich wird abgelehnt, nicht abgeschnitten. Das gilt auch für Work; ein erneuter realer Anbieterlauf und eine produktive Installation sind gesondert nachzuweisen.
+
 Historische private Betriebsakten, Rohprotokolle, Konfigurationen,
 Schlüssel, Datenbanken, private Repository-Historie und Modelle fehlen
 bewusst. Die bisherigen öffentlich nutzbaren read-only Adapter im
