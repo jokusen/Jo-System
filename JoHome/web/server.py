@@ -30,7 +30,7 @@ from JoHome.energy_view import overview_snapshot
 from JoHome.jodata_status import overview as jodata_overview
 from JoHome.temperature_history import WINDOWS, temperature_history
 from JoHome.web.climate import ClimateSource
-from JoHome.shelly_management import capture as capture_shelly_devices
+from JoHome.shelly_management import capture as capture_shelly_devices, capture_settings as capture_shelly_settings
 from JoHome.shelly_inventory import _unique_pairs
 from JoHome.shelly_relay import _invalid_constant
 
@@ -192,17 +192,30 @@ def parse_history_query(query, default_source):
     return window,source
 
 
-def snapshot(route: str) -> dict:
+def parse_shelly_selection(query):
+    if len(query)>1200:raise ValueError("Shelly selection size")
+    pairs=parse_qsl(query,keep_blank_values=True,strict_parsing=True,max_num_fields=2,errors="strict")
+    params=dict(pairs)
+    if len(pairs)!=2 or set(params)!={"slot","label"} or len(params)!=len(pairs):raise ValueError("Shelly selection fields")
+    slot=params["slot"];label=params["label"]
+    if slot not in tuple(str(i) for i in range(1,17)) or not 1<=len(label)<=80:raise ValueError("Shelly selection value")
+    return int(slot),label
+
+
+def snapshot(route: str, selection=None) -> dict:
     if route == "/api/jodata":
         if REPORTS_ROOT is None:
             raise RuntimeError("JoData-Berichte nicht eingerichtet.")
         return jodata_overview(REPORTS_ROOT)
-    if route == "/api/shelly-devices":
+    if route in ("/api/shelly-devices", "/api/shelly-device-settings"):
         if SHELLY_DEVICE_CONFIG is None or not SHELLY_DEVICE_LOCK.acquire(blocking=False):
             raise RuntimeError("Shelly-Geräte nicht eingerichtet oder Abfrage läuft.")
         try:
             cfg=json.loads(_read_private(SHELLY_DEVICE_CONFIG, 16*1024),
                            object_pairs_hook=_unique_pairs,parse_constant=_invalid_constant)
+            if route=="/api/shelly-device-settings":
+                if selection is None:raise ValueError("Shelly selection required")
+                return capture_shelly_settings(cfg,*selection)
             return capture_shelly_devices(cfg)
         finally:
             SHELLY_DEVICE_LOCK.release()
@@ -369,15 +382,21 @@ class Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError, RecursionError):
                 self.send_json(503, {"error": "Datenformat ungültig"})
             return
-        if path in ("/api/shelly-devices", "/api/shelly-sensors"):
+        if path in ("/api/shelly-devices", "/api/shelly-sensors", "/api/shelly-device-settings"):
             if not self.authorized():
                 self.send_json(401,{"error":"Anmeldung erforderlich"});return
             if self.command != "GET":
                 self.send_json(405,{"error":"Nur lesender Abruf"});return
-            if url.query or url.fragment:
-                self.send_json(400,{"error":"Keine Geräteadresse in Anfrage erlaubt"});return
             try:
-                self.send_json(200,snapshot(path))
+                if url.fragment:raise ValueError("Fragment")
+                if path=="/api/shelly-device-settings":selection=parse_shelly_selection(url.query)
+                else:
+                    if url.query:raise ValueError("Unexpected query")
+                    selection=None
+            except (ValueError,UnicodeError):
+                self.send_json(400,{"error":"Ungültige Geräteauswahl; keine Adresse oder RPC-Methode erlaubt"});return
+            try:
+                self.send_json(200,snapshot(path,selection) if selection is not None else snapshot(path))
             except (RuntimeError, ValueError, TypeError, AttributeError, OSError, RecursionError):
                 self.send_json(503,{"error":"Shelly-Geräte derzeit nicht verfügbar"})
             return

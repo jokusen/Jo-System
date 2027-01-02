@@ -9,6 +9,8 @@ let refreshPending = false;
 let sessionEpoch = 0;
 let heatingRegisters = [];
 let shellyRequest = null;
+let shellySettingsRequest = null;
+let shellySettingsGeneration = 0;
 
 function selectWorkspace(view) {
   const options = ["house","heating","data","shelly"];
@@ -22,6 +24,7 @@ function selectWorkspace(view) {
   $("workspace-shelly").hidden = view !== "shelly";
   $("tab-shelly").setAttribute("aria-selected",String(view === "shelly"));
   if(view === "shelly") refreshShellyDevices();
+  else clearShellySettings();
   if(view === "data" || view === "house") refresh();
   if(view === "heating") {
     window.temperatureHistory?.refresh();
@@ -53,6 +56,7 @@ function showLogin() {
   sessionEpoch++;
   refreshPending = false;
   shellyRequest = null;
+  clearShellySettings();
   $("shelly-device-refresh").disabled = false;
   window.temperatureHistory?.clear();
   for(const path of VIEW_ROUTES) clearFeed(path);
@@ -352,9 +356,56 @@ function paintShellyDevices(d) {
       if(capabilities.length) card.append(detail("Unterstützte Funktionen (noch nicht freigegeben)",capabilities.join(" · ")));
       if(Array.isArray(row.components)&&row.components.length) card.append(detail("Komponenten",row.components.join(", ")));
       if(row.critical_role===true) card.append(detail("Geschützte Zuordnung","Steuerung nicht aktiviert"));
+      if(Number.isInteger(row.registry_slot)&&row.registry_slot>=1&&row.registry_slot<=16&&typeof row.label==="string") {
+        const button=document.createElement("button");button.type="button";button.textContent="Einstellungen anzeigen";
+        button.addEventListener("click",()=>openShellySettings(row.registry_slot,row.label));card.append(button);
+      }
     }
     box.append(card);
   }
+}
+const shellySettingStates={ok:"Gelesen",unsupported:"Nicht unterstützt",unavailable:"Nicht erreichbar",invalid_response:"Ungültige Antwort"};
+const shellyScheduleLabels={firmware_stable:"Stabiles Firmware-Update",firmware_beta:"Beta-Firmware-Update",firmware_other:"Anderer / unbekannter Firmware-Pfad",firmware_check:"Firmwareprüfung",switch:"Schaltaktion",script:"Skript",other:"Andere Aktion (nicht im Detail angezeigt)"};
+const settingBool=v=>v===true?"Ein":v===false?"Aus":"Unbekannt";
+function clearShellySettings() {
+  shellySettingsGeneration++;
+  $("shelly-settings-panel").hidden=true;$("shelly-settings-title").textContent="Geräte-Einstellungen";
+  $("shelly-settings-status").textContent="Einstellungen noch nicht abgefragt.";$("shelly-settings-list").replaceChildren();
+}
+function scheduleTime(spec){
+  if(typeof spec!=="string") return "Nicht darstellbarer Zeitpunkt";
+  const match=spec.match(/^0 ([0-9]{1,2}) ([0-9]{1,2}) \* \* (?:\*|SUN,MON,TUE,WED,THU,FRI,SAT)$/);
+  if(match&&Number(match[1])<60&&Number(match[2])<24)return `Täglich ${match[2].padStart(2,"0")}:${match[1].padStart(2,"0")} Uhr (Gerätezeit)`;
+  return spec;
+}
+function paintShellySettings(d) {
+  const box=$("shelly-settings-list");box.replaceChildren();
+  if(!["ok","partial"].includes(d?.state)||d.reported_identity_match!==true||d.control_enabled!==false){$("shelly-settings-status").textContent="Einstellungen nicht verfügbar oder Gerätezuordnung nicht bestätigt.";return;}
+  $("shelly-settings-status").textContent=d.state==="partial"?"Teilweise lesbar · nicht bestätigte Felder bleiben unbekannt":"Lokale Einstellungen gelesen · keine Änderungen";
+  if(d.cloud){box.append(detail("Cloud-Einstellung",d.cloud.state==="ok"?settingBool(d.cloud.enabled):shellySettingStates[d.cloud.state]||"Unbekannt"));box.append(detail("Cloud-Verbindung",d.cloud.connected===true?"Verbunden":d.cloud.connected===false?"Nicht verbunden":"Unbekannt"));}
+  if(d.network){box.append(detail("WLAN",d.network.wifi_status==="got ip"?"IP erhalten":d.network.wifi_status||"Unbekannt"));box.append(detail("WLAN-Signal",Number.isFinite(d.network.wifi_rssi_dbm)?number(d.network.wifi_rssi_dbm)+" dBm":"Unbekannt"));box.append(detail("Ethernet-Adresse",d.network.ethernet_address_present===true?"Vorhanden":d.network.ethernet_address_present===false?"Nicht vorhanden":"Unbekannt"));}
+  if(d.switches?.state==="ok"&&Array.isArray(d.switches.channels)) {
+    const initial={off:"Aus",on:"Ein",restore_last:"Letzten Zustand wiederherstellen",match_input:"Eingang übernehmen"};
+    for(const ch of d.switches.channels){box.append(detail(`Schalter ${number(ch.id)} · Verhalten nach Stromausfall`,initial[ch.initial_state]||"Unbekannt"));box.append(detail(`Schalter ${number(ch.id)} · Auto-Ein`,settingBool(ch.auto_on)+(Number.isFinite(ch.auto_on_delay_s)?` · ${number(ch.auto_on_delay_s)} s`:"")));box.append(detail(`Schalter ${number(ch.id)} · Auto-Aus`,settingBool(ch.auto_off)+(Number.isFinite(ch.auto_off_delay_s)?` · ${number(ch.auto_off_delay_s)} s`:"")));}
+  }else if(d.switches)box.append(detail("Schaltereinstellungen",shellySettingStates[d.switches.state]||"Unbekannt"));
+  if(d.schedules?.state==="ok"&&Array.isArray(d.schedules.jobs)) {
+    if(!d.schedules.jobs.length)box.append(detail("Zeitpläne","Keine eingerichtet"));
+    for(const job of d.schedules.jobs){const actions=Array.isArray(job.actions)?job.actions.map(x=>shellyScheduleLabels[x]||"Andere Aktion").join(" · "):"Unbekannt";box.append(detail(`Zeitplan ${number(job.id)} · ${job.enabled?"Aktiv":"Inaktiv"}`,`${scheduleTime(job.timespec)} · ${actions||"Keine Aktion"}`));}
+  }else if(d.schedules)box.append(detail("Zeitpläne",shellySettingStates[d.schedules.state]||"Unbekannt"));
+}
+function openShellySettings(slot,label) {
+  if($("dashboard").hidden||$("workspace-shelly").hidden||!Number.isInteger(slot)||slot<1||slot>16||typeof label!=="string")return Promise.resolve();
+  const generation=++shellySettingsGeneration,epoch=sessionEpoch,prior=shellySettingsRequest;
+  $("shelly-settings-panel").hidden=false;$("shelly-settings-title").textContent=`Einstellungen · ${label}`;
+  $("shelly-settings-status").textContent="Lokale Einstellungen werden geladen …";$("shelly-settings-list").replaceChildren();
+  const visible=()=>generation===shellySettingsGeneration&&epoch===sessionEpoch&&!$("workspace-shelly").hidden&&!$("dashboard").hidden;
+  const task=(async()=>{
+    if(prior)await prior.catch(()=>{});
+    if(!visible())return;
+    try {const d=await get(`/api/shelly-device-settings?slot=${slot}&label=${encodeURIComponent(label)}`);if(visible())paintShellySettings(d?.label===label&&d?.registry_slot===slot?d:{});}
+    catch(_) {if(visible())paintShellySettings({});}
+  })();
+  shellySettingsRequest=task;return task.finally(()=>{if(shellySettingsRequest===task)shellySettingsRequest=null;});
 }
 function paintShellySensors(d) {
   const box=$("shelly-sensor-list");box.replaceChildren();
@@ -367,15 +418,17 @@ function paintShellySensors(d) {
 function refreshShellyDevices() {
   if($("dashboard").hidden||$("workspace-shelly").hidden) return Promise.resolve();
   if(shellyRequest) return shellyRequest;
+  clearShellySettings();
   const epoch=sessionEpoch;
   $("shelly-device-refresh").disabled=true;
   $("shelly-device-list").replaceChildren();$("shelly-device-status").textContent="Lokale Geräte werden abgefragt …";
   $("shelly-sensor-list").replaceChildren();$("shelly-sensor-status").textContent="Lokale BLU-Sensoren werden geladen …";
   const visible=()=>epoch===sessionEpoch&&!$("workspace-shelly").hidden&&!$("dashboard").hidden;
-  const task=Promise.all([["/api/shelly-devices",paintShellyDevices],["/api/shelly-sensors",paintShellySensors]].map(async([path,paint])=>{
+  const beforeSettings=shellySettingsRequest;
+  const task=(async()=>{if(beforeSettings)await beforeSettings.catch(()=>{});if(!visible())return;await Promise.all([["/api/shelly-devices",paintShellyDevices],["/api/shelly-sensors",paintShellySensors]].map(async([path,paint])=>{
     try {const d=await get(path);if(visible())paint(d);}
     catch(_) {if(visible())paint({});}
-  })).finally(()=>{if(shellyRequest===task){shellyRequest=null;$("shelly-device-refresh").disabled=false;}});
+  }));})().finally(()=>{if(shellyRequest===task){shellyRequest=null;$("shelly-device-refresh").disabled=false;}});
   shellyRequest=task;return task;
 }
 const VIEW_ROUTES=["/api/overview","/api/solar","/api/heating","/api/climate","/api/system","/api/recovery","/api/pc-power","/api/heating-control","/api/jodata","/api/shelly-devices"];

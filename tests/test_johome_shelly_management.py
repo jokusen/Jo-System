@@ -16,14 +16,17 @@ class ManagementTests(unittest.TestCase):
     def setUp(self):
         self.paths=[]
         self.info={"id":"fictional-device", "gen":3,"model":"EXAMPLE","ver":"1.0.0","auth_en":False,"mac":"PRIVATE-MAC"}
-        self.methods={"methods":["Shelly.GetStatus","Shelly.GetConfig","Shelly.Update","Shelly.CheckForUpdate","Cloud.SetConfig","Wifi.SetConfig","Eth.SetConfig","Sys.SetConfig","Switch.Set","Switch.SetConfig","Sys.CreateBackup","Schedule.List","BTHome.AddDevice","HTTP.POST"]}
-        self.status={"cloud":{"connected":True},"sys":{"available_updates":{"stable":{"version":"1.1.0","url":"PRIVATE-URL"},"beta":{"version":"2.0.0"}}},"switch:0":{"id":0,"output":False},"em:0":{"id":0},"wifi":{"ssid":"PRIVATE-WIFI"},"eth":{},"bthome":{},"unknown:0":{"secret":"PRIVATE-RAW"}}
+        self.methods={"methods":["Shelly.GetStatus","Shelly.GetConfig","Shelly.Update","Shelly.CheckForUpdate","Cloud.SetConfig","Cloud.GetConfig","Switch.GetConfig","Wifi.SetConfig","Eth.SetConfig","Sys.SetConfig","Switch.Set","Switch.SetConfig","Sys.CreateBackup","Schedule.List","BTHome.AddDevice","HTTP.POST"]}
+        self.status={"cloud":{"connected":True},"sys":{"available_updates":{"stable":{"version":"1.1.0","url":"PRIVATE-URL"},"beta":{"version":"2.0.0"}}},"switch:0":{"id":0,"output":False},"em:0":{"id":0},"wifi":{"ssid":"PRIVATE-WIFI","sta_ip":"PRIVATE-IP","status":"got ip","rssi":-71},"eth":{"ip":"192.168.10.2"},"bthome":{},"unknown:0":{"secret":"PRIVATE-RAW"}}
+        self.cloud_config={"enable":True,"server":"PRIVATE-SERVER"}
+        self.switch_config={"id":0,"initial_state":"match_input","auto_on":False,"auto_on_delay":60.0,"auto_off":True,"auto_off_delay":120,"in_mode":None,"name":"PRIVATE-NAME"}
+        self.schedules={"jobs":[{"id":1,"enable":True,"timespec":"0 0 22 * * FRI","calls":[{"method":"HTTP.POST","params":{"url":"PRIVATE-URL","body":"PRIVATE-SECRET"}}]}]}
         owner=self
         class Handler(BaseHTTPRequestHandler):
             def log_message(self,*args): pass
             def do_GET(self):
                 owner.paths.append(self.path)
-                r={"/rpc/Shelly.GetDeviceInfo":owner.info,"/rpc/Shelly.ListMethods":owner.methods,"/rpc/Shelly.GetStatus":owner.status}.get(self.path,(404,b""))
+                r={"/rpc/Shelly.GetDeviceInfo":owner.info,"/rpc/Shelly.ListMethods":owner.methods,"/rpc/Shelly.GetStatus":owner.status,"/rpc/Cloud.GetConfig":owner.cloud_config,"/rpc/Switch.GetConfig?id=0":owner.switch_config,"/rpc/Schedule.List":owner.schedules}.get(self.path,(404,b""))
                 if callable(r): r=r()
                 if isinstance(r,tuple): code,body=r
                 else: code,body=200,json.dumps(r).encode()
@@ -43,6 +46,7 @@ class ManagementTests(unittest.TestCase):
     def test_inventory_read_only_adaptive_and_no_raw_identifiers(self):
         report=self.snapshot(); row=report["devices"][0]
         self.assertEqual(report["state"],"ok")
+        self.assertEqual(row["registry_slot"],1)
         self.assertEqual(row["model"],"EXAMPLE");self.assertEqual(row["generation"],3)
         self.assertEqual(row["firmware"],"1.0.0");self.assertEqual(row["stable_update_version"],"1.1.0")
         self.assertIs(row["cloud_connected"],True);self.assertEqual(row["switch_channels"],[{"id":0,"output":False}])
@@ -86,6 +90,43 @@ class ManagementTests(unittest.TestCase):
         row=self.snapshot()["devices"][0]
         self.assertEqual(row["state"],"invalid_response");self.assertEqual(row["capabilities"],{})
 
+    def test_selected_settings_are_local_sanitized_and_no_write(self):
+        from JoHome.shelly_management import capture_settings
+        result=capture_settings(self.config,1,"Example load")
+        self.assertEqual(result["state"],"ok");self.assertFalse(result["control_enabled"])
+        self.assertEqual(result["cloud"],{"state":"ok","enabled":True,"connected":True})
+        self.assertEqual(result["network"],{"wifi_status":"got ip","wifi_rssi_dbm":-71,"ethernet_address_present":True})
+        self.assertEqual(result["switches"],{"state":"ok","channels":[{"id":0,"initial_state":"match_input","auto_on":False,"auto_on_delay_s":60.0,"auto_off":True,"auto_off_delay_s":120,"input_mode":None}]})
+        self.assertEqual(result["schedules"],{"state":"ok","jobs":[{"id":1,"enabled":True,"timespec":"0 0 22 * * FRI","call_count":1,"actions":["other"]}]})
+        for secret in (self.address,"fictional-device","PRIVATE-WIFI","PRIVATE-IP","192.168.10.2","PRIVATE-SERVER","PRIVATE-NAME","PRIVATE-URL","PRIVATE-SECRET","HTTP.POST"):
+            self.assertNotIn(secret,json.dumps(result))
+        self.assertEqual(self.paths,["/rpc/Shelly.GetDeviceInfo","/rpc/Shelly.ListMethods","/rpc/Shelly.GetStatus","/rpc/Cloud.GetConfig","/rpc/Switch.GetConfig?id=0","/rpc/Schedule.List","/rpc/Shelly.GetDeviceInfo"])
+
+    def test_schedule_firmware_action_classifies_only_known_stage_without_urls(self):
+        from JoHome.shelly_management import capture_settings
+        self.schedules={"jobs":[{"id":1,"enable":True,"timespec":"0 0 0 * * SUN,MON,TUE,WED,THU,FRI,SAT","calls":[{"method":"Shelly.Update","params":{"stage":"stable"}},{"method":"Shelly.Update","params":{"stage":"beta"}},{"method":"Shelly.Update","params":{"url":"PRIVATE-FIRMWARE-URL","stage":"stable"}}]},{"id":2,"enable":False,"timespec":"PRIVATE-SECRET","calls":[{"method":"Switch.Set","params":{"id":0,"on":True}}]}]}
+        result=capture_settings(self.config,1,"Example load")
+        jobs=result["schedules"]["jobs"]
+        self.assertEqual(jobs[0]["actions"],["firmware_stable","firmware_beta","firmware_other"])
+        self.assertEqual(jobs[1]["actions"],["switch"]);self.assertIsNone(jobs[1]["timespec"])
+        self.assertNotIn("PRIVATE-FIRMWARE-URL",json.dumps(result));self.assertNotIn("PRIVATE-SECRET",json.dumps(result))
+
+    def test_settings_binding_and_identity_fail_closed(self):
+        from JoHome.shelly_management import capture_settings
+        for slot,label in ((0,"Example load"),(2,"Example load"),(True,"Example load"),(1,"other")):
+            with self.assertRaises(ValueError):capture_settings(self.config,slot,label)
+        self.assertEqual(self.paths,[])
+        original=self.info.copy();self.info=lambda: original if self.paths.count("/rpc/Shelly.GetDeviceInfo")==1 else dict(original,id="wrong-device")
+        result=capture_settings(self.config,1,"Example load")
+        self.assertEqual(result["state"],"identity_mismatch");self.assertIsNone(result["cloud"]);self.assertIsNone(result["schedules"])
+
+    def test_settings_absent_methods_and_malformed_schedule_remain_distinct(self):
+        from JoHome.shelly_management import capture_settings
+        self.methods={"methods":["Shelly.GetStatus","Schedule.List"]};self.schedules={"jobs":[{"id":1,"enable":True,"timespec":"0 0 22 * * FRI","calls":[]},{"id":1,"enable":False,"timespec":"0 0 22 * * FRI","calls":[]}]}
+        result=capture_settings(self.config,1,"Example load")
+        self.assertEqual(result["state"],"partial");self.assertEqual(result["cloud"]["state"],"unsupported");self.assertEqual(result["switches"]["state"],"unsupported");self.assertEqual(result["schedules"],{"state":"invalid_response","jobs":None})
+        self.assertNotIn("/rpc/Cloud.GetConfig",self.paths);self.assertNotIn("/rpc/Switch.GetConfig?id=0",self.paths)
+
     def test_explicit_shelly_sensor_route_uses_local_only_source(self):
         expected={"source":"shelly_local_ble_relay","readings":[],"state":"ok"}
         with tempfile.TemporaryDirectory() as td:
@@ -106,9 +147,13 @@ class ManagementTests(unittest.TestCase):
             def req(path,auth=True,method="GET"):
                 return urllib.request.urlopen(urllib.request.Request(base+path,method=method,headers={"Cookie":"johome_session=test-token"} if auth else {}))
             with patch.object(server,"SHELLY_DEVICE_CONFIG",path,create=True):
-                for path_,auth,method,code in (("/api/shelly-devices",False,"GET",401),("/api/shelly-sensors",False,"GET",401),("/api/shelly-sensors?source=cloud",True,"GET",400),("/api/shelly-devices?address=8.8.8.8",True,"GET",400),("/api/shelly-devices",True,"POST",405),("/api/shelly-devices",True,"HEAD",405)):
+                for path_,auth,method,code in (("/api/shelly-devices",False,"GET",401),("/api/shelly-device-settings?slot=1&label=Example%20load",False,"GET",401),("/api/shelly-device-settings?slot=1&label=Example%20load&address=8.8.8.8",True,"GET",400),("/api/shelly-device-settings?slot=1&slot=2&label=Example%20load",True,"GET",400),("/api/shelly-device-settings?slot=1&label=Example%20load",True,"POST",400),("/api/shelly-device-settings",True,"POST",405),("/api/shelly-sensors",False,"GET",401),("/api/shelly-sensors?source=cloud",True,"GET",400),("/api/shelly-devices?address=8.8.8.8",True,"GET",400),("/api/shelly-devices",True,"POST",405),("/api/shelly-devices",True,"HEAD",405)):
                     with self.assertRaises(urllib.error.HTTPError) as err: req(path_,auth,method)
                     self.assertEqual(err.exception.code,code);err.exception.close()
                 self.assertEqual(self.paths,[])
                 with req("/api/shelly-devices") as resp:
+                    self.assertEqual(json.load(resp)["state"],"ok");self.assertEqual(resp.headers["Cache-Control"],"no-store")
+
+                self.paths.clear()
+                with req("/api/shelly-device-settings?slot=1&label=Example%20load") as resp:
                     self.assertEqual(json.load(resp)["state"],"ok");self.assertEqual(resp.headers["Cache-Control"],"no-store")
