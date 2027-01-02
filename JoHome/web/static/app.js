@@ -14,6 +14,7 @@ let shellySettingsGeneration = 0;
 let shellyDiscoveryRequest = null;
 let shellyDiscoveryGeneration = 0;
 let shellyEnrollment = null;
+let shellyFirmwareBaseline = null;
 
 function selectWorkspace(view) {
   const options = ["house","heating","data","shelly"];
@@ -57,6 +58,7 @@ async function get(path) {
 }
 function showLogin() {
   sessionEpoch++;
+  shellyFirmwareBaseline=null;
   refreshPending = false;
   shellyRequest = null;
   clearShellySettings();clearShellyDiscovery();
@@ -381,6 +383,50 @@ function scheduleTime(spec){
   if(match&&Number(match[1])<60&&Number(match[2])<24)return `Täglich ${match[2].padStart(2,"0")}:${match[1].padStart(2,"0")} Uhr (Gerätezeit)`;
   return spec;
 }
+const firmwareBlockerLabels={protected_role:"Geschützte Zuordnung",update_unsupported:"Update-Methode nicht bestätigt",stable_update_unknown:"Update-Status unbekannt",no_new_stable_version_reported:"Keine neue stabile Version gemeldet",multi_step_update:"Mehrstufiges Update gemeldet",restart_state_unknown:"Neustartstatus unbekannt",restart_required:"Neustart bereits erforderlich",schedule_unknown:"Zeitpläne nicht vollständig beurteilbar",firmware_schedule_active:"Firmware-Zeitplan bereits aktiv"};
+function paintFirmwareMaintenance(box,d) {
+  const f=d.firmware_maintenance;
+  if(!f||f.update_enabled!==false||typeof f.current_version!=="string"||!/^([0-9a-f]{64})$/.test(f.binding||""))return;
+  const title=document.createElement("h3");title.textContent="Firmware-Wartung · nur lesend";box.append(title);
+  box.append(detail("Installierte Version",f.current_version),
+             detail("Gemeldete stabile Version (Geräte-Cache)",f.update_state==="reported"?f.reported_stable_version||"Unbekannt":f.update_state==="none_reported"?"Keine gemeldet":"Unbekannt"),
+             detail("Neustart erforderlich",f.restart_required===true?"Ja":f.restart_required===false?"Nein":"Unbekannt"),
+             detail("Laufzeit seit Neustart",Number.isSafeInteger(f.uptime_seconds)?number(f.uptime_seconds)+" s":"Unbekannt"),
+             detail("Konfigurationsrevision",Number.isSafeInteger(f.config_revision)?number(f.config_revision):"Unbekannt"),
+             detail("Zeitplanrevision",Number.isSafeInteger(f.schedule_revision)?number(f.schedule_revision):"Unbekannt"),
+             detail("Aktive Firmware-Zeitpläne",Array.isArray(f.active_firmware_schedule_ids)?f.active_firmware_schedule_ids.length?f.active_firmware_schedule_ids.join(", "):"Keine gemeldet":"Unbekannt"));
+  if(f.multi_step_reported===true)box.append(detail("Update in mehreren Schritten","Endzustand noch nicht ableitbar"));
+  const backupCreated=Number.isSafeInteger(f.backup_reported_created)&&f.backup_reported_created>0&&f.backup_reported_created<=8640000000000;
+  box.append(detail("Gerätesicherung",f.backup_reported_failed===true?"Letzter Sicherungsversuch fehlgeschlagen":backupCreated?new Date(f.backup_reported_created*1000).toISOString()+" · nicht wiederherstellungsgeprüft":f.backup_create_supported===true?"Methode vorhanden · Sicherung nicht nachgewiesen":"Keine Sicherung nachgewiesen"));
+  box.append(detail("Manuelles Update","Nicht aktiviert. Keine geprüfte Wiederherstellung oder Freigabe für eine Unterbrechung."));
+  for(const reason of Array.isArray(f.manual_update_blockers)?f.manual_update_blockers:[])if(firmwareBlockerLabels[reason])box.append(detail("Wartungshinweis",firmwareBlockerLabels[reason]));
+  const before=shellyFirmwareBaseline;
+  if(before){
+    if(before.binding!==f.binding)box.append(detail("Vorher-/Nachher-Prüfung","Zuordnung nicht mehr vergleichbar (anderes Gerät oder Neustart von JoHome)."));
+    else {
+      box.append(detail("Vorher-Stand "+before.current_version,before.observed_at));
+      if(Date.parse(d.observed_at)>Date.parse(before.observed_at)){
+        const version=before.reported_stable_version===f.current_version&&before.current_version!==f.current_version
+          ? "Zielversion beobachtet":before.current_version===f.current_version?"Version unverändert":"Andere Version beobachtet";
+        box.append(detail("Erneut lokal erreichbar",version+" · "+f.current_version));
+        for(const [key,name] of [["config_revision","Konfigurationsrevision"],["schedule_revision","Zeitplanrevision"]]){
+          const a=before[key],b=f[key];
+          box.append(detail(name,Number.isSafeInteger(a)&&Number.isSafeInteger(b)?name+(a===b?" gleich gemeldet":" verändert")+" ("+a+" → "+b+")":"Nicht vergleichbar"));
+        }
+        if(Number.isSafeInteger(before.uptime_seconds)&&Number.isSafeInteger(f.uptime_seconds)&&f.uptime_seconds<before.uptime_seconds)box.append(detail("Laufzeit","Neu gestartet oder Laufzeit zurückgesetzt"));
+        box.append(detail("Prüfgrenze","Momentaufnahme; weder erfolgreicher OTA-Abschluss noch unveränderte Konfiguration, Messwerte oder Firmware-Rollback nachgewiesen."));
+      }
+    }
+  }
+  if(!Number.isFinite(Date.parse(d.observed_at)))return;
+  const epoch=sessionEpoch,gen=shellySettingsGeneration;
+  const current=()=>epoch===sessionEpoch&&gen===shellySettingsGeneration&&!$("dashboard").hidden&&!$("workspace-shelly").hidden;
+  const save=document.createElement("button");save.type="button";save.textContent="Vorher-Stand merken";
+  save.addEventListener("click",()=>{if(current()){shellyFirmwareBaseline={...f,observed_at:d.observed_at};paintShellySettings(d);}});
+  const refresh=document.createElement("button");refresh.type="button";refresh.textContent="Erneut prüfen";
+  refresh.addEventListener("click",()=>{if(current())return openShellySettings(d.registry_slot,d.label);});
+  box.append(save,refresh);
+}
 function paintShellySettings(d) {
   const box=$("shelly-settings-list");box.replaceChildren();
   if(!["ok","partial"].includes(d?.state)||d.reported_identity_match!==true||d.control_enabled!==false){$("shelly-settings-status").textContent="Einstellungen nicht verfügbar oder Gerätezuordnung nicht bestätigt.";return;}
@@ -395,6 +441,7 @@ function paintShellySettings(d) {
     if(!d.schedules.jobs.length)box.append(detail("Zeitpläne","Keine eingerichtet"));
     for(const job of d.schedules.jobs){const actions=Array.isArray(job.actions)?job.actions.map(x=>shellyScheduleLabels[x]||"Andere Aktion").join(" · "):"Unbekannt";box.append(detail(`Zeitplan ${number(job.id)} · ${job.enabled?"Aktiv":"Inaktiv"}`,`${scheduleTime(job.timespec)} · ${actions||"Keine Aktion"}`));}
   }else if(d.schedules)box.append(detail("Zeitpläne",shellySettingStates[d.schedules.state]||"Unbekannt"));
+  paintFirmwareMaintenance(box,d);
 }
 function openShellySettings(slot,label) {
   if($("dashboard").hidden||$("workspace-shelly").hidden||!Number.isInteger(slot)||slot<1||slot>16||typeof label!=="string")return Promise.resolve();
