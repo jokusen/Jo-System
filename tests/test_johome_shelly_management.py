@@ -111,6 +111,74 @@ class ManagementTests(unittest.TestCase):
         self.assertEqual(jobs[1]["actions"],["switch"]);self.assertIsNone(jobs[1]["timespec"])
         self.assertNotIn("PRIVATE-FIRMWARE-URL",json.dumps(result));self.assertNotIn("PRIVATE-SECRET",json.dumps(result))
 
+    def test_firmware_maintenance_snapshot_is_identity_bound_and_read_only(self):
+        from JoHome.shelly_management import capture_settings
+        self.status["sys"].update(restart_required=False,uptime=500,cfg_rev=0,schedule_rev=2,
+                                   backup={"href":"/private-backup.zip","created":1758267551})
+        self.schedules={"jobs":[{"id":1,"enable":True,"timespec":"0 0 0 * * *",
+                                 "calls":[{"method":"Shelly.Update","params":{"stage":"stable"}}]}]}
+        self.config["devices"][0]["role"]="ble_gateway"
+        f=capture_settings(self.config,1,"Example load")["firmware_maintenance"]
+        self.assertEqual(f["current_version"],"1.0.0")
+        self.assertEqual(f["reported_stable_version"],"1.1.0")
+        self.assertEqual(f["update_state"],"reported")
+        self.assertEqual(f["active_firmware_schedule_ids"],[1])
+        self.assertIn("protected_role",f["manual_update_blockers"])
+        self.assertIn("firmware_schedule_active",f["manual_update_blockers"])
+        self.assertEqual(f["config_revision"],0)
+        self.assertEqual(f["backup_reported_created"],1758267551)
+        self.assertIs(f["backup_verified"],False)
+        self.assertIs(f["update_enabled"],False)
+        self.assertNotIn("private-backup",json.dumps(f))
+        self.assertNotIn("fictional-device",json.dumps(f))
+        self.assertEqual(len(f["binding"]),64)
+        self.info["ver"]="1.1.0"
+        self.status["sys"]["available_updates"]={}
+        g=capture_settings(self.config,1,"Example load")["firmware_maintenance"]
+        self.assertEqual(g["binding"],f["binding"],"same device survives a version change")
+        self.assertEqual(g["update_state"],"none_reported")
+        self.config["devices"][0]["device_id"]="replacement-device"
+        self.info["id"]="replacement-device"
+        h=capture_settings(self.config,1,"Example load")["firmware_maintenance"]
+        self.assertNotEqual(h["binding"],f["binding"])
+        self.assertTrue(all(path in {"/rpc/Shelly.GetDeviceInfo","/rpc/Shelly.ListMethods","/rpc/Shelly.GetStatus","/rpc/Cloud.GetConfig","/rpc/Switch.GetConfig?id=0","/rpc/Schedule.List"} for path in self.paths))
+
+    def test_unknown_firmware_status_and_schedules_never_imply_readiness(self):
+        from JoHome.shelly_management import capture_settings
+        self.status["sys"]={"available_updates":{"stable":{"version":"bad / URL"}},
+                            "restart_required":0,"uptime":True,"cfg_rev":-1,"schedule_rev":False,
+                            "backup":{"created":True}}
+        self.schedules={"jobs":"malformed"}
+        f=capture_settings(self.config,1,"Example load")["firmware_maintenance"]
+        self.assertEqual(f["update_state"],"unknown")
+        self.assertIsNone(f["restart_required"])
+        self.assertIsNone(f["uptime_seconds"])
+        self.assertIsNone(f["config_revision"])
+        self.assertIsNone(f["schedule_revision"])
+        self.assertIsNone(f["backup_reported_created"])
+        self.assertIsNone(f["active_firmware_schedule_ids"])
+        self.assertIn("schedule_unknown",f["manual_update_blockers"])
+        self.assertIn("restart_state_unknown",f["manual_update_blockers"])
+        self.assertIn("stable_update_unknown",f["manual_update_blockers"])
+        self.assertFalse(f["update_enabled"])
+
+    def test_multistep_and_failed_backup_are_not_completion_or_restore(self):
+        from JoHome.shelly_management import capture_settings
+        self.status["sys"]["available_updates"]["stable"]["nsteps"]=0
+        self.status["sys"].update(restart_required=True,backup={"created":1758267551,"error":"PRIVATE-BACKUP-ERROR"})
+        f=capture_settings(self.config,1,"Example load")["firmware_maintenance"]
+        self.assertTrue(f["multi_step_reported"])
+        self.assertEqual(f["remaining_update_steps"],0)
+        self.assertTrue(f["backup_reported_failed"])
+        self.assertFalse(f["backup_verified"])
+        self.assertIn("multi_step_update",f["manual_update_blockers"])
+        self.assertIn("restart_required",f["manual_update_blockers"])
+        self.assertIn("schedule_unknown",f["manual_update_blockers"])
+        self.assertNotIn("PRIVATE-BACKUP-ERROR",json.dumps(f))
+        self.info["id"]="wrong-device"
+        g=capture_settings(self.config,1,"Example load")
+        self.assertIsNone(g["firmware_maintenance"])
+
     def test_settings_binding_and_identity_fail_closed(self):
         from JoHome.shelly_management import capture_settings
         for slot,label in ((0,"Example load"),(2,"Example load"),(True,"Example load"),(1,"other")):

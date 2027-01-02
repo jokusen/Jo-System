@@ -179,6 +179,32 @@ Freigabe. Teilweise nicht lesbare Einstellungen werden separat markiert,
 fehlende Werte nicht als aus/leer umgedeutet. Kein Hintergrundabruf oder
 automatisches Schreiben.
 
+**Firmware-Wartung** ergänzt dieselbe ausgewählte lokale Abfrage, ohne
+zusätzliche Geräte-RPCs. Die gemeldete stabile Version stammt aus dem
+Geräte-Cache (laut Hersteller üblicherweise alle 24 Stunden erneuert),
+nicht aus einer aktuellen Serverabfrage. Keine Meldung ist kein Beweis,
+dass die Firmware aktuell ist. Angezeigt werden Neustartbedarf, Laufzeit,
+Konfigurations-/Zeitplanrevision, aktive Firmware-Zeitpläne und Hinweise
+auf mehrstufige Updates. Fehlende, nicht unterstützte oder ungültige Werte
+bleiben unbekannt. Die native Sicherungsinformation ist lediglich der
+gemeldete Metadatenstand; kein Archiv wird gelesen oder erzeugt, keine
+Wiederherstellung oder Firmware-Rückkehr wird behauptet. Geschützte Rollen,
+unbekannte Zeitpläne und aktive Firmware-Zeitpläne werden als Hinderungsgründe
+angezeigt. Auch ohne einen solchen Hinweis ist kein manuelles Update freigegeben.
+
+Mit **Vorher-Stand merken** und **Erneut prüfen** kann der Bediener eine
+vorhandene, anderweitig ausgelöste Wartung vor und nach der Rückkehr des Geräts
+vergleichen. Der Stand ist nur im geöffneten Browser bis zur Abmeldung
+vorhanden; eine pro JoHome-Prozess zufällige, undurchsichtige Bindung verhindert
+den Vergleich mit einer geänderten Gerätezuordnung oder nach einem App-Neustart.
+Bei einer späteren Abfrage werden Version, beobachtete Erreichbarkeit,
+Revisionszähler und zurückgesetzte Laufzeit verglichen. Die Zielversion
+beobachtet zu haben ist kein Nachweis eines vollständigen OTA-Abschlusses,
+unveränderter Konfiguration, von Messwertkontinuität oder Firmware-Rollback.
+Keine automatisch ausgelöste Abfrage, kein Update/Backup/Neustart/Schalten.
+Die Grenzen gelten auch für bereits auf dem Gerät aktive Update-Zeitpläne.
+Siehe [Shelly-Systemstatus](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Sys/#status).
+
 **Geräte finden** nutzt auf Wunsch eine begrenzte lokale DNS-SD/mDNS-Suche
 mit vorhandenem `/usr/bin/avahi-browse` (`_shelly._tcp` und Shelly-spezifische
 `_http._tcp`, zwei begrenzte Abrufe ohne Shell). Gibt es das Werkzeug oder

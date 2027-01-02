@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import re
+import hmac,json,secrets
 from ipaddress import IPv4Address
 from math import isfinite
 from JoPower.shelly_local import _address, _ReadOnlyTransport
@@ -234,6 +235,60 @@ def _schedule_settings(raw):
     return dict(jobs=sorted(rows,key=lambda x:x["id"]))
 
 
+# Ephemeral opaque binding for before/after observations. Never persist or
+# export the underlying registry identity, and invalidate after app restart.
+_FIRMWARE_OBSERVATION_KEY=secrets.token_bytes(32)
+
+
+def _nonnegative_int(value):
+    return value if type(value) is int and 0<=value<=2**53-1 else None
+
+
+def _firmware_maintenance(row,identity,methods,status,schedule):
+    system=status.get("sys")
+    system=system if type(system) is dict else {}
+    updates=system.get("available_updates")
+    stable=updates.get("stable") if type(updates) is dict else None
+    version=_token(stable.get("version")) if type(stable) is dict else None
+    update_state="reported" if version else "none_reported" if type(updates) is dict and "stable" not in updates else "unknown"
+    steps=stable.get("nsteps") if type(stable) is dict else None
+    multi_step=type(stable) is dict and "nsteps" in stable
+    restart=_boolean(system.get("restart_required"))
+    backup=system.get("backup")
+    backup=backup if type(backup) is dict else {}
+    backup_timestamp=_nonnegative_int(backup.get("created"))
+    backup_failed="error" in backup and backup["error"] is not None
+    active_ids=None
+    uncertain_schedule=False
+    if schedule["state"]=="ok":
+        active=[j for j in schedule["jobs"] if j["enabled"]]
+        active_ids=[j["id"] for j in active if any(a in ("firmware_stable","firmware_beta","firmware_other") for a in j["actions"])]
+        uncertain_schedule=any(j["timespec"] is None or any(a in ("other","script") for a in j["actions"]) for j in active)
+    supports={"Shelly.CheckForUpdate","Shelly.Update"}<=methods
+    blockers=[]
+    if row["role"]!="general":blockers.append("protected_role")
+    if not supports:blockers.append("update_unsupported")
+    if update_state=="unknown":blockers.append("stable_update_unknown")
+    elif update_state=="none_reported" or version==identity[2]:blockers.append("no_new_stable_version_reported")
+    if multi_step:blockers.append("multi_step_update")
+    if restart is None:blockers.append("restart_state_unknown")
+    elif restart:blockers.append("restart_required")
+    if active_ids is None or uncertain_schedule:blockers.append("schedule_unknown")
+    if active_ids:blockers.append("firmware_schedule_active")
+    # Backup metadata does not prove a usable independent restore or a firmware
+    # downgrade. Keep the operator's physical readiness separate from readings.
+    binding=hmac.digest(_FIRMWARE_OBSERVATION_KEY,json.dumps([row,identity[:2]],sort_keys=True,separators=(",",":")).encode(),"sha256").hex()
+    return dict(binding=binding,current_version=identity[2],reported_stable_version=version,
+                update_state=update_state,update_method_supported=supports,
+                multi_step_reported=multi_step,remaining_update_steps=steps if type(steps) is int and steps in (0,1) else None,
+                restart_required=restart,uptime_seconds=_nonnegative_int(system.get("uptime")),
+                config_revision=_nonnegative_int(system.get("cfg_rev")),schedule_revision=_nonnegative_int(system.get("schedule_rev")),
+                active_firmware_schedule_ids=active_ids,backup_create_supported="Sys.CreateBackup" in methods,
+                backup_restore_supported="Sys.RestoreBackup" in methods,backup_reported_created=backup_timestamp,
+                backup_reported_failed=backup_failed,backup_verified=False,update_enabled=False,
+                manual_update_blockers=blockers)
+
+
 def capture_settings(config,slot,label):
     """One specifically selected registry member's sanitized settings; no writes.
 
@@ -247,7 +302,7 @@ def capture_settings(config,slot,label):
     row=rows[slot-1];transport=_ReadOnlyTransport(row["address"],2.0)
     base=dict(schema="johome.shelly-device-settings/v1",registry_slot=slot,label=label,role=row["role"],
               state="unavailable",reported_identity_match=False,device_authenticated=False,control_enabled=False,
-              cloud=None,network=None,switches=None,schedules=None)
+              cloud=None,network=None,switches=None,schedules=None,firmware_maintenance=None)
     try:
         first=_identity(transport.call("Shelly.GetDeviceInfo"),row["device_id"])
         if first is None:return dict(base,state="identity_mismatch")
@@ -268,6 +323,6 @@ def capture_settings(config,slot,label):
         if first!=second:return dict(base,state="identity_mismatch")
         good=not any(section["state"] in ("invalid_response","unavailable") for section in (cloud,switch,schedule))
         return dict(base,state="ok" if good else "partial",reported_identity_match=True,network=_network(status),
-                    cloud=cloud,switches=switch,schedules=schedule,observed_at=datetime.now(timezone.utc).isoformat())
+                    cloud=cloud,switches=switch,schedules=schedule,firmware_maintenance=_firmware_maintenance(row,first,methods,status,schedule),observed_at=datetime.now(timezone.utc).isoformat())
     except OSError:return base
     except (ValueError,TypeError,OverflowError,RecursionError):return dict(base,state="invalid_response")
