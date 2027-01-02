@@ -78,7 +78,7 @@ vm.runInContext(script,sandbox);
  assert.ok(elements["climate-readings"].children[2].children[1].textContent.includes("nicht dekodierbar"));
  // Read-only management renders only normalized inventory, and clears on logout.
  sandbox.fetch=async endpoint=>{
-  if(endpoint==="/api/climate") return {status:200,ok:true,json:async()=>({source:"shelly_local_ble_relay",state:"partial",readings:[{label:"Example BLU",online:true,status_recent:true,temperature_c:0,humidity_percent:50,battery_percent:90},{label:"Missing BLU",online:false,status_recent:false,temperature_c:88}]})};
+  if(endpoint==="/api/shelly-sensors") return {status:200,ok:true,json:async()=>({source:"shelly_local_ble_relay",state:"partial",readings:[{label:"Example BLU",online:true,status_recent:true,temperature_c:0,humidity_percent:50,battery_percent:90},{label:"Missing BLU",online:false,status_recent:false,temperature_c:88}]})};
   assert.equal(endpoint,"/api/shelly-devices");
   return {status:200,ok:true,json:async()=>({state:"partial",device_count:2,devices_valid:1,devices:[
    {label:"Example device",state:"ok",model:"EXAMPLE",generation:3,firmware:"1.0.0",stable_update_version:"1.1.0",cloud_connected:true,critical_role:false,components:["switch"],switch_channels:[{id:0,output:false}],capabilities:{firmware_update:true,switch:true},control_enabled:false},
@@ -105,7 +105,7 @@ vm.runInContext(script,sandbox);
  vm.runInNewContext(fs.readFileSync(path.join(root,"sw.js"),"utf8"),sw);
  let work;listeners.activate({waitUntil:p=>work=p});await work;
  assert.deepEqual(deleted,["johome-shell-v10","johome-shell-v12","johome-shell-v13","johome-shell-v14","johome-shell-v15"]);
- for(const url of ["http://localhost:8780/api/overview","http://localhost:8780/api/shelly-devices","http://localhost:8780/api/jodata","http://localhost:8780/api/temperature-history?range=24h","http://localhost:8780/api/temperature-history?range=24h&source=local"]){
+ for(const url of ["http://localhost:8780/api/overview","http://localhost:8780/api/shelly-devices","http://localhost:8780/api/shelly-sensors","http://localhost:8780/api/jodata","http://localhost:8780/api/temperature-history?range=24h","http://localhost:8780/api/temperature-history?range=24h&source=local"]){
   listeners.fetch({request:{method:"GET",url},respondWith(){assert.fail("private API must not be cached");}});
  }
  console.log("JoHome dashboard refresh, missing data, logout and static-only cache tests passed");

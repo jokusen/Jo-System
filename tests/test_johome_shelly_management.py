@@ -85,6 +85,14 @@ class ManagementTests(unittest.TestCase):
         row=self.snapshot()["devices"][0]
         self.assertEqual(row["state"],"invalid_response");self.assertEqual(row["capabilities"],{})
 
+    def test_explicit_shelly_sensor_route_uses_local_only_source(self):
+        expected={"source":"shelly_local_ble_relay","readings":[],"state":"ok"}
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"relay.json";path.write_bytes(b'{}');path.chmod(0o600)
+            with patch.object(server,"RELAY_CONFIG",path),patch.object(server.CLIMATE_SOURCE,"snapshot",return_value=expected) as local,patch.object(server,"joenergy_get",side_effect=AssertionError("no cloud/energy call")):
+                self.assertEqual(server.snapshot("/api/shelly-sensors"),expected)
+                local.assert_called_once_with(b'{}')
+
     def test_authenticated_api_no_query_post_or_unauthorized_device_call(self):
         with tempfile.TemporaryDirectory() as td:
             path=Path(td)/"devices.json";path.write_text(json.dumps(self.config));path.chmod(0o600)
@@ -97,7 +105,7 @@ class ManagementTests(unittest.TestCase):
             def req(path,auth=True,method="GET"):
                 return urllib.request.urlopen(urllib.request.Request(base+path,method=method,headers={"Cookie":"johome_session=test-token"} if auth else {}))
             with patch.object(server,"SHELLY_DEVICE_CONFIG",path,create=True):
-                for path_,auth,method,code in (("/api/shelly-devices",False,"GET",401),("/api/shelly-devices?address=8.8.8.8",True,"GET",400),("/api/shelly-devices",True,"POST",405),("/api/shelly-devices",True,"HEAD",405)):
+                for path_,auth,method,code in (("/api/shelly-devices",False,"GET",401),("/api/shelly-sensors",False,"GET",401),("/api/shelly-sensors?source=cloud",True,"GET",400),("/api/shelly-devices?address=8.8.8.8",True,"GET",400),("/api/shelly-devices",True,"POST",405),("/api/shelly-devices",True,"HEAD",405)):
                     with self.assertRaises(urllib.error.HTTPError) as err: req(path_,auth,method)
                     self.assertEqual(err.exception.code,code);err.exception.close()
                 self.assertEqual(self.paths,[])

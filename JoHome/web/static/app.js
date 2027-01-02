@@ -371,7 +371,7 @@ function refreshShellyDevices() {
   $("shelly-device-list").replaceChildren();$("shelly-device-status").textContent="Lokale Geräte werden abgefragt …";
   $("shelly-sensor-list").replaceChildren();$("shelly-sensor-status").textContent="Lokale BLU-Sensoren werden geladen …";
   const visible=()=>epoch===sessionEpoch&&!$("workspace-shelly").hidden&&!$("dashboard").hidden;
-  const task=Promise.all([["/api/shelly-devices",paintShellyDevices],["/api/climate",paintShellySensors]].map(async([path,paint])=>{
+  const task=Promise.all([["/api/shelly-devices",paintShellyDevices],["/api/shelly-sensors",paintShellySensors]].map(async([path,paint])=>{
     try {const d=await get(path);if(visible())paint(d);}
     catch(_) {if(visible())paint({});}
   })).finally(()=>{if(shellyRequest===task){shellyRequest=null;$("shelly-device-refresh").disabled=false;}});

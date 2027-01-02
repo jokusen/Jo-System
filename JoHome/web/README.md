@@ -163,7 +163,8 @@ Rohkonfiguration, WLAN-Daten, Update-URL oder Zugangsdaten. Die Zuordnung
 
 Die Maske ist weiterhin ausschließlich lesend. Die bereits bestehenden
 Meter- und BLU-Beobachtungswege laufen getrennt unverändert; die Maske
-verwendet für BLU dieselbe lokale Klimaquelle ohne Cloud-Fallback. Spätere
+verwendet für BLU den expliziten geschützten Endpunkt `/api/shelly-sensors`
+mit derselben lokalen Klimaquelle ohne Cloud-Fallback. Spätere
 Ausbaustufen: Geräteerkennung/Einrichtung und lokale Zugangsdaten,
 modellabhängige explizite Konfiguration und Schaltung, Zeitpläne,
 Hersteller-Firmwarepflege mit Einzelschritt- und Rückkehrprüfung,

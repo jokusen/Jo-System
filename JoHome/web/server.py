@@ -206,7 +206,7 @@ def snapshot(route: str) -> dict:
             return capture_shelly_devices(cfg)
         finally:
             SHELLY_DEVICE_LOCK.release()
-    if route == "/api/climate":
+    if route in ("/api/climate", "/api/shelly-sensors"):
         if RELAY_CONFIG is None:
             raise RuntimeError("Lokale Shelly-Quelle nicht eingerichtet.")
         try:
@@ -369,7 +369,7 @@ class Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError, RecursionError):
                 self.send_json(503, {"error": "Datenformat ungültig"})
             return
-        if path == "/api/shelly-devices":
+        if path in ("/api/shelly-devices", "/api/shelly-sensors"):
             if not self.authorized():
                 self.send_json(401,{"error":"Anmeldung erforderlich"});return
             if self.command != "GET":
