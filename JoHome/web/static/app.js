@@ -16,6 +16,7 @@ let shellyDiscoveryGeneration = 0;
 let shellyEnrollment = null;
 let shellyFirmwareBaseline = null;
 let shellyFirmwareView = 0;
+let shellyLedView = 0;
 
 function selectWorkspace(view) {
   const options = ["house","heating","data","shelly"];
@@ -465,6 +466,57 @@ function paintFirmwareMaintenance(box,d) {
     finally{busy=false;if(show())check.disabled=false;}
   });
 }
+function paintShellyLed(box,d){
+  if(d.indicator_config_supported!==true)return;
+  const epoch=sessionEpoch,gen=shellySettingsGeneration,view=++shellyLedView;
+  const current=()=>epoch===sessionEpoch&&gen===shellySettingsGeneration&&view===shellyLedView&&!$("dashboard").hidden&&!$("workspace-shelly").hidden;
+  const title=document.createElement("h3");title.textContent="Geräte-LED / Nachtmodus";
+  const read=document.createElement("button");read.type="button";read.textContent="LED-Anzeige einrichten";
+  const panel=document.createElement("div");box.append(title,read,panel);
+  let busy=false,request=0;
+  read.addEventListener("click",async()=>{
+    if(!current()||busy)return;
+    const run=++request,show=()=>current()&&request===run;
+    busy=true;read.disabled=true;panel.replaceChildren(detail("LED-Einstellungen","Lokal lesen …"));
+    try{
+      const data=await enrollmentPost("/api/shelly-led-read",{slot:d.registry_slot,label:d.label},epoch);
+      if(!show())return;
+      if(data?.state!=="read"||data.registry_slot!==d.registry_slot||data.label!==d.label||typeof data.proof!=="string"||!data.night_mode)throw Error("Ungültige LED-Einstellungen");
+      function select(label,values,value){
+        const el=document.createElement("select");el.setAttribute("aria-label",label);
+        for(const [key,text] of values){const o=document.createElement("option");o.value=key;o.textContent=text;el.append(o);}el.value=String(value);return el;
+      }
+      function input(label,type,value){const el=document.createElement("input");el.type=type;el.setAttribute("aria-label",label);el.value=String(value);return el;}
+      function field(label,element){const l=document.createElement("label");l.textContent=label+" ";l.append(element);return l;}
+      const mode=select("LED-Modus",[["power","Leistung"],["switch","Schaltzustand"],["off","Aus"]],data.mode);
+      const enable=select("Nachtmodus",[["false","Aus"],["true","Ein"]],data.night_mode.enable);
+      const brightness=input("Nacht-Helligkeit","number",data.night_mode.brightness);brightness.min="0";brightness.max="100";brightness.step="1";
+      const from=input("Nachtbeginn","time",data.night_mode.active_between[0]||""),to=input("Nachtende","time",data.night_mode.active_between[1]||"");
+      const save=document.createElement("button");save.type="button";save.textContent="Nur LED-Einstellungen übernehmen";
+      const msg=document.createElement("p");msg.textContent="Nur die Kontrollleuchte; kein Schaltbefehl. Zeiten gelten in Gerätezeit. Auswahl zwei Minuten gültig. Kein erzwungener Neustart.";
+      panel.replaceChildren(field("LED-Modus",mode),field("Nachtmodus",enable),field("Nacht-Helligkeit %",brightness),field("Nachtbeginn",from),field("Nachtende",to),save,msg);
+      let used=false;
+      save.addEventListener("click",async()=>{
+        if(!show()||busy||used)return;
+        const clock=/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/;
+        const empty=enable.value==="false"&&!from.value&&!to.value;
+        if(!["power","switch","off"].includes(mode.value)||!["true","false"].includes(enable.value)||!/^\d{1,3}$/.test(brightness.value)||Number(brightness.value)>100||(!empty&&(!clock.test(from.value)||!clock.test(to.value)||from.value===to.value))){
+          msg.textContent="Bitte gültige LED-Werte und zwei verschiedene Uhrzeiten eingeben.";return;
+        }
+        used=true;busy=true;save.disabled=true;read.disabled=true;
+        try{
+          const r=await enrollmentPost("/api/shelly-led-set",{slot:d.registry_slot,label:d.label,proof:data.proof,mode:mode.value,night_mode:{enable:enable.value==="true",brightness:Number(brightness.value),active_between:empty?[]:[from.value,to.value]}},epoch);
+          if(!show())return;
+          if(r?.registry_slot!==d.registry_slot||r.label!==d.label||r.reboot_requested!==false)throw Error("Ungültige Antwort");
+          const states={verified:"LED-Konfiguration zurückgelesen und bestätigt.",unchanged:"Keine Änderung notwendig.",restart_required:"Gespeichert; Gerät meldet Neustartbedarf. Kein Neustart ausgelöst.",verification_mismatch:"Konfiguration nicht vollständig bestätigt. Erneut lesen; nicht automatisch wiederholen.",outcome_unknown:"Ausgang unklar; erneut lesen, nicht blind wiederholen."};
+          panel.replaceChildren(detail("LED-Einstellungen",states[r.state]||"Ergebnis unklar"));
+        }catch(_){if(show())panel.replaceChildren(detail("LED-Einstellungen","Ergebnis nicht bestätigt. Bitte erneut lesen; kein automatischer Wiederholungsversuch."));}
+        finally{busy=false;if(show())read.disabled=false;}
+      });
+    }catch(_){if(show())panel.replaceChildren(detail("LED-Einstellungen","Diese Gerätekonfiguration ist nicht lesbar oder unterstützt."));}
+    finally{busy=false;if(show())read.disabled=false;}
+  });
+}
 function paintShellySettings(d) {
   const box=$("shelly-settings-list");box.replaceChildren();
   if(!["ok","partial"].includes(d?.state)||d.reported_identity_match!==true||d.control_enabled!==false){$("shelly-settings-status").textContent="Einstellungen nicht verfügbar oder Gerätezuordnung nicht bestätigt.";return;}
@@ -480,6 +532,7 @@ function paintShellySettings(d) {
     for(const job of d.schedules.jobs){const actions=Array.isArray(job.actions)?job.actions.map(x=>shellyScheduleLabels[x]||"Andere Aktion").join(" · "):"Unbekannt";box.append(detail(`Zeitplan ${number(job.id)} · ${job.enabled?"Aktiv":"Inaktiv"}`,`${scheduleTime(job.timespec)} · ${actions||"Keine Aktion"}`));}
   }else if(d.schedules)box.append(detail("Zeitpläne",shellySettingStates[d.schedules.state]||"Unbekannt"));
   paintFirmwareMaintenance(box,d);
+  paintShellyLed(box,d);
 }
 function openShellySettings(slot,label) {
   if($("dashboard").hidden||$("workspace-shelly").hidden||!Number.isInteger(slot)||slot<1||slot>16||typeof label!=="string")return Promise.resolve();

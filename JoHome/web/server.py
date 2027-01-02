@@ -34,6 +34,7 @@ from JoHome.shelly_management import capture as capture_shelly_devices, capture_
 from JoHome.shelly_discovery import discover as discover_shelly_devices, manual_probe as probe_shelly_device
 from JoHome.shelly_enrollment import preview as preview_shelly_enrollment, register as register_shelly_device
 from JoHome.shelly_firmware_action import FirmwareActions,AttemptLedger
+from JoHome.shelly_led_settings import LedActions
 from JoHome.shelly_inventory import _unique_pairs
 from JoHome.shelly_relay import _invalid_constant
 
@@ -290,6 +291,7 @@ class AppServer(ThreadingHTTPServer):
         self.sessions = {}
         self.enrollment_secret = secrets.token_bytes(32)
         self.firmware_actions = FirmwareActions()
+        self.led_actions = LedActions()
         self.lock = threading.Lock()
         self.login_failures = []
         super().__init__(address, handler)
@@ -507,6 +509,38 @@ class Handler(BaseHTTPRequestHandler):
         finally:SHELLY_DEVICE_LOCK.release()
         self.send_json(200,result)
 
+    def shelly_led_action(self,path):
+        if not self.authorized():
+            self.send_json(401,{"error":"Anmeldung erforderlich"});return
+        if self.headers.get("Content-Type","").split(";",1)[0].strip().lower()!="application/json":
+            self.send_json(415,{"error":"JSON erforderlich"});return
+        try:
+            lengths=self.headers.get_all("Content-Length") or []
+            if len(lengths)!=1 or self.headers.get("Transfer-Encoding"):raise ValueError("length")
+            size=int(lengths[0])
+            if not 1<=size<=1024:raise ValueError("size")
+            data=json.loads(self.rfile.read(size),object_pairs_hook=_unique_pairs,parse_constant=_invalid_constant)
+            read_only=path=="/api/shelly-led-read"
+            if type(data) is not dict or set(data)!=({"slot","label"} if read_only else {"slot","label","proof","mode","night_mode"}):
+                raise ValueError("fields")
+        except (ValueError,TypeError,OSError,RecursionError):
+            self.send_json(400,{"error":"Ungültige LED-Auswahl"});return
+        if SHELLY_DEVICE_CONFIG is None or not SHELLY_DEVICE_LOCK.acquire(blocking=False):
+            self.send_json(503,{"error":"Geräteverwaltung nicht verfügbar oder beschäftigt"});return
+        try:
+            read=lambda:_read_private(SHELLY_DEVICE_CONFIG,16*1024)
+            raw=read()
+            cookie=SimpleCookie();cookie.load(self.headers.get("Cookie",""))
+            session=cookie["johome_session"].value
+            actions=self.server.led_actions
+            if read_only:result=actions.read(raw,data["slot"],data["label"],session)
+            else:result=actions.set(raw,data["slot"],data["label"],data["proof"],data["mode"],data["night_mode"],session,read,self.server.lock,
+                                    lambda:self.server.sessions.get(session,0)>time.monotonic())
+        except (RuntimeError,ValueError,TypeError,KeyError,AttributeError,OSError,RecursionError):
+            self.send_json(409,{"error":"LED-Auswahl nicht bestätigt. Kein automatischer Wiederholungsversuch."});return
+        finally:SHELLY_DEVICE_LOCK.release()
+        self.send_json(200,result)
+
     def do_POST(self):
         if not self.lan_request_allowed():
             self.send_json(403, {"error": "Heimnetz-Zugriff nicht erlaubt"})
@@ -520,7 +554,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(400, {"error": "Ungültiger Pfad"})
             return
         path = url.path
-        if path not in ("/api/login", "/api/logout", "/api/shelly-enrollment-preview", "/api/shelly-enroll", "/api/shelly-firmware-check", "/api/shelly-firmware-update"):
+        if path not in ("/api/login", "/api/logout", "/api/shelly-enrollment-preview", "/api/shelly-enroll", "/api/shelly-firmware-check", "/api/shelly-firmware-update", "/api/shelly-led-read", "/api/shelly-led-set"):
             self.send_json(405, {"error": "Keine Schreibfunktionen freigegeben"})
             return
         host = self.headers.get("Host", "")
@@ -530,6 +564,8 @@ class Handler(BaseHTTPRequestHandler):
         if not host or origin != expected_origin:
             self.send_json(403, {"error": "Ungültige Herkunft"})
             return
+        if path in ("/api/shelly-led-read","/api/shelly-led-set"):
+            self.shelly_led_action(path);return
         if path in ("/api/shelly-firmware-check","/api/shelly-firmware-update"):
             self.shelly_firmware_action(path);return
         if path in ("/api/shelly-enrollment-preview","/api/shelly-enroll"):

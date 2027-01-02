@@ -323,6 +323,6 @@ def capture_settings(config,slot,label):
         if first!=second:return dict(base,state="identity_mismatch")
         good=not any(section["state"] in ("invalid_response","unavailable") for section in (cloud,switch,schedule))
         return dict(base,state="ok" if good else "partial",reported_identity_match=True,network=_network(status),
-                    cloud=cloud,switches=switch,schedules=schedule,firmware_maintenance=_firmware_maintenance(row,first,methods,status,schedule),observed_at=datetime.now(timezone.utc).isoformat())
+                    cloud=cloud,switches=switch,schedules=schedule,indicator_config_supported=first[:2]==(3,"S3PL-30110EU") and any({ns+".GetConfig",ns+".SetConfig"}<=methods for ns in ("PLUGS_UI","plugs_ui")),firmware_maintenance=_firmware_maintenance(row,first,methods,status,schedule),observed_at=datetime.now(timezone.utc).isoformat())
     except OSError:return base
     except (ValueError,TypeError,OverflowError,RecursionError):return dict(base,state="invalid_response")
