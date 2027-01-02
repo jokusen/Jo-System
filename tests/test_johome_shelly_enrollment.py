@@ -109,3 +109,35 @@ class EnrollmentTests(unittest.TestCase):
         raw=json.dumps(cfg).encode();self.path.write_bytes(raw)
         self.assertNotEqual(self.post("/api/shelly-enrollment-preview",{"address":"192.168.10.23"})[0],200)
         self.probe.assert_not_called();self.assertEqual(self.path.read_bytes(),raw)
+
+    def test_logout_cannot_complete_between_final_authorization_and_replace(self):
+        import os
+        from concurrent.futures import ThreadPoolExecutor
+        payload=self.preview()
+        replacing=threading.Event();release=threading.Event();logout_entered=threading.Event()
+        real_replace=os.replace
+        real_post=server.Handler.do_POST
+        def paused_replace(src,dst,*args,**kwargs):
+            if dst=="registry.json":
+                replacing.set()
+                if not release.wait(5):raise RuntimeError("test release timeout")
+            return real_replace(src,dst,*args,**kwargs)
+        def observed_post(handler):
+            if handler.path=="/api/logout":logout_entered.set()
+            return real_post(handler)
+        with patch("JoHome.shelly_enrollment.os.replace",side_effect=paused_replace),patch.object(server.Handler,"do_POST",observed_post),ThreadPoolExecutor(max_workers=2) as pool:
+            admission=pool.submit(self.post,"/api/shelly-enroll",payload)
+            try:
+                self.assertTrue(replacing.wait(3))
+                logout=pool.submit(self.post,"/api/logout",{})
+                self.assertTrue(logout_entered.wait(3))
+                # With the commit paused, the logout handler must wait at the
+                # shared session lock; it may not finish ahead of replacement.
+                from concurrent.futures import TimeoutError
+                with self.assertRaises(TimeoutError):logout.result(timeout=0.25)
+                self.assertEqual(self.path.read_bytes(),self.original)
+            finally:release.set()
+            self.assertEqual(admission.result(timeout=3)[0],200)
+            self.assertEqual(logout.result(timeout=3)[0],200)
+        self.assertNotEqual(self.path.read_bytes(),self.original)
+        self.assertEqual(self.post("/api/shelly-enroll",payload)[0],401)

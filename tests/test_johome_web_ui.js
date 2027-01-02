@@ -9,6 +9,12 @@ const root=process.env.JOHOME_WEB_TEST_ROOT || path.join(__dirname,"../JoHome/we
 const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length);
+// The enrollment JS is a changed asset: the HTML and pre-cache list must
+// address a new URL, not reuse HTTP-cached v18 from the prior release.
+const appAsset=html.match(/<script src="(\/app\.js\?v=\d+)"/)?.[1];
+assert.ok(appAsset && Number(appAsset.split("=")[1])>=19,"enrollment script must have a fresh asset URL");
+assert.ok(fs.readFileSync(path.join(root,"sw.js"),"utf8").includes('"'+appAsset+'"'),"worker and HTML must pre-cache the same app URL");
+
 class Element {
   constructor() {this.textContent="";this.hidden=false;this.children=[];this.style={};this.attributes={};this.parentElement={setAttribute(){},removeAttribute(){}};this.classList={add(){}};this.value="";this.disabled=false;}
   addEventListener(name,fn){this[name]=fn;}

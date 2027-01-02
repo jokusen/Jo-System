@@ -460,9 +460,14 @@ class Handler(BaseHTTPRequestHandler):
             read=lambda:_read_private(SHELLY_DEVICE_CONFIG,16*1024)
             raw=read()
             cookie=SimpleCookie();cookie.load(self.headers.get("Cookie",""))
-            key=hmac.digest(self.server.enrollment_secret,cookie["johome_session"].value.encode(),"sha256")
+            session=cookie["johome_session"].value
+            key=hmac.digest(self.server.enrollment_secret,session.encode(),"sha256")
             if preview:result=preview_shelly_enrollment(raw,data["address"],key)
-            else:result=register_shelly_device(SHELLY_DEVICE_CONFIG,raw,data["address"],data["label"],data["proof"],key,read,self.authorized)
+            else:
+                # The predicate is evaluated only under the same lock used by
+                # login/logout and session eviction, through registry replace.
+                result=register_shelly_device(SHELLY_DEVICE_CONFIG,raw,data["address"],data["label"],data["proof"],key,read,self.server.lock,
+                                              lambda:self.server.sessions.get(session,0)>time.monotonic())
         except (RuntimeError,ValueError,TypeError,KeyError,AttributeError,OSError,RecursionError):
             self.send_json(409,{"error":"Gerät nicht neu, Auswahl geändert oder Zuordnung nicht verfügbar. Erneut prüfen."});return
         finally:SHELLY_DEVICE_LOCK.release()

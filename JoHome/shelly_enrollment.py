@@ -45,7 +45,7 @@ def preview(raw,address,key):
                 role="unassigned",control_enabled=False)
 
 
-def register(path,raw,address,label,proof,key,read_current,still_authorized):
+def register(path,raw,address,label,proof,key,read_current,session_lock,still_authorized):
     if not _label(label) or type(proof) is not str or len(proof)>80:
         raise ValueError("invalid selection")
     match=_PROOF.fullmatch(proof)
@@ -77,12 +77,16 @@ def register(path,raw,address,label,proof,key,read_current,still_authorized):
         temp=name
         with os.fdopen(fd,"wb") as f:
             os.fchmod(f.fileno(),0o600);f.write(encoded);f.flush();os.fsync(f.fileno())
-        current=path.parent.lstat()
-        if (current.st_dev,current.st_ino)!=(parent.st_dev,parent.st_ino) or read_current()!=raw or time.monotonic()>=expiry or not still_authorized():
-            raise ValueError("registry or session changed")
-        os.replace(temp,path.name,src_dir_fd=directory,dst_dir_fd=directory)
-        temp=None
-        os.fsync(directory)
+        # Session revocation and the registry commit have one order. The
+        # caller supplies its session lock and a lock-free predicate for the
+        # captured session; do not hold this lock during device I/O.
+        with session_lock:
+            current=path.parent.lstat()
+            if (current.st_dev,current.st_ino)!=(parent.st_dev,parent.st_ino) or read_current()!=raw or time.monotonic()>=expiry or not still_authorized():
+                raise ValueError("registry or session changed")
+            os.replace(temp,path.name,src_dir_fd=directory,dst_dir_fd=directory)
+            temp=None
+            os.fsync(directory)
     finally:
         try:
             if temp is not None:os.unlink(temp,dir_fd=directory)
