@@ -30,6 +30,9 @@ from JoHome.energy_view import overview_snapshot
 from JoHome.jodata_status import overview as jodata_overview
 from JoHome.temperature_history import WINDOWS, temperature_history
 from JoHome.web.climate import ClimateSource
+from JoHome.shelly_management import capture as capture_shelly_devices
+from JoHome.shelly_inventory import _unique_pairs
+from JoHome.shelly_relay import _invalid_constant
 
 BASE = Path(__file__).resolve().parent
 STATIC = BASE / "static"
@@ -40,6 +43,8 @@ TLS_CERT = None
 TLS_KEY = None
 REPORTS_ROOT = None
 RELAY_CONFIG = None
+SHELLY_DEVICE_CONFIG = None
+SHELLY_DEVICE_LOCK = threading.Lock()
 CLIMATE_SOURCE = ClimateSource()
 HISTORY_DB = None
 ROOM_HISTORY_SOURCE = "cloud"
@@ -192,6 +197,15 @@ def snapshot(route: str) -> dict:
         if REPORTS_ROOT is None:
             raise RuntimeError("JoData-Berichte nicht eingerichtet.")
         return jodata_overview(REPORTS_ROOT)
+    if route == "/api/shelly-devices":
+        if SHELLY_DEVICE_CONFIG is None or not SHELLY_DEVICE_LOCK.acquire(blocking=False):
+            raise RuntimeError("Shelly-Geräte nicht eingerichtet oder Abfrage läuft.")
+        try:
+            cfg=json.loads(_read_private(SHELLY_DEVICE_CONFIG, 16*1024),
+                           object_pairs_hook=_unique_pairs,parse_constant=_invalid_constant)
+            return capture_shelly_devices(cfg)
+        finally:
+            SHELLY_DEVICE_LOCK.release()
     if route == "/api/climate":
         if RELAY_CONFIG is None:
             raise RuntimeError("Lokale Shelly-Quelle nicht eingerichtet.")
@@ -355,6 +369,18 @@ class Handler(BaseHTTPRequestHandler):
             except (TypeError, ValueError, RecursionError):
                 self.send_json(503, {"error": "Datenformat ungültig"})
             return
+        if path == "/api/shelly-devices":
+            if not self.authorized():
+                self.send_json(401,{"error":"Anmeldung erforderlich"});return
+            if self.command != "GET":
+                self.send_json(405,{"error":"Nur lesender Abruf"});return
+            if url.query or url.fragment:
+                self.send_json(400,{"error":"Keine Geräteadresse in Anfrage erlaubt"});return
+            try:
+                self.send_json(200,snapshot(path))
+            except (RuntimeError, ValueError, TypeError, AttributeError, OSError, RecursionError):
+                self.send_json(503,{"error":"Shelly-Geräte derzeit nicht verfügbar"})
+            return
         if path in API_MAP or path in ("/api/recovery", "/api/pc-power", "/api/climate", "/api/heating-control", "/api/jodata"):
             if not self.authorized():
                 self.send_json(401, {"error": "Anmeldung erforderlich"})
@@ -466,7 +492,7 @@ def lan_tls_context():
 
 
 def main():
-    global CONFIG, JOENERGY_TOKEN, REPORTS_ROOT, RELAY_CONFIG, HISTORY_DB, HEATING_KEY, ROOM_HISTORY_SOURCE, HEATING_UNIT, TLS_CERT, TLS_KEY
+    global CONFIG, JOENERGY_TOKEN, REPORTS_ROOT, RELAY_CONFIG, SHELLY_DEVICE_CONFIG, HISTORY_DB, HEATING_KEY, ROOM_HISTORY_SOURCE, HEATING_UNIT, TLS_CERT, TLS_KEY
     p = argparse.ArgumentParser(description=__doc__)
     action = p.add_mutually_exclusive_group(required=True)
     action.add_argument("--setup", action="store_true")
@@ -476,6 +502,7 @@ def main():
     p.add_argument("--joenergy-token", type=Path)
     p.add_argument("--reports", type=Path)
     p.add_argument("--shelly-relay-config", type=Path)
+    p.add_argument("--shelly-device-config", type=Path)
     p.add_argument("--history-copy", type=Path)
     p.add_argument("--room-history-source", choices=("cloud","local"), default="cloud")
     p.add_argument("--heating-key")
@@ -492,6 +519,7 @@ def main():
     HEATING_UNIT = a.heating_unit
     CONFIG, JOENERGY_TOKEN, REPORTS_ROOT = a.config, a.joenergy_token, a.reports
     RELAY_CONFIG = a.shelly_relay_config
+    SHELLY_DEVICE_CONFIG = a.shelly_device_config
     HISTORY_DB, HEATING_KEY = a.history_copy, a.heating_key
     ROOM_HISTORY_SOURCE = a.room_history_source
     TLS_CERT, TLS_KEY = a.tls_cert, a.tls_key

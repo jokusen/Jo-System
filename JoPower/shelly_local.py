@@ -20,7 +20,8 @@ from .telemetry_summary import _unique_pairs, _invalid_constant
 _LOCAL = tuple(IPv4Network(net) for net in
                ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8"))
 _MAX_RESPONSE = 65536
-_METHODS = {"Shelly.GetDeviceInfo", "Switch.GetStatus", "EM.GetStatus", "EMData.GetStatus"}
+_DEVICE_READS = {"Shelly.GetDeviceInfo", "Shelly.ListMethods", "Shelly.GetStatus"}
+_METHODS = _DEVICE_READS | {"Switch.GetStatus", "EM.GetStatus", "EMData.GetStatus"}
 
 
 def _address(address):
@@ -44,7 +45,7 @@ class _ReadOnlyTransport:
     def call(self,method,component=None):
         if method not in _METHODS:
             raise ValueError("RPC method not allowed")
-        if method == "Shelly.GetDeviceInfo":
+        if method in _DEVICE_READS:
             if component is not None:
                 raise ValueError("unexpected component")
             path = "/rpc/" + method

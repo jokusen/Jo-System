@@ -2,8 +2,8 @@
 # JoHome · geschützte lokale Smartphone-Oberfläche
 
 Die ursprüngliche Oberfläche und der lesende Python-Webserver vom 22.12.2026
-stehen hier als **portabler lokaler Quellstand**. Die drei Arbeitsbereiche
-Haus/Energie, Heizungsbeobachtung und JoData, die Temperaturdiagramme,
+stehen hier als **portabler lokaler Quellstand**. Die Arbeitsbereiche
+Haus/Energie, Heizungsbeobachtung, JoData und Shelly-Geräte, die Temperaturdiagramme,
 Passwortanmeldung und installierbare App-Hülle sind enthalten.
 Es handelt sich nicht um das Installationsabbild eines vorhandenen Hauses.
 
@@ -39,6 +39,10 @@ Kein automatisches Erstellen, Importieren oder Vertrauen von Zertifikaten.
 - `--shelly-relay-config /privater/pfad/relay.json`: vorhandene lokale
   Shelly-BLE-Gateways ausdrücklich auswählen. Siehe Raumklima-Konfiguration
   unten. Keine Cloud-Verbindung, keine Registrierung, kein Pairing.
+- `--shelly-device-config /privater/pfad/shelly-devices.json`: optionaler
+  lokaler Gerätebestand (Schema unten). Der neue Arbeitsbereich ruft nur auf
+  Auswahl/Aktualisieren die ausdrücklich gebundenen Geräte ab; kein Scan,
+  kein Schreibzugriff und keine Cloud-Abfrage.
 - `--history-copy /privater/pfad/health-kopie.sqlite3 --heating-key NUMMER`:
   vorhandene konsistente eigenständige Health-SQLite-Sicherung, ausschließlich
   lesend; keine aktive Datenbank und keine Journal-Dateien. Der Schlüssel muss
@@ -129,3 +133,44 @@ und bestehende Archivkopie bleiben unverändert. Eine ausdrückliche Auswahl
 nutzt keine Ersatzquelle; ein nicht passender Antwortdatensatz leert die
 Ansicht. Zeitbasis und Messlücken sind beschriftet. Der Umschalter steuert
 weder die Datenerfassung noch die Geräte oder Cloud-Verbindung.
+
+## Shelly-Geräteverwaltung (erste lesende Ausbaustufe)
+
+Die optionale private Datei wird wie andere JoHome-Konfigurationen nur mit
+Eigentümerzugriff (0600) akzeptiert. `device_id`, IP und Beschriftungen sind
+lokale Betriebsdaten und gehören nicht in den öffentlichen Quellstand. Ein
+Gerät, das zugleich Messquelle und BLE-Gateway ist, wird einmal gebunden.
+Beispielschema (alle Gerätewerte sind fiktiv):
+
+```json
+{"version":1,"devices":[{"label":"Beispielgerät","address":"192.168.10.20","device_id":"example-device","role":"general"}]}
+```
+
+Rollen: `general`, `house_main`, `ev_charging`, `jolab_power`, `ble_gateway`.
+Nur `general` kann künftig als normaler Schaltkandidat dienen; keine Rolle
+ist eine Schaltfreigabe. Bis zu 16 explizite, deduplizierte lokale IPv4-Ziele.
+Kein URL-/RPC-Proxy, DNS oder Weiterleitungen. Fest begrenzte GET-Methoden
+`Shelly.GetDeviceInfo`, `Shelly.ListMethods` und `Shelly.GetStatus`; die
+Geräte-ID wird vor/nach der Beobachtung verglichen. Der Socket-Timeout gilt
+je blockierender Operation; eine gleichzeitig laufende Inventur wird nicht
+wiederholt. Kein regelmäßiger Geräteverwaltungs-Poll. Gen2+ ist der erste
+Adapter; Gen1, unkonfigurierte oder authentifizierungspflichtige Geräte
+werden nicht als erreichbar vorgetäuscht. Die Antwort enthält ausgewählte
+Fähigkeiten, Komponenten, Schaltzustände, Firmware und vorhandene stabile
+Update-Meldung (kein Update-Check auf dem Gerät), aber keine Geräte-/IP-ID,
+Rohkonfiguration, WLAN-Daten, Update-URL oder Zugangsdaten. Die Zuordnung
+über lokales HTTP ist keine kryptografische Authentifizierung.
+
+Die Maske ist weiterhin ausschließlich lesend. Die bereits bestehenden
+Meter- und BLU-Beobachtungswege laufen getrennt unverändert; die Maske
+verwendet für BLU dieselbe lokale Klimaquelle ohne Cloud-Fallback. Spätere
+Ausbaustufen: Geräteerkennung/Einrichtung und lokale Zugangsdaten,
+modellabhängige explizite Konfiguration und Schaltung, Zeitpläne,
+Hersteller-Firmwarepflege mit Einzelschritt- und Rückkehrprüfung,
+Cloud-Ablösung erst nach qualifiziertem lokalem Nachweis. Die vorhandene
+Heizungs- und Modbus-Steuerungsgrenze bleibt unverändert. BLU-Funktionen
+und ältere Geräte brauchen gesonderte modellabhängige Adapter.
+
+Offizielle Schnittstellen: [Shelly Gen2+ Management](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Shelly/),
+[Gen1 HTTP API](https://shelly-api-docs.shelly.cloud/gen1/),
+[BLE-Komponente](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/BLE/).
